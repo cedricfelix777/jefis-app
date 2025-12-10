@@ -1,3 +1,64 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "phone-1",
+      "description": "A modern smartphone with a large screen.",
+      "imageUrl": "https://images.unsplash.com/photo-1662468353955-d7adce63c1be?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzbWFydHBob25lJTIwc2NyZWVufGVufDB8fHx8MTc2NTM2NzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone screen"
+    },
+    {
+      "id": "phone-2",
+      "description": "A sleek smartphone in a person's hand.",
+      "imageUrl": "https://images.unsplash.com/photo-1676139034007-6a0a01b2d937?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8c21hcnRwaG9uZSUyMGhhbmR8ZW58MHx8fHwxNzY1MzQzNTQ3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone hand"
+    },
+    {
+      "id": "phone-3",
+      "description": "A smartphone showing its camera system.",
+      "imageUrl": "https://images.unsplash.com/photo-1573059496149-975214bda13e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzbWFydHBob25lJTIwY2FtZXJhfGVufDB8fHx8MTc2NTMwMTUzMnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone camera"
+    },
+    {
+      "id": "phone-4",
+      "description": "A white smartphone on a clean background.",
+      "imageUrl": "https://images.unsplash.com/photo-1570273282451-b22438331ba3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxzbWFydHBob25lJTIwd2hpdGV8ZW58MHx8fHwxNzY1MzczNzU2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone white"
+    },
+    {
+      "id": "phone-5",
+      "description": "A collection of different smartphones.",
+      "imageUrl": "https://images.unsplash.com/photo-1761641466573-f240b6e446de?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzbWFydHBob25lcyUyMGNvbGxlY3Rpb258ZW58MHx8fHwxNzY1MzczNzU2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphones collection"
+    },
+    {
+      "id": "phone-6",
+      "description": "A smartphone with a colorful display.",
+      "imageUrl": "https://images.unsplash.com/photo-1573916159477-3195bcde1dc7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzbWFydHBob25lJTIwZGlzcGxheXxlbnwwfHx8fDE3NjUzNzM3NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone display"
+    },
+    {
+      "id": "user-1",
+      "description": "Avatar for a user.",
+      "imageUrl": "https://images.unsplash.com/photo-1600180758890-6b94519a8ba6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NjUzNDA5MTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "user-2",
+      "description": "Avatar for another user.",
+      "imageUrl": "https://images.unsplash.com/photo-1580489944761-15a19d654956?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc2NTMyNTc1NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "user-3",
+      "description": "Avatar for a seller.",
+      "imageUrl": "https://images.unsplash.com/photo-1522556189639-b150ed9c4330?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtYW4lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NjUyODg5NjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "user-4",
+      "description": "Avatar for a user.",
+      "imageUrl": "https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc2NTMyMjY2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person smiling"
+    }
+  ]
 }
