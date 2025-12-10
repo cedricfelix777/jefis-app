@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Camera, Upload } from "lucide-react";
 
@@ -47,6 +48,20 @@ export default function PublishPage() {
             </div>
           </div>
           
+          <div className="grid gap-2">
+            <Label>Condition</Label>
+            <RadioGroup defaultValue="used" className="flex items-center gap-4">
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="new" id="r-new" />
+                <Label htmlFor="r-new">New</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="used" id="r-used" />
+                <Label htmlFor="r-used">Used</Label>
+              </div>
+            </RadioGroup>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="location">Your Location</Label>
@@ -71,7 +86,7 @@ export default function PublishPage() {
             </div>
             <p className="text-xs text-muted-foreground">You can take a photo with your camera or upload from your device.</p>
           </div>
-        </Content>
+        </CardContent>
         <CardFooter>
           <Button className="w-full md:w-auto ml-auto">Publish Listing</Button>
         </CardFooter>

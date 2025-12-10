@@ -29,6 +29,9 @@ export function PhoneCard({ phone }: PhoneCardProps) {
               className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
               data-ai-hint={phone.imageHint}
             />
+             <Badge className="absolute top-2 right-2" variant={phone.status === 'New' ? 'default' : 'secondary'}>
+              {phone.status}
+            </Badge>
           </div>
         </CardHeader>
         <CardContent className="flex-grow p-4">
@@ -44,7 +47,7 @@ export function PhoneCard({ phone }: PhoneCardProps) {
           </p>
         </CardContent>
         <CardFooter className="p-4 pt-0">
-          <Badge variant="secondary">{phone.storage}</Badge>
+          <Badge variant="outline">{phone.storage}</Badge>
         </CardFooter>
       </Card>
     </Link>

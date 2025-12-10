@@ -38,7 +38,8 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
               {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: phone.currency }).format(phone.price)}
             </p>
             <div className="mt-4 flex gap-2">
-                <Badge variant="secondary">{phone.storage}</Badge>
+                <Badge variant={phone.status === 'New' ? 'default' : 'secondary'}>{phone.status}</Badge>
+                <Badge variant="outline">{phone.storage}</Badge>
             </div>
           </div>
           
