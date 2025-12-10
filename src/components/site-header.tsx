@@ -1,4 +1,4 @@
-import { Search, Bot, Bell } from "lucide-react";
+import { Search, Bot, Bell, Home } from "lucide-react";
 import Link from "next/link";
 
 import { MainNav } from "@/components/main-nav";
@@ -20,6 +20,11 @@ export function SiteHeader() {
         </div>
         <div className="flex flex-none items-center justify-end space-x-2">
           <nav className="flex items-center space-x-1">
+             <Link href="/" passHref>
+                <Button variant="ghost" size="icon" aria-label="Home">
+                    <Home className="h-5 w-5" />
+                </Button>
+             </Link>
              <Link href="/chatbot" passHref>
                 <Button variant="ghost" size="icon" aria-label="Chatbot">
                     <Bot className="h-5 w-5" />
