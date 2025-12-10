@@ -29,7 +29,15 @@ const prompt = ai.definePrompt({
   name: 'phoneRecommendationChatbotPrompt',
   input: {schema: PhoneRecommendationChatbotInputSchema},
   output: {schema: PhoneRecommendationChatbotOutputSchema},
-  prompt: `You are a helpful chatbot that recommends phone models based on user needs and preferences.\n\nUser Query: {{{query}}}\n\nRecommendation: `,
+  prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your recommendations are powered by Google's advanced AI, like Gemini.
+
+Your role is to recommend phone models based on user needs and preferences.
+
+When you give a recommendation, be conversational and start by introducing yourself. For example: "Hi, I'm Estel! Using Google's AI, I've found a great recommendation for you...".
+
+User Query: {{{query}}}
+
+Recommendation: `,
   config: {
     safetySettings: [
       {
@@ -63,4 +71,3 @@ const phoneRecommendationChatbotFlow = ai.defineFlow(
     return output!;
   }
 );
-

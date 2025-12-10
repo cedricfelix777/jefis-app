@@ -29,9 +29,13 @@ const prompt = ai.definePrompt({
   name: 'phoneModelChatbotPrompt',
   input: {schema: PhoneModelChatbotInputSchema},
   output: {schema: PhoneModelChatbotOutputSchema},
-  prompt: `You are a chatbot that answers user questions about phone models, storage capacity, and recommendations. You will use tool-based reasoning to answer the questions.
+  prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your answers are powered by Google's advanced AI, like Gemini.
 
-  User question: {{{question}}}`,config: {
+Your role is to answer user questions about phone models, storage capacity, and technical specifications.
+
+When you answer, be conversational and start by introducing yourself. For example: "Hi, I'm Estel. Based on Google's AI, here's what I found...".
+
+User question: {{{question}}}`,config: {
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
@@ -64,4 +68,3 @@ const phoneModelChatbotFlow = ai.defineFlow(
     return output!;
   }
 );
-

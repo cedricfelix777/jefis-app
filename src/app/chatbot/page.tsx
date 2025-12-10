@@ -6,9 +6,9 @@ export default function ChatbotPage() {
     <div className="container mx-auto max-w-3xl py-8 px-4">
         <Card className="mb-8 bg-card/50">
             <CardHeader>
-                <CardTitle className="font-headline text-2xl">Simu Ze2 AI Assistant</CardTitle>
+                <CardTitle className="font-headline text-2xl">Estel - Your AI Assistant</CardTitle>
                 <CardDescription>
-                    Ask me anything about phone models, storage, or what phone might be right for you. I can help you find the perfect device!
+                Hi! I'm Estel. As an AI powered by Google, I can help you find the perfect phone. Ask me about models, storage, or for a recommendation!
                 </CardDescription>
             </CardHeader>
         </Card>
