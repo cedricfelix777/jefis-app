@@ -12,7 +12,7 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -28,6 +28,7 @@ export default function ProductDetailPage() {
   const { firestore, user } = useFirebase();
 
   const [message, setMessage] = useState("");
+  const [liked, setLiked] = useState(false);
 
   const messagesCollectionRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -73,6 +74,21 @@ export default function ProductDetailPage() {
     // or open a chat modal. For now we will just focus on the comment section
     // becoming a chat section.
     document.getElementById('chat-section')?.focus();
+  }
+
+  const handleLike = () => {
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    setLiked(!liked);
+    // Here you would typically update the like count in your database
+    // For now, we'll just toggle the state visually
+    if (!liked) {
+      product.likes += 1;
+    } else {
+      product.likes -=1;
+    }
   }
 
   const getCategoryIcon = () => {
@@ -144,7 +160,13 @@ export default function ProductDetailPage() {
               </div>
             </CardContent>
           </Card>
-          <Button size="lg" onClick={handleContactSeller}>Contact Seller</Button>
+          <div className="flex items-center gap-4">
+            <Button size="lg" className="flex-1" onClick={handleContactSeller}>Contact Seller</Button>
+            <Button size="lg" variant="outline" onClick={handleLike} className="flex-1">
+              <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-destructive text-destructive' : ''}`} />
+              {liked ? 'Unlike' : 'Like'} ({product.likes})
+            </Button>
+          </div>
         </div>
       </div>
       

@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/data";
@@ -9,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Laptop, MapPin, Smartphone, Star } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 interface ProductCardProps {
@@ -63,13 +64,19 @@ export function ProductCard({ product }: ProductCardProps) {
             <MapPin className="mr-1 h-4 w-4" />
             <span>{product.seller.location}</span>
           </div>
+           <div className="flex items-center text-sm text-muted-foreground">
+              <Heart className="mr-1 h-4 w-4 text-destructive" />
+              <span>{product.likes} likes</span>
+            </div>
+        </CardContent>
+        <CardFooter className="p-4 pt-2 flex-col items-start gap-2">
           <p className="text-xl font-bold text-primary">
             {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
           </p>
-        </CardContent>
-        <CardFooter className="p-4 pt-0 flex-wrap gap-2">
-          <Badge variant="outline">{product.storage}</Badge>
-          <Badge variant="outline">{product.color}</Badge>
+          <div className="flex-wrap gap-2 flex">
+            <Badge variant="outline">{product.storage}</Badge>
+            <Badge variant="outline">{product.color}</Badge>
+          </div>
         </CardFooter>
       </Card>
     </Link>

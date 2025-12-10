@@ -1,3 +1,4 @@
+
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -11,7 +12,7 @@ export type Product = {
   price: number;
   currency: string;
   seller: {
-    id: string;
+    id:string;
     name: string;
     location: string;
     contact: string;
@@ -25,6 +26,7 @@ export type Product = {
   color: string;
   description: string;
   postedAt: string;
+  likes: number;
 };
 
 export type Comment = {
@@ -61,7 +63,8 @@ export const products: Product[] = [
     status: 'Used',
     color: 'Obsidian',
     description: 'The latest Pixel phone with the best camera and AI features. Barely used, in pristine condition.',
-    postedAt: '2024-07-29T10:00:00Z'
+    postedAt: '2024-07-29T10:00:00Z',
+    likes: 25,
   },
   {
     id: '2',
@@ -84,7 +87,8 @@ export const products: Product[] = [
     status: 'New',
     color: 'Phantom Black',
     description: 'A powerhouse of a phone with a stunning display and versatile S Pen. Perfect for productivity and gaming.',
-    postedAt: '2024-07-28T10:00:00Z'
+    postedAt: '2024-07-28T10:00:00Z',
+    likes: 42,
   },
   {
     id: '7',
@@ -108,6 +112,7 @@ export const products: Product[] = [
     color: 'Midnight',
     description: 'Brand new MacBook Air with the powerful M2 chip. Lightweight, fast, and perfect for students or professionals.',
     postedAt: '2024-07-27T12:00:00Z',
+    likes: 18,
   },
   {
     id: '3',
@@ -130,7 +135,8 @@ export const products: Product[] = [
     status: 'Used',
     color: 'Space Black',
     description: 'Experience the dynamic island and an amazing camera system. The best iPhone experience you can get.',
-    postedAt: '2024-07-27T10:00:00Z'
+    postedAt: '2024-07-27T10:00:00Z',
+    likes: 55,
   },
   {
     id: '8',
@@ -154,6 +160,7 @@ export const products: Product[] = [
     color: 'Black',
     description: 'A compact and portable power bank to keep your devices charged on the go.',
     postedAt: '2024-07-26T18:00:00Z',
+    likes: 90,
   },
   {
     id: '4',
@@ -176,7 +183,8 @@ export const products: Product[] = [
     status: 'New',
     color: 'Titan Black',
     description: 'Blazing fast performance and quick charging. A true flagship killer.',
-    postedAt: '2024-07-26T10:00:00Z'
+    postedAt: '2024-07-26T10:00:00Z',
+    likes: 31,
   },
   {
     id: '5',
@@ -199,7 +207,8 @@ export const products: Product[] = [
     status: 'New',
     color: 'Alpine Blue',
     description: 'Leica co-engineered camera for stunning photos. Great value for money.',
-    postedAt: '2024-07-25T10:00:00Z'
+    postedAt: '2024-07-25T10:00:00Z',
+    likes: 22,
   },
   {
     id: '9',
@@ -223,6 +232,7 @@ export const products: Product[] = [
     color: 'Silver',
     description: 'A powerful Windows laptop with a stunning 4K display. Ideal for creative professionals. Lightly used.',
     postedAt: '2024-07-24T15:00:00Z',
+    likes: 12,
   },
   {
     id: '6',
@@ -245,7 +255,8 @@ export const products: Product[] = [
     status: 'Used',
     color: 'Dark Welkin',
     description: 'Affordable phone with a great camera setup for its price point. Perfect for everyday use.',
-    postedAt: '2024-07-23T10:00:00Z'
+    postedAt: '2024-07-23T10:00:00Z',
+    likes: 48,
   },
 ];
 
@@ -293,5 +304,3 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
-
-    
