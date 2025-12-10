@@ -20,9 +20,9 @@ const IS_LOGGED_IN = false;
 export function UserNav() {
   if (!IS_LOGGED_IN) {
     return (
-      <Link href="/login" legacyBehavior passHref>
-        <Button variant="outline">Sign In / Sign Up</Button>
-      </Link>
+      <Button asChild variant="outline">
+        <Link href="/login">Sign In / Sign Up</Link>
+      </Button>
     );
   }
 
