@@ -15,12 +15,14 @@ import { collection, serverTimestamp, query, orderBy } from "firebase/firestore"
 import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, useRouter } from "next/navigation";
+import { notFound, useRouter, useParams } from "next/navigation";
 import { useState } from "react";
 import { formatDistanceToNow } from 'date-fns';
 
 
-export default function ProductDetailPage({ params: { id } }: { params: { id: string } }) {
+export default function ProductDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user } = useFirebase();
@@ -205,5 +207,3 @@ export default function ProductDetailPage({ params: { id } }: { params: { id: st
     </div>
   );
 }
-
-    
