@@ -1,0 +1,21 @@
+{
+  "name": "Simu Ze2",
+  "short_name": "Simu Ze2",
+  "description": "Find the best phone deals from wholesalers and retailers in Tanzania.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

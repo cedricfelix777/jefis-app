@@ -9,6 +9,7 @@ import { SiteFooter } from '@/components/site-footer';
 export const metadata: Metadata = {
   title: 'Simu Ze2',
   description: 'Find the best phone deals from wholesalers and retailers.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
