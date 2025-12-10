@@ -13,12 +13,14 @@ import { phones } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
 import { MapPin, Phone as PhoneIcon, Send } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useState } from "react";
 
 
 export default function PhoneDetailPage({ params }: { params: { id: string } }) {
-  const phone = phones.find((p) => p.id === params.id);
+  const { id } = params;
+  const phone = phones.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user } = useFirebase();
 
