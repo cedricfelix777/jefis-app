@@ -14,9 +14,51 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Upload } from "lucide-react";
+import { Camera, Upload, Video } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function PublishPage() {
+  const [hasCameraPermission, setHasCameraPermission] = useState(true);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.error("Camera API is not available in this browser.");
+        setHasCameraPermission(false);
+        toast({
+            variant: 'destructive',
+            title: 'Camera Not Supported',
+            description: 'Your browser does not support the camera API.',
+        });
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this app.',
+        });
+      }
+    };
+
+    getCameraPermission();
+  }, [toast]);
+
+
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <Card>
@@ -85,13 +127,29 @@ export default function PublishPage() {
             <Textarea id="description" placeholder="Briefly describe the phone's condition, features, etc." />
           </div>
 
-          <div className="grid gap-2">
-            <Label>Phone Images</Label>
-            <div className="flex items-center gap-4">
-                <Button variant="outline"><Camera className="mr-2 h-4 w-4" /> Take Photo</Button>
-                <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload Image</Button>
+          <div className="grid gap-4">
+            <div>
+              <Label>Phone Images & Video</Label>
+              <div className="mt-2 grid gap-4">
+                <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center">
+                    <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                </div>
+                { !hasCameraPermission && (
+                  <Alert variant="destructive">
+                      <AlertTitle>Camera Access Required</AlertTitle>
+                      <AlertDescription>
+                        Please allow camera access in your browser to record video.
+                      </AlertDescription>
+                  </Alert>
+                )}
+                <div className="flex items-center gap-4">
+                    <Button variant="outline"><Camera className="mr-2 h-4 w-4" /> Take Photo</Button>
+                    <Button variant="outline"><Video className="mr-2 h-4 w-4" /> Take Video</Button>
+                    <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">You can take a photo, record a video, or upload from your device.</p>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground">You can take a photo with your camera or upload from your device.</p>
           </div>
         </CardContent>
         <CardFooter>
