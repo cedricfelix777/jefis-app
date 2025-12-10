@@ -4,9 +4,9 @@ import Link from "next/link";
 import { MainNav } from "@/components/main-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "./language-switcher";
-import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
+import { SearchForm } from "./search-form";
 
 export function SiteHeader() {
   return (
@@ -14,8 +14,7 @@ export function SiteHeader() {
       <div className="container flex h-16 items-center space-x-4 sm:justify-between sm:space-x-0">
         <div className="flex flex-1 items-center justify-start">
            <div className="relative flex-1 max-w-sm">
-             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-             <Input placeholder="Search phones..." className="pl-10" />
+             <SearchForm />
            </div>
         </div>
         <div className="flex flex-none items-center justify-end space-x-2">
