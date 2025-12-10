@@ -1,0 +1,148 @@
+
+'use client';
+
+import { useUser } from '@/firebase';
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Bell, Home, MessageSquare, PlusCircle, User as UserIcon } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/firebase';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { requestNotificationPermission } from '@/firebase/messaging';
+import { Button } from './ui/button';
+
+export function BottomNav() {
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const pathname = usePathname();
+
+  const handleLogout = () => {
+    auth.signOut();
+  };
+
+  const handleEnableNotifications = () => {
+    requestNotificationPermission();
+  };
+
+  const navItems = [
+    { href: '/', icon: Home, label: 'Home' },
+    { href: '/chatbot', icon: MessageSquare, label: 'Chat' },
+    { href: '/publish', icon: PlusCircle, label: 'Publish' },
+  ];
+
+  return (
+    <footer className="fixed bottom-0 z-40 w-full border-t bg-background/95 backdrop-blur-sm">
+      <div className="container flex h-16 items-center justify-around">
+        {navItems.map((item) => (
+          <Link key={item.href} href={item.href}>
+            <div
+              className={cn(
+                'flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
+                pathname === item.href && 'text-primary'
+              )}
+            >
+              <item.icon className="h-6 w-6" />
+              <span className="text-xs font-medium">{item.label}</span>
+            </div>
+          </Link>
+        ))}
+
+        <Sheet>
+            <SheetTrigger asChild>
+                <button className="flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary">
+                    <Bell className="h-6 w-6" />
+                    <span className="text-xs font-medium">Notifications</span>
+                </button>
+            </SheetTrigger>
+            <SheetContent>
+                <SheetHeader>
+                    <SheetTitle>Notifications</SheetTitle>
+                </SheetHeader>
+                <div className="mt-8 text-center text-sm text-muted-foreground">
+                    <p className="mb-4">You have no new notifications.</p>
+                    {user && (
+                      <Button onClick={handleEnableNotifications}>
+                        Enable Push Notifications
+                      </Button>
+                    )}
+                </div>
+            </SheetContent>
+        </Sheet>
+
+
+        {isUserLoading ? (
+          <div className="flex flex-col items-center justify-center gap-1">
+            <div className="h-6 w-6 rounded-full bg-muted animate-pulse" />
+            <div className="h-2.5 w-8 rounded-md bg-muted animate-pulse" />
+          </div>
+        ) : !user ? (
+          <Link href="/login">
+            <div className="flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary">
+                <UserIcon className="h-6 w-6" />
+                <span className="text-xs font-medium">Login</span>
+            </div>
+          </Link>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary">
+                <Avatar className="h-6 w-6">
+                  <AvatarImage
+                    src={user.photoURL || undefined}
+                    alt={user.displayName || ''}
+                  />
+                  <AvatarFallback>
+                    {user.displayName?.charAt(0) || user.email?.charAt(0) || <UserIcon className="h-4 w-4" />}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-xs font-medium">Profile</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">
+                    {user.displayName || 'No Name'}
+                  </p>
+                  <p className="text-xs leading-none text-muted-foreground">
+                    {user.email}
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem asChild>
+                    <Link href="/publish">Publish Phone</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>My Listings</DropdownMenuItem>
+                <DropdownMenuItem>Settings</DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout}>Log out</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </footer>
+  );
+}

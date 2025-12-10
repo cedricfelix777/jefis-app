@@ -35,7 +35,7 @@ export default function SignupPage() {
 
 
   return (
-    <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center p-4">
+    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <form onSubmit={handleSignup}>
           <CardHeader>

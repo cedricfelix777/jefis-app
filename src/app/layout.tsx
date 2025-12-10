@@ -4,8 +4,9 @@ import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
 import { FirebaseClientProvider } from '@/firebase';
+import { BottomNav } from '@/components/bottom-nav';
+import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 
 export const metadata: Metadata = {
   title: 'Simu Ze2',
@@ -42,10 +43,11 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
+            <ServiceWorkerRegistrar />
             <div className="relative flex min-h-screen flex-col">
               <SiteHeader />
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
+              <main className="flex-1 pb-20 pt-16">{children}</main>
+              <BottomNav />
             </div>
             <Toaster />
           </FirebaseClientProvider>

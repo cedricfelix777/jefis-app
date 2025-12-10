@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    NEXT_PUBLIC_VAPID_KEY: 'YOUR_VAPID_KEY_HERE', // Replace with your actual VAPID key from Firebase console
+  },
 };
 
 export default nextConfig;
