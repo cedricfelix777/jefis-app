@@ -20,8 +20,7 @@ import { useState } from "react";
 import { formatDistanceToNow } from 'date-fns';
 
 
-export default function ProductDetailPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default function ProductDetailPage({ params: { id } }: { params: { id: string } }) {
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user } = useFirebase();
