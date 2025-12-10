@@ -1,21 +1,73 @@
 
+'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { comments, phones, loggedInUser } from "@/lib/data";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { phones } from "@/lib/data";
+import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
 import { MapPin, Phone as PhoneIcon, Send } from "lucide-react";
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
+import { useState } from "react";
+
 
 export default function PhoneDetailPage({ params }: { params: { id: string } }) {
   const phone = phones.find((p) => p.id === params.id);
-  const phoneComments = comments.filter((c) => c.phoneId === params.id);
+  const router = useRouter();
+  const { firestore, user } = useFirebase();
+
+  const [message, setMessage] = useState("");
+
+  const messagesCollectionRef = useMemoFirebase(() => {
+    if (!user) return null;
+    // This query is just an example, you would need to define the conversation logic
+    // e.g. based on current user and seller id.
+    const conversationId = [user.uid, phone?.seller.id].sort().join('_');
+    return collection(firestore, 'messages', conversationId, 'chats');
+  }, [firestore, user, phone?.seller.id]);
+
+  const { data: messages, isLoading: messagesLoading } = useCollection<{
+    text: string;
+    senderId: string;
+    timestamp: any;
+    userName: string;
+    userAvatar: string;
+  }>(
+    messagesCollectionRef ? query(messagesCollectionRef, orderBy('timestamp', 'asc')) : null
+  );
+
 
   if (!phone) {
     notFound();
+  }
+
+  const handleSendMessage = () => {
+    if (!message.trim() || !user || !messagesCollectionRef) return;
+    addDocumentNonBlocking(messagesCollectionRef, {
+        text: message,
+        senderId: user.uid,
+        timestamp: serverTimestamp(),
+        userName: user.displayName || "Anonymous",
+        userAvatar: user.photoURL || "",
+    })
+    setMessage("");
+  }
+
+  const handleContactSeller = () => {
+    if (!user) {
+        router.push('/login');
+        return;
+    }
+    // In a real app you might navigate to a dedicated chat page
+    // or open a chat modal. For now we will just focus on the comment section
+    // becoming a chat section.
+    document.getElementById('chat-section')?.focus();
   }
 
   return (
@@ -69,45 +121,65 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
               </div>
             </CardContent>
           </Card>
-          <Button size="lg">Contact Seller</Button>
+          <Button size="lg" onClick={handleContactSeller}>Contact Seller</Button>
         </div>
       </div>
       
       <Separator className="my-12" />
 
-      <div>
-        <h2 className="text-2xl font-bold font-headline mb-6">Comments & Chat</h2>
-        <div className="space-y-6">
-          {phoneComments.map(comment => (
-            <div key={comment.id} className="flex items-start gap-4">
-              <Avatar>
-                <AvatarImage src={comment.user.avatarUrl} alt={comment.user.name} data-ai-hint={comment.user.avatarHint} />
-                <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold">{comment.user.name}</p>
-                  <p className="text-xs text-muted-foreground">{comment.timestamp}</p>
-                </div>
-                <p className="text-foreground/90 mt-1">{comment.text}</p>
+      <div id="chat-section">
+        <h2 className="text-2xl font-bold font-headline mb-6">Chat with Seller</h2>
+        <div className="space-y-6 h-96 overflow-y-auto pr-4 border rounded-lg p-4">
+          {messagesLoading && <p>Loading messages...</p>}
+          {messages && messages.map(msg => (
+            <div key={msg.id} className={`flex items-start gap-4 ${msg.senderId === user?.uid ? 'justify-end' : ''}`}>
+               {msg.senderId !== user?.uid && (
+                <Avatar>
+                    <AvatarImage src={msg.userAvatar} alt={msg.userName} />
+                    <AvatarFallback>{msg.userName?.charAt(0)}</AvatarFallback>
+                </Avatar>
+                )}
+              <div className={`rounded-lg px-4 py-2 max-w-lg ${msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                <p className="text-sm">{msg.text}</p>
+                 <p className="text-xs text-right mt-1 opacity-70">{msg.timestamp?.toDate().toLocaleTimeString()}</p>
               </div>
+               {msg.senderId === user?.uid && (
+                <Avatar>
+                    <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
+                    <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                </Avatar>
+                )}
             </div>
           ))}
+           {!messages && !messagesLoading && <p className="text-center text-muted-foreground">No messages yet. Start the conversation!</p>}
         </div>
 
         <div className="mt-8 flex items-start gap-4">
             <Avatar>
-                <AvatarImage src={loggedInUser.avatarUrl} alt={loggedInUser.name} data-ai-hint={loggedInUser.avatarHint}/>
-                <AvatarFallback>{loggedInUser.name.charAt(0)}</AvatarFallback>
+                <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || ""} />
+                <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div className="relative flex-1">
-                <Textarea placeholder="Write a comment..." className="pr-12"/>
-                <Button variant="ghost" size="icon" className="absolute right-2 top-2 h-8 w-8">
+                <Textarea 
+                    placeholder="Write a message..." 
+                    className="pr-12"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage();
+                        }
+                    }}
+                    disabled={!user}
+                />
+                <Button variant="ghost" size="icon" className="absolute right-2 top-2 h-8 w-8" onClick={handleSendMessage} disabled={!user || !message.trim()}>
                     <Send className="h-4 w-4"/>
-                    <span className="sr-only">Send comment</span>
+                    <span className="sr-only">Send message</span>
                 </Button>
             </div>
         </div>
+        {!user && <p className="text-sm text-muted-foreground mt-2">Please <Link href="/login" className="underline">log in</Link> to send a message.</p>}
       </div>
     </div>
   );

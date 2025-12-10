@@ -1,4 +1,3 @@
-
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -11,6 +10,7 @@ export type Phone = {
   price: number;
   currency: string;
   seller: {
+    id: string;
     name: string;
     location: string;
     contact: string;
@@ -45,6 +45,7 @@ export const phones: Phone[] = [
     price: 1900000,
     currency: 'TZS',
     seller: {
+      id: 'seller-3',
       name: 'Gadget World',
       location: 'Dar es Salaam',
       contact: '+255712345678',
@@ -65,6 +66,7 @@ export const phones: Phone[] = [
     price: 2400000,
     currency: 'TZS',
     seller: {
+      id: 'seller-2',
       name: 'Tech Savvy',
       location: 'Mwanza',
       contact: '+255723456789',
@@ -85,6 +87,7 @@ export const phones: Phone[] = [
     price: 3000000,
     currency: 'TZS',
     seller: {
+      id: 'seller-1',
       name: 'Apple Resellers TZ',
       location: 'Arusha',
       contact: '+255734567890',
@@ -105,6 +108,7 @@ export const phones: Phone[] = [
     price: 1600000,
     currency: 'TZS',
     seller: {
+      id: 'seller-4',
       name: 'Fast Phones',
       location: 'Dar es Salaam',
       contact: '+255745678901',
@@ -125,6 +129,7 @@ export const phones: Phone[] = [
     price: 1300000,
     currency: 'TZS',
     seller: {
+      id: 'seller-3',
       name: 'Gadget World',
       location: 'Dar es Salaam',
       contact: '+255712345678',
@@ -145,6 +150,7 @@ export const phones: Phone[] = [
     price: 700000,
     currency: 'TZS',
     seller: {
+      id: 'seller-1',
       name: 'Local Deals',
       location: 'Dodoma',
       contact: '+255756789012',
