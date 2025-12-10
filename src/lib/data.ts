@@ -1,3 +1,4 @@
+
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -20,6 +21,7 @@ export type Phone = {
   imageHint: string;
   storage: string;
   status: 'New' | 'Used';
+  color: string;
   description: string;
 };
 
@@ -53,6 +55,7 @@ export const phones: Phone[] = [
     imageHint: findImageHint('phone-1'),
     storage: '256GB',
     status: 'Used',
+    color: 'Obsidian',
     description: 'The latest Pixel phone with the best camera and AI features. Barely used, in pristine condition.',
   },
   {
@@ -72,6 +75,7 @@ export const phones: Phone[] = [
     imageHint: findImageHint('phone-2'),
     storage: '512GB',
     status: 'New',
+    color: 'Phantom Black',
     description: 'A powerhouse of a phone with a stunning display and versatile S Pen. Perfect for productivity and gaming.',
   },
   {
@@ -91,6 +95,7 @@ export const phones: Phone[] = [
     imageHint: findImageHint('phone-3'),
     storage: '256GB',
     status: 'Used',
+    color: 'Space Black',
     description: 'Experience the dynamic island and an amazing camera system. The best iPhone experience you can get.',
   },
   {
@@ -110,6 +115,7 @@ export const phones: Phone[] = [
     imageHint: findImageHint('phone-4'),
     storage: '128GB',
     status: 'New',
+    color: 'Titan Black',
     description: 'Blazing fast performance and quick charging. A true flagship killer.',
   },
   {
@@ -129,6 +135,7 @@ export const phones: Phone[] = [
     imageHint: findImageHint('phone-5'),
     storage: '256GB',
     status: 'New',
+    color: 'Alpine Blue',
     description: 'Leica co-engineered camera for stunning photos. Great value for money.',
   },
   {
@@ -148,6 +155,7 @@ export const phones: Phone[] = [
     imageHint: findImageHint('phone-6'),
     storage: '256GB',
     status: 'Used',
+    color: 'Dark Welkin',
     description: 'Affordable phone with a great camera setup for its price point. Perfect for everyday use.',
   },
 ];

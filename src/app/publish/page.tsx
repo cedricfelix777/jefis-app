@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -48,18 +49,24 @@ export default function PublishPage() {
             </div>
           </div>
           
-          <div className="grid gap-2">
-            <Label>Condition</Label>
-            <RadioGroup defaultValue="used" className="flex items-center gap-4">
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="new" id="r-new" />
-                <Label htmlFor="r-new">New</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="used" id="r-used" />
-                <Label htmlFor="r-used">Used</Label>
-              </div>
-            </RadioGroup>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid gap-2">
+              <Label>Condition</Label>
+              <RadioGroup defaultValue="used" className="flex items-center gap-4 pt-2">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="new" id="r-new" />
+                  <Label htmlFor="r-new">New</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="used" id="r-used" />
+                  <Label htmlFor="r-used">Used</Label>
+                </div>
+              </RadioGroup>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="color">Color</Label>
+                <Input id="color" placeholder="e.g., Phantom Black" />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

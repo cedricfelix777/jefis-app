@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import Link from "next/link";
 import type { Phone } from "@/lib/data";
@@ -46,8 +47,9 @@ export function PhoneCard({ phone }: PhoneCardProps) {
             {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: phone.currency }).format(phone.price)}
           </p>
         </CardContent>
-        <CardFooter className="p-4 pt-0">
+        <CardFooter className="p-4 pt-0 flex-wrap gap-2">
           <Badge variant="outline">{phone.storage}</Badge>
+          <Badge variant="outline">{phone.color}</Badge>
         </CardFooter>
       </Card>
     </Link>

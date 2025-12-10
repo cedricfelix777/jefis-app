@@ -1,3 +1,4 @@
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,8 +38,9 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
             <p className="text-2xl font-bold text-primary mt-2">
               {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: phone.currency }).format(phone.price)}
             </p>
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
                 <Badge variant={phone.status === 'New' ? 'default' : 'secondary'}>{phone.status}</Badge>
+                <Badge variant="outline">{phone.color}</Badge>
                 <Badge variant="outline">{phone.storage}</Badge>
             </div>
           </div>
