@@ -35,7 +35,7 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
           <div>
             <h1 className="text-3xl lg:text-4xl font-bold font-headline">{phone.brand} {phone.model}</h1>
             <p className="text-2xl font-bold text-primary mt-2">
-              {new Intl.NumberFormat('en-KE', { style: 'currency', currency: phone.currency }).format(phone.price)}
+              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: phone.currency }).format(phone.price)}
             </p>
             <div className="mt-4 flex gap-2">
                 <Badge variant="secondary">{phone.storage}</Badge>

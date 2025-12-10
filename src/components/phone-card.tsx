@@ -40,7 +40,7 @@ export function PhoneCard({ phone }: PhoneCardProps) {
             <span>{phone.seller.location}</span>
           </div>
           <p className="text-xl font-bold text-primary">
-            {new Intl.NumberFormat('en-KE', { style: 'currency', currency: phone.currency }).format(phone.price)}
+            {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: phone.currency }).format(phone.price)}
           </p>
         </CardContent>
         <CardFooter className="p-4 pt-0">

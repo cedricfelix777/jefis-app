@@ -38,8 +38,8 @@ export default function PublishPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="price">Price (KES)</Label>
-              <Input id="price" type="number" placeholder="85000" />
+              <Label htmlFor="price">Price (TZS)</Label>
+              <Input id="price" type="number" placeholder="1800000" />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="storage">Storage (e.g., 256GB)</Label>
@@ -50,11 +50,11 @@ export default function PublishPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="location">Your Location</Label>
-                <Input id="location" placeholder="Nairobi" />
+                <Input id="location" placeholder="Dar es Salaam" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="contact">Contact Number</Label>
-              <Input id="contact" type="tel" placeholder="+254712345678" />
+              <Input id="contact" type="tel" placeholder="+255712345678" />
             </div>
           </div>
 
@@ -71,7 +71,7 @@ export default function PublishPage() {
             </div>
             <p className="text-xs text-muted-foreground">You can take a photo with your camera or upload from your device.</p>
           </div>
-        </CardContent>
+        </Content>
         <CardFooter>
           <Button className="w-full md:w-auto ml-auto">Publish Listing</Button>
         </CardFooter>

@@ -20,7 +20,7 @@ export default function ContactPage() {
                 </div>
                 <div className="flex items-center gap-4">
                     <Phone className="h-5 w-5 text-muted-foreground" />
-                    <span>+254 700 123 456</span>
+                    <span>+255 712 345 678</span>
                 </div>
             </CardContent>
         </Card>

@@ -1,3 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+
 export default function AboutPage() {
     return (
       <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
@@ -9,6 +15,28 @@ export default function AboutPage() {
         <p className="text-lg text-foreground/80 leading-relaxed">
           Our mission is to bring transparency and convenience to the mobile phone market. We empower both buyers and sellers by providing a reliable, easy-to-use platform for discovering, discussing, and dealing in mobile devices. Whether you're looking for the latest flagship or a budget-friendly option, Simu Ze2 is here to help you connect and transact with confidence.
         </p>
+        <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Contact Us</h2>
+        <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
+            If you encounter any problems or have questions, please feel free to email us at <a href="mailto:cedricfelix777@gmail.com" className="text-primary hover:underline">cedricfelix777@gmail.com</a>.
+        </p>
+
+        <div className="mt-12">
+            <h2 className="text-3xl font-headline font-bold mb-4">Leave Feedback</h2>
+            <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
+                Have a suggestion or want to leave a comment about the app? We'd love to hear from you!
+            </p>
+            <form className="space-y-4">
+                <div>
+                    <Label htmlFor="name" className="text-lg">Your Name</Label>
+                    <Input id="name" placeholder="John Doe" className="mt-2" />
+                </div>
+                <div>
+                    <Label htmlFor="feedback" className="text-lg">Your Feedback</Label>
+                    <Textarea id="feedback" placeholder="What's on your mind?" className="mt-2" />
+                </div>
+                <Button>Submit Feedback</Button>
+            </form>
+        </div>
       </div>
     );
   }
