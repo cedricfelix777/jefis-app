@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Bell, Home, MessageSquare, PlusCircle, User as UserIcon } from 'lucide-react';
+import { Bell, Home, Bot, PlusCircle, User as UserIcon, MessagesSquare } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -46,8 +46,9 @@ export function BottomNav() {
 
   const navItems = [
     { href: '/', icon: Home, label: 'Home' },
-    { href: '/chatbot', icon: MessageSquare, label: 'Chat' },
+    { href: '/chatbot', icon: Bot, label: 'AI Chat' },
     { href: '/publish', icon: PlusCircle, label: 'Publish' },
+    { href: '/messages', icon: MessagesSquare, label: 'Messages' },
   ];
 
   return (
@@ -146,5 +147,3 @@ export function BottomNav() {
     </footer>
   );
 }
-
-    
