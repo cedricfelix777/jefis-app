@@ -12,12 +12,13 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
 import { useState } from "react";
 import { formatDistanceToNow } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 
 export default function ProductDetailPage() {
@@ -26,17 +27,18 @@ export default function ProductDetailPage() {
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user } = useFirebase();
+  const { toast } = useToast();
 
   const [message, setMessage] = useState("");
   const [liked, setLiked] = useState(false);
 
   const messagesCollectionRef = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !product) return null;
     // This query is just an example, you would need to define the conversation logic
     // e.g. based on current user and seller id.
-    const conversationId = [user.uid, product?.seller.id].sort().join('_');
+    const conversationId = [user.uid, product.seller.id].sort().join('_');
     return collection(firestore, 'messages', conversationId, 'chats');
-  }, [firestore, user, product?.seller.id]);
+  }, [firestore, user, product]);
 
   const { data: messages, isLoading: messagesLoading } = useCollection<{
     text: string;
@@ -90,6 +92,36 @@ export default function ProductDetailPage() {
       product.likes -=1;
     }
   }
+
+  const handleShare = async () => {
+    if (!product) return;
+    const shareData = {
+      title: `${product.brand} ${product.model}`,
+      text: `Check out this ${product.brand} ${product.model} on Simu Ze2!`,
+      url: window.location.href,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (error) {
+        console.error('Error sharing:', error);
+        // Fallback to clipboard if sharing fails
+        navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: 'Link Copied',
+          description: 'Sharing failed, so the link was copied to your clipboard.',
+        });
+      }
+    } else {
+      // Fallback for browsers that do not support the Web Share API
+      navigator.clipboard.writeText(window.location.href);
+      toast({
+        title: 'Link Copied',
+        description: 'The product link has been copied to your clipboard.',
+      });
+    }
+  };
 
   const getCategoryIcon = () => {
     switch (product.category) {
@@ -160,11 +192,15 @@ export default function ProductDetailPage() {
               </div>
             </CardContent>
           </Card>
-          <div className="flex items-center gap-4">
-            <Button size="lg" className="flex-1" onClick={handleContactSeller}>Contact Seller</Button>
-            <Button size="lg" variant="outline" onClick={handleLike} className="flex-1">
+          <div className="grid grid-cols-3 items-center gap-4">
+            <Button size="lg" className="col-span-1" onClick={handleContactSeller}>Contact</Button>
+            <Button size="lg" variant="outline" onClick={handleLike} className="col-span-1">
               <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-destructive text-destructive' : ''}`} />
               {liked ? 'Unlike' : 'Like'} ({product.likes})
+            </Button>
+             <Button size="lg" variant="outline" onClick={handleShare} className="col-span-1">
+              <Share2 className="mr-2 h-5 w-5" />
+              Share
             </Button>
           </div>
         </div>
