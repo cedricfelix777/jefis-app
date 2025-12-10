@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Simu Ze2 application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The user's phone number."
+        },
+        "location": {
+          "type": "string",
+          "description": "The user's location."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents a message exchanged between users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Message - Sender)"
+        },
+        "receiverId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Message - Receiver)"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the message was sent.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "receiverId",
+        "content",
+        "timestamp"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification sent to a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Notification)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of notification (e.g., new message, new listing)."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the notification."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the notification was sent.",
+          "format": "date-time"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates whether the notification has been read by the user."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "content",
+        "timestamp",
+        "isRead"
+      ]
+    },
+    "PhoneListing": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PhoneListing",
+      "type": "object",
+      "description": "Represents a phone listing posted by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PhoneListing entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N PhoneListing)"
+        },
+        "brand": {
+          "type": "string",
+          "description": "The brand of the phone."
+        },
+        "model": {
+          "type": "string",
+          "description": "The model of the phone."
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the phone."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location where the phone is being sold."
+        },
+        "contact": {
+          "type": "string",
+          "description": "Contact information for the seller."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to the image of the phone."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the phone."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "brand",
+        "model",
+        "price",
+        "location",
+        "contact"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile data. Access is restricted to the user themselves.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/phoneListings/{phoneListingId}",
+        "definition": {
+          "entityName": "PhoneListing",
+          "schema": {
+            "$ref": "#/backend/entities/PhoneListing"
+          },
+          "description": "Stores phone listings. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "phoneListingId",
+              "description": "The unique identifier of the phone listing."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Stores notifications for each user. Path-based ownership ensures only the user can access their own notifications.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier of the notification."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores messages associated with a user. Path-based ownership ensures only the user can access their own messages.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier of the message."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the Simu Ze2 application's messaging, phone listing, and notification features while prioritizing security, scalability, and debuggability, particularly focusing on achieving Authorization Independence. It uses path-based ownership and segregated collections to avoid the need for complex `get()` calls in security rules.\n\n*   **Users Collection (`/users/{userId}`):** Stores user profile data. Access is restricted to the user themselves.\n*   **Phone Listings Collection (`/phoneListings/{phoneListingId}`):** Stores phone listings. Every listing includes the `userId` of the owner to enforce ownership and authorization independence.\n*   **Notifications Collection (`/users/{userId}/notifications/{notificationId}`):** Stores notifications for each user. Path-based ownership ensures only the user can access their own notifications.\n*   **Messages Collection (`/users/{userId}/messages/{messageId}`):** Stores messages associated with a user. Path-based ownership ensures only the user can access their own messages. Each message includes sender and receiver ids to enable direct retrieval of messages.\n\n**Authorization Independence:**\n*   Phone Listings include the `userId` of the owner, eliminating the need to fetch user data to verify ownership. This denormalization is key to authorization independence.\n*   Messages are stored within the user's document, enforcing ownership through the path structure (`/users/{userId}/messages/{messageId}`).\n\n**QAPs (Rules Are Not Filters):**\n*   The structure allows for secure list operations by restricting access to collections based on path-based ownership. For example, listing phone listings is allowed for everyone, but creation is restricted to authenticated users, and modifications only to the owning user.\n*   The notifications subcollection under each user ensures that only the user can list their own notifications, adhering to the QAP principle."
+  }
+}
