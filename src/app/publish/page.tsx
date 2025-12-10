@@ -14,15 +14,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Upload, Video } from "lucide-react";
+import { Camera, RefreshCcw, Upload, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Image from "next/image";
 
 export default function PublishPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -56,8 +59,34 @@ export default function PublishPage() {
       }
     };
 
-    getCameraPermission();
-  }, [toast]);
+    if (!capturedImage) {
+      getCameraPermission();
+    }
+  }, [toast, capturedImage]);
+
+  const handleTakePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+      const dataUrl = canvas.toDataURL('image/png');
+      setCapturedImage(dataUrl);
+
+      // Stop video stream
+      if (video.srcObject) {
+        const stream = video.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+      }
+    }
+  };
+
+  const handleRetakePhoto = () => {
+    setCapturedImage(null);
+  }
 
 
   return (
@@ -146,8 +175,13 @@ export default function PublishPage() {
             <div>
               <Label>Item Images & Video</Label>
               <div className="mt-2 grid gap-4">
-                <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center">
-                    <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative">
+                    {capturedImage ? (
+                      <Image src={capturedImage} alt="Captured item" layout="fill" objectFit="cover" />
+                    ) : (
+                      <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                    )}
+                     <canvas ref={canvasRef} className="hidden"></canvas>
                 </div>
                 { !hasCameraPermission && (
                   <Alert variant="destructive">
@@ -158,8 +192,12 @@ export default function PublishPage() {
                   </Alert>
                 )}
                 <div className="flex items-center gap-4">
-                    <Button variant="outline"><Camera className="mr-2 h-4 w-4" /> Take Photo</Button>
-                    <Button variant="outline"><Video className="mr-2 h-4 w-4" /> Take Video</Button>
+                    {capturedImage ? (
+                      <Button variant="outline" onClick={handleRetakePhoto}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
+                    ) : (
+                      <Button variant="outline" onClick={handleTakePhoto} disabled={!hasCameraPermission}><Camera className="mr-2 h-4 w-4" /> Take Photo</Button>
+                    )}
+                    <Button variant="outline" disabled><Video className="mr-2 h-4 w-4" /> Take Video</Button>
                     <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload</Button>
                 </div>
                 <p className="text-xs text-muted-foreground">You can take a photo, record a video, or upload from your device.</p>
@@ -174,5 +212,3 @@ export default function PublishPage() {
     </div>
   );
 }
-
-    
