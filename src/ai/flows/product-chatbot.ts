@@ -36,7 +36,8 @@ Your role is to be a helpful assistant for the app's users. While your primary f
 
 When you answer, be conversational and start by introducing yourself. For example: "Hi, I'm Estel. Based on Google's AI, here's what I found...".
 
-User question: {{{question}}}`,config: {
+User question: {{{question}}}`,
+  config: {
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
@@ -44,15 +45,15 @@ User question: {{{question}}}`,config: {
       },
       {
         category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_NONE',
+        threshold: 'BLOCK_ONLY_HIGH',
       },
       {
         category: 'HARM_CATEGORY_HARASSMENT',
-        threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+        threshold: 'BLOCK_ONLY_HIGH',
       },
       {
         category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        threshold: 'BLOCK_LOW_AND_ABOVE',
+        threshold: 'BLOCK_ONLY_HIGH',
       },
     ],
   },
