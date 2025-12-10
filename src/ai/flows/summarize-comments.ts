@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const SummarizeCommentsInputSchema = z.object({
@@ -32,6 +33,9 @@ const prompt = ai.definePrompt({
   input: {schema: SummarizeCommentsInputSchema},
   output: {schema: SummarizeCommentsOutputSchema},
   prompt: `Summarize the following comments and chats about phones for sale:\n\n{{{comments}}}`,
+  config: {
+    model: googleAI.model('gemini-pro'),
+  },
 });
 
 const summarizeCommentsFlow = ai.defineFlow(

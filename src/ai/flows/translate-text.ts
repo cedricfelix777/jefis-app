@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 export const TranslateTextInputSchema = z.object({
@@ -31,6 +32,9 @@ const prompt = ai.definePrompt({
   input: {schema: TranslateTextInputSchema},
   output: {schema: TranslateTextOutputSchema},
   prompt: `Translate the following text to {{{targetLanguage}}}:\n\n{{{text}}}`,
+  config: {
+    model: googleAI.model('gemini-pro'),
+  },
 });
 
 const translateTextFlow = ai.defineFlow(

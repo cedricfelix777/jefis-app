@@ -10,6 +10,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const ProductChatbotInputSchema = z.object({
@@ -38,6 +39,7 @@ When you answer, be conversational and start by introducing yourself. For exampl
 
 User question: {{{question}}}`,
   config: {
+    model: googleAI.model('gemini-pro'),
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
