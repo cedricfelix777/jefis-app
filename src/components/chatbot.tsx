@@ -47,18 +47,18 @@ export function Chatbot() {
     setIsLoading(true);
 
     try {
-        let response;
+        let aiText: string;
         if (input.toLowerCase().includes("recommend")) {
-            response = await phoneRecommendationChatbot({ query: input });
+            const response = await phoneRecommendationChatbot({ query: input });
+            aiText = response.recommendation;
         } else {
-            response = await phoneModelChatbot({ question: input });
+            const response = await phoneModelChatbot({ question: input });
+            aiText = response.answer;
         }
-        
-        const aiText = response.recommendation || response.answer || "Sorry, I couldn't find an answer.";
         
         const aiMessage: Message = {
             id: Date.now().toString() + "-ai",
-            text: aiText,
+            text: aiText || "Sorry, I couldn't find an answer.",
             isUser: false,
         };
         setMessages((prev) => [...prev, aiMessage]);
