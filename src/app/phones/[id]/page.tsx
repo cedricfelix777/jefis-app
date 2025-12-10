@@ -1,6 +1,7 @@
 
 'use client';
 
+import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,18 +10,19 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { phones } from "@/lib/data";
+import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatDistanceToNow } from 'date-fns';
 
 
-export default function PhoneDetailPage({ params }: { params: { id: string } }) {
+export default function ProductDetailPage({ params }: { params: { id: string } }) {
   const { id } = params;
-  const phone = phones.find((p) => p.id === id);
+  const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user } = useFirebase();
 
@@ -30,9 +32,9 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
     if (!user) return null;
     // This query is just an example, you would need to define the conversation logic
     // e.g. based on current user and seller id.
-    const conversationId = [user.uid, phone?.seller.id].sort().join('_');
+    const conversationId = [user.uid, product?.seller.id].sort().join('_');
     return collection(firestore, 'messages', conversationId, 'chats');
-  }, [firestore, user, phone?.seller.id]);
+  }, [firestore, user, product?.seller.id]);
 
   const { data: messages, isLoading: messagesLoading } = useCollection<{
     text: string;
@@ -45,7 +47,7 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
   );
 
 
-  if (!phone) {
+  if (!product) {
     notFound();
   }
 
@@ -72,34 +74,52 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
     document.getElementById('chat-section')?.focus();
   }
 
+  const getCategoryIcon = () => {
+    switch (product.category) {
+      case 'Laptop':
+        return <Laptop className="mr-2 h-5 w-5 text-muted-foreground" />;
+      case 'Accessory':
+        return <Star className="mr-2 h-5 w-5 text-muted-foreground" />;
+      case 'Phone':
+      default:
+        return <Smartphone className="mr-2 h-5 w-5 text-muted-foreground" />;
+    }
+  }
+
   return (
     <div className="container max-w-6xl mx-auto py-8 px-4 pb-24">
       <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
         <div className="relative aspect-[3/4] rounded-lg overflow-hidden shadow-lg">
           <Image
-            src={phone.imageUrl}
-            alt={`${phone.brand} ${phone.model}`}
+            src={product.imageUrl}
+            alt={`${product.brand} ${product.model}`}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
             className="object-cover"
-            data-ai-hint={phone.imageHint}
+            data-ai-hint={product.imageHint}
           />
         </div>
 
         <div className="flex flex-col gap-6">
           <div>
-            <h1 className="text-3xl lg:text-4xl font-bold font-headline">{phone.brand} {phone.model}</h1>
+            <div className="flex items-center text-muted-foreground text-sm mb-2">
+                {getCategoryIcon()}
+                <span>{product.category}</span>
+                <span className="mx-2">•</span>
+                <time dateTime={product.postedAt}>{formatDistanceToNow(new Date(product.postedAt), { addSuffix: true })}</time>
+            </div>
+            <h1 className="text-3xl lg:text-4xl font-bold font-headline">{product.brand} {product.model}</h1>
             <p className="text-2xl font-bold text-primary mt-2">
-              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: phone.currency }).format(phone.price)}
+              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-                <Badge variant={phone.status === 'New' ? 'default' : 'secondary'}>{phone.status}</Badge>
-                <Badge variant="outline">{phone.color}</Badge>
-                <Badge variant="outline">{phone.storage}</Badge>
+                <Badge variant={product.status === 'New' ? 'default' : 'secondary'}>{product.status}</Badge>
+                <Badge variant="outline">{product.color}</Badge>
+                <Badge variant="outline">{product.storage}</Badge>
             </div>
           </div>
           
-          <p className="text-foreground/80 leading-relaxed">{phone.description}</p>
+          <p className="text-foreground/80 leading-relaxed">{product.description}</p>
           
           <Card>
             <CardHeader>
@@ -108,18 +128,18 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarImage src={phone.seller.avatarUrl} alt={phone.seller.name} data-ai-hint={phone.seller.avatarHint} />
-                  <AvatarFallback>{phone.seller.name.charAt(0)}</AvatarFallback>
+                  <AvatarImage src={product.seller.avatarUrl} alt={product.seller.name} data-ai-hint={product.seller.avatarHint} />
+                  <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
                 </Avatar>
-                <span className="font-semibold">{phone.seller.name}</span>
+                <span className="font-semibold">{product.seller.name}</span>
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span>{phone.seller.location}</span>
+                <span>{product.seller.location}</span>
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <PhoneIcon className="h-4 w-4 text-muted-foreground" />
-                <a href={`tel:${phone.seller.contact}`} className="hover:underline">{phone.seller.contact}</a>
+                <a href={`tel:${product.seller.contact}`} className="hover:underline">{product.seller.contact}</a>
               </div>
             </CardContent>
           </Card>
@@ -186,3 +206,5 @@ export default function PhoneDetailPage({ params }: { params: { id: string } }) 
     </div>
   );
 }
+
+    

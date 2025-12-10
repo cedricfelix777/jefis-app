@@ -1,7 +1,8 @@
+
 "use client";
 
-import { phoneModelChatbot } from "@/ai/flows/phone-model-chatbot";
-import { phoneRecommendationChatbot } from "@/ai/flows/phone-recommendation-chatbot";
+import { productChatbot } from "@/ai/flows/product-chatbot";
+import { productRecommendationChatbot } from "@/ai/flows/product-recommendation-chatbot";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -11,6 +12,7 @@ import { Card, CardContent } from "./ui/card";
 import { cn } from "@/lib/utils";
 import { loggedInUser } from "@/lib/data";
 import { ScrollArea } from "./ui/scroll-area";
+import { useUser } from "@/firebase";
 
 interface Message {
   id: string;
@@ -23,6 +25,7 @@ export function Chatbot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { user } = useUser();
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -49,10 +52,10 @@ export function Chatbot() {
     try {
         let aiText: string;
         if (input.toLowerCase().includes("recommend")) {
-            const response = await phoneRecommendationChatbot({ query: input });
+            const response = await productRecommendationChatbot({ query: input });
             aiText = response.recommendation;
         } else {
-            const response = await phoneModelChatbot({ question: input });
+            const response = await productChatbot({ question: input });
             aiText = response.answer;
         }
         
@@ -105,7 +108,7 @@ export function Chatbot() {
                 </div>
                 {message.isUser && (
                   <Avatar className="h-8 w-8 border">
-                    <AvatarImage src={loggedInUser.avatarUrl} alt={loggedInUser.name} data-ai-hint={loggedInUser.avatarHint} />
+                    <AvatarImage src={user?.photoURL || loggedInUser.avatarUrl} alt={user?.displayName || loggedInUser.name} />
                     <AvatarFallback><UserIcon className="h-5 w-5"/></AvatarFallback>
                   </Avatar>
                 )}
@@ -132,7 +135,7 @@ export function Chatbot() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about a phone..."
+            placeholder="Ask about a product..."
             disabled={isLoading}
             autoComplete="off"
           />
@@ -145,3 +148,5 @@ export function Chatbot() {
     </Card>
   );
 }
+
+    

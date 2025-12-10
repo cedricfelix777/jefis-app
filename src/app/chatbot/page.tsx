@@ -8,7 +8,7 @@ export default function ChatbotPage() {
             <CardHeader>
                 <CardTitle className="font-headline text-2xl">Estel - Your AI Assistant</CardTitle>
                 <CardDescription>
-                Hi! I'm Estel. As an AI powered by Google, I can help you find the perfect phone. Ask me about models, storage, or for a recommendation!
+                Hi! I'm Estel. As an AI powered by Google, I can help you find the perfect product. Ask me about models, storage, or for a recommendation!
                 </CardDescription>
             </CardHeader>
         </Card>
@@ -16,3 +16,5 @@ export default function ChatbotPage() {
     </div>
   );
 }
+
+    

@@ -1,37 +1,38 @@
+
 'use server';
 
 /**
- * @fileOverview A chatbot that recommends phone models based on user needs and preferences.
+ * @fileOverview A chatbot that recommends product models based on user needs and preferences.
  *
- * - phoneRecommendationChatbot - A function that handles the phone recommendation process.
- * - PhoneRecommendationChatbotInput - The input type for the phoneRecommendationChatbot function.
- * - PhoneRecommendationChatbotOutput - The return type for the phoneRecommendationChatbot function.
+ * - productRecommendationChatbot - A function that handles the product recommendation process.
+ * - ProductRecommendationChatbotInput - The input type for the productRecommendationChatbot function.
+ * - ProductRecommendationChatbotOutput - The return type for the productRecommendationChatbot function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const PhoneRecommendationChatbotInputSchema = z.object({
-  query: z.string().describe('The user query about phone recommendations.'),
+const ProductRecommendationChatbotInputSchema = z.object({
+  query: z.string().describe('The user query about product recommendations (phones, laptops, accessories).'),
 });
-export type PhoneRecommendationChatbotInput = z.infer<typeof PhoneRecommendationChatbotInputSchema>;
+export type ProductRecommendationChatbotInput = z.infer<typeof ProductRecommendationChatbotInputSchema>;
 
-const PhoneRecommendationChatbotOutputSchema = z.object({
-  recommendation: z.string().describe('The phone model recommendation based on the user query.'),
+const ProductRecommendationChatbotOutputSchema = z.object({
+  recommendation: z.string().describe('The product model recommendation based on the user query.'),
 });
-export type PhoneRecommendationChatbotOutput = z.infer<typeof PhoneRecommendationChatbotOutputSchema>;
+export type ProductRecommendationChatbotOutput = z.infer<typeof ProductRecommendationChatbotOutputSchema>;
 
-export async function phoneRecommendationChatbot(input: PhoneRecommendationChatbotInput): Promise<PhoneRecommendationChatbotOutput> {
-  return phoneRecommendationChatbotFlow(input);
+export async function productRecommendationChatbot(input: ProductRecommendationChatbotInput): Promise<ProductRecommendationChatbotOutput> {
+  return productRecommendationChatbotFlow(input);
 }
 
 const prompt = ai.definePrompt({
-  name: 'phoneRecommendationChatbotPrompt',
-  input: {schema: PhoneRecommendationChatbotInputSchema},
-  output: {schema: PhoneRecommendationChatbotOutputSchema},
+  name: 'productRecommendationChatbotPrompt',
+  input: {schema: ProductRecommendationChatbotInputSchema},
+  output: {schema: ProductRecommendationChatbotOutputSchema},
   prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your recommendations are powered by Google's advanced AI, like Gemini.
 
-Your role is to recommend phone models based on user needs and preferences.
+Your role is to recommend products like phones, laptops, or accessories based on user needs and preferences.
 
 When you give a recommendation, be conversational and start by introducing yourself. For example: "Hi, I'm Estel! Using Google's AI, I've found a great recommendation for you...".
 
@@ -60,14 +61,16 @@ Recommendation: `,
   },
 });
 
-const phoneRecommendationChatbotFlow = ai.defineFlow(
+const productRecommendationChatbotFlow = ai.defineFlow(
   {
-    name: 'phoneRecommendationChatbotFlow',
-    inputSchema: PhoneRecommendationChatbotInputSchema,
-    outputSchema: PhoneRecommendationChatbotOutputSchema,
+    name: 'productRecommendationChatbotFlow',
+    inputSchema: ProductRecommendationChatbotInputSchema,
+    outputSchema: ProductRecommendationChatbotOutputSchema,
   },
   async input => {
     const {output} = await prompt(input);
     return output!;
   }
 );
+
+    

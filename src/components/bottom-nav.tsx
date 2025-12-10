@@ -132,7 +132,7 @@ export function BottomNav() {
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
-                    <Link href="/publish">Publish Phone</Link>
+                    <Link href="/publish">Publish Item</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem>My Listings</DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
@@ -146,3 +146,5 @@ export function BottomNav() {
     </footer>
   );
 }
+
+    

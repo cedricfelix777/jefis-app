@@ -3,8 +3,9 @@ import { PlaceHolderImages } from './placeholder-images';
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
 const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageHint || '';
 
-export type Phone = {
+export type Product = {
   id: string;
+  category: 'Phone' | 'Laptop' | 'Accessory';
   brand: string;
   model: string;
   price: number;
@@ -23,11 +24,12 @@ export type Phone = {
   status: 'New' | 'Used';
   color: string;
   description: string;
+  postedAt: string;
 };
 
 export type Comment = {
   id: string;
-  phoneId: string;
+  productId: string;
   user: {
     name: string;
     avatarUrl: string;
@@ -37,9 +39,10 @@ export type Comment = {
   timestamp: string;
 };
 
-export const phones: Phone[] = [
+export const products: Product[] = [
   {
     id: '1',
+    category: 'Phone',
     brand: 'Pixel',
     model: '8 Pro',
     price: 1900000,
@@ -58,9 +61,11 @@ export const phones: Phone[] = [
     status: 'Used',
     color: 'Obsidian',
     description: 'The latest Pixel phone with the best camera and AI features. Barely used, in pristine condition.',
+    postedAt: '2024-07-29T10:00:00Z'
   },
   {
     id: '2',
+    category: 'Phone',
     brand: 'Samsung',
     model: 'Galaxy S23 Ultra',
     price: 2400000,
@@ -79,9 +84,34 @@ export const phones: Phone[] = [
     status: 'New',
     color: 'Phantom Black',
     description: 'A powerhouse of a phone with a stunning display and versatile S Pen. Perfect for productivity and gaming.',
+    postedAt: '2024-07-28T10:00:00Z'
+  },
+  {
+    id: '7',
+    category: 'Laptop',
+    brand: 'Apple',
+    model: 'MacBook Air M2',
+    price: 3200000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-1',
+      name: 'Apple Resellers TZ',
+      location: 'Arusha',
+      contact: '+255734567890',
+      avatarUrl: findImage('user-1'),
+      avatarHint: findImageHint('user-1'),
+    },
+    imageUrl: findImage('laptop-1'),
+    imageHint: findImageHint('laptop-1'),
+    storage: '256GB',
+    status: 'New',
+    color: 'Midnight',
+    description: 'Brand new MacBook Air with the powerful M2 chip. Lightweight, fast, and perfect for students or professionals.',
+    postedAt: '2024-07-27T12:00:00Z',
   },
   {
     id: '3',
+    category: 'Phone',
     brand: 'iPhone',
     model: '14 Pro Max',
     price: 3000000,
@@ -100,9 +130,34 @@ export const phones: Phone[] = [
     status: 'Used',
     color: 'Space Black',
     description: 'Experience the dynamic island and an amazing camera system. The best iPhone experience you can get.',
+    postedAt: '2024-07-27T10:00:00Z'
+  },
+  {
+    id: '8',
+    category: 'Accessory',
+    brand: 'Anker',
+    model: 'PowerCore 10000',
+    price: 80000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-4',
+      name: 'Fast Phones',
+      location: 'Dar es Salaam',
+      contact: '+255745678901',
+      avatarUrl: findImage('user-4'),
+      avatarHint: findImageHint('user-4'),
+    },
+    imageUrl: findImage('accessory-1'),
+    imageHint: findImageHint('accessory-1'),
+    storage: '10000mAh',
+    status: 'New',
+    color: 'Black',
+    description: 'A compact and portable power bank to keep your devices charged on the go.',
+    postedAt: '2024-07-26T18:00:00Z',
   },
   {
     id: '4',
+    category: 'Phone',
     brand: 'OnePlus',
     model: '11',
     price: 1600000,
@@ -121,9 +176,11 @@ export const phones: Phone[] = [
     status: 'New',
     color: 'Titan Black',
     description: 'Blazing fast performance and quick charging. A true flagship killer.',
+    postedAt: '2024-07-26T10:00:00Z'
   },
   {
     id: '5',
+    category: 'Phone',
     brand: 'Xiaomi',
     model: '13T',
     price: 1300000,
@@ -142,9 +199,34 @@ export const phones: Phone[] = [
     status: 'New',
     color: 'Alpine Blue',
     description: 'Leica co-engineered camera for stunning photos. Great value for money.',
+    postedAt: '2024-07-25T10:00:00Z'
+  },
+  {
+    id: '9',
+    category: 'Laptop',
+    brand: 'Dell',
+    model: 'XPS 15',
+    price: 4500000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-2',
+      name: 'Tech Savvy',
+      location: 'Mwanza',
+      contact: '+255723456789',
+      avatarUrl: findImage('user-2'),
+      avatarHint: findImageHint('user-2'),
+    },
+    imageUrl: findImage('laptop-2'),
+    imageHint: findImageHint('laptop-2'),
+    storage: '1TB SSD',
+    status: 'Used',
+    color: 'Silver',
+    description: 'A powerful Windows laptop with a stunning 4K display. Ideal for creative professionals. Lightly used.',
+    postedAt: '2024-07-24T15:00:00Z',
   },
   {
     id: '6',
+    category: 'Phone',
     brand: 'Tecno',
     model: 'Camon 20 Pro',
     price: 700000,
@@ -163,34 +245,35 @@ export const phones: Phone[] = [
     status: 'Used',
     color: 'Dark Welkin',
     description: 'Affordable phone with a great camera setup for its price point. Perfect for everyday use.',
+    postedAt: '2024-07-23T10:00:00Z'
   },
 ];
 
 export const comments: Comment[] = [
     {
         id: 'c1',
-        phoneId: '1',
+        productId: '1',
         user: { name: 'Asha', avatarUrl: findImage('user-2'), avatarHint: findImageHint('user-2') },
         text: 'Is the price negotiable?',
         timestamp: '2 hours ago',
     },
     {
         id: 'c2',
-        phoneId: '1',
+        productId: '1',
         user: { name: 'Brian', avatarUrl: findImage('user-4'), avatarHint: findImageHint('user-4') },
         text: 'Does it come with the original box and accessories?',
         timestamp: '1 hour ago',
     },
     {
         id: 'c3',
-        phoneId: '1',
+        productId: '1',
         user: { name: 'Gadget World', avatarUrl: findImage('user-3'), avatarHint: findImageHint('user-3') },
         text: 'Price is slightly negotiable. Yes, comes with all original accessories.',
         timestamp: '30 minutes ago',
     },
     {
         id: 'c4',
-        phoneId: '2',
+        productId: '2',
         user: { name: 'Chris', avatarUrl: findImage('user-1'), avatarHint: findImageHint('user-1') },
         text: 'What is the battery health?',
         timestamp: '5 hours ago',
@@ -210,3 +293,5 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
+
+    

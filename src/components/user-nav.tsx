@@ -29,9 +29,9 @@ export function UserNav() {
 
   if (!user) {
     return (
-      <Button asChild>
-        <Link href="/login">Sign In / Sign Up</Link>
-      </Button>
+        <Button asChild>
+          <Link href="/login">Sign In / Sign Up</Link>
+        </Button>
     );
   }
 
@@ -57,7 +57,7 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
-            <Link href="/publish">Publish Phone</Link>
+            <Link href="/publish">Publish Item</Link>
           </DropdownMenuItem>
           <DropdownMenuItem>My Listings</DropdownMenuItem>
           <DropdownMenuItem>Settings</DropdownMenuItem>
@@ -70,3 +70,5 @@ export function UserNav() {
     </DropdownMenu>
   );
 }
+
+    

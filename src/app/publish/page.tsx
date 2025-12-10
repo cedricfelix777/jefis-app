@@ -18,6 +18,7 @@ import { Camera, Upload, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function PublishPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -63,12 +64,26 @@ export default function PublishPage() {
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-headline">Publish a Phone for Sale</CardTitle>
+          <CardTitle className="text-2xl font-headline">Publish an Item for Sale</CardTitle>
           <CardDescription>
-            Fill in the details below to list your phone on Simu Ze2.
+            Fill in the details below to list your item on Simu Ze2.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
+          <div className="grid gap-2">
+            <Label htmlFor="category">Category</Label>
+            <Select>
+              <SelectTrigger id="category">
+                <SelectValue placeholder="Select a category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="phone">Phone</SelectItem>
+                <SelectItem value="laptop">Laptop</SelectItem>
+                <SelectItem value="accessory">Accessory</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="grid gap-2">
               <Label htmlFor="brand">Brand (e.g., Samsung)</Label>
@@ -86,8 +101,8 @@ export default function PublishPage() {
               <Input id="price" type="number" placeholder="1800000" />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="storage">Storage (e.g., 256GB)</Label>
-                <Input id="storage" placeholder="256GB" />
+                <Label htmlFor="storage">Storage / Capacity</Label>
+                <Input id="storage" placeholder="e.g., 256GB or 10000mAh" />
             </div>
           </div>
           
@@ -124,12 +139,12 @@ export default function PublishPage() {
 
           <div className="grid gap-2">
             <Label htmlFor="description">Description</Label>
-            <Textarea id="description" placeholder="Briefly describe the phone's condition, features, etc." />
+            <Textarea id="description" placeholder="Briefly describe the item's condition, features, etc." />
           </div>
 
           <div className="grid gap-4">
             <div>
-              <Label>Phone Images & Video</Label>
+              <Label>Item Images & Video</Label>
               <div className="mt-2 grid gap-4">
                 <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center">
                     <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
@@ -159,3 +174,5 @@ export default function PublishPage() {
     </div>
   );
 }
+
+    

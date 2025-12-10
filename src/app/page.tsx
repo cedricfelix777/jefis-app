@@ -1,5 +1,5 @@
-import { PhoneCard } from "@/components/phone-card";
-import { phones } from "@/lib/data";
+import { ProductCard } from "@/components/product-card";
+import { products } from "@/lib/data";
 
 export default function Home({
   searchParams,
@@ -9,21 +9,22 @@ export default function Home({
   };
 }) {
   const searchQuery = searchParams?.query || "";
-  const filteredPhones = phones.filter((phone) => {
+  const filteredProducts = products.filter((product) => {
     const searchTerm = searchQuery.toLowerCase();
     return (
-      phone.brand.toLowerCase().includes(searchTerm) ||
-      phone.model.toLowerCase().includes(searchTerm) ||
-      phone.seller.location.toLowerCase().includes(searchTerm)
+      product.brand.toLowerCase().includes(searchTerm) ||
+      product.model.toLowerCase().includes(searchTerm) ||
+      product.seller.location.toLowerCase().includes(searchTerm) ||
+      product.category.toLowerCase().includes(searchTerm)
     );
   });
 
   return (
     <div className="container py-8">
-      {filteredPhones.length > 0 ? (
+      {filteredProducts.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredPhones.map((phone) => (
-            <PhoneCard key={phone.id} phone={phone} />
+          {filteredProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       ) : (
