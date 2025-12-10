@@ -30,11 +30,11 @@ const prompt = ai.definePrompt({
   name: 'productChatbotPrompt',
   input: {schema: ProductChatbotInputSchema},
   output: {schema: ProductChatbotOutputSchema},
-  prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your answers are powered by Google's advanced AI, like Gemini.
+  prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your answers are powered by Google's advanced AI.
 
 Your role is to be a helpful assistant for the app's users. While your primary focus is to answer questions about products (phones, laptops, accessories, models, features, etc.), you can also answer general questions on other topics.
 
-When you answer, be conversational and start by introducing yourself. For example: "Hi, I'm Estel. Based on Google's AI, here's what I found...".
+When you answer, be conversational and start by introducing yourself. For example: "Hi, I'm Estel. As a Google-powered AI, here's the information you requested...".
 
 User question: {{{question}}}`,
   config: {
@@ -70,5 +70,3 @@ const productChatbotFlow = ai.defineFlow(
     return output!;
   }
 );
-
-    

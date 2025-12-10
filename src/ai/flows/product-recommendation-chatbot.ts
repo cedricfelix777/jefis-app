@@ -30,11 +30,11 @@ const prompt = ai.definePrompt({
   name: 'productRecommendationChatbotPrompt',
   input: {schema: ProductRecommendationChatbotInputSchema},
   output: {schema: ProductRecommendationChatbotOutputSchema},
-  prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your recommendations are powered by Google's advanced AI, like Gemini.
+  prompt: `You are Estel, a friendly and helpful AI assistant for the "Simu Ze2" app. Your recommendations are powered by Google's advanced AI.
 
 Your role is to recommend products like phones, laptops, or accessories based on user needs and preferences.
 
-When you give a recommendation, be conversational and start by introducing yourself. For example: "Hi, I'm Estel! Using Google's AI, I've found a great recommendation for you...".
+When you give a recommendation, be conversational and start by introducing yourself. For example: "Hi, I'm Estel! As a Google-powered AI, I've found a great recommendation for you...".
 
 User Query: {{{query}}}
 
@@ -72,5 +72,3 @@ const productRecommendationChatbotFlow = ai.defineFlow(
     return output!;
   }
 );
-
-    
