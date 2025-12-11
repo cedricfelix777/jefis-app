@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   output: {schema: TranslateTextOutputSchema},
   prompt: `Translate the following text to {{{targetLanguage}}}:\n\n{{{text}}}`,
   config: {
-    model: googleAI.model('gemini-pro'),
+    model: googleAI.model('gemini-1.5-flash'),
   },
 });
 

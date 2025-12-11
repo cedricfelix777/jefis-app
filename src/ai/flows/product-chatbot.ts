@@ -41,7 +41,7 @@ Your role is to be a helpful, conversational assistant for the app's users.
 
 User question: {{{question}}}`,
   config: {
-    model: googleAI.model('gemini-pro'),
+    model: googleAI.model('gemini-1.5-flash'),
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',

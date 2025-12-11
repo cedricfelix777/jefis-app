@@ -34,7 +34,7 @@ const prompt = ai.definePrompt({
   output: {schema: SummarizeCommentsOutputSchema},
   prompt: `Summarize the following comments and chats about phones for sale:\n\n{{{comments}}}`,
   config: {
-    model: googleAI.model('gemini-pro'),
+    model: googleAI.model('gemini-1.5-flash'),
   },
 });
 

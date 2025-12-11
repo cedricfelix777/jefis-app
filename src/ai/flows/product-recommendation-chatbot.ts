@@ -41,7 +41,7 @@ User Query: {{{query}}}
 
 Recommendation: `,
   config: {
-    model: googleAI.model('gemini-pro'),
+    model: googleAI.model('gemini-1.5-flash'),
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
