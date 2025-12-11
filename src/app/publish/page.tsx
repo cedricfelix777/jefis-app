@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, RefreshCcw, Upload, Video } from "lucide-react";
+import { Camera, RefreshCcw, Upload, Video, Trash2, Mic } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,45 +24,72 @@ import Image from "next/image";
 export default function PublishPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    const getCameraPermission = async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.error("Camera API is not available in this browser.");
-        setHasCameraPermission(false);
-        toast({
-            variant: 'destructive',
-            title: 'Camera Not Supported',
-            description: 'Your browser does not support the camera API.',
-        });
-        return;
-      }
+  const getMediaStream = async () => {
+    if (streamRef.current) return streamRef.current;
 
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        setHasCameraPermission(true);
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings to use this app.',
-        });
-      }
-    };
-
-    if (!capturedImage) {
-      getCameraPermission();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      console.error("Camera API is not available in this browser.");
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Not Supported',
+        description: 'Your browser does not support the camera API.',
+      });
+      return null;
     }
-  }, [toast, capturedImage]);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      streamRef.current = stream;
+      setHasCameraPermission(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      return stream;
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description: 'Please enable camera and microphone permissions in your browser settings to use this app.',
+      });
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    if (!capturedImage && !recordedVideoUrl) {
+      getMediaStream();
+    }
+    
+    return () => {
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => track.stop());
+            streamRef.current = null;
+        }
+    }
+  }, [capturedImage, recordedVideoUrl]);
+
+  const stopCurrentStream = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+    }
+  }
 
   const handleTakePhoto = () => {
     if (videoRef.current && canvasRef.current) {
@@ -74,19 +101,53 @@ export default function PublishPage() {
       context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
       const dataUrl = canvas.toDataURL('image/png');
       setCapturedImage(dataUrl);
-
-      // Stop video stream
-      if (video.srcObject) {
-        const stream = video.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
-        video.srcObject = null;
-      }
+      setRecordedVideoUrl(null);
+      stopCurrentStream();
     }
   };
 
-  const handleRetakePhoto = () => {
+  const handleStartRecording = async () => {
     setCapturedImage(null);
-  }
+    const stream = await getMediaStream();
+    if (!stream) return;
+
+    setIsRecording(true);
+    const recordedChunks: Blob[] = [];
+    const mediaRecorder = new MediaRecorder(stream);
+    mediaRecorderRef.current = mediaRecorder;
+
+    mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+        }
+    };
+
+    mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        setRecordedVideoUrl(url);
+        setIsRecording(false);
+        stopCurrentStream();
+    };
+
+    mediaRecorder.start();
+  };
+
+  const handleStopRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  const handleRetake = () => {
+    setCapturedImage(null);
+    setRecordedVideoUrl(null);
+    if(mediaRecorderRef.current && isRecording){
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+    }
+    // The useEffect will handle getting a new stream
+  };
 
 
   return (
@@ -178,6 +239,8 @@ export default function PublishPage() {
                 <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative">
                     {capturedImage ? (
                       <Image src={capturedImage} alt="Captured item" layout="fill" objectFit="cover" />
+                    ) : recordedVideoUrl ? (
+                      <video src={recordedVideoUrl} className="w-full h-full object-cover" controls autoPlay loop />
                     ) : (
                       <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                     )}
@@ -187,17 +250,29 @@ export default function PublishPage() {
                   <Alert variant="destructive">
                       <AlertTitle>Camera Access Required</AlertTitle>
                       <AlertDescription>
-                        Please allow camera access in your browser to record video.
+                        Please allow camera and mic access in your browser to take photos and record video.
                       </AlertDescription>
                   </Alert>
                 )}
-                <div className="flex items-center gap-4">
-                    {capturedImage ? (
-                      <Button variant="outline" onClick={handleRetakePhoto}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
+                <div className="flex items-center flex-wrap gap-4">
+                    {capturedImage || recordedVideoUrl ? (
+                      <Button variant="outline" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
                     ) : (
-                      <Button variant="outline" onClick={handleTakePhoto} disabled={!hasCameraPermission}><Camera className="mr-2 h-4 w-4" /> Take Photo</Button>
+                      <>
+                        <Button variant="outline" onClick={handleTakePhoto} disabled={!hasCameraPermission || isRecording}>
+                          <Camera className="mr-2 h-4 w-4" /> Take Photo
+                        </Button>
+                        {isRecording ? (
+                            <Button onClick={handleStopRecording} variant="destructive">
+                                <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
+                            </Button>
+                        ) : (
+                            <Button variant="outline" onClick={handleStartRecording} disabled={!hasCameraPermission}>
+                                <Video className="mr-2 h-4 w-4" /> Take Video
+                            </Button>
+                        )}
+                      </>
                     )}
-                    <Button variant="outline" disabled><Video className="mr-2 h-4 w-4" /> Take Video</Button>
                     <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload</Button>
                 </div>
                 <p className="text-xs text-muted-foreground">You can take a photo, record a video, or upload from your device.</p>
