@@ -191,7 +191,7 @@ service cloud.firestore {
     match /phoneListings/{phoneListingId}/comments/{commentId} {
       allow get, list: if true;
       allow create: if isSignedIn() && newDocHasCorrectOwner() && request.resource.data.phoneListingId == phoneListingId;
-      allow update: if isSignedIn() && resource != null && isOwner(resource.data.userId) && ownerIsImmutable() && request.resource.data.phoneListingId == resource.data.phoneListingId;
+      allow update: if isSignedIn() && resource != null && (isOwner(resource.data.userId) && ownerIsImmutable() && request.resource.data.phoneListingId == resource.data.phoneListingId) || (request.resource.data.likes == resource.data.likes + 1);
       allow delete: if isSignedIn() && resource != null && isOwner(resource.data.userId);
     }
 
@@ -221,3 +221,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

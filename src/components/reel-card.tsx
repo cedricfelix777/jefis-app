@@ -4,7 +4,7 @@
 import { Reel } from "@/app/reels/page";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Send, Download, Share2 } from "lucide-react";
+import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent } from "./ui/card";
 import { useState, useRef, useEffect } from "react";
@@ -16,6 +16,7 @@ import { Comment } from "@/lib/data";
 import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
+import { formatDistanceToNow } from 'date-fns';
 
 interface ReelCardProps {
     reel: Reel;
@@ -223,6 +224,15 @@ export function ReelCard({ reel }: ReelCardProps) {
 
 
 function CommentItem({ comment }: { comment: Comment}) {
+    const [liked, setLiked] = useState(false);
+    const [likes, setLikes] = useState(comment.likes || 0);
+
+    const handleLike = () => {
+        setLiked(!liked);
+        setLikes(liked ? likes - 1 : likes + 1);
+        // In a real app, you would also update the backend here
+    }
+    
     return (
         <div className="flex items-start gap-3">
              <Link href={`/profile/${comment.user.id}`}>
@@ -231,12 +241,24 @@ function CommentItem({ comment }: { comment: Comment}) {
                     <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
                 </Avatar>
             </Link>
-            <div>
+            <div className="flex-1">
                 <div className="flex items-center gap-2">
                     <Link href={`/profile/${comment.user.id}`} className="font-semibold text-sm hover:underline">{comment.user.name}</Link>
-                    <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
+                    <span className="text-xs text-muted-foreground">
+                        {comment.timestamp ? formatDistanceToNow(new Date(comment.timestamp), { addSuffix: true }) : ''}
+                    </span>
                 </div>
                 <p className="text-sm">{comment.text}</p>
+                <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={handleLike}>
+                        <ThumbsUp className={`h-3 w-3 mr-1 ${liked ? 'text-primary fill-primary' : ''}`} />
+                        {likes}
+                    </Button>
+                    <Button variant="ghost" size="sm" className="p-1 h-auto">
+                        <MessageCircle className="h-3 w-3 mr-1" />
+                        Reply
+                    </Button>
+                </div>
             </div>
         </div>
     )

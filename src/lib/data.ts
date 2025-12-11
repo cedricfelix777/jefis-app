@@ -31,15 +31,21 @@ export type Product = {
 
 export type Comment = {
   id: string;
-  productId?: string; // Optional since it might not apply to reels comments in this structure
+  productId?: string;
   user: {
     id: string;
     name: string;
     avatarUrl: string;
     avatarHint: string;
   };
+  userId: string;
+  userName: string;
+  userAvatar: string;
   text: string;
-  timestamp: string;
+  timestamp: string | any;
+  datePublished?: any;
+  parentCommentId?: string | null;
+  likes?: number;
 };
 
 export const products: Product[] = [
@@ -268,6 +274,9 @@ export const productComments: Comment[] = [
         user: { id: 'user-2', name: 'Asha', avatarUrl: findImage('user-2'), avatarHint: findImageHint('user-2') },
         text: 'Is the price negotiable?',
         timestamp: '2 hours ago',
+        userId: 'user-2',
+        userName: 'Asha',
+        userAvatar: findImage('user-2'),
     },
     {
         id: 'c2',
@@ -275,6 +284,9 @@ export const productComments: Comment[] = [
         user: { id: 'user-4', name: 'Brian', avatarUrl: findImage('user-4'), avatarHint: findImageHint('user-4') },
         text: 'Does it come with the original box and accessories?',
         timestamp: '1 hour ago',
+        userId: 'user-4',
+        userName: 'Brian',
+        userAvatar: findImage('user-4'),
     },
     {
         id: 'c3',
@@ -282,6 +294,9 @@ export const productComments: Comment[] = [
         user: { id: 'seller-3', name: 'Gadget World', avatarUrl: findImage('user-3'), avatarHint: findImageHint('user-3') },
         text: 'Price is slightly negotiable. Yes, comes with all original accessories.',
         timestamp: '30 minutes ago',
+        userId: 'seller-3',
+        userName: 'Gadget World',
+        userAvatar: findImage('user-3'),
     },
     {
         id: 'c4',
@@ -289,6 +304,9 @@ export const productComments: Comment[] = [
         user: { id: 'user-1', name: 'Chris', avatarUrl: findImage('user-1'), avatarHint: findImageHint('user-1') },
         text: 'What is the battery health?',
         timestamp: '5 hours ago',
+        userId: 'user-1',
+        userName: 'Chris',
+        userAvatar: findImage('user-1'),
     },
 ];
 
@@ -307,3 +325,5 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
+
+    

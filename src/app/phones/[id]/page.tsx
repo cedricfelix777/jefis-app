@@ -9,10 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from "@/firebase";
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { products } from "@/lib/data";
-import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check } from "lucide-react";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { products, type Comment as CommentType } from "@/lib/data";
+import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -32,6 +32,7 @@ export default function ProductDetailPage() {
 
   const [message, setMessage] = useState("");
   const [liked, setLiked] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
 
   const currentUserProfileRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -47,22 +48,17 @@ export default function ProductDetailPage() {
   const { data: followDoc } = useDoc(followDocRef);
   const isFollowing = !!followDoc;
 
-  const messagesCollectionRef = useMemoFirebase(() => {
-    if (!user || !product) return null;
-    const conversationId = [user.uid, product.seller.id].sort().join('_');
-    return collection(firestore, 'messages', conversationId, 'chats');
-  }, [firestore, user, product]);
+  const commentsCollectionRef = useMemoFirebase(() => {
+    if (!product) return null;
+    return collection(firestore, 'phoneListings', product.id, 'comments');
+  }, [firestore, product]);
 
-  const { data: messages, isLoading: messagesLoading } = useCollection<{
-    text: string;
-    senderId: string;
-    timestamp: any;
-    userName: string;
-    userAvatar: string;
-  }>(
-    messagesCollectionRef ? query(messagesCollectionRef, orderBy('timestamp', 'asc')) : null
+  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(
+    commentsCollectionRef ? query(commentsCollectionRef, orderBy('datePublished', 'asc')) : null
   );
 
+  const topLevelComments = useMemo(() => comments?.filter(c => !c.parentCommentId), [comments]);
+  const replies = useMemo(() => comments?.filter(c => c.parentCommentId), [comments]);
 
   if (!product) {
     notFound();
@@ -84,24 +80,37 @@ export default function ProductDetailPage() {
   const handleSendMessage = () => {
     if (!user) return router.push('/login');
     if (!checkBio()) return;
-    if (!message.trim() || !messagesCollectionRef) return;
+    if (!message.trim() || !commentsCollectionRef) return;
 
-    addDocumentNonBlocking(messagesCollectionRef, {
+    addDocumentNonBlocking(commentsCollectionRef, {
         text: message,
-        senderId: user.uid,
-        timestamp: serverTimestamp(),
+        userId: user.uid,
         userName: user.displayName || "Anonymous",
         userAvatar: user.photoURL || "",
+        phoneListingId: product.id,
+        datePublished: serverTimestamp(),
+        parentCommentId: replyingTo,
+        likes: 0,
     })
     setMessage("");
+    setReplyingTo(null);
   }
+  
+  const handleLikeComment = (commentId: string, currentLikes: number) => {
+    if (!user) return router.push('/login');
+    if (!checkBio()) return;
+    if (!commentsCollectionRef) return;
+  
+    const commentRef = doc(commentsCollectionRef, commentId);
+    updateDocumentNonBlocking(commentRef, { likes: currentLikes + 1 });
+  };
 
   const handleContactSeller = () => {
     if (!user) {
         router.push('/login');
         return;
     }
-    document.getElementById('chat-section')?.focus();
+    document.getElementById('comments-section')?.focus();
   }
 
   const handleLike = () => {
@@ -271,35 +280,30 @@ export default function ProductDetailPage() {
       
       <Separator className="my-12" />
 
-      <div id="chat-section">
-        <h2 className="text-2xl font-bold font-headline mb-6">Chat with Seller</h2>
-        <div className="space-y-6 h-96 overflow-y-auto pr-4 border rounded-lg p-4">
-          {messagesLoading && <p>Loading messages...</p>}
-          {messages && messages.map(msg => (
-            <div key={msg.id} className={`flex items-start gap-4 ${msg.senderId === user?.uid ? 'justify-end' : ''}`}>
-               {msg.senderId !== user?.uid && (
-                <Link href={`/profile/${msg.senderId}`}>
-                    <Avatar>
-                        <AvatarImage src={msg.userAvatar} alt={msg.userName} />
-                        <AvatarFallback>{msg.userName?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                </Link>
-                )}
-              <div className={`rounded-lg px-4 py-2 max-w-lg ${msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                <p className="text-sm">{msg.text}</p>
-                 <p className="text-xs text-right mt-1 opacity-70">{msg.timestamp?.toDate().toLocaleTimeString()}</p>
+      <div id="comments-section">
+        <h2 className="text-2xl font-bold font-headline mb-6">Comments</h2>
+        <div className="space-y-6">
+          {commentsLoading && <p>Loading comments...</p>}
+          {topLevelComments && topLevelComments.map(comment => (
+            <div key={comment.id}>
+              <CommentItem 
+                comment={comment}
+                onReply={setReplyingTo}
+                onLikeComment={handleLikeComment}
+              />
+              <div className="ml-10 mt-4 space-y-4 border-l-2 pl-4">
+                {replies?.filter(r => r.parentCommentId === comment.id).map(reply => (
+                  <CommentItem 
+                    key={reply.id} 
+                    comment={reply}
+                    onReply={setReplyingTo}
+                    onLikeComment={handleLikeComment}
+                  />
+                ))}
               </div>
-               {msg.senderId === user?.uid && (
-                 <Link href={`/profile/${user.uid}`}>
-                    <Avatar>
-                        <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
-                        <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                    </Avatar>
-                </Link>
-                )}
             </div>
           ))}
-           {!messages && !messagesLoading && <p className="text-center text-muted-foreground">No messages yet. Start the conversation!</p>}
+          {!topLevelComments && !commentsLoading && <p className="text-center text-muted-foreground py-8">No comments yet. Be the first to comment!</p>}
         </div>
 
         <div className="mt-8 flex items-start gap-4">
@@ -308,8 +312,14 @@ export default function ProductDetailPage() {
                 <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
             </Avatar>
             <div className="relative flex-1">
+                 {replyingTo && (
+                    <div className="text-sm text-muted-foreground mb-2">
+                        Replying to {comments?.find(c => c.id === replyingTo)?.userName || 'a comment'}
+                        <Button variant="link" size="sm" onClick={() => setReplyingTo(null)}>Cancel</Button>
+                    </div>
+                )}
                 <Textarea 
-                    placeholder="Write a message..." 
+                    placeholder="Write a comment..." 
                     className="pr-12"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
@@ -327,10 +337,44 @@ export default function ProductDetailPage() {
                 </Button>
             </div>
         </div>
-        {!user && <p className="text-sm text-muted-foreground mt-2">Please <Link href="/login" className="underline">log in</Link> to send a message.</p>}
+        {!user && <p className="text-sm text-muted-foreground mt-2">Please <Link href="/login" className="underline">log in</Link> to comment.</p>}
       </div>
     </div>
   );
 }
+
+function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType, onReply: (id: string) => void, onLikeComment: (id: string, likes: number) => void }) {
+    return (
+        <div className="flex items-start gap-3">
+            <Link href={`/profile/${comment.userId}`}>
+                <Avatar className="h-8 w-8 border">
+                    <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                    <AvatarFallback>{comment.userName?.charAt(0) || 'A'}</AvatarFallback>
+                </Avatar>
+            </Link>
+            <div className="flex-1">
+                <div className="flex items-center gap-2">
+                    <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
+                    <span className="text-xs text-muted-foreground">
+                        {comment.datePublished?.toDate ? formatDistanceToNow(comment.datePublished.toDate(), { addSuffix: true }) : 'Just now'}
+                    </span>
+                </div>
+                <p className="text-sm text-foreground/90">{comment.text}</p>
+                <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => onLikeComment(comment.id, comment.likes || 0)}>
+                        <ThumbsUp className="h-3 w-3 mr-1" />
+                        {comment.likes || 0}
+                    </Button>
+                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => onReply(comment.id)}>
+                        <MessageSquare className="h-3 w-3 mr-1" />
+                        Reply
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+    
 
     
