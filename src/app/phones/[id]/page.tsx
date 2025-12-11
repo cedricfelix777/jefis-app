@@ -19,6 +19,7 @@ import { notFound, useRouter, useParams } from "next/navigation";
 import { useState } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
 
 export default function ProductDetailPage() {
@@ -164,16 +165,26 @@ export default function ProductDetailPage() {
   return (
     <div className="container max-w-6xl mx-auto py-8 px-4 pb-24">
       <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-        <div className="relative aspect-[3/4] rounded-lg overflow-hidden shadow-lg">
-          <Image
-            src={product.imageUrl}
-            alt={`${product.brand} ${product.model}`}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover"
-            data-ai-hint={product.imageHint}
-          />
-        </div>
+        <Carousel className="w-full">
+            <CarouselContent>
+                {product.imageUrls.map((url, index) => (
+                    <CarouselItem key={index}>
+                        <div className="relative aspect-[3/4] rounded-lg overflow-hidden shadow-lg">
+                            <Image
+                                src={url}
+                                alt={`${product.brand} ${product.model} - image ${index + 1}`}
+                                fill
+                                sizes="(max-width: 768px) 100vw, 50vw"
+                                className="object-cover"
+                                data-ai-hint={product.imageHints[index]}
+                            />
+                        </div>
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+            <CarouselPrevious className="left-4" />
+            <CarouselNext className="right-4" />
+        </Carousel>
 
         <div className="flex flex-col gap-6">
           <div>
@@ -295,5 +306,3 @@ export default function ProductDetailPage() {
     </div>
   );
 }
-
-    

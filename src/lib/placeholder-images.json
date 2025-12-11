@@ -1,10 +1,22 @@
 {
   "placeholderImages": [
     {
-      "id": "phone-1",
-      "description": "A modern smartphone with a large screen.",
+      "id": "phone-1-a",
+      "description": "A modern smartphone with a large screen, front view.",
       "imageUrl": "https://images.unsplash.com/photo-1662468353955-d7adce63c1be?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzbWFydHBob25lJTIwc2NyZWVufGVufDB8fHx8MTc2NTM2NzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "smartphone screen"
+    },
+    {
+      "id": "phone-1-b",
+      "description": "A modern smartphone with a large screen, back view showing cameras.",
+      "imageUrl": "https://images.unsplash.com/photo-1601784551446-20c9e07cdbf1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzbWFydHBob25lJTIwYmFja3xlbnwwfHx8fDE3NjUzNzM3NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone back"
+    },
+    {
+      "id": "phone-1-c",
+      "description": "A modern smartphone with a large screen, angled view.",
+      "imageUrl": "https://images.unsplash.com/photo-1598327105666-0b47a2a0f2a6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzbWFydHBob25lJTIwYW5nbGV8ZW58MHx8fHwxNzY1MzNzM3NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone angle"
     },
     {
       "id": "phone-2",

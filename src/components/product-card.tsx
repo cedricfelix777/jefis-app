@@ -37,12 +37,12 @@ export function ProductCard({ product }: ProductCardProps) {
         <CardHeader className="p-0">
           <div className="relative h-64 w-full">
             <Image
-              src={product.imageUrl}
+              src={product.imageUrls[0]}
               alt={`${product.brand} ${product.model}`}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-              data-ai-hint={product.imageHint}
+              data-ai-hint={product.imageHints[0]}
             />
              <Badge className="absolute top-2 right-2" variant={product.status === 'New' ? 'default' : 'secondary'}>
               {product.status}
