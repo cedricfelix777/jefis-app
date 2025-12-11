@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,12 @@ export default function AboutPage() {
         <p className="text-lg text-foreground/80 leading-relaxed">
           Our mission is to bring transparency and convenience to the mobile phone market. We empower both buyers and sellers by providing a reliable, easy-to-use platform for discovering, discussing, and dealing in mobile devices. Whether you're looking for the latest flagship or a budget-friendly option, Simu Ze2 is here to help you connect and transact with confidence.
         </p>
+        
+        <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Community Guidelines</h2>
+        <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
+            We are committed to maintaining a safe and respectful community. There is a zero-tolerance policy for abuse, harassment, hate speech, or any form of harmful content in public posts or comments. Accounts that violate this policy may be suspended or permanently banned. We encourage our users to help us maintain a positive environment by reporting any inappropriate behavior.
+        </p>
+
         <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Contact Us</h2>
         <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
             If you encounter any problems or have questions, please feel free to email us at <a href="mailto:cedricfelix777@gmail.com" className="text-primary hover:underline">cedricfelix777@gmail.com</a>.
