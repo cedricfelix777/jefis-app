@@ -4,10 +4,15 @@
 import { Reel } from "@/app/reels/page";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Send } from "lucide-react";
+import { Heart, MessageCircle, Send, Download, Share2 } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent } from "./ui/card";
 import { useState, useRef, useEffect } from "react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
+import { Input } from "./ui/input";
+import { ScrollArea } from "./ui/scroll-area";
+import { useToast } from "@/hooks/use-toast";
+import { Comment } from "@/lib/data";
 
 interface ReelCardProps {
     reel: Reel;
@@ -16,6 +21,7 @@ interface ReelCardProps {
 export function ReelCard({ reel }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(true);
     const videoRef = useRef<HTMLVideoElement>(null);
+    const { toast } = useToast();
 
     const togglePlay = () => {
         if (videoRef.current) {
@@ -35,7 +41,7 @@ export function ReelCard({ reel }: ReelCardProps) {
         const observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
-              video.play();
+              video.play().catch(e => console.error("Autoplay was prevented:", e));
               setIsPlaying(true);
             } else {
               video.pause();
@@ -53,7 +59,37 @@ export function ReelCard({ reel }: ReelCardProps) {
         return () => {
           observer.unobserve(video);
         };
-      }, []);
+    }, []);
+
+    const handleShare = async () => {
+        const shareData = {
+          title: `Check out this reel from ${reel.user.name}`,
+          text: reel.caption,
+          url: window.location.href, // In a real app, you'd link to the specific reel
+        };
+        try {
+          await navigator.share(shareData);
+        } catch (err) {
+          navigator.clipboard.writeText(window.location.href);
+          toast({
+            title: "Link Copied",
+            description: "Sharing failed, so the link was copied to your clipboard.",
+          });
+        }
+    };
+
+    const handleDownload = () => {
+        const link = document.createElement('a');
+        link.href = reel.videoUrl;
+        link.download = `reel_${reel.id}.mp4`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast({
+            title: "Download Started",
+            description: "Your video is downloading.",
+        });
+    }
 
     return (
         <div className="relative h-[calc(100vh-8rem)] w-full rounded-lg overflow-hidden">
@@ -66,17 +102,17 @@ export function ReelCard({ reel }: ReelCardProps) {
                 onClick={togglePlay}
             />
             <div className="absolute bottom-0 left-0 right-0 text-white p-4 bg-gradient-to-t from-black/60 to-transparent">
-                <div className="flex items-center gap-2 mb-2">
-                    <Avatar className="h-8 w-8 border">
+                <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-2 mb-2 group">
+                    <Avatar className="h-8 w-8 border-2 border-transparent group-hover:border-primary transition-colors">
                         <AvatarImage src={reel.user.avatarUrl} alt={reel.user.name} data-ai-hint={reel.user.avatarHint} />
                         <AvatarFallback>{reel.user.name.charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <span className="font-bold">{reel.user.name}</span>
-                </div>
+                    <span className="font-bold group-hover:text-primary transition-colors">{reel.user.name}</span>
+                </Link>
                 <p className="text-sm mb-2">{reel.caption}</p>
                 {reel.product && (
                      <Link href={`/phones/${reel.product.id}`}>
-                        <Card className="bg-white/20 backdrop-blur-sm border-white/30 mb-4">
+                        <Card className="bg-white/20 backdrop-blur-sm border-white/30 mb-4 hover:bg-white/30 transition-colors">
                             <CardContent className="p-2 flex items-center gap-2">
                                 <div className="bg-white/20 p-2 rounded-md">
                                     <Send className="h-4 w-4 text-white" />
@@ -95,10 +131,67 @@ export function ReelCard({ reel }: ReelCardProps) {
                     <Heart className="h-7 w-7" />
                     <span className="text-xs">{reel.likes}</span>
                 </Button>
-                <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 hover:bg-white/20 hover:text-white">
-                    <MessageCircle className="h-7 w-7" />
-                    <span className="text-xs">{reel.comments}</span>
+                 <Sheet>
+                    <SheetTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 hover:bg-white/20 hover:text-white">
+                            <MessageCircle className="h-7 w-7" />
+                            <span className="text-xs">{reel.commentsCount}</span>
+                        </Button>
+                    </SheetTrigger>
+                    <SheetContent side="bottom" className="h-[80vh] flex flex-col">
+                        <SheetHeader className="text-left">
+                            <SheetTitle>Comments ({reel.commentsCount})</SheetTitle>
+                        </SheetHeader>
+                        <ScrollArea className="flex-1 -mx-6 px-6">
+                            <div className="space-y-4 py-4">
+                                {reel.comments.length > 0 ? reel.comments.map(comment => (
+                                    <CommentItem key={comment.id} comment={comment} />
+                                )) : (
+                                    <p className="text-muted-foreground text-center py-8">No comments yet.</p>
+                                )}
+                            </div>
+                        </ScrollArea>
+                        <div className="mt-auto border-t -mx-6 px-4 pt-4 bg-background">
+                            <form className="flex items-center gap-2">
+                                <Avatar className="h-8 w-8">
+                                    {/* Placeholder for current user */}
+                                    <AvatarFallback>U</AvatarFallback>
+                                </Avatar>
+                                <Input placeholder="Add a comment..." className="flex-1" />
+                                <Button type="submit" size="icon">
+                                    <Send className="h-4 w-4" />
+                                </Button>
+                            </form>
+                        </div>
+                    </SheetContent>
+                </Sheet>
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20 hover:text-white" onClick={handleShare}>
+                    <Share2 className="h-7 w-7" />
                 </Button>
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20 hover:text-white" onClick={handleDownload}>
+                    <Download className="h-7 w-7" />
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+
+function CommentItem({ comment }: { comment: Comment}) {
+    return (
+        <div className="flex items-start gap-3">
+             <Link href={`/profile/${comment.user.id}`}>
+                <Avatar className="h-8 w-8 border">
+                    <AvatarImage src={comment.user.avatarUrl} alt={comment.user.name} data-ai-hint={comment.user.avatarHint} />
+                    <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+            </Link>
+            <div>
+                <div className="flex items-center gap-2">
+                    <Link href={`/profile/${comment.user.id}`} className="font-semibold text-sm hover:underline">{comment.user.name}</Link>
+                    <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
+                </div>
+                <p className="text-sm">{comment.text}</p>
             </div>
         </div>
     )

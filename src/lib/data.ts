@@ -31,8 +31,9 @@ export type Product = {
 
 export type Comment = {
   id: string;
-  productId: string;
+  productId?: string; // Optional since it might not apply to reels comments in this structure
   user: {
+    id: string;
     name: string;
     avatarUrl: string;
     avatarHint: string;
@@ -260,38 +261,39 @@ export const products: Product[] = [
   },
 ];
 
-export const comments: Comment[] = [
+export const productComments: Comment[] = [
     {
         id: 'c1',
         productId: '1',
-        user: { name: 'Asha', avatarUrl: findImage('user-2'), avatarHint: findImageHint('user-2') },
+        user: { id: 'user-2', name: 'Asha', avatarUrl: findImage('user-2'), avatarHint: findImageHint('user-2') },
         text: 'Is the price negotiable?',
         timestamp: '2 hours ago',
     },
     {
         id: 'c2',
         productId: '1',
-        user: { name: 'Brian', avatarUrl: findImage('user-4'), avatarHint: findImageHint('user-4') },
+        user: { id: 'user-4', name: 'Brian', avatarUrl: findImage('user-4'), avatarHint: findImageHint('user-4') },
         text: 'Does it come with the original box and accessories?',
         timestamp: '1 hour ago',
     },
     {
         id: 'c3',
         productId: '1',
-        user: { name: 'Gadget World', avatarUrl: findImage('user-3'), avatarHint: findImageHint('user-3') },
+        user: { id: 'seller-3', name: 'Gadget World', avatarUrl: findImage('user-3'), avatarHint: findImageHint('user-3') },
         text: 'Price is slightly negotiable. Yes, comes with all original accessories.',
         timestamp: '30 minutes ago',
     },
     {
         id: 'c4',
         productId: '2',
-        user: { name: 'Chris', avatarUrl: findImage('user-1'), avatarHint: findImageHint('user-1') },
+        user: { id: 'user-1', name: 'Chris', avatarUrl: findImage('user-1'), avatarHint: findImageHint('user-1') },
         text: 'What is the battery health?',
         timestamp: '5 hours ago',
     },
 ];
 
 export type User = {
+    id: string;
     name: string;
     email: string;
     avatarUrl: string;
@@ -299,6 +301,7 @@ export type User = {
 };
 
 export const loggedInUser: User = {
+    id: 'user-5',
     name: 'Jane Doe',
     email: 'jane.doe@example.com',
     avatarUrl: findImage('user-1'),
