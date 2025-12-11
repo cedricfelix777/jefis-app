@@ -217,11 +217,13 @@ export default function ProductDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarImage src={product.seller.avatarUrl} alt={product.seller.name} data-ai-hint={product.seller.avatarHint} />
-                  <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <span className="font-semibold">{product.seller.name}</span>
+                <Link href={`/profile/${product.seller.id}`} className="flex items-center gap-3 group">
+                    <Avatar>
+                    <AvatarImage src={product.seller.avatarUrl} alt={product.seller.name} data-ai-hint={product.seller.avatarHint} />
+                    <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <span className="font-semibold group-hover:underline">{product.seller.name}</span>
+                </Link>
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -256,20 +258,24 @@ export default function ProductDetailPage() {
           {messages && messages.map(msg => (
             <div key={msg.id} className={`flex items-start gap-4 ${msg.senderId === user?.uid ? 'justify-end' : ''}`}>
                {msg.senderId !== user?.uid && (
-                <Avatar>
-                    <AvatarImage src={msg.userAvatar} alt={msg.userName} />
-                    <AvatarFallback>{msg.userName?.charAt(0)}</AvatarFallback>
-                </Avatar>
+                <Link href={`/profile/${msg.senderId}`}>
+                    <Avatar>
+                        <AvatarImage src={msg.userAvatar} alt={msg.userName} />
+                        <AvatarFallback>{msg.userName?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                </Link>
                 )}
               <div className={`rounded-lg px-4 py-2 max-w-lg ${msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
                 <p className="text-sm">{msg.text}</p>
                  <p className="text-xs text-right mt-1 opacity-70">{msg.timestamp?.toDate().toLocaleTimeString()}</p>
               </div>
                {msg.senderId === user?.uid && (
-                <Avatar>
-                    <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
-                    <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                </Avatar>
+                 <Link href={`/profile/${user.uid}`}>
+                    <Avatar>
+                        <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
+                        <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                    </Avatar>
+                </Link>
                 )}
             </div>
           ))}
@@ -306,3 +312,5 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
+    

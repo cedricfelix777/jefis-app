@@ -13,13 +13,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
-import { initiateEmailSignUp } from "@/firebase/non-blocking-login";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, useEffect } from "react";
+import { useState, type FormEvent } from "react";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { doc } from "firebase/firestore";
+import { doc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function SignupPage() {
   const auth = useAuth();
@@ -29,6 +29,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [bio, setBio] = useState("");
 
 
   const handleSignup = async (e: FormEvent<HTMLFormElement>) => {
@@ -48,7 +49,8 @@ export default function SignupPage() {
         id: user.uid,
         displayName: name,
         email: user.email,
-        createdAt: new Date().toISOString(),
+        bio: bio,
+        createdAt: serverTimestamp(),
       }, {});
 
       toast({
@@ -109,6 +111,15 @@ export default function SignupPage() {
                 required 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+             <div className="grid gap-2">
+              <Label htmlFor="bio">Bio</Label>
+              <Textarea 
+                id="bio" 
+                placeholder="Tell us a little about yourself..."
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
               />
             </div>
           </CardContent>

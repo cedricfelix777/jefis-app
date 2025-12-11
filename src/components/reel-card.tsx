@@ -100,6 +100,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                 playsInline
                 className="h-full w-full object-cover"
                 onClick={togglePlay}
+                muted={false}
             />
             <div className="absolute bottom-0 left-0 right-0 text-white p-4 bg-gradient-to-t from-black/60 to-transparent">
                 <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-2 mb-2 group">
@@ -196,3 +197,5 @@ function CommentItem({ comment }: { comment: Comment}) {
         </div>
     )
 }
+
+    
