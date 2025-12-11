@@ -1,3 +1,4 @@
+
 /**
  * This ruleset enforces a strict user-ownership model for a messaging and listings application.
  * It prioritizes security and performance by using path-based ownership and denormalized
@@ -14,17 +15,17 @@
  * - `/phoneListings/{phoneListingId}`: Publicly readable phone listings.
  * - `/users/{userId}/notifications/{notificationId}`: A private subcollection for a user's notifications.
  * - `/users/{userId}/messages/{messageId}`: A private subcollection for a user's copy of their messages.
+ * - `/users/{userId}/following/{followingId}`: A private subcollection for managing who a user follows.
  *
  * Key Security Decisions:
  * - User Listing Disabled: The top-level `/users` collection cannot be listed to protect user privacy.
  * - Authorization Independence: The `/phoneListings` collection contains a denormalized `userId` field
  *   on each document. This allows security rules to check for ownership directly on the document
  *   without needing slow and costly `get()` calls to other collections.
- * - Path-Based Security: Access to private subcollections like `notifications` and `messages` is
+ * - Path-Based Security: Access to private subcollections like `notifications`, `messages`, and `following` is
  *   secured entirely by the path. If you are not the user identified in the path, you have no access.
- * - Structural Segregation: Private data (messages, notifications) is stored in user-specific
- *   subcollections, while public data (phone listings) is in a separate top-level collection.
- *   This is more secure and performant than mixing public and private data in a single collection.
+ * - Structural Segregation: Private data is stored in user-specific subcollections, while public data
+ *   (phone listings) is in a separate top-level collection. This is more secure and performant.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -80,9 +81,6 @@ service cloud.firestore {
     /**
      * @description Manages user profiles. Only the user themselves can access or modify their profile.
      * @path /users/{userId}
-     * @allow (create) An authenticated user creating their own profile document, where the document ID matches their UID.
-     * @deny (get) An authenticated user attempting to read another user's profile.
-     * @principle Restricts access to a user's own data tree and enforces relational integrity on create.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
@@ -95,9 +93,6 @@ service cloud.firestore {
     /**
      * @description Manages user-created phone listings. Listings are public to read, but only the owner can manage them.
      * @path /phoneListings/{phoneListingId}
-     * @allow (get) Any user, authenticated or not, reading a phone listing.
-     * @deny (update) An authenticated user trying to update a listing they do not own.
-     * @principle Implements a "Public Read, Owner-Only Write" pattern using a denormalized `userId` field.
      */
     match /phoneListings/{phoneListingId} {
       allow get: if true;
@@ -110,9 +105,6 @@ service cloud.firestore {
     /**
      * @description Stores private notifications for a specific user.
      * @path /users/{userId}/notifications/{notificationId}
-     * @allow (list) The user with UID matching {userId} listing their own notifications.
-     * @deny (get) A different user trying to read a specific notification from another user's subcollection.
-     * @principle Enforces strict ownership using path-based security for a user's private data.
      */
     match /users/{userId}/notifications/{notificationId} {
       allow get: if isOwner(userId);
@@ -125,9 +117,6 @@ service cloud.firestore {
     /**
      * @description Stores a user's private copies of messages they have sent or received.
      * @path /users/{userId}/messages/{messageId}
-     * @allow (create) The user with UID {userId} creating a new message where the senderId matches their own UID.
-     * @deny (list) Any user attempting to list messages from another user's private subcollection.
-     * @principle Enforces strict ownership using path-based security and validates sender identity on create.
      */
     match /users/{userId}/messages/{messageId} {
       allow get: if isOwner(userId);
@@ -136,5 +125,18 @@ service cloud.firestore {
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
     }
+
+    /**
+     * @description Manages a user's "following" list. Only the user can decide who they follow or unfollow.
+     * @path /users/{userId}/following/{followingId}
+     */
+    match /users/{userId}/following/{followingId} {
+      allow read: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
   }
 }
+
+    

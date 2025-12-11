@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useCollection, useDoc, useFirebase, useMemoFirebase } from "@/firebase";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products } from "@/lib/data";
-import { collection, serverTimestamp, query, orderBy } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2 } from "lucide-react";
+import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -32,10 +32,16 @@ export default function ProductDetailPage() {
   const [message, setMessage] = useState("");
   const [liked, setLiked] = useState(false);
 
+  const followDocRef = useMemoFirebase(() => {
+    if (!user || !product) return null;
+    return doc(firestore, 'users', user.uid, 'following', product.seller.id);
+  }, [firestore, user, product]);
+
+  const { data: followDoc } = useDoc(followDocRef);
+  const isFollowing = !!followDoc;
+
   const messagesCollectionRef = useMemoFirebase(() => {
     if (!user || !product) return null;
-    // This query is just an example, you would need to define the conversation logic
-    // e.g. based on current user and seller id.
     const conversationId = [user.uid, product.seller.id].sort().join('_');
     return collection(firestore, 'messages', conversationId, 'chats');
   }, [firestore, user, product]);
@@ -72,9 +78,6 @@ export default function ProductDetailPage() {
         router.push('/login');
         return;
     }
-    // In a real app you might navigate to a dedicated chat page
-    // or open a chat modal. For now we will just focus on the comment section
-    // becoming a chat section.
     document.getElementById('chat-section')?.focus();
   }
 
@@ -84,12 +87,37 @@ export default function ProductDetailPage() {
       return;
     }
     setLiked(!liked);
-    // Here you would typically update the like count in your database
-    // For now, we'll just toggle the state visually
     if (!liked) {
       product.likes += 1;
     } else {
       product.likes -=1;
+    }
+  }
+
+  const handleFollowToggle = () => {
+    if (!followDocRef) {
+        router.push('/login');
+        return;
+    };
+
+    if (isFollowing) {
+        // Unfollow
+        deleteDocumentNonBlocking(followDocRef);
+        toast({
+            title: "Unfollowed",
+            description: `You are no longer following ${product.seller.name}.`,
+        });
+    } else {
+        // Follow
+        setDocumentNonBlocking(followDocRef, {
+            followingId: product.seller.id,
+            followerId: user?.uid,
+            timestamp: serverTimestamp()
+        }, {});
+        toast({
+            title: "Followed",
+            description: `You are now following ${product.seller.name}.`,
+        });
     }
   }
 
@@ -106,7 +134,6 @@ export default function ProductDetailPage() {
         await navigator.share(shareData);
       } catch (error) {
         console.error('Error sharing:', error);
-        // Fallback to clipboard if sharing fails
         navigator.clipboard.writeText(window.location.href);
         toast({
           title: 'Link Copied',
@@ -114,7 +141,6 @@ export default function ProductDetailPage() {
         });
       }
     } else {
-      // Fallback for browsers that do not support the Web Share API
       navigator.clipboard.writeText(window.location.href);
       toast({
         title: 'Link Copied',
@@ -171,8 +197,12 @@ export default function ProductDetailPage() {
           <p className="text-foreground/80 leading-relaxed">{product.description}</p>
           
           <Card>
-            <CardHeader>
+            <CardHeader className='flex-row items-center justify-between'>
               <CardTitle>Seller Information</CardTitle>
+              <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user}>
+                {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                {isFollowing ? 'Following' : 'Follow'}
+              </Button>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
@@ -265,3 +295,5 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
+    

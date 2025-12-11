@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -163,6 +164,37 @@
         "location",
         "contact"
       ]
+    },
+    "Follow": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Follow",
+      "type": "object",
+      "description": "Represents a follow relationship between two users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the follow relationship."
+        },
+        "followerId": {
+          "type": "string",
+          "description": "The ID of the user who is following."
+        },
+        "followingId": {
+          "type": "string",
+          "description": "The ID of the user who is being followed."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the follow action occurred.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "followerId",
+        "followingId",
+        "timestamp"
+      ]
     }
   },
   "auth": {
@@ -244,8 +276,30 @@
             }
           ]
         }
+      },
+      {
+        "path": "/users/{userId}/following/{followingId}",
+        "definition": {
+          "entityName": "Follow",
+          "schema": {
+            "$ref": "#/backend/entities/Follow"
+          },
+          "description": "Stores the users that a user is following. Path-based ownership ensures only the user can manage their own follow list.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user doing the following."
+            },
+            {
+              "name": "followingId",
+              "description": "The unique identifier of the user being followed."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "This Firestore structure is designed to support the Simu Ze2 application's messaging, phone listing, and notification features while prioritizing security, scalability, and debuggability, particularly focusing on achieving Authorization Independence. It uses path-based ownership and segregated collections to avoid the need for complex `get()` calls in security rules.\n\n*   **Users Collection (`/users/{userId}`):** Stores user profile data. Access is restricted to the user themselves.\n*   **Phone Listings Collection (`/phoneListings/{phoneListingId}`):** Stores phone listings. Every listing includes the `userId` of the owner to enforce ownership and authorization independence.\n*   **Notifications Collection (`/users/{userId}/notifications/{notificationId}`):** Stores notifications for each user. Path-based ownership ensures only the user can access their own notifications.\n*   **Messages Collection (`/users/{userId}/messages/{messageId}`):** Stores messages associated with a user. Path-based ownership ensures only the user can access their own messages. Each message includes sender and receiver ids to enable direct retrieval of messages.\n\n**Authorization Independence:**\n*   Phone Listings include the `userId` of the owner, eliminating the need to fetch user data to verify ownership. This denormalization is key to authorization independence.\n*   Messages are stored within the user's document, enforcing ownership through the path structure (`/users/{userId}/messages/{messageId}`).\n\n**QAPs (Rules Are Not Filters):**\n*   The structure allows for secure list operations by restricting access to collections based on path-based ownership. For example, listing phone listings is allowed for everyone, but creation is restricted to authenticated users, and modifications only to the owning user.\n*   The notifications subcollection under each user ensures that only the user can list their own notifications, adhering to the QAP principle."
+    "reasoning": "This Firestore structure is designed to support the Simu Ze2 application's messaging, phone listing, and notification features while prioritizing security, scalability, and debuggability, particularly focusing on achieving Authorization Independence. It uses path-based ownership and segregated collections to avoid the need for complex `get()` calls in security rules.\n\n*   **Users Collection (`/users/{userId}`):** Stores user profile data. Access is restricted to the user themselves.\n*   **Phone Listings Collection (`/phoneListings/{phoneListingId}`):** Stores phone listings. Every listing includes the `userId` of the owner to enforce ownership and authorization independence.\n*   **Notifications Collection (`/users/{userId}/notifications/{notificationId}`):** Stores notifications for each user. Path-based ownership ensures only the user can access their own notifications.\n*   **Messages Collection (`/users/{userId}/messages/{messageId}`):** Stores messages associated with a user. Path-based ownership ensures only the user can access their own messages. Each message includes sender and receiver ids to enable direct retrieval of messages.\n*   **Following Subcollection (`/users/{userId}/following/{followingId}`):** A user's list of who they follow. Only the user can create or delete documents here, giving them full control over their follow list.\n\n**Authorization Independence:**\n*   Phone Listings include the `userId` of the owner, eliminating the need to fetch user data to verify ownership. This denormalization is key to authorization independence.\n*   Messages are stored within the user's document, enforcing ownership through the path structure (`/users/{userId}/messages/{messageId}`).\n\n**QAPs (Rules Are Not Filters):**\n*   The structure allows for secure list operations by restricting access to collections based on path-based ownership. For example, listing phone listings is allowed for everyone, but creation is restricted to authenticated users, and modifications only to the owning user.\n*   The notifications subcollection under each user ensures that only the user can list their own notifications, adhering to the QAP principle."
   }
 }
+
+    
