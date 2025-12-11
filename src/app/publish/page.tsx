@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, RefreshCcw, Upload, Video, Mic } from "lucide-react";
+import { Camera, RefreshCcw, Upload, Video, Mic, MapPin, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -34,6 +34,8 @@ export default function PublishPage() {
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
   const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [location, setLocation] = useState("");
+  const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -166,6 +168,44 @@ export default function PublishPage() {
     }
   };
 
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      toast({
+        variant: "destructive",
+        title: "Geolocation Not Supported",
+        description: "Your browser does not support location services.",
+      });
+      return;
+    }
+
+    setIsFetchingLocation(true);
+    setLocation("Fetching location...");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        // In a real app, you would use a reverse geocoding API here.
+        // For this prototype, we'll just use a placeholder.
+        console.log('Lat:', position.coords.latitude, 'Lon:', position.coords.longitude);
+        setLocation("Current Location, TZ"); 
+        setIsFetchingLocation(false);
+        toast({
+          title: "Location Acquired!",
+        });
+      },
+      (error) => {
+        console.error("Geolocation Error:", error);
+        setLocation("");
+        setIsFetchingLocation(false);
+        toast({
+          variant: "destructive",
+          title: "Location Error",
+          description: "Could not fetch your location. Please enter it manually.",
+        });
+      }
+    );
+  };
+
+
   const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) {
@@ -201,7 +241,7 @@ export default function PublishPage() {
             storage: formData.get("storage") as string,
             condition: formData.get("condition") as string,
             color: formData.get("color") as string,
-            location: formData.get("location") as string,
+            location: location || formData.get("location") as string,
             contact: formData.get("contact") as string,
             description: formData.get("description") as string,
             mediaUrl: mediaUrl,
@@ -302,7 +342,13 @@ export default function PublishPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
                   <Label htmlFor="location">Your Location</Label>
-                  <Input id="location" name="location" placeholder="Dar es Salaam" required />
+                  <div className="flex items-center gap-2">
+                    <Input id="location" name="location" placeholder="Dar es Salaam" required value={location} onChange={(e) => setLocation(e.target.value)} />
+                    <Button type="button" variant="outline" size="icon" onClick={handleGetLocation} disabled={isFetchingLocation}>
+                      {isFetchingLocation ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
+                      <span className="sr-only">Get current location</span>
+                    </Button>
+                  </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="contact">Contact Number</Label>
