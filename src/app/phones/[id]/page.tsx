@@ -55,14 +55,13 @@ export default function ProductDetailPage() {
   const { data: followDoc } = useDoc(followDocRef);
   const isFollowing = !!followDoc;
 
-  const commentsCollectionRef = useMemoFirebase(() => {
-    if (!product) return null;
-    return collection(firestore, 'phoneListings', product.id, 'comments');
+  const commentsQuery = useMemoFirebase(() => {
+    if (!product || !firestore) return null;
+    const commentsCollectionRef = collection(firestore, 'phoneListings', product.id, 'comments');
+    return query(commentsCollectionRef, orderBy('datePublished', 'asc'));
   }, [firestore, product]);
 
-  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(
-    commentsCollectionRef ? query(commentsCollectionRef, orderBy('datePublished', 'asc')) : null
-  );
+  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
 
   const topLevelComments = React.useMemo(() => comments?.filter(c => !c.parentCommentId), [comments]);
   const replies = React.useMemo(() => comments?.filter(c => c.parentCommentId), [comments]);
@@ -96,7 +95,7 @@ export default function ProductDetailPage() {
   const handleSendMessage = () => {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
-    if (!message.trim() || !commentsCollectionRef || !product) return;
+    if (!message.trim() || !commentsQuery || !product) return;
 
     const newComment = {
         text: message,
@@ -108,7 +107,7 @@ export default function ProductDetailPage() {
         parentCommentId: replyingTo,
         likes: 0,
     };
-    addDocumentNonBlocking(commentsCollectionRef, newComment);
+    addDocumentNonBlocking(commentsQuery.converter ? commentsQuery.withConverter(null) : commentsQuery, newComment);
 
     // Also send a notification to the product seller
     if (user.uid !== product.seller.id) {
@@ -128,9 +127,9 @@ export default function ProductDetailPage() {
   const handleLikeComment = (comment: CommentType) => {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
-    if (!commentsCollectionRef) return;
+    if (!commentsQuery) return;
   
-    const commentRef = doc(commentsCollectionRef, comment.id);
+    const commentRef = doc(commentsQuery.converter ? commentsQuery.withConverter(null) : commentsQuery, comment.id);
     updateDocumentNonBlocking(commentRef, { likes: (comment.likes || 0) + 1 });
 
     // Send notification to the comment author
@@ -158,6 +157,7 @@ export default function ProductDetailPage() {
     // Here we'll simulate a missed call after a timeout.
     setTimeout(() => {
         // Send a "missed call" notification to the seller
+        if (!user || !product) return;
         const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
         addDocumentNonBlocking(sellerNotifRef, {
             type: 'missed_call',
@@ -315,7 +315,7 @@ export default function ProductDetailPage() {
           <Card>
             <CardHeader className='flex-row items-center justify-between'>
               <CardTitle>Seller Information</CardTitle>
-              <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user || user.uid === product.seller.id}>
+              <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user || user?.uid === product.seller.id}>
                 {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
                 {isFollowing ? 'Following' : 'Follow'}
               </Button>
@@ -465,3 +465,5 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
+
+    
