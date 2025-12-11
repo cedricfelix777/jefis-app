@@ -22,6 +22,8 @@ export type Reel = {
     comments: Comment[];
 }
 
+const now = new Date();
+
 const reels: Reel[] = [
     {
         id: '1',
@@ -40,8 +42,8 @@ const reels: Reel[] = [
             name: 'Pixel 8 Pro'
         },
         comments: [
-            { id: 'c1-1', user: { id: 'user-1', name: 'Asha', avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc2NTMyNTc1NHww&ixlib=rb-4.1.0&q=80&w=1080', avatarHint: 'woman portrait' }, text: 'Wow, the quality is amazing!', timestamp: '2h ago' },
-            { id: 'c1-2', user: { id: 'user-2', name: 'Brian', avatarUrl: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc2NTMyMjY2N3ww&ixlib=rb-4.1.0&q=80&w=1080', avatarHint: 'person smiling' }, text: 'Is this available in Mwanza?', timestamp: '1h ago' },
+            { id: 'c1-1', userId: 'user-1', userName: 'Asha', userAvatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc2NTMyNTc1NHww&ixlib=rb-4.1.0&q=80&w=1080', text: 'Wow, the quality is amazing!', datePublished: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString() },
+            { id: 'c1-2', userId: 'user-2', userName: 'Brian', userAvatar: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc2NTMyMjY2N3ww&ixlib=rb-4.1.0&q=80&w=1080', text: 'Is this available in Mwanza?', datePublished: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString() },
         ]
     },
     {

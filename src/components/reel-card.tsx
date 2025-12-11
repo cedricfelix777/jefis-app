@@ -235,17 +235,17 @@ function CommentItem({ comment }: { comment: Comment}) {
     
     return (
         <div className="flex items-start gap-3">
-             <Link href={`/profile/${comment.user.id}`}>
+             <Link href={`/profile/${comment.userId}`}>
                 <Avatar className="h-8 w-8 border">
-                    <AvatarImage src={comment.user.avatarUrl} alt={comment.user.name} data-ai-hint={comment.user.avatarHint} />
-                    <AvatarFallback>{comment.user.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={comment.userAvatar} alt={comment.userName} />
+                    <AvatarFallback>{comment.userName?.charAt(0)}</AvatarFallback>
                 </Avatar>
             </Link>
             <div className="flex-1">
                 <div className="flex items-center gap-2">
-                    <Link href={`/profile/${comment.user.id}`} className="font-semibold text-sm hover:underline">{comment.user.name}</Link>
+                    <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
                     <span className="text-xs text-muted-foreground">
-                        {comment.timestamp ? formatDistanceToNow(new Date(comment.timestamp), { addSuffix: true }) : ''}
+                        {comment.datePublished ? formatDistanceToNow(new Date(comment.datePublished), { addSuffix: true }) : ''}
                     </span>
                 </div>
                 <p className="text-sm">{comment.text}</p>
@@ -263,5 +263,3 @@ function CommentItem({ comment }: { comment: Comment}) {
         </div>
     )
 }
-
-    
