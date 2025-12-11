@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
-import { translateText, type TranslateTextInput } from "@/ai/flows/translate-text";
+import { translateText } from "@/ai/flows/translate-text";
+import { type TranslateTextInput } from "@/ai/schemas/translate-text-schemas";
 import { Loader2 } from "lucide-react";
 
 const originalContent = {
@@ -60,7 +61,7 @@ export default function AboutPage() {
             };
 
             // A small hack to preserve the link in translation
-            translatedContent.contactP1 = `Ukikumbana na matatizo yoyote au una maswali, tafadhali jisikie huru kututumia barua pepe kwa <a href="mailto:cedricfelix777@gmail.com" className="text-primary hover:underline">cedricfelix777@gmail.com</a>.`;
+            translatedContent.contactP1 = `Ukikumbana na matatizo yoyote au una maswali, tafadhali jisikie huru kututumia barua pepe kwa <a href="mailto:cedricfelix7t77@gmail.com" className="text-primary hover:underline">cedricfelix777@gmail.com</a>.`;
 
             setContent(translatedContent);
 
