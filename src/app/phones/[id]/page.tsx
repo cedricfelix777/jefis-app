@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { useCollection, useDoc, useFirebase, useMemoFirebase } from "@/firebase";
+import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products, type Comment as CommentType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -20,6 +20,12 @@ import { useState } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 
 export default function ProductDetailPage() {
@@ -57,8 +63,8 @@ export default function ProductDetailPage() {
     commentsCollectionRef ? query(commentsCollectionRef, orderBy('datePublished', 'asc')) : null
   );
 
-  const topLevelComments = useMemo(() => comments?.filter(c => !c.parentCommentId), [comments]);
-  const replies = useMemo(() => comments?.filter(c => c.parentCommentId), [comments]);
+  const topLevelComments = React.useMemo(() => comments?.filter(c => !c.parentCommentId), [comments]);
+  const replies = React.useMemo(() => comments?.filter(c => c.parentCommentId), [comments]);
 
   if (!product) {
     notFound();
@@ -80,9 +86,9 @@ export default function ProductDetailPage() {
   const handleSendMessage = () => {
     if (!user) return router.push('/login');
     if (!checkBio()) return;
-    if (!message.trim() || !commentsCollectionRef) return;
+    if (!message.trim() || !commentsCollectionRef || !product) return;
 
-    addDocumentNonBlocking(commentsCollectionRef, {
+    const newComment = {
         text: message,
         userId: user.uid,
         userName: user.displayName || "Anonymous",
@@ -91,44 +97,104 @@ export default function ProductDetailPage() {
         datePublished: serverTimestamp(),
         parentCommentId: replyingTo,
         likes: 0,
-    })
+    };
+    addDocumentNonBlocking(commentsCollectionRef, newComment);
+
+    // Also send a notification to the product seller
+    if (user.uid !== product.seller.id) {
+        const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
+        addDocumentNonBlocking(sellerNotifRef, {
+            type: 'comment',
+            content: `${user.displayName || 'Someone'} commented on your post: "${product.brand} ${product.model}"`,
+            timestamp: serverTimestamp(),
+            isRead: false,
+        });
+    }
+
     setMessage("");
     setReplyingTo(null);
   }
   
-  const handleLikeComment = (commentId: string, currentLikes: number) => {
+  const handleLikeComment = (comment: CommentType) => {
     if (!user) return router.push('/login');
     if (!checkBio()) return;
     if (!commentsCollectionRef) return;
   
-    const commentRef = doc(commentsCollectionRef, commentId);
-    updateDocumentNonBlocking(commentRef, { likes: currentLikes + 1 });
+    const commentRef = doc(commentsCollectionRef, comment.id);
+    updateDocumentNonBlocking(commentRef, { likes: (comment.likes || 0) + 1 });
+
+    // Send notification to the comment author
+     if (comment.userId !== user.uid) {
+        const commentAuthorNotifRef = collection(firestore, 'users', comment.userId, 'notifications');
+        addDocumentNonBlocking(commentAuthorNotifRef, {
+            type: 'like',
+            content: `${user.displayName || 'Someone'} liked your comment: "${comment.text.substring(0, 30)}..."`,
+            timestamp: serverTimestamp(),
+            isRead: false,
+        });
+    }
   };
 
-  const handleContactSeller = () => {
-    if (!user) {
-        router.push('/login');
-        return;
-    }
-    document.getElementById('comments-section')?.focus();
+  const handleStartCall = () => {
+    if (!user || !product) return router.push('/login');
+    if (!checkBio()) return;
+
+    toast({
+        title: "Starting Call...",
+        description: `Calling ${product.seller.name}. This is a prototype feature.`,
+    });
+
+    // In a real app, this would initiate a WebRTC call.
+    // Here we'll simulate a missed call after a timeout.
+    setTimeout(() => {
+        // Send a "missed call" notification to the seller
+        const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
+        addDocumentNonBlocking(sellerNotifRef, {
+            type: 'missed_call',
+            content: `You have a missed call from ${user.displayName || 'a user'}.`,
+            timestamp: serverTimestamp(),
+            isRead: false,
+        });
+
+        toast({
+            variant: "destructive",
+            title: "Call Not Answered",
+            description: `${product.seller.name} did not answer. They will be notified of your missed call.`,
+        });
+    }, 2 * 60 * 1000); // 2 minute timeout
+  };
+
+  const handleMessageSeller = () => {
+     if (!user) return router.push('/login');
+     document.getElementById('comments-section')?.focus();
   }
+
 
   const handleLike = () => {
     if (!user) return router.push('/login');
     if (!checkBio()) return;
 
-    setLiked(!liked);
-    if (!liked) {
-      product.likes += 1;
-    } else {
-      product.likes -=1;
+    // This is a local state update, for a real feature, this should be in Firestore
+    const newLikedState = !liked;
+    setLiked(newLikedState);
+    product.likes += newLikedState ? 1 : -1;
+    
+    // Notify the seller
+    if (newLikedState && user.uid !== product.seller.id) {
+        const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
+        addDocumentNonBlocking(sellerNotifRef, {
+            type: 'like',
+            content: `${user.displayName || 'Someone'} liked your post: "${product.brand} ${product.model}"`,
+            timestamp: serverTimestamp(),
+            isRead: false,
+        });
     }
   }
 
   const handleFollowToggle = () => {
     if (!user) return router.push('/login');
     if (!checkBio()) return;
-    if (!followDocRef) return;
+    if (!followDocRef || !product) return;
 
     if (isFollowing) {
         // Unfollow
@@ -265,7 +331,22 @@ export default function ProductDetailPage() {
             </CardContent>
           </Card>
           <div className="grid grid-cols-3 items-center gap-4">
-            <Button size="lg" className="col-span-1" onClick={handleContactSeller}>Contact</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="lg" className="col-span-1">Contact</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={handleMessageSeller}>
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  <span>Send a Message</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleStartCall}>
+                  <PhoneCall className="mr-2 h-4 w-4" />
+                  <span>Start a Call</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Button size="lg" variant="outline" onClick={handleLike} className="col-span-1">
               <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-destructive text-destructive' : ''}`} />
               {liked ? 'Unlike' : 'Like'} ({product.likes})
@@ -289,7 +370,7 @@ export default function ProductDetailPage() {
               <CommentItem 
                 comment={comment}
                 onReply={setReplyingTo}
-                onLikeComment={handleLikeComment}
+                onLikeComment={() => handleLikeComment(comment)}
               />
               <div className="ml-10 mt-4 space-y-4 border-l-2 pl-4">
                 {replies?.filter(r => r.parentCommentId === comment.id).map(reply => (
@@ -297,13 +378,13 @@ export default function ProductDetailPage() {
                     key={reply.id} 
                     comment={reply}
                     onReply={setReplyingTo}
-                    onLikeComment={handleLikeComment}
+                    onLikeComment={() => handleLikeComment(reply)}
                   />
                 ))}
               </div>
             </div>
           ))}
-          {!topLevelComments && !commentsLoading && <p className="text-center text-muted-foreground py-8">No comments yet. Be the first to comment!</p>}
+          {(!comments || comments.length === 0) && !commentsLoading && <p className="text-center text-muted-foreground py-8">No comments yet. Be the first to comment!</p>}
         </div>
 
         <div className="mt-8 flex items-start gap-4">
@@ -343,7 +424,7 @@ export default function ProductDetailPage() {
   );
 }
 
-function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType, onReply: (id: string) => void, onLikeComment: (id: string, likes: number) => void }) {
+function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType, onReply: (id: string) => void, onLikeComment: () => void }) {
     return (
         <div className="flex items-start gap-3">
             <Link href={`/profile/${comment.userId}`}>
@@ -361,7 +442,7 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
                 </div>
                 <p className="text-sm text-foreground/90">{comment.text}</p>
                 <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
-                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => onLikeComment(comment.id, comment.likes || 0)}>
+                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={onLikeComment}>
                         <ThumbsUp className="h-3 w-3 mr-1" />
                         {comment.likes || 0}
                     </Button>
@@ -378,3 +459,4 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
     
 
     
+

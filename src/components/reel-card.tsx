@@ -255,7 +255,7 @@ function CommentItem({ comment }: { comment: Comment}) {
                         {likes}
                     </Button>
                     <Button variant="ghost" size="sm" className="p-1 h-auto">
-                        <MessageCircle className="h-3 w-3 mr-1" />
+                        <MessageSquare className="h-3 w-3 mr-1" />
                         Reply
                     </Button>
                 </div>
