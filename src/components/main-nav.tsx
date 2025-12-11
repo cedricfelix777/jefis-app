@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "./ui/button";
+import { DropdownMenuSeparator } from "./ui/dropdown-menu";
 
 export function MainNav() {
   return (
@@ -24,8 +25,12 @@ export function MainNav() {
           <Link href="/about">About Us</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link href="/help">Help &amp; Support</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/contact">My Contact</Link>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/login">Login / Sign Up</Link>
         </DropdownMenuItem>
