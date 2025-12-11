@@ -33,6 +33,12 @@ export default function ProductDetailPage() {
   const [message, setMessage] = useState("");
   const [liked, setLiked] = useState(false);
 
+  const currentUserProfileRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: currentUserProfile } = useDoc<{ bio?: string }>(currentUserProfileRef);
+
   const followDocRef = useMemoFirebase(() => {
     if (!user || !product) return null;
     return doc(firestore, 'users', user.uid, 'following', product.seller.id);
@@ -61,9 +67,25 @@ export default function ProductDetailPage() {
   if (!product) {
     notFound();
   }
+  
+  const checkBio = () => {
+    if (!currentUserProfile?.bio) {
+        toast({
+            variant: "destructive",
+            title: "Profile Incomplete",
+            description: "Please complete your bio before you can interact.",
+            // TODO: Add action to go to edit profile page
+        });
+        return false;
+    }
+    return true;
+  }
 
   const handleSendMessage = () => {
-    if (!message.trim() || !user || !messagesCollectionRef) return;
+    if (!user) return router.push('/login');
+    if (!checkBio()) return;
+    if (!message.trim() || !messagesCollectionRef) return;
+
     addDocumentNonBlocking(messagesCollectionRef, {
         text: message,
         senderId: user.uid,
@@ -83,10 +105,9 @@ export default function ProductDetailPage() {
   }
 
   const handleLike = () => {
-    if (!user) {
-      router.push('/login');
-      return;
-    }
+    if (!user) return router.push('/login');
+    if (!checkBio()) return;
+
     setLiked(!liked);
     if (!liked) {
       product.likes += 1;
@@ -96,10 +117,9 @@ export default function ProductDetailPage() {
   }
 
   const handleFollowToggle = () => {
-    if (!followDocRef || !user) {
-        router.push('/login');
-        return;
-    };
+    if (!user) return router.push('/login');
+    if (!checkBio()) return;
+    if (!followDocRef) return;
 
     if (isFollowing) {
         // Unfollow
@@ -312,3 +332,5 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
+    

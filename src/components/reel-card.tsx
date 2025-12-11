@@ -13,6 +13,9 @@ import { Input } from "./ui/input";
 import { ScrollArea } from "./ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Comment } from "@/lib/data";
+import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { useRouter } from "next/navigation";
 
 interface ReelCardProps {
     reel: Reel;
@@ -22,6 +25,14 @@ export function ReelCard({ reel }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(true);
     const videoRef = useRef<HTMLVideoElement>(null);
     const { toast } = useToast();
+    const router = useRouter();
+    const { user, firestore } = useFirebase();
+
+    const currentUserProfileRef = useMemoFirebase(() => {
+        if (!user) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
+    const { data: currentUserProfile } = useDoc<{ bio?: string }>(currentUserProfileRef);
 
     const togglePlay = () => {
         if (videoRef.current) {
@@ -60,6 +71,40 @@ export function ReelCard({ reel }: ReelCardProps) {
           observer.unobserve(video);
         };
     }, []);
+
+    const checkBio = () => {
+        if (!user) {
+            router.push('/login');
+            return false;
+        }
+        if (!currentUserProfile?.bio) {
+            toast({
+                variant: "destructive",
+                title: "Profile Incomplete",
+                description: "Please complete your bio before you can interact.",
+            });
+            return false;
+        }
+        return true;
+    }
+
+    const handleLike = () => {
+        if (!checkBio()) return;
+        // Implement like logic here
+        toast({ title: "Liked!"});
+    }
+
+    const handleCommentSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!checkBio()) return;
+        // Implement comment submission logic here
+        const input = e.currentTarget.elements.namedItem('comment-input') as HTMLInputElement;
+        if (input && input.value) {
+            toast({ title: "Comment posted!"});
+            input.value = "";
+        }
+    }
+
 
     const handleShare = async () => {
         const shareData = {
@@ -100,7 +145,6 @@ export function ReelCard({ reel }: ReelCardProps) {
                 playsInline
                 className="h-full w-full object-cover"
                 onClick={togglePlay}
-                muted={false}
             />
             <div className="absolute bottom-0 left-0 right-0 text-white p-4 bg-gradient-to-t from-black/60 to-transparent">
                 <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-2 mb-2 group">
@@ -128,7 +172,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                 )}
             </div>
             <div className="absolute right-2 bottom-20 flex flex-col items-center gap-4 text-white">
-                <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 hover:bg-white/20 hover:text-white">
+                <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 hover:bg-white/20 hover:text-white" onClick={handleLike}>
                     <Heart className="h-7 w-7" />
                     <span className="text-xs">{reel.likes}</span>
                 </Button>
@@ -153,12 +197,12 @@ export function ReelCard({ reel }: ReelCardProps) {
                             </div>
                         </ScrollArea>
                         <div className="mt-auto border-t -mx-6 px-4 pt-4 bg-background">
-                            <form className="flex items-center gap-2">
+                            <form className="flex items-center gap-2" onSubmit={handleCommentSubmit}>
                                 <Avatar className="h-8 w-8">
-                                    {/* Placeholder for current user */}
-                                    <AvatarFallback>U</AvatarFallback>
+                                    <AvatarImage src={user?.photoURL || undefined} />
+                                    <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                                 </Avatar>
-                                <Input placeholder="Add a comment..." className="flex-1" />
+                                <Input name="comment-input" placeholder="Add a comment..." className="flex-1" />
                                 <Button type="submit" size="icon">
                                     <Send className="h-4 w-4" />
                                 </Button>
