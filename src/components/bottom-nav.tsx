@@ -35,7 +35,7 @@ export function BottomNav() {
     { href: '/', icon: Home, label: 'Home' },
     { href: '/reels', icon: Video, label: 'Reels' },
     { href: '/publish', icon: PlusCircle, label: 'Publish' },
-    { href: '/messages', icon: MessagesSquare, label: 'Messages' },
+    { href: '/chatbot', icon: Bot, label: 'Chat' },
   ];
 
   return (
@@ -61,16 +61,24 @@ export function BottomNav() {
             <div className="h-2.5 w-8 rounded-md bg-muted animate-pulse" />
           </div>
         ) : !user ? (
-          <Link href="/login">
-            <div className="flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary">
+           <Link href="/login">
+            <div
+              className={cn(
+                'flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
+                (pathname === '/login' || pathname.startsWith('/profile')) && 'text-primary'
+              )}
+            >
                 <UserIcon className="h-6 w-6" />
-                <span className="text-xs font-medium">Login</span>
+                <span className="text-xs font-medium">Profile</span>
             </div>
           </Link>
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary">
+              <button className={cn(
+                'flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
+                 pathname.startsWith('/profile') && 'text-primary'
+                )}>
                 <Avatar className="h-6 w-6">
                   <AvatarImage
                     src={user.photoURL || undefined}
@@ -96,10 +104,12 @@ export function BottomNav() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
+                 <DropdownMenuItem asChild>
+                    <Link href={`/profile/${user.uid}`}>My Profile</Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <Link href="/publish">Publish Item</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>My Listings</DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

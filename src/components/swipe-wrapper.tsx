@@ -3,7 +3,6 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useRef, type TouchEvent } from 'react';
-import { cn } from '@/lib/utils';
 
 interface SwipeWrapperProps {
   children: React.ReactNode;
@@ -11,7 +10,7 @@ interface SwipeWrapperProps {
 
 const SWIPE_THRESHOLD = 50; // Minimum pixels for a swipe to be registered
 
-const pageOrder = ['/', '/reels', '/publish', '/messages'];
+const pageOrder = ['/', '/reels', '/publish', '/chatbot'];
 
 export function SwipeWrapper({ children }: SwipeWrapperProps) {
   const router = useRouter();
