@@ -10,7 +10,7 @@ export default function AboutPage() {
       <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
         <h1 className="text-4xl font-headline font-bold mb-4 text-primary">About Simu Ze2</h1>
         <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-          Simu Ze2 is your one-stop platform for finding the best deals on mobile phones in the region. We connect you directly with a wide network of wholesalers and retailers, ensuring you get the best prices and a vast selection.
+          Simu Ze2 is your one-stop platform for finding the best deals on mobile phones across Africa, starting with our pilot in Tanzania. We connect you directly with a wide network of wholesalers and retailers, ensuring you get the best prices and a vast selection.
         </p>
         <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Our Mission</h2>
         <p className="text-lg text-foreground/80 leading-relaxed">
