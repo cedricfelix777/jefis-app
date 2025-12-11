@@ -66,10 +66,10 @@ export default function SignupPage() {
 
       toast({
         title: "Account Created!",
-        description: "You have been successfully signed up.",
+        description: "Let's complete your profile.",
       });
 
-      router.push("/");
+      router.push("/onboarding");
 
     } catch (error: any) {
       console.error("Signup Error:", error);
@@ -100,10 +100,10 @@ export default function SignupPage() {
 
       toast({
         title: "Account Created!",
-        description: "You have been successfully signed up with Google.",
+        description: "Let's complete your profile.",
       });
 
-      router.push("/");
+      router.push("/onboarding");
     } catch (error: any) {
       console.error("Google Sign-In Error:", error);
        toast({
@@ -196,5 +196,3 @@ export default function SignupPage() {
     </div>
   );
 }
-
-    
