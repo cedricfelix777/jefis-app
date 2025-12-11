@@ -16,20 +16,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Bell, Home, Bot, PlusCircle, User as UserIcon, MessagesSquare } from 'lucide-react';
+import { Home, Bot, PlusCircle, User as UserIcon, MessagesSquare, Video } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/firebase';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { requestNotificationPermission } from '@/firebase/messaging';
-import { Button } from './ui/button';
 
 export function BottomNav() {
   const { user, isUserLoading } = useUser();
@@ -40,13 +31,9 @@ export function BottomNav() {
     auth.signOut();
   };
 
-  const handleEnableNotifications = () => {
-    requestNotificationPermission();
-  };
-
   const navItems = [
     { href: '/', icon: Home, label: 'Home' },
-    { href: '/chatbot', icon: Bot, label: 'AI Chat' },
+    { href: '/reels', icon: Video, label: 'Reels' },
     { href: '/publish', icon: PlusCircle, label: 'Publish' },
     { href: '/messages', icon: MessagesSquare, label: 'Messages' },
   ];
@@ -67,29 +54,6 @@ export function BottomNav() {
             </div>
           </Link>
         ))}
-
-        <Sheet>
-            <SheetTrigger asChild>
-                <button className="flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary">
-                    <Bell className="h-6 w-6" />
-                    <span className="text-xs font-medium">Notifications</span>
-                </button>
-            </SheetTrigger>
-            <SheetContent>
-                <SheetHeader>
-                    <SheetTitle>Notifications</SheetTitle>
-                </SheetHeader>
-                <div className="mt-8 text-center text-sm text-muted-foreground">
-                    <p className="mb-4">You have no new notifications.</p>
-                    {user && (
-                      <Button onClick={handleEnableNotifications}>
-                        Enable Push Notifications
-                      </Button>
-                    )}
-                </div>
-            </SheetContent>
-        </Sheet>
-
 
         {isUserLoading ? (
           <div className="flex flex-col items-center justify-center gap-1">

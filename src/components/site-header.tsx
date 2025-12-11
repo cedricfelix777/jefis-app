@@ -1,8 +1,8 @@
-import { Search } from "lucide-react";
 import { MainNav } from "@/components/main-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "./language-switcher";
 import { SearchForm } from "./search-form";
+import { NotificationBell } from "./notification-bell";
 
 export function SiteHeader() {
   return (
@@ -15,6 +15,7 @@ export function SiteHeader() {
         </div>
         <div className="flex flex-none items-center justify-end space-x-2">
           <nav className="flex items-center space-x-1">
+            <NotificationBell />
             <LanguageSwitcher />
             <ThemeToggle />
             <MainNav />
