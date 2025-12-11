@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/firebase";
+import { useAuth, useUser } from "@/firebase";
 import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +20,7 @@ import { useState, type FormEvent } from "react";
 
 export default function LoginPage() {
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,6 +30,44 @@ export default function LoginPage() {
     initiateEmailSignIn(auth, email, password);
     router.push("/");
   };
+
+  const handleLogout = () => {
+    auth.signOut();
+    router.push("/");
+  }
+
+  if (isUserLoading) {
+    return (
+        <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
+            <Card className="w-full max-w-sm">
+                <CardHeader>
+                    <CardTitle className="text-2xl font-headline">Loading...</CardTitle>
+                </CardHeader>
+            </Card>
+        </div>
+    )
+  }
+
+  if (user) {
+    return (
+        <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <CardTitle className="text-2xl font-headline">You are already logged in</CardTitle>
+            <CardDescription>
+                You are logged in as {user.email}.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex flex-col gap-4">
+            <Button className="w-full" onClick={handleLogout}>Log out</Button>
+            <Button className="w-full" variant="outline" asChild>
+                <Link href="/">Go to Home</Link>
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
