@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { FirebaseClientProvider } from '@/firebase';
 import { BottomNav } from '@/components/bottom-nav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
+import { SwipeWrapper } from '@/components/swipe-wrapper';
 
 export const metadata: Metadata = {
   title: 'Simu Ze2',
@@ -44,9 +45,11 @@ export default function RootLayout({
         >
           <FirebaseClientProvider>
             <ServiceWorkerRegistrar />
-            <div className="relative flex min-h-screen flex-col">
+            <div className="relative flex min-h-screen flex-col overflow-x-hidden">
               <SiteHeader />
-              <main className="flex-1 pb-20 pt-16">{children}</main>
+              <main className="flex-1 pb-20 pt-16 h-full">
+                <SwipeWrapper>{children}</SwipeWrapper>
+              </main>
               <BottomNav />
             </div>
             <Toaster />
