@@ -47,7 +47,7 @@ export default function RootLayout({
             <ServiceWorkerRegistrar />
             <div className="relative flex min-h-screen flex-col overflow-x-hidden">
               <SiteHeader />
-              <main className="flex-1 pb-20 pt-16 h-full">
+              <main className="flex-1 pb-24 pt-16 h-full">
                 <SwipeWrapper>{children}</SwipeWrapper>
               </main>
               <BottomNav />

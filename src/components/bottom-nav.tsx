@@ -34,26 +34,71 @@ export function BottomNav() {
   const navItems = [
     { href: '/', icon: Home, label: 'Home' },
     { href: '/reels', icon: Video, label: 'Reels' },
-    { href: '/publish', icon: PlusCircle, label: 'Publish' },
-    { href: '/chatbot', icon: Bot, label: 'Chat' },
+    { href: '/publish', icon: PlusCircle, label: 'Publish', isCenter: true },
+    { href: '/messages', icon: MessagesSquare, label: 'Messages' },
+    { href: '/chatbot', icon: Bot, label: 'Chat', isChat: true },
   ];
+
+  const renderNavItems = () => {
+     return navItems.map((item) => {
+        if (item.isCenter) {
+            return (
+                <Link href={item.href} key={item.href} className="-mt-8">
+                    <div
+                    className={cn(
+                        'flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-110',
+                        pathname === item.href && 'ring-4 ring-primary/30'
+                    )}
+                    >
+                    <item.icon className="h-8 w-8" />
+                    <span className="sr-only">{item.label}</span>
+                    </div>
+                </Link>
+            )
+        }
+        if (item.isChat) {
+             return (
+                <Link href={item.href} key={item.href}>
+                    <div
+                    className={cn(
+                        'relative flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
+                        pathname === item.href && 'text-primary'
+                    )}
+                    >
+                    <div className="relative">
+                        <item.icon className="h-7 w-7" />
+                         <div className={cn(
+                            "absolute -inset-2 rounded-full bg-purple-500/20",
+                            "animate-pulse"
+                         )}></div>
+                    </div>
+                    <span className="text-xs font-medium">{item.label}</span>
+                    </div>
+                </Link>
+             )
+        }
+        return (
+            <Link href={item.href} key={item.href}>
+                <div
+                className={cn(
+                    'flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
+                    pathname === item.href && 'text-primary'
+                )}
+                >
+                <item.icon className="h-6 w-6" />
+                <span className="text-xs font-medium">{item.label}</span>
+                </div>
+            </Link>
+        )
+     });
+  }
+
 
   return (
     <footer className="fixed bottom-0 z-40 w-full border-t bg-background/95 backdrop-blur-sm">
       <div className="container flex h-16 items-center justify-around">
-        {navItems.map((item) => (
-          <Link key={item.href} href={item.href}>
-            <div
-              className={cn(
-                'flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
-                pathname === item.href && 'text-primary'
-              )}
-            >
-              <item.icon className="h-6 w-6" />
-              <span className="text-xs font-medium">{item.label}</span>
-            </div>
-          </Link>
-        ))}
+        
+        {renderNavItems()}
 
         {isUserLoading ? (
           <div className="flex flex-col items-center justify-center gap-1">
