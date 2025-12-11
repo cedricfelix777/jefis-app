@@ -3,11 +3,12 @@
 
 import { productChatbot } from "@/ai/flows/product-chatbot";
 import { productRecommendationChatbot } from "@/ai/flows/product-recommendation-chatbot";
+import { textToSpeech } from "@/ai/flows/text-to-speech";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Bot, Send, User as UserIcon } from "lucide-react";
+import { Bot, Send, User as UserIcon, Mic, MicOff } from "lucide-react";
 import { Card, CardContent } from "./ui/card";
 import { cn } from "@/lib/utils";
 import { loggedInUser } from "@/lib/data";
@@ -18,14 +19,24 @@ interface Message {
   id: string;
   text: string;
   isUser: boolean;
+  audioDataUri?: string;
+}
+
+// Extend the window interface to include webkitSpeechRecognition
+declare global {
+    interface Window {
+        webkitSpeechRecognition: any;
+    }
 }
 
 export function Chatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { user } = useUser();
+  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -36,13 +47,53 @@ export function Chatbot() {
     }
   }, [messages]);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
+
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(transcript);
+        stopListening();
+        // Automatically submit after voice input
+        handleSubmit(undefined, transcript);
+      };
+
+      recognitionRef.current.onerror = (event: any) => {
+        console.error("Speech recognition error", event.error);
+        stopListening();
+      };
+    }
+  }, []);
+
+  const startListening = () => {
+    if (recognitionRef.current && !isListening) {
+      setInput("");
+      recognitionRef.current.start();
+      setIsListening(true);
+    }
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current && isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    }
+  };
+
+
+  const handleSubmit = async (e?: FormEvent<HTMLFormElement>, voiceInput?: string) => {
+    e?.preventDefault();
+    const currentInput = voiceInput || input;
+    if (!currentInput.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: input,
+      text: currentInput,
       isUser: true,
     };
     setMessages((prev) => [...prev, userMessage]);
@@ -51,18 +102,21 @@ export function Chatbot() {
 
     try {
         let aiText: string;
-        if (input.toLowerCase().includes("recommend")) {
-            const response = await productRecommendationChatbot({ query: input });
+        if (currentInput.toLowerCase().includes("recommend")) {
+            const response = await productRecommendationChatbot({ query: currentInput });
             aiText = response.recommendation;
         } else {
-            const response = await productChatbot({ question: input });
+            const response = await productChatbot({ question: currentInput });
             aiText = response.answer;
         }
+
+        const { audioDataUri } = await textToSpeech({ text: aiText });
         
         const aiMessage: Message = {
             id: Date.now().toString() + "-ai",
             text: aiText || "Sorry, I couldn't find an answer.",
             isUser: false,
+            audioDataUri: audioDataUri,
         };
         setMessages((prev) => [...prev, aiMessage]);
 
@@ -105,6 +159,9 @@ export function Chatbot() {
                   )}
                 >
                   <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                  {message.audioDataUri && (
+                      <audio src={message.audioDataUri} autoPlay className="hidden" />
+                  )}
                 </div>
                 {message.isUser && (
                   <Avatar className="h-8 w-8 border">
@@ -135,10 +192,14 @@ export function Chatbot() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about a product..."
-            disabled={isLoading}
+            placeholder={isListening ? "Listening..." : "Ask Estel a question..."}
+            disabled={isLoading || isListening}
             autoComplete="off"
           />
+           <Button type="button" size="icon" variant={isListening ? "destructive" : "outline"} onClick={isListening ? stopListening : startListening} disabled={isLoading}>
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                <span className="sr-only">{isListening ? 'Stop listening' : 'Start listening'}</span>
+            </Button>
           <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
             <Send className="h-4 w-4" />
             <span className="sr-only">Send message</span>
@@ -148,5 +209,3 @@ export function Chatbot() {
     </Card>
   );
 }
-
-    
