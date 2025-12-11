@@ -1,3 +1,4 @@
+
 /**
  * Core Philosophy: This ruleset enforces a strict user-ownership model. Data is
  * categorized into two main types: private user-specific data (like profiles and
@@ -91,18 +92,46 @@ service cloud.firestore {
     /**
      * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (get) A signed-in user reads their own profile: `get /users/user_abc` (auth.uid: `user_abc`)
-     * @allow (create) A new user creates their own profile document: `create /users/user_abc` (auth.uid: `user_abc`)
-     * @deny (list) A user tries to list all other users: `list /users`
+     * @allow (get) Any signed-in user can read any profile.
+     * @allow (create) A new user creates their own profile document.
+     * @deny (list) A user tries to list all other users.
      * @deny (delete) A user tries to delete their own profile document.
      * @principle Restricts access to a user's own data tree and prevents user enumeration.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isSignedIn();
       allow list: if false; // Prevent user enumeration
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if false; // Deletion should be handled by a trusted backend process.
+
+        //-------------------------------------------------------------------------
+        // Followers and Following Subcollections
+        //-------------------------------------------------------------------------
+
+        /**
+         * @description Secures the 'following' subcollection for a user.
+         * @path /users/{userId}/following/{followingId}
+         * @allow (read) Any signed-in user can see who a user is following.
+         * @allow (write) A user can only modify their own 'following' list.
+         * @principle Path-based ownership for a user's social graph.
+         */
+        match /following/{followingId} {
+            allow read: if isSignedIn();
+            allow write: if isOwner(userId);
+        }
+
+        /**
+         * @description Secures the 'followers' subcollection for a user.
+         * @path /users/{userId}/followers/{followerId}
+         * @allow (read) Any signed-in user can see a user's followers.
+         * @allow (write) A user's followers list can only be modified by the corresponding follower.
+         * @principle Ensures that only the person initiating the follow can create/delete the relationship record.
+         */
+        match /followers/{followerId} {
+            allow read: if isSignedIn();
+            allow write: if isOwner(followerId); // Only the follower can add/remove themselves
+        }
     }
 
 
@@ -142,8 +171,8 @@ service cloud.firestore {
     match /phoneListings/{phoneListingId} {
       allow get, list: if true;
       allow create: if isSignedIn() && newDocHasCorrectOwner();
-      allow update: if isSignedIn() && resource != null && isOwner(resource.data.userId) && ownerIsImmutable();
-      allow delete: if isSignedIn() && resource != null && isOwner(resource.data.userId);
+      allow update: if isSignedIn() && resource != null && isOwner(resource.data.seller.id) && request.resource.data.seller.id == resource.data.seller.id;
+      allow delete: if isSignedIn() && resource != null && isOwner(resource.data.seller.id);
     }
 
 

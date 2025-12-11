@@ -2,8 +2,8 @@
 'use client';
 
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, where } from 'firebase/firestore';
-import { useParams, notFound } from 'next/navigation';
+import { collection, doc, query, where, serverTimestamp } from 'firebase/firestore';
+import { useParams, notFound, useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +12,8 @@ import { Camera, Edit, Grid, UserPlus, Check, Video } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 type UserProfile = {
     id: string;
@@ -26,6 +28,8 @@ export default function ProfilePage() {
     const params = useParams();
     const userId = params.userId as string;
     const { firestore, user: currentUser } = useFirebase();
+    const { toast } = useToast();
+    const router = useRouter();
 
     const userDocRef = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
@@ -36,12 +40,74 @@ export default function ProfilePage() {
 
     const userListingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        return query(collection(firestore, 'phoneListings'), where('userId', '==', userId));
+        // This query might need adjustment depending on your final data structure.
+        // Assuming products are in a top-level `phoneListings` collection.
+        return query(collection(firestore, 'phoneListings'), where('seller.id', '==', userId));
     }, [firestore, userId]);
     
     const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(userListingsQuery);
 
+    // Follower/Following logic
+    const followersQuery = useMemoFirebase(() => {
+        if (!firestore || !userId) return null;
+        return collection(firestore, 'users', userId, 'followers');
+    }, [firestore, userId]);
+
+    const followingQuery = useMemoFirebase(() => {
+        if (!firestore || !userId) return null;
+        return collection(firestore, 'users', userId, 'following');
+    }, [firestore, userId]);
+    
+    const { data: followers } = useCollection(followersQuery);
+    const { data: following } = useCollection(followingQuery);
+
+    const followDocRef = useMemoFirebase(() => {
+        if (!firestore || !currentUser || !userId) return null;
+        return doc(firestore, 'users', currentUser.uid, 'following', userId);
+    }, [firestore, currentUser, userId]);
+
+    const { data: followDoc } = useDoc(followDocRef);
+    const isFollowing = !!followDoc;
+
     const isOwnProfile = currentUser?.uid === userId;
+
+    const handleFollowToggle = () => {
+        if (!followDocRef || !currentUser) {
+            router.push('/login');
+            return;
+        };
+    
+        if (isFollowing) {
+            // Unfollow
+            deleteDocumentNonBlocking(followDocRef);
+            // Also remove from the target user's followers list
+            const targetFollowerDoc = doc(firestore, 'users', userId, 'followers', currentUser.uid);
+            deleteDocumentNonBlocking(targetFollowerDoc);
+            toast({
+                title: "Unfollowed",
+                description: `You are no longer following ${profile?.displayName}.`,
+            });
+        } else {
+            // Follow
+            setDocumentNonBlocking(followDocRef, {
+                followingId: userId,
+                followerId: currentUser.uid,
+                timestamp: serverTimestamp()
+            }, {});
+            // Also add to the target user's followers list
+            const targetFollowerDoc = doc(firestore, 'users', userId, 'followers', currentUser.uid);
+            setDocumentNonBlocking(targetFollowerDoc, {
+                followerId: currentUser.uid,
+                timestamp: serverTimestamp()
+            }, {});
+
+            toast({
+                title: "Followed",
+                description: `You are now following ${profile?.displayName}.`,
+            });
+        }
+    }
+
 
     if (isProfileLoading) {
         return <ProfileSkeleton />;
@@ -71,8 +137,9 @@ export default function ProfilePage() {
                                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
                                 </Button>
                             ) : (
-                                <Button variant="outline" size="sm">
-                                    <UserPlus className="mr-2 h-4 w-4" /> Follow
+                                <Button variant={isFollowing ? 'default' : 'outline'} size="sm" onClick={handleFollowToggle} disabled={!currentUser}>
+                                    {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                                    {isFollowing ? 'Following' : 'Follow'}
                                 </Button>
                             )}
                         </div>
@@ -84,9 +151,8 @@ export default function ProfilePage() {
                     <p className="mt-4 text-foreground/80">{profile.bio || "No bio yet."}</p>
                     <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
                         <span><span className="font-bold text-foreground">{listings?.length || 0}</span> Posts</span>
-                        {/* Placeholders for followers/following */}
-                        <span><span className="font-bold text-foreground">150</span> Followers</span>
-                        <span><span className="font-bold text-foreground">89</span> Following</span>
+                        <span><span className="font-bold text-foreground">{followers?.length || 0}</span> Followers</span>
+                        <span><span className="font-bold text-foreground">{following?.length || 0}</span> Following</span>
                     </div>
                 </CardContent>
             </Card>
@@ -160,4 +226,3 @@ function ProfileSkeleton() {
     )
 }
 
-    

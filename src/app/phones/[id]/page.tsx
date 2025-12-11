@@ -96,7 +96,7 @@ export default function ProductDetailPage() {
   }
 
   const handleFollowToggle = () => {
-    if (!followDocRef) {
+    if (!followDocRef || !user) {
         router.push('/login');
         return;
     };
@@ -210,7 +210,7 @@ export default function ProductDetailPage() {
           <Card>
             <CardHeader className='flex-row items-center justify-between'>
               <CardTitle>Seller Information</CardTitle>
-              <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user}>
+              <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user || user.uid === product.seller.id}>
                 {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
                 {isFollowing ? 'Following' : 'Follow'}
               </Button>
@@ -312,5 +312,3 @@ export default function ProductDetailPage() {
     </div>
   );
 }
-
-    
