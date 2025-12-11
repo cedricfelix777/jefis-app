@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -24,92 +23,16 @@
           "type": "string",
           "description": "The user's phone number."
         },
-        "location": {
+        "profilePictureUrl": {
           "type": "string",
-          "description": "The user's location."
+          "description": "URL of the user's profile picture.",
+          "format": "uri"
         }
       },
       "required": [
         "id",
         "username",
         "email"
-      ]
-    },
-    "Message": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Message",
-      "type": "object",
-      "description": "Represents a message exchanged between users.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Message entity."
-        },
-        "senderId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Message - Sender)"
-        },
-        "receiverId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Message - Receiver)"
-        },
-        "content": {
-          "type": "string",
-          "description": "The content of the message."
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "The timestamp when the message was sent.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "senderId",
-        "receiverId",
-        "content",
-        "timestamp"
-      ]
-    },
-    "Notification": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Notification",
-      "type": "object",
-      "description": "Represents a notification sent to a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Notification entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Notification)"
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of notification (e.g., new message, new listing)."
-        },
-        "content": {
-          "type": "string",
-          "description": "The content of the notification."
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "The timestamp when the notification was sent.",
-          "format": "date-time"
-        },
-        "isRead": {
-          "type": "boolean",
-          "description": "Indicates whether the notification has been read by the user."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "type",
-        "content",
-        "timestamp",
-        "isRead"
       ]
     },
     "PhoneListing": {
@@ -128,31 +51,43 @@
         },
         "brand": {
           "type": "string",
-          "description": "The brand of the phone."
+          "description": "The brand of the phone (e.g., Samsung, Apple)."
         },
         "model": {
           "type": "string",
-          "description": "The model of the phone."
+          "description": "The model of the phone (e.g., Galaxy S21, iPhone 13)."
+        },
+        "storageCapacity": {
+          "type": "string",
+          "description": "The storage capacity of the phone (e.g., 128GB, 256GB)."
         },
         "price": {
           "type": "number",
           "description": "The price of the phone."
         },
+        "condition": {
+          "type": "string",
+          "description": "The condition of the phone (e.g., New, Used - Like New, Used - Good)."
+        },
         "location": {
           "type": "string",
-          "description": "The location where the phone is being sold."
+          "description": "Location of the seller."
         },
-        "contact": {
+        "contactInformation": {
           "type": "string",
-          "description": "Contact information for the seller."
+          "description": "Contact information of the seller."
         },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL to the image of the phone."
+        "imageUrls": {
+          "type": "array",
+          "description": "URLs of the images of the phone.",
+          "items": {
+            "type": "string"
+          }
         },
-        "description": {
+        "datePublished": {
           "type": "string",
-          "description": "A description of the phone."
+          "description": "Date the phone was published",
+          "format": "date-time"
         }
       },
       "required": [
@@ -160,39 +95,117 @@
         "userId",
         "brand",
         "model",
-        "price",
-        "location",
-        "contact"
+        "price"
       ]
     },
-    "Follow": {
+    "Comment": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Follow",
+      "title": "Comment",
       "type": "object",
-      "description": "Represents a follow relationship between two users.",
+      "description": "Represents a comment on a phone listing.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the follow relationship."
+          "description": "Unique identifier for the Comment entity."
         },
-        "followerId": {
+        "userId": {
           "type": "string",
-          "description": "The ID of the user who is following."
+          "description": "Reference to User. (Relationship: User 1:N Comment)"
         },
-        "followingId": {
+        "phoneListingId": {
           "type": "string",
-          "description": "The ID of the user who is being followed."
+          "description": "Reference to PhoneListing. (Relationship: PhoneListing 1:N Comment)"
         },
-        "timestamp": {
+        "text": {
           "type": "string",
-          "description": "The timestamp when the follow action occurred.",
+          "description": "The text of the comment."
+        },
+        "datePublished": {
+          "type": "string",
+          "description": "Date the comment was published",
           "format": "date-time"
         }
       },
       "required": [
         "id",
-        "followerId",
-        "followingId",
+        "userId",
+        "phoneListingId",
+        "text"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents a message between two users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to the User who sent the message."
+        },
+        "receiverId": {
+          "type": "string",
+          "description": "Reference to the User who received the message."
+        },
+        "text": {
+          "type": "string",
+          "description": "The text of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp of the message.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "receiverId",
+        "text",
+        "timestamp"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who the notification is for."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of notification (e.g., new message, new listing)."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the notification."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp of the notification.",
+          "format": "date-time"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates whether the notification has been read."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "content",
         "timestamp"
       ]
     }
@@ -212,27 +225,67 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile data. Access is restricted to the user themselves.",
+          "description": "Stores user profile information.  User data is private and accessible only to the user and admins.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user."
+              "description": "The unique identifier for the user."
             }
           ]
         }
       },
       {
-        "path": "/phoneListings/{phoneListingId}",
+        "path": "/users/{userId}/phoneListings/{phoneListingId}",
         "definition": {
           "entityName": "PhoneListing",
           "schema": {
             "$ref": "#/backend/entities/PhoneListing"
           },
-          "description": "Stores phone listings. Includes denormalized 'userId' for authorization independence.",
+          "description": "Stores phone listings created by the user. Path-based ownership enforced. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "phoneListingId",
+              "description": "The unique identifier for the phone listing."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/phoneListings/{phoneListingId}/comments/{commentId}",
+        "definition": {
+          "entityName": "Comment",
+          "schema": {
+            "$ref": "#/backend/entities/Comment"
+          },
+          "description": "Stores comments for a specific phone listing. Includes denormalized 'userId' for authorization independence.",
           "params": [
             {
               "name": "phoneListingId",
-              "description": "The unique identifier of the phone listing."
+              "description": "The unique identifier for the phone listing."
+            },
+            {
+              "name": "commentId",
+              "description": "The unique identifier for the comment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores messages between users.",
+          "params": [
+            {
+              "name": "messageId",
+              "description": "The unique identifier for the message."
             }
           ]
         }
@@ -244,62 +297,20 @@
           "schema": {
             "$ref": "#/backend/entities/Notification"
           },
-          "description": "Stores notifications for each user. Path-based ownership ensures only the user can access their own notifications.",
+          "description": "Stores notifications for a specific user. Path-based ownership enforced.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user."
+              "description": "The unique identifier for the user."
             },
             {
               "name": "notificationId",
-              "description": "The unique identifier of the notification."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/messages/{messageId}",
-        "definition": {
-          "entityName": "Message",
-          "schema": {
-            "$ref": "#/backend/entities/Message"
-          },
-          "description": "Stores messages associated with a user. Path-based ownership ensures only the user can access their own messages.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "messageId",
-              "description": "The unique identifier of the message."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/following/{followingId}",
-        "definition": {
-          "entityName": "Follow",
-          "schema": {
-            "$ref": "#/backend/entities/Follow"
-          },
-          "description": "Stores the users that a user is following. Path-based ownership ensures only the user can manage their own follow list.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user doing the following."
-            },
-            {
-              "name": "followingId",
-              "description": "The unique identifier of the user being followed."
+              "description": "The unique identifier for the notification."
             }
           ]
         }
       }
     ],
-    "reasoning": "This Firestore structure is designed to support the Simu Ze2 application's messaging, phone listing, and notification features while prioritizing security, scalability, and debuggability, particularly focusing on achieving Authorization Independence. It uses path-based ownership and segregated collections to avoid the need for complex `get()` calls in security rules.\n\n*   **Users Collection (`/users/{userId}`):** Stores user profile data. Access is restricted to the user themselves.\n*   **Phone Listings Collection (`/phoneListings/{phoneListingId}`):** Stores phone listings. Every listing includes the `userId` of the owner to enforce ownership and authorization independence.\n*   **Notifications Collection (`/users/{userId}/notifications/{notificationId}`):** Stores notifications for each user. Path-based ownership ensures only the user can access their own notifications.\n*   **Messages Collection (`/users/{userId}/messages/{messageId}`):** Stores messages associated with a user. Path-based ownership ensures only the user can access their own messages. Each message includes sender and receiver ids to enable direct retrieval of messages.\n*   **Following Subcollection (`/users/{userId}/following/{followingId}`):** A user's list of who they follow. Only the user can create or delete documents here, giving them full control over their follow list.\n\n**Authorization Independence:**\n*   Phone Listings include the `userId` of the owner, eliminating the need to fetch user data to verify ownership. This denormalization is key to authorization independence.\n*   Messages are stored within the user's document, enforcing ownership through the path structure (`/users/{userId}/messages/{messageId}`).\n\n**QAPs (Rules Are Not Filters):**\n*   The structure allows for secure list operations by restricting access to collections based on path-based ownership. For example, listing phone listings is allowed for everyone, but creation is restricted to authenticated users, and modifications only to the owning user.\n*   The notifications subcollection under each user ensures that only the user can list their own notifications, adhering to the QAP principle."
+    "reasoning": "The Firestore structure is designed to be secure, scalable, and easily debuggable, following the core design principles and strategy mandates. It uses path-based ownership and denormalization to achieve authorization independence and support secure list operations. The structure focuses on clarity of intent for easier debugging and maintenance.\n\n**Authorization Independence:**\n\n*   The `PhoneListing` documents are stored under `/users/{userId}/phoneListings/{phoneListingId}` which inherently links the listing to its owner.  No `get()` calls are needed to check ownership.\n*   Comments are stored under `/phoneListings/{phoneListingId}/comments/{commentId}` and the `userId` of the user who created the comment is denormalized into each comment document.  This allows listing comments and verifying ownership of comments without `get()` calls.\n\n**Structural Segregation:**\n\n*   User data is stored separately under `/users/{userId}`, ensuring that all documents in the `users` collection share the same security requirements.\n*   Phone listings, comments, messages, and notifications are stored in separate collections, each with its own specific security rules.\n\n**Access Modeling:**\n\n*   Private user data is stored under `/users/{userId}`, following path-based ownership.\n*   Phone listings are owned by users and stored under `/users/{userId}/phoneListings/{phoneListingId}`.\n*   Comments belong to phone listings and are stored under `/phoneListings/{phoneListingId}/comments/{commentId}`.\n*   Messages are stored under `/messages/{messageId}` with `senderId` and `receiverId` fields for easy querying and authorization.\n*   Notifications are stored under `/users/{userId}/notifications/{notificationId}` and are specific to each user.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure supports secure list operations by storing user-owned data under `/users/{userId}`. This allows listing all phone listings for a specific user without using `get()` calls in security rules.\n*   Storing comments under `/phoneListings/{phoneListingId}/comments/{commentId}` along with the `userId` field denormalized in each comment allows listing comments and verifying ownership of comments without `get()` calls, thereby preventing rules from acting as filters.\n\n**Additional Considerations**\n\n*   This design stores media files (videos, texts, and images) in Google Cloud Storage. Storing these files directly in Firestore documents is not recommended due to Firestore's limitations on document size and performance. Cloud Storage is more suitable for handling media files and can be accessed securely using Firebase Authentication and Storage security rules.\n*   The data structure is optimized for real-time price display, location display, and phone model pictures, with clear paths for accessing and displaying this information in the UI."
   }
 }
-
-    
