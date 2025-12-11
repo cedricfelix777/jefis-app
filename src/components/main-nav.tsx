@@ -25,6 +25,9 @@ export function MainNav() {
           <Link href="/about">About Us</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link href="/how-to-use">How to Use</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/help">Help &amp; Support</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

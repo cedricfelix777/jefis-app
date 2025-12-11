@@ -89,6 +89,36 @@
       "description": "Avatar for a user.",
       "imageUrl": "https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc2NTMyMjY2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "person smiling"
+    },
+    {
+      "id": "screenshot-home",
+      "description": "Screenshot of the home page.",
+      "imageUrl": "https://images.unsplash.com/photo-1592323360850-e317605f0526?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhcHAlMjBzY3JlZW5zaG90fGVufDB8fHx8MTc2NTQzNDc2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "app screenshot"
+    },
+    {
+      "id": "screenshot-product",
+      "description": "Screenshot of the product page.",
+      "imageUrl": "https://images.unsplash.com/photo-1649508083072-4010347b47f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhcHAlMjBzY3JlZW5zaG90fGVufDB8fHx8MTc2NTQzNDc2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "app screenshot"
+    },
+    {
+      "id": "screenshot-chat",
+      "description": "Screenshot of the chat page.",
+      "imageUrl": "https://images.unsplash.com/photo-1632505084030-9b97405cb28d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxhcHAlMjBzY3JlZW5zaG90fGVufDB8fHx8MTc2NTQzNDc2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "app screenshot"
+    },
+    {
+      "id": "screenshot-publish",
+      "description": "Screenshot of the publish page.",
+      "imageUrl": "https://images.unsplash.com/photo-1587573578335-9672da4d0292?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhcHAlMjBzY3JlZW5zaG90fGVufDB8fHx8MTc2NTQzNDc2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "app screenshot"
+    },
+    {
+      "id": "screenshot-reels",
+      "description": "Screenshot of the reels page.",
+      "imageUrl": "https://images.unsplash.com/photo-1644143155332-2ae7baf7d32f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8YXBwJTIwc2NyZWVuc2hvdHxlbnwwfHx8fDE3NjU0MzQ3Njd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "app screenshot"
     }
   ]
 }
