@@ -2,7 +2,6 @@
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
 
@@ -13,27 +12,27 @@ const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === i
 const instructions = [
     {
       title: "Finding Products",
-      content: "Use the search bar at the top of the Home page to find items by brand, model, or location. You can also browse all the listings on the home page.",
+      content: "Use the search bar at the top of the Home page to find items by brand, model, or location. You can also swipe left and right between the Home, Reels, Publish, and Messages tabs.",
       screenshotId: "screenshot-home",
     },
     {
       title: "Viewing Product Details",
-      content: "Tap on any product card to see more details. On the detail page, you can swipe through multiple images, read the description, see seller information, and contact the seller.",
+      content: "Tap on any product card to see more details. On the detail page, you can swipe through multiple images, read the description, see seller information, and start a chat with them.",
       screenshotId: "screenshot-product",
     },
     {
-      title: "Contacting a Seller",
-      content: "On the product detail page, tap the 'Contact' button to start a chat with the seller. You can ask questions, negotiate the price, and arrange for pickup or delivery.",
+      title: "Contacting & Following a Seller",
+      content: "On the product detail page, tap the 'Contact' button to start a chat. You can also follow the seller to keep up with their new listings by tapping the 'Follow' button near their profile.",
       screenshotId: "screenshot-chat",
     },
     {
       title: "Publishing Your Own Item",
-      content: "Navigate to the 'Publish' tab using the bottom navigation bar. Fill out the form with your item's details, take a photo or video, and hit 'Publish Listing' to put your item up for sale.",
+      content: "Navigate to the 'Publish' tab using the bottom navigation bar. Fill out the form with your item's details, use your camera to take a photo or record a short video, and hit 'Publish Listing' to put your item up for sale.",
       screenshotId: "screenshot-publish",
     },
     {
       title: "Watching Reels",
-      content: "Go to the 'Reels' tab to watch short videos from sellers showcasing their products. You can like, comment, and share reels. Swipe up and down to see the next or previous video.",
+      content: "Go to the 'Reels' tab to watch short videos from sellers showcasing their products. You can like, comment, share, and download reels. Swipe up and down to see the next or previous video.",
       screenshotId: "screenshot-reels",
     },
   ];
