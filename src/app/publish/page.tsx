@@ -171,8 +171,8 @@ export default function PublishPage() {
     if (!user) {
         toast({
             variant: "destructive",
-            title: "Not logged in",
-            description: "You must be logged in to publish an item."
+            title: "Authentication Required",
+            description: "Please log in to publish an item."
         });
         router.push('/login');
         return;
@@ -364,7 +364,7 @@ export default function PublishPage() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button className="w-full md:w-auto ml-auto" type="submit" disabled={isUploading}>
+            <Button className="w-full md:w-auto ml-auto" type="submit" disabled={isUploading || !user}>
               {isUploading ? "Publishing..." : "Publish Listing"}
             </Button>
           </CardFooter>

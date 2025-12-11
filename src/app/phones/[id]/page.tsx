@@ -10,7 +10,8 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { products, type Comment as CommentType } from "@/lib/data";
+import { type Comment as CommentType } from "@/lib/data";
+import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
 import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall } from "lucide-react";
 import Image from "next/image";
@@ -69,6 +70,15 @@ export default function ProductDetailPage() {
   if (!product) {
     notFound();
   }
+
+  const showLoginToast = () => {
+    toast({
+        variant: "destructive",
+        title: "Authentication Required",
+        description: "Please log in to perform this action.",
+    });
+    router.push('/login');
+  }
   
   const checkBio = () => {
     if (!currentUserProfile?.bio) {
@@ -84,7 +94,7 @@ export default function ProductDetailPage() {
   }
 
   const handleSendMessage = () => {
-    if (!user) return router.push('/login');
+    if (!user) return showLoginToast();
     if (!checkBio()) return;
     if (!message.trim() || !commentsCollectionRef || !product) return;
 
@@ -116,7 +126,7 @@ export default function ProductDetailPage() {
   }
   
   const handleLikeComment = (comment: CommentType) => {
-    if (!user) return router.push('/login');
+    if (!user) return showLoginToast();
     if (!checkBio()) return;
     if (!commentsCollectionRef) return;
   
@@ -136,7 +146,7 @@ export default function ProductDetailPage() {
   };
 
   const handleStartCall = () => {
-    if (!user || !product) return router.push('/login');
+    if (!user || !product) return showLoginToast();
     if (!checkBio()) return;
 
     toast({
@@ -165,13 +175,13 @@ export default function ProductDetailPage() {
   };
 
   const handleMessageSeller = () => {
-     if (!user) return router.push('/login');
+     if (!user) return showLoginToast();
      document.getElementById('comments-section')?.focus();
   }
 
 
   const handleLike = () => {
-    if (!user) return router.push('/login');
+    if (!user) return showLoginToast();
     if (!checkBio()) return;
 
     // This is a local state update, for a real feature, this should be in Firestore
@@ -192,7 +202,7 @@ export default function ProductDetailPage() {
   }
 
   const handleFollowToggle = () => {
-    if (!user) return router.push('/login');
+    if (!user) return showLoginToast();
     if (!checkBio()) return;
     if (!followDocRef || !product) return;
 
@@ -400,7 +410,7 @@ export default function ProductDetailPage() {
                     </div>
                 )}
                 <Textarea 
-                    placeholder="Write a comment..." 
+                    placeholder={user ? "Write a comment..." : "Please log in to write a comment..."}
                     className="pr-12"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
@@ -455,8 +465,3 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
-
-    
-
-    
-

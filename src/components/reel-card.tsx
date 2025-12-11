@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui
 import { Input } from "./ui/input";
 import { ScrollArea } from "./ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Comment } from "@/lib/data";
+import { type Comment } from "@/lib/data";
 import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -73,8 +73,13 @@ export function ReelCard({ reel }: ReelCardProps) {
         };
     }, []);
 
-    const checkBio = () => {
+    const checkAuthAndBio = () => {
         if (!user) {
+            toast({
+                variant: "destructive",
+                title: "Authentication Required",
+                description: "Please log in to perform this action.",
+            });
             router.push('/login');
             return false;
         }
@@ -90,14 +95,14 @@ export function ReelCard({ reel }: ReelCardProps) {
     }
 
     const handleLike = () => {
-        if (!checkBio()) return;
+        if (!checkAuthAndBio()) return;
         // Implement like logic here
         toast({ title: "Liked!"});
     }
 
     const handleCommentSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!checkBio()) return;
+        if (!checkAuthAndBio()) return;
         // Implement comment submission logic here
         const input = e.currentTarget.elements.namedItem('comment-input') as HTMLInputElement;
         if (input && input.value) {
@@ -191,7 +196,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                         <ScrollArea className="flex-1 -mx-6 px-6">
                             <div className="space-y-4 py-4">
                                 {reel.comments.length > 0 ? reel.comments.map(comment => (
-                                    <CommentItem key={comment.id} comment={comment} />
+                                    <CommentItem key={comment.id} comment={comment} onLike={checkAuthAndBio} onReply={checkAuthAndBio} />
                                 )) : (
                                     <p className="text-muted-foreground text-center py-8">No comments yet.</p>
                                 )}
@@ -203,8 +208,8 @@ export function ReelCard({ reel }: ReelCardProps) {
                                     <AvatarImage src={user?.photoURL || undefined} />
                                     <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                                 </Avatar>
-                                <Input name="comment-input" placeholder="Add a comment..." className="flex-1" />
-                                <Button type="submit" size="icon">
+                                <Input name="comment-input" placeholder="Add a comment..." className="flex-1" disabled={!user} />
+                                <Button type="submit" size="icon" disabled={!user}>
                                     <Send className="h-4 w-4" />
                                 </Button>
                             </form>
@@ -223,14 +228,20 @@ export function ReelCard({ reel }: ReelCardProps) {
 }
 
 
-function CommentItem({ comment }: { comment: Comment}) {
+function CommentItem({ comment, onLike, onReply }: { comment: Comment, onLike: () => boolean, onReply: () => boolean }) {
     const [liked, setLiked] = useState(false);
     const [likes, setLikes] = useState(comment.likes || 0);
 
     const handleLike = () => {
+        if (!onLike()) return;
         setLiked(!liked);
         setLikes(liked ? likes - 1 : likes + 1);
         // In a real app, you would also update the backend here
+    }
+
+    const handleReply = () => {
+        if (!onReply()) return;
+        // In a real app, you would handle reply logic here
     }
     
     return (
@@ -254,7 +265,7 @@ function CommentItem({ comment }: { comment: Comment}) {
                         <ThumbsUp className={`h-3 w-3 mr-1 ${liked ? 'text-primary fill-primary' : ''}`} />
                         {likes}
                     </Button>
-                    <Button variant="ghost" size="sm" className="p-1 h-auto">
+                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={handleReply}>
                         <MessageSquare className="h-3 w-3 mr-1" />
                         Reply
                     </Button>
