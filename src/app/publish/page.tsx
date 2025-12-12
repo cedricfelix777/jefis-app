@@ -312,8 +312,13 @@ export default function PublishPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="phone">Phone</SelectItem>
-                  <SelectItem value="laptop">Laptop</SelectItem>
-                  <SelectItem value="accessory">Accessory</SelectItem>
+                  <SelectItem value="pc">PC / Laptop</SelectItem>
+                  <SelectItem value="gadget">Gadget / Accessory</SelectItem>
+                  <SelectItem value="clothes">Clothes/Fittings</SelectItem>
+                  <SelectItem value="shoes">Shoes</SelectItem>
+                  <SelectItem value="appliance">Home Appliance</SelectItem>
+                  <SelectItem value="furniture">Furniture</SelectItem>
+                  <SelectItem value="hardware">Hardware</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -441,3 +446,5 @@ export default function PublishPage() {
     </div>
   );
 }
+
+    
