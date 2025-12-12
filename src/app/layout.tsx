@@ -9,6 +9,7 @@ import { FirebaseClientProvider } from '@/firebase';
 import { BottomNav } from '@/components/bottom-nav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
+import { CategoryNav } from '@/components/category-nav';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -48,7 +49,8 @@ export default function RootLayout({
             <ServiceWorkerRegistrar />
             <div className="relative flex min-h-screen flex-col overflow-x-hidden">
               <SiteHeader />
-              <main className="flex-1 pb-24 pt-16 h-full">
+              <CategoryNav />
+              <main className="flex-1 pb-24 pt-28 h-full">
                 <SwipeWrapper>{children}</SwipeWrapper>
               </main>
               <BottomNav />
