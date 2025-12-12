@@ -19,7 +19,9 @@ const prompt = ai.definePrompt({
   name: 'translateTextPrompt',
   input: {schema: TranslateTextInputSchema},
   output: {schema: TranslateTextOutputSchema},
-  prompt: `Translate the following text to {{{targetLanguage}}}:\n\n{{{text}}}`,
+  prompt: `Translate the following text to {{{targetLanguage}}}. Only return the translated text, with no preamble or additional formatting. If the input is a single word or a short phrase representing a UI element (like 'Home' or 'Publish'), translate it concisely. If the input is already in the target language, just return it as is.
+  
+Text: {{{text}}}`,
   config: {
     model: googleAI.model('gemini-1.5-flash'),
   },

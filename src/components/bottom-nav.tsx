@@ -21,22 +21,24 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/firebase';
+import { useLanguage } from '@/context/language-context';
 
 export function BottomNav() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   const handleLogout = () => {
     auth.signOut();
   };
 
   const navItems = [
-    { href: '/', icon: Home, label: 'Home' },
-    { href: '/reels', icon: Video, label: 'Reels' },
-    { href: '/publish', icon: PlusCircle, label: 'Publish', isCenter: true },
-    { href: '/messages', icon: MessagesSquare, label: 'Messages' },
-    { href: '/chatbot', icon: Bot, label: 'Chat', isChat: true },
+    { href: '/', icon: Home, label: t('nav.home') },
+    { href: '/reels', icon: Video, label: t('nav.reels') },
+    { href: '/publish', icon: PlusCircle, label: t('nav.publish'), isCenter: true },
+    { href: '/messages', icon: MessagesSquare, label: t('nav.messages') },
+    { href: '/chatbot', icon: Bot, label: t('nav.chat'), isChat: true },
   ];
 
   const renderNavItems = () => {
@@ -114,7 +116,7 @@ export function BottomNav() {
               )}
             >
                 <UserIcon className="h-6 w-6" />
-                <span className="text-xs font-medium">Profile</span>
+                <span className="text-xs font-medium">{t('nav.profile')}</span>
             </div>
           </Link>
         ) : (
@@ -133,7 +135,7 @@ export function BottomNav() {
                     {user.displayName?.charAt(0) || user.email?.charAt(0) || <UserIcon className="h-4 w-4" />}
                   </AvatarFallback>
                 </Avatar>
-                <span className="text-xs font-medium">Profile</span>
+                <span className="text-xs font-medium">{t('nav.profile')}</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -150,15 +152,15 @@ export function BottomNav() {
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                  <DropdownMenuItem asChild>
-                    <Link href={`/profile/${user.uid}`}>My Profile</Link>
+                    <Link href={`/profile/${user.uid}`}>{t('nav.myProfile')}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                    <Link href="/publish">Publish Item</Link>
+                    <Link href="/publish">{t('nav.publishItem')}</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
+                <DropdownMenuItem>{t('nav.settings')}</DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>Log out</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout}>{t('nav.logout')}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

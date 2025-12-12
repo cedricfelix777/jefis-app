@@ -1,25 +1,29 @@
+
 'use client';
 
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { useLanguage } from "@/context/language-context";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 const categories = [
-  { name: "Phones", query: "phone" },
-  { name: "PCs", query: "pc" },
-  { name: "Gadgets", query: "gadget" },
-  { name: "Clothes/Fittings", query: "clothes" },
-  { name: "Shoes", query: "shoes" },
-  { name: "Home Appliances", query: "appliance" },
-  { name: "Furnitures", query: "furniture" },
-  { name: "Hardwares", query: "hardware" },
+  { nameKey: "categories.all", query: "" },
+  { nameKey: "categories.phones", query: "phone" },
+  { nameKey: "categories.pcs", query: "pc" },
+  { nameKey: "categories.gadgets", query: "gadget" },
+  { nameKey: "categories.clothes", query: "clothes" },
+  { nameKey: "categories.shoes", query: "shoes" },
+  { nameKey: "categories.appliances", query: "appliance" },
+  { nameKey: "categories.furniture", query: "furniture" },
+  { nameKey: "categories.hardware", query: "hardware" },
 ];
 
 export function CategoryNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const currentCategory = searchParams.get('query') || '';
+  const currentCategoryQuery = searchParams.get('query') || '';
+  const { t } = useLanguage();
 
   if (pathname !== '/') {
     return null;
@@ -29,25 +33,16 @@ export function CategoryNav() {
     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="container flex items-center h-12 space-x-4 text-sm">
-          <Link
-              href="/"
-              className={cn(
-                "px-3 py-1.5 rounded-full transition-colors",
-                !currentCategory ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-              )}
-            >
-              All
-          </Link>
           {categories.map((category) => (
             <Link
-              key={category.name}
-              href={`/?query=${category.query}`}
+              key={category.nameKey}
+              href={category.query ? `/?query=${category.query}` : '/'}
               className={cn(
-                "px-3 py-1.5 rounded-full transition-colors",
-                currentCategory === category.query ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                "px-3 py-1.5 rounded-full transition-colors whitespace-nowrap",
+                currentCategoryQuery === category.query ? "bg-primary text-primary-foreground" : "hover:bg-muted"
               )}
             >
-              {category.name}
+              {t(category.nameKey)}
             </Link>
           ))}
         </div>
