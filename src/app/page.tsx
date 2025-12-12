@@ -11,11 +11,24 @@ export default function Home({
   const searchQuery = searchParams?.query || "";
   const filteredProducts = products.filter((product) => {
     const searchTerm = searchQuery.toLowerCase();
+    
+    if (!searchTerm) return true;
+
+    // Normalize category for filtering
+    let categoryMatches = false;
+    if (searchTerm === 'pc') {
+      categoryMatches = product.category.toLowerCase() === 'pc' || product.category.toLowerCase() === 'laptop';
+    } else if (searchTerm === 'gadget') {
+      categoryMatches = product.category.toLowerCase() === 'gadget' || product.category.toLowerCase() === 'accessory';
+    } else {
+      categoryMatches = product.category.toLowerCase().includes(searchTerm);
+    }
+
     return (
       product.brand.toLowerCase().includes(searchTerm) ||
       product.model.toLowerCase().includes(searchTerm) ||
       product.seller.location.toLowerCase().includes(searchTerm) ||
-      product.category.toLowerCase().includes(searchTerm)
+      categoryMatches
     );
   });
 
