@@ -3,13 +3,14 @@
 
 import { useCollection, useFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where } from "firebase/firestore";
-import { Bot, MessagesSquare, User as UserIcon } from "lucide-react";
+import { Bot, MessagesSquare, User as UserIcon, Phone, Users, Shield } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
+import { Button } from "@/components/ui/button";
 
 type Conversation = {
     id: string;
@@ -37,6 +38,13 @@ export default function MessagesPage() {
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
             <h1 className="text-4xl font-headline font-bold mb-8 text-primary">My Messages</h1>
+
+            <div className="grid grid-cols-3 gap-4 mb-8">
+                <FeatureButton href="/calls" icon={Phone} label="Calls" />
+                <FeatureButton href="/groups" icon={Users} label="Groups" />
+                <FeatureButton href="/communities" icon={Shield} label="Communities" />
+            </div>
+
             <Card>
                 <CardContent className="p-0">
                     <div className="divide-y">
@@ -105,6 +113,16 @@ export default function MessagesPage() {
     );
 }
 
+function FeatureButton({ href, icon: Icon, label }: { href: string; icon: React.ElementType; label: string; }) {
+    return (
+        <Link href={href}>
+            <Button variant="outline" className="w-full h-20 flex-col gap-2">
+                <Icon className="h-6 w-6 text-primary" />
+                <span>{label}</span>
+            </Button>
+        </Link>
+    )
+}
 
 function ConversationSkeleton() {
     return (
