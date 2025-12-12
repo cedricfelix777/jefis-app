@@ -200,22 +200,15 @@ service cloud.firestore {
 
     /**
      * @description Secures private messages between two users.
-     * @path /messages/{messageId}
-     * @allow (get) The sender or receiver reads a message: `get /messages/msg_123` (auth.uid is either the senderId or receiverId on the message document)
-     * @allow (create) A user sends a message, setting themself as the sender: `create /messages/msg_456` with data `{ "senderId": "user_abc" }` (auth.uid: `user_abc`)
-     * @deny (list) Any user tries to list all messages in the collection: `list /messages`
-     * @deny (get) A third party tries to read a message between two other users.
-     * @principle Enforces access for a closed set of collaborators (sender and receiver).
+     * @path /messages/{conversationId}/chats/{messageId}
+     * @allow (get, list) A user can read messages in a conversation they are part of.
+     * @allow (create) A user can send a message in a conversation they are part of.
+     * @principle Enforces access for a closed set of collaborators. The conversationId must contain the user's UID.
      */
-    match /messages/{messageId} {
-      allow get: if isSignedIn() && (isOwner(resource.data.senderId) || isOwner(resource.data.receiverId));
-      allow list: if false; // Critical: Prevents listing all private messages
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      // Generally, messages are immutable. Allowing updates could be complex.
-      // Denying for now is the safest default. Allow specific field updates if needed.
-      allow update: if false;
-      // Allow deletion only by the sender for a "retract" feature.
-      allow delete: if isSignedIn() && resource != null && isOwner(resource.data.senderId);
+    match /messages/{conversationId}/chats/{messageId} {
+        allow read, list: if isSignedIn() && request.auth.uid in conversationId.split('_');
+        allow create: if isSignedIn() && newDocHasCorrectOwner() && request.auth.uid in conversationId.split('_');
+        allow update, delete: if false; // Messages are immutable
     }
   }
 }

@@ -48,7 +48,7 @@ export default function ProductDetailPage() {
   const { data: currentUserProfile } = useDoc<{ bio?: string }>(currentUserProfileRef);
 
   const followDocRef = useMemoFirebase(() => {
-    if (!user || !product) return null;
+    if (!user || !product || user.uid === product.seller.id) return null;
     return doc(firestore, 'users', user.uid, 'following', product.seller.id);
   }, [firestore, user, product]);
 
@@ -85,7 +85,6 @@ export default function ProductDetailPage() {
             variant: "destructive",
             title: "Profile Incomplete",
             description: "Please complete your bio before you can interact.",
-            // TODO: Add action to go to edit profile page
         });
         return false;
     }
@@ -109,7 +108,6 @@ export default function ProductDetailPage() {
     };
     addDocumentNonBlocking(commentsQuery.converter ? commentsQuery.withConverter(null) : commentsQuery, newComment);
 
-    // Also send a notification to the product seller
     if (user.uid !== product.seller.id) {
         const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
         addDocumentNonBlocking(sellerNotifRef, {
@@ -132,7 +130,6 @@ export default function ProductDetailPage() {
     const commentRef = doc(commentsQuery.converter ? commentsQuery.withConverter(null) : commentsQuery, comment.id);
     updateDocumentNonBlocking(commentRef, { likes: (comment.likes || 0) + 1 });
 
-    // Send notification to the comment author
      if (comment.userId !== user.uid) {
         const commentAuthorNotifRef = collection(firestore, 'users', comment.userId, 'notifications');
         addDocumentNonBlocking(commentAuthorNotifRef, {
@@ -153,10 +150,7 @@ export default function ProductDetailPage() {
         description: `Calling ${product.seller.name}. This is a prototype feature.`,
     });
 
-    // In a real app, this would initiate a WebRTC call.
-    // Here we'll simulate a missed call after a timeout.
     setTimeout(() => {
-        // Send a "missed call" notification to the seller
         if (!user || !product) return;
         const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
         addDocumentNonBlocking(sellerNotifRef, {
@@ -171,12 +165,13 @@ export default function ProductDetailPage() {
             title: "Call Not Answered",
             description: `${product.seller.name} did not answer. They will be notified of your missed call.`,
         });
-    }, 2 * 60 * 1000); // 2 minute timeout
+    }, 2 * 60 * 1000);
   };
 
   const handleMessageSeller = () => {
-     if (!user) return showLoginToast();
-     document.getElementById('comments-section')?.focus();
+    if (!user || !product) return showLoginToast();
+    const conversationId = [user.uid, product.seller.id].sort().join('_');
+    router.push(`/messages/${conversationId}`);
   }
 
 
@@ -184,12 +179,10 @@ export default function ProductDetailPage() {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
 
-    // This is a local state update, for a real feature, this should be in Firestore
     const newLikedState = !liked;
     setLiked(newLikedState);
     product.likes += newLikedState ? 1 : -1;
     
-    // Notify the seller
     if (newLikedState && user.uid !== product.seller.id) {
         const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
         addDocumentNonBlocking(sellerNotifRef, {
@@ -207,14 +200,12 @@ export default function ProductDetailPage() {
     if (!followDocRef || !product) return;
 
     if (isFollowing) {
-        // Unfollow
         deleteDocumentNonBlocking(followDocRef);
         toast({
             title: "Unfollowed",
             description: `You are no longer following ${product.seller.name}.`,
         });
     } else {
-        // Follow
         setDocumentNonBlocking(followDocRef, {
             followingId: product.seller.id,
             followerId: user?.uid,
@@ -465,5 +456,3 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
-
-    

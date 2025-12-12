@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Camera, Edit, Grid, UserPlus, Check, Video } from 'lucide-react';
+import { Camera, Edit, Grid, UserPlus, Check, Video, MessageCircle } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -40,14 +40,11 @@ export default function ProfilePage() {
 
     const userListingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        // This query might need adjustment depending on your final data structure.
-        // Assuming products are in a top-level `phoneListings` collection.
         return query(collection(firestore, 'phoneListings'), where('seller.id', '==', userId));
     }, [firestore, userId]);
     
     const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(userListingsQuery);
 
-    // Follower/Following logic
     const followersQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
         return collection(firestore, 'users', userId, 'followers');
@@ -62,7 +59,7 @@ export default function ProfilePage() {
     const { data: following } = useCollection(followingQuery);
 
     const followDocRef = useMemoFirebase(() => {
-        if (!firestore || !currentUser || !userId) return null;
+        if (!firestore || !currentUser || !userId || currentUser.uid === userId) return null;
         return doc(firestore, 'users', currentUser.uid, 'following', userId);
     }, [firestore, currentUser, userId]);
 
@@ -78,9 +75,7 @@ export default function ProfilePage() {
         };
     
         if (isFollowing) {
-            // Unfollow
             deleteDocumentNonBlocking(followDocRef);
-            // Also remove from the target user's followers list
             const targetFollowerDoc = doc(firestore, 'users', userId, 'followers', currentUser.uid);
             deleteDocumentNonBlocking(targetFollowerDoc);
             toast({
@@ -88,19 +83,16 @@ export default function ProfilePage() {
                 description: `You are no longer following ${profile?.displayName}.`,
             });
         } else {
-            // Follow
             setDocumentNonBlocking(followDocRef, {
                 followingId: userId,
                 followerId: currentUser.uid,
                 timestamp: serverTimestamp()
             }, {});
-            // Also add to the target user's followers list
             const targetFollowerDoc = doc(firestore, 'users', userId, 'followers', currentUser.uid);
             setDocumentNonBlocking(targetFollowerDoc, {
                 followerId: currentUser.uid,
                 timestamp: serverTimestamp()
             }, {});
-
             toast({
                 title: "Followed",
                 description: `You are now following ${profile?.displayName}.`,
@@ -108,6 +100,14 @@ export default function ProfilePage() {
         }
     }
 
+    const handleMessage = () => {
+        if (!currentUser) {
+            router.push('/login');
+            return;
+        }
+        const conversationId = [currentUser.uid, userId].sort().join('_');
+        router.push(`/messages/${conversationId}`);
+    }
 
     if (isProfileLoading) {
         return <ProfileSkeleton />;
@@ -122,7 +122,6 @@ export default function ProfilePage() {
             <Card className="overflow-hidden">
                 <CardHeader className="p-0">
                     <div className="relative h-40 bg-muted">
-                        {/* Placeholder for banner image */}
                         <div className="absolute bottom-4 left-4 flex items-end gap-4">
                             <Avatar className="h-24 w-24 border-4 border-background bg-background">
                                 <AvatarImage src={profile.profilePictureUrl} alt={profile.displayName} />
@@ -131,16 +130,21 @@ export default function ProfilePage() {
                                 </AvatarFallback>
                             </Avatar>
                         </div>
-                         <div className="absolute top-4 right-4">
+                         <div className="absolute top-4 right-4 flex gap-2">
                             {isOwnProfile ? (
                                 <Button variant="outline" size="sm">
                                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
                                 </Button>
                             ) : (
+                                <>
+                                <Button variant="outline" size="sm" onClick={handleMessage}>
+                                    <MessageCircle className="mr-2 h-4 w-4" /> Message
+                                </Button>
                                 <Button variant={isFollowing ? 'default' : 'outline'} size="sm" onClick={handleFollowToggle} disabled={!currentUser}>
                                     {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
                                     {isFollowing ? 'Following' : 'Follow'}
                                 </Button>
+                                </>
                             )}
                         </div>
                     </div>
