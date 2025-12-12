@@ -53,7 +53,17 @@ export function ReelCard({ reel }: ReelCardProps) {
         const observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
-              video.play().catch(e => console.error("Autoplay was prevented:", e));
+              const playPromise = video.play();
+              if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                  // This error is expected when the user navigates away or scrolls quickly
+                  if (error.name === 'AbortError') {
+                    console.log('Video play aborted by user action.');
+                  } else {
+                    console.error("Autoplay was prevented:", error);
+                  }
+                });
+              }
               setIsPlaying(true);
             } else {
               video.pause();
