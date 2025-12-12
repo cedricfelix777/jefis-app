@@ -35,6 +35,8 @@ const translateTextFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
+    // The prompt is configured to return a specific Zod schema, so the output
+    // will be a valid TranslateTextOutput object.
     return output!;
   }
 );
