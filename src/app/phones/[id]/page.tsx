@@ -142,30 +142,8 @@ export default function ProductDetailPage() {
   };
 
   const handleStartCall = () => {
-    if (!user || !product) return showLoginToast();
-    if (!checkBio()) return;
-
-    toast({
-        title: "Starting Call...",
-        description: `Calling ${product.seller.name}. This is a prototype feature.`,
-    });
-
-    setTimeout(() => {
-        if (!user || !product) return;
-        const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
-        addDocumentNonBlocking(sellerNotifRef, {
-            type: 'missed_call',
-            content: `You have a missed call from ${user.displayName || 'a user'}.`,
-            timestamp: serverTimestamp(),
-            isRead: false,
-        });
-
-        toast({
-            variant: "destructive",
-            title: "Call Not Answered",
-            description: `${product.seller.name} did not answer. They will be notified of your missed call.`,
-        });
-    }, 2 * 60 * 1000);
+    if (!product || !product.seller.contact) return;
+    window.location.href = `tel:${product.seller.contact}`;
   };
 
   const handleMessageSeller = () => {

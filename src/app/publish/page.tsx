@@ -41,6 +41,7 @@ export default function PublishPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
@@ -165,6 +166,26 @@ export default function PublishPage() {
     if(mediaRecorderRef.current && isRecording){
         mediaRecorderRef.current.stop();
         setIsRecording(false);
+    }
+  };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+        setMediaBlob(file);
+        const url = URL.createObjectURL(file);
+        if (file.type.startsWith('image/')) {
+            setCapturedImage(url);
+            setRecordedVideoUrl(null);
+        } else if (file.type.startsWith('video/')) {
+            setRecordedVideoUrl(url);
+            setCapturedImage(null);
+        }
+        stopCurrentStream();
     }
   };
 
@@ -402,9 +423,10 @@ export default function PublishPage() {
                           )}
                         </>
                       )}
-                      <Button variant="outline" type="button" disabled><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                     <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
                   </div>
-                  <p className="text-xs text-muted-foreground">You can take a photo, record a video, or upload from your device. Upload functionality coming soon.</p>
+                  <p className="text-xs text-muted-foreground">You can take a photo, record a video, or upload from your device.</p>
                 </div>
               </div>
             </div>
