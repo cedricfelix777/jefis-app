@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { loggedInUser } from "@/lib/data";
 import { ScrollArea } from "./ui/scroll-area";
 import { useUser } from "@/firebase";
+import { useLanguage } from "@/context/language-context";
 
 interface Message {
   id: string;
@@ -37,6 +38,7 @@ export function Chatbot() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { user } = useUser();
   const recognitionRef = useRef<any>(null);
+  const { language } = useLanguage();
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -53,7 +55,7 @@ export function Chatbot() {
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-US';
+      recognitionRef.current.lang = language === 'Swahili' ? 'sw-TZ' : 'en-US';
 
       recognitionRef.current.onresult = (event: any) => {
         const transcript = event.results[0][0].transcript;
@@ -68,7 +70,7 @@ export function Chatbot() {
         stopListening();
       };
     }
-  }, []);
+  }, [language]);
 
   const startListening = () => {
     if (recognitionRef.current && !isListening) {
@@ -103,10 +105,10 @@ export function Chatbot() {
     try {
         let aiText: string;
         if (currentInput.toLowerCase().includes("recommend")) {
-            const response = await productRecommendationChatbot({ query: currentInput });
+            const response = await productRecommendationChatbot({ query: currentInput, language });
             aiText = response.recommendation;
         } else {
-            const response = await productChatbot({ question: currentInput });
+            const response = await productChatbot({ question: currentInput, language });
             aiText = response.answer;
         }
 

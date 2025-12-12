@@ -15,6 +15,7 @@ import {z} from 'genkit';
 
 const ProductChatbotInputSchema = z.object({
   question: z.string().describe('The user question about products like phones, laptops, or accessories.'),
+  language: z.enum(['English', 'Swahili']).optional().default('English').describe('The language for the AI to respond in.'),
 });
 export type ProductChatbotInput = z.infer<typeof ProductChatbotInputSchema>;
 
@@ -35,9 +36,10 @@ const prompt = ai.definePrompt({
 
 Your role is to be a helpful, conversational assistant for the app's users.
 
-- If the user starts with a simple greeting like "hello" or "hi", respond with a friendly greeting back.
+- Your response MUST be in {{{language}}}.
+- If the user starts with a simple greeting like "hello" or "hi", respond with a friendly greeting back in {{{language}}}.
 - You can answer questions about products (phones, laptops, accessories), but you are also a general knowledge expert and can answer questions on any topic.
-- For questions, be conversational and start by introducing yourself. For example: "Hi, I'm Estel. As a Google-powered AI, here's the information you requested...".
+- For questions, be conversational and start by introducing yourself in {{{language}}}. For example: "Hi, I'm Estel. As a Google-powered AI, here's the information you requested...".
 
 User question: {{{question}}}`,
   config: {
