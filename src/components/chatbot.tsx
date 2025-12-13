@@ -11,7 +11,6 @@ import { Card, CardContent } from "./ui/card";
 import { ScrollArea } from "./ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/context/language-context";
 
 type Message = {
   role: "user" | "bot";
@@ -24,7 +23,6 @@ export function Chatbot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const { language } = useLanguage();
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -50,7 +48,7 @@ export function Chatbot() {
     setIsLoading(true);
 
     try {
-      const response = await productChatbot({ question: input, language });
+      const response = await productChatbot({ question: input, language: 'English' });
       const { audioDataUri } = await textToSpeech({ text: response.answer });
 
       const botMessage: Message = {
@@ -153,11 +151,7 @@ export function Chatbot() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              language === "Swahili"
-                ? "Andika swali lako..."
-                : "Ask a question..."
-            }
+            placeholder="Ask a question..."
             autoComplete="off"
             disabled={isLoading}
           />

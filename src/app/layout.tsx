@@ -10,7 +10,6 @@ import { BottomNav } from '@/components/bottom-nav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';
-import { LanguageProvider } from '@/context/language-context';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -47,7 +46,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            <LanguageProvider>
               <ServiceWorkerRegistrar />
               <div className="relative flex min-h-screen flex-col overflow-x-hidden">
                 <SiteHeader />
@@ -58,7 +56,6 @@ export default function RootLayout({
                 <BottomNav />
               </div>
               <Toaster />
-            </LanguageProvider>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
