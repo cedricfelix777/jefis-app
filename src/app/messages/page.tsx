@@ -38,12 +38,20 @@ export default function MessagesPage() {
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
             <h1 className="text-4xl font-headline font-bold mb-8 text-primary">My Messages</h1>
+             <Link href="/chatbot" className="block mb-8">
+                <Card className="hover:bg-muted/50 transition-colors">
+                     <div className="flex items-center gap-4 p-4">
+                        <Avatar className="h-12 w-12 bg-primary/10 border-2 border-primary">
+                            <AvatarFallback className="bg-transparent"><Bot className="text-primary h-6 w-6"/></AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                            <h3 className="font-semibold text-primary">Chat with Estel (AI Assistant)</h3>
+                            <p className="text-sm text-muted-foreground truncate">Ask for product info, recommendations, and more!</p>
+                        </div>
+                    </div>
+                </Card>
+            </Link>
 
-            <div className="grid grid-cols-3 gap-4 mb-8">
-                <FeatureButton href="/calls" icon={Phone} label="Calls" />
-                <FeatureButton href="/groups" icon={Users} label="Groups" />
-                <FeatureButton href="/communities" icon={Shield} label="Communities" />
-            </div>
 
             <Card>
                 <CardContent className="p-0">
