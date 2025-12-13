@@ -60,12 +60,33 @@ const translations = {
             yourFeedback: "Your Feedback",
             feedbackPlaceholder: "What's on your mind?",
             submitFeedback: "Submit Feedback"
+        },
+        terms: {
+            title: "Terms and Conditions",
+            p1: "Welcome to Simu Ze2. By creating an account and using our application, you agree to be bound by the following terms and conditions. Please read them carefully.",
+            userAccountsTitle: "User Accounts",
+            userAccountsP1: "You must be at least 18 years old to create an account. You are responsible for maintaining the confidentiality of your account information, including your password, and for all activities that occur under your account.",
+            userContentTitle: "User Content",
+            userContentP1: "You are solely responsible for the photos, videos, text, and other information (collectively, \"Content\") that you post on the Service. You grant Simu Ze2 a non-exclusive, worldwide, royalty-free license to use, reproduce, and display your Content in connection with the service.",
+            prohibitedConductTitle: "Prohibited Conduct",
+            prohibitedConductP1: "You agree not to engage in any of the following prohibited activities:",
+            prohibitedConductL1: "Posting any Content that is illegal, fraudulent, harassing, abusive, or obscene.",
+            prohibitedConductL2: "Using the service for any unauthorized commercial purposes.",
+            prohibitedConductL3: "Impersonating another person or entity or creating a false identity.",
+            prohibitedConductL4: "Violating our Community Guidelines, including policies against hate speech and spam.",
+            disclaimersTitle: "Disclaimers and Limitation of Liability",
+            disclaimersP1: "The Service is provided 'as is' without warranties of any kind. Simu Ze2 is not responsible for any transactions between users. We do not guarantee the accuracy, quality, or safety of any items listed.",
+            terminationTitle: "Termination",
+            terminationP1: "We may terminate or suspend your account at any time, without prior notice or liability, for any reason, including if you breach these Terms.",
+            changesTitle: "Changes to Terms",
+            changesP1: "We reserve the right to modify these terms at any time. We will provide notice of changes by posting the new terms on this site. Your continued use of the service after any change constitutes your acceptance of the new Terms."
         }
     },
     Swahili: {
         nav: {},
         categories: {},
         about: {},
+        terms: {},
     },
 };
 
@@ -97,24 +118,31 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         try {
             const newCache = { ...tCache };
             
-            const translateObject = async (obj: Record<string, string>, path: string) => {
-                const translatedObj: Record<string, string> = {};
+            const translateObject = async (obj: Record<string, string | Record<string, string>>, path: string) => {
+                const translatedObj: Record<string, string | Record<string, string>> = {};
                 for (const key in obj) {
-                    const { translation } = await translateText({ text: obj[key], targetLanguage });
-                    translatedObj[key] = translation;
+                    const value = obj[key];
+                    if (typeof value === 'string') {
+                         const { translation } = await translateText({ text: value, targetLanguage });
+                        translatedObj[key] = translation;
+                    } else {
+                        translatedObj[key] = await translateObject(value, `${path}.${key}`);
+                    }
                 }
-                const pathKeys = path.split('.');
-                let currentLevel = newCache[targetLanguage];
+                 const pathKeys = path.split('.');
+                let currentLevel: any = newCache[targetLanguage];
                 for(let i=0; i<pathKeys.length-1; i++) {
                     currentLevel = currentLevel[pathKeys[i]];
                 }
                 currentLevel[pathKeys[pathKeys.length-1]] = translatedObj;
+                return translatedObj;
             };
 
             await Promise.all([
                 translateObject(translations.English.nav, 'nav'),
                 translateObject(translations.English.categories, 'categories'),
                 translateObject(translations.English.about, 'about'),
+                translateObject(translations.English.terms, 'terms'),
             ]);
 
             // A small hack to preserve the link in translation for the 'about' page

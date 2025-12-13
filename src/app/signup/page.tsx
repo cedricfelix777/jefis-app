@@ -21,6 +21,7 @@ import { doc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
@@ -40,11 +41,12 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
 
   const handleSignup = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!auth || !firestore) return;
+    if (!auth || !firestore || !agreedToTerms) return;
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -83,6 +85,16 @@ export default function SignupPage() {
 
   const handleGoogleSignIn = async () => {
     if (!auth || !firestore) return;
+
+    if (!agreedToTerms) {
+        toast({
+            variant: "destructive",
+            title: "Agreement Required",
+            description: "You must agree to the Terms and Conditions to sign up.",
+        });
+        return;
+    }
+
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
@@ -167,7 +179,19 @@ export default function SignupPage() {
                 onChange={(e) => setBio(e.target.value)}
               />
             </div>
-            <Button className="w-full" type="submit">Create Account</Button>
+             <div className="flex items-center space-x-2">
+                <Checkbox id="terms" checked={agreedToTerms} onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)} />
+                <label
+                    htmlFor="terms"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                    I agree to the{' '}
+                    <Link href="/terms" className="underline text-primary" target="_blank">
+                    Terms and Conditions
+                    </Link>
+                </label>
+            </div>
+            <Button className="w-full" type="submit" disabled={!agreedToTerms}>Create Account</Button>
           </CardContent>
         </form>
          <div className="relative mb-6 px-6">
