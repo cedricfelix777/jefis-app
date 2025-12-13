@@ -36,14 +36,6 @@ export default function ConversationPage() {
     const conversationId = params.conversationId as string;
     const router = useRouter();
 
-    if (conversationId === 'estel') {
-        return (
-             <div className="container max-w-3xl py-8 px-4">
-                <Chatbot />
-            </div>
-        )
-    }
-
     const { firestore, user: currentUser } = useFirebase();
     const [message, setMessage] = useState('');
     const scrollAreaRef = useRef<HTMLDivElement>(null);

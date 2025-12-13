@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Home, Bot, PlusCircle, User as UserIcon, MessagesSquare, Video } from 'lucide-react';
+import { Home, Bot, PlusCircle, User as UserIcon, MessagesSquare, Video, Search } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -38,7 +38,7 @@ export function BottomNav() {
     { href: '/reels', icon: Video, label: t('nav.reels') },
     { href: '/publish', icon: PlusCircle, label: t('nav.publish'), isCenter: true },
     { href: '/messages', icon: MessagesSquare, label: t('nav.messages') },
-    { href: '/chatbot', icon: Bot, label: t('nav.chat'), isChat: true },
+    { href: '/chatbot', icon: Search, label: t('nav.chat'), isChat: true },
   ];
 
   const renderNavItems = () => {
@@ -69,12 +69,8 @@ export function BottomNav() {
                     >
                     <div className="relative">
                         <item.icon className="h-7 w-7" />
-                         <div className={cn(
-                            "absolute -inset-2 rounded-full bg-purple-500/20",
-                            "animate-pulse"
-                         )}></div>
                     </div>
-                    <span className="text-xs font-medium">{item.label}</span>
+                    <span className="text-xs font-medium">{t('nav.search')}</span>
                     </div>
                 </Link>
              )

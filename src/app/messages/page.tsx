@@ -48,21 +48,6 @@ export default function MessagesPage() {
             <Card>
                 <CardContent className="p-0">
                     <div className="divide-y">
-                        {/* Estel Chat */}
-                        <Link href="/chatbot" className="block hover:bg-muted/50 transition-colors">
-                             <div className="flex items-center gap-4 p-4">
-                                <Avatar className="h-12 w-12 border-2 border-purple-500">
-                                    <AvatarFallback className="bg-purple-100 dark:bg-purple-900"><Bot className="h-6 w-6 text-purple-600 dark:text-purple-400" /></AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1">
-                                    <div className="flex justify-between">
-                                        <h3 className="font-semibold">Estel (AI Assistant)</h3>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground truncate">Ask me for help or product recommendations!</p>
-                                </div>
-                            </div>
-                        </Link>
-
                         {areConversationsLoading && (
                             <>
                                 <ConversationSkeleton />

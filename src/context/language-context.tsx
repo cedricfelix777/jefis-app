@@ -27,6 +27,7 @@ const translations = {
             publish: 'Publish',
             messages: 'Messages',
             chat: 'Chat',
+            search: 'Search',
             profile: 'Profile',
             myProfile: 'My Profile',
             publishItem: 'Publish Item',
