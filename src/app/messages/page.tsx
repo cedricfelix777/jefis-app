@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useCollection, useFirebase } from "@/firebase";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where } from "firebase/firestore";
@@ -28,8 +28,8 @@ const getOtherParticipant = (participants: string[], currentUserId: string) => {
 export default function MessagesPage() {
     const { firestore, user } = useFirebase();
 
-    const conversationsQuery = useMemo(() => {
-        if (!user) return null;
+    const conversationsQuery = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
         return query(collection(firestore, 'messages'), where('participants', 'array-contains', user.uid));
     }, [firestore, user]);
 

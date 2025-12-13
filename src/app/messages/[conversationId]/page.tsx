@@ -16,7 +16,7 @@ import { collection, doc, orderBy, query, serverTimestamp } from 'firebase/fires
 import { formatDistanceToNow } from 'date-fns';
 import { ArrowLeft, Bot, Send, User as UserIcon } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
 
 type Message = {
     id: string;
@@ -83,7 +83,7 @@ export default function ConversationPage() {
 
     const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!message.trim() || !currentUser || !messagesCollectionRef) return;
+        if (!message.trim() || !currentUser || !messagesCollectionRef || !firestore) return;
         
         const conversationDocRef = doc(firestore, 'messages', conversationId);
 

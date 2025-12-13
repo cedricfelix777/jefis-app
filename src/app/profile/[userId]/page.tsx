@@ -14,6 +14,7 @@ import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useMemo } from 'react';
 
 type UserProfile = {
     id: string;
@@ -38,25 +39,29 @@ export default function ProfilePage() {
 
     const { data: profile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
+    const listingsCollectionRef = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return collection(firestore, 'phoneListings');
+    }, [firestore]);
+
     const userListingsQuery = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return query(collection(firestore, 'phoneListings'), where('seller.id', '==', userId));
-    }, [firestore, userId]);
+        if (!listingsCollectionRef || !userId) return null;
+        return query(listingsCollectionRef, where('seller.id', '==', userId));
+    }, [listingsCollectionRef, userId]);
     
     const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(userListingsQuery);
 
-    const followersQuery = useMemoFirebase(() => {
+    const followersCollectionRef = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
         return collection(firestore, 'users', userId, 'followers');
     }, [firestore, userId]);
+    const { data: followers } = useCollection(followersCollectionRef);
 
-    const followingQuery = useMemoFirebase(() => {
+    const followingCollectionRef = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
         return collection(firestore, 'users', userId, 'following');
     }, [firestore, userId]);
-    
-    const { data: followers } = useCollection(followersQuery);
-    const { data: following } = useCollection(followingQuery);
+    const { data: following } = useCollection(followingCollectionRef);
 
     const followDocRef = useMemoFirebase(() => {
         if (!firestore || !currentUser || !userId || currentUser.uid === userId) return null;
@@ -69,7 +74,7 @@ export default function ProfilePage() {
     const isOwnProfile = currentUser?.uid === userId;
 
     const handleFollowToggle = () => {
-        if (!followDocRef || !currentUser) {
+        if (!followDocRef || !currentUser || !firestore) {
             router.push('/login');
             return;
         };

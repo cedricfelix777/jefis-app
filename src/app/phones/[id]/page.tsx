@@ -55,11 +55,16 @@ export default function ProductDetailPage() {
   const { data: followDoc } = useDoc(followDocRef);
   const isFollowing = !!followDoc;
 
-  const commentsQuery = useMemoFirebase(() => {
+  const commentsCollectionRef = useMemoFirebase(() => {
     if (!product || !firestore) return null;
-    const commentsCollectionRef = collection(firestore, 'phoneListings', product.id, 'comments');
-    return query(commentsCollectionRef, orderBy('datePublished', 'asc'));
+    return collection(firestore, 'phoneListings', product.id, 'comments');
   }, [firestore, product]);
+
+  const commentsQuery = useMemoFirebase(() => {
+    if (!commentsCollectionRef) return null;
+    return query(commentsCollectionRef, orderBy('datePublished', 'asc'));
+  }, [commentsCollectionRef]);
+
 
   const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
 
@@ -94,7 +99,7 @@ export default function ProductDetailPage() {
   const handleSendMessage = () => {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
-    if (!message.trim() || !commentsQuery || !product) return;
+    if (!message.trim() || !commentsCollectionRef) return;
 
     const newComment = {
         text: message,
@@ -106,7 +111,7 @@ export default function ProductDetailPage() {
         parentCommentId: replyingTo,
         likes: 0,
     };
-    addDocumentNonBlocking(commentsQuery.converter ? commentsQuery.withConverter(null) : commentsQuery, newComment);
+    addDocumentNonBlocking(commentsCollectionRef, newComment);
 
     if (user.uid !== product.seller.id) {
         const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
@@ -125,9 +130,9 @@ export default function ProductDetailPage() {
   const handleLikeComment = (comment: CommentType) => {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
-    if (!commentsQuery) return;
+    if (!commentsCollectionRef) return;
   
-    const commentRef = doc(commentsQuery.converter ? commentsQuery.withConverter(null) : commentsQuery, comment.id);
+    const commentRef = doc(commentsCollectionRef, comment.id);
     updateDocumentNonBlocking(commentRef, { likes: (comment.likes || 0) + 1 });
 
      if (comment.userId !== user.uid) {
