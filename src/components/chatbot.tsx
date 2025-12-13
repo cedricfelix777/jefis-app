@@ -8,19 +8,21 @@ import { useState, useRef, useEffect, type FormEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Bot, Send, User as UserIcon, Mic, MicOff } from "lucide-react";
+import { Bot, Send, User as UserIcon, Mic, MicOff, Search } from "lucide-react";
 import { Card, CardContent } from "./ui/card";
 import { cn } from "@/lib/utils";
 import { loggedInUser } from "@/lib/data";
 import { ScrollArea } from "./ui/scroll-area";
 import { useUser } from "@/firebase";
 import { useLanguage } from "@/context/language-context";
+import Link from "next/link";
 
 interface Message {
   id: string;
   text: string;
   isUser: boolean;
   audioDataUri?: string;
+  originalQuery?: string;
 }
 
 // Extend the window interface to include webkitSpeechRecognition
@@ -119,6 +121,7 @@ export function Chatbot() {
             text: aiText || "Sorry, I couldn't find an answer.",
             isUser: false,
             audioDataUri: audioDataUri,
+            originalQuery: currentInput,
         };
         setMessages((prev) => [...prev, aiMessage]);
 
@@ -154,17 +157,34 @@ export function Chatbot() {
                 )}
                 <div
                   className={cn(
-                    "max-w-md rounded-lg p-3",
-                    message.isUser
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted"
+                    "max-w-md",
+                    message.isUser ? "" : "space-y-2"
                   )}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{message.text}</p>
-                  {message.audioDataUri && (
-                      <audio src={message.audioDataUri} autoPlay className="hidden" />
+                  <div
+                    className={cn(
+                      "rounded-lg p-3",
+                      message.isUser
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted"
+                    )}
+                  >
+                    <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+                    {message.audioDataUri && (
+                        <audio src={message.audioDataUri} autoPlay className="hidden" />
+                    )}
+                  </div>
+
+                  {!message.isUser && message.originalQuery && (
+                     <Link href={`https://www.google.com/search?q=${encodeURIComponent(message.originalQuery)}`} target="_blank" rel="noopener noreferrer">
+                        <Button variant="outline" size="sm" className="w-full">
+                           <Search className="mr-2 h-4 w-4" />
+                            Search on Google
+                        </Button>
+                     </Link>
                   )}
                 </div>
+
                 {message.isUser && (
                   <Avatar className="h-8 w-8 border">
                     <AvatarImage src={user?.photoURL || loggedInUser.avatarUrl} alt={user?.displayName || loggedInUser.name} />
