@@ -191,7 +191,7 @@ export default function BudgetingPage() {
         {/* Left Column */}
         <div className="md:col-span-1 space-y-8">
             <Card>
-                <CardContent className="p-2">
+                <CardContent className="p-0">
                     <Calendar
                         mode="single"
                         selected={date}
