@@ -10,6 +10,7 @@ import { BottomNav } from '@/components/bottom-nav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';
+import { LifestyleWidget } from '@/components/lifestyle-widget';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -53,6 +54,7 @@ export default function RootLayout({
                 <main className="flex-1 pb-24 pt-28 h-full">
                   <SwipeWrapper>{children}</SwipeWrapper>
                 </main>
+                <LifestyleWidget />
                 <BottomNav />
               </div>
               <Toaster />
