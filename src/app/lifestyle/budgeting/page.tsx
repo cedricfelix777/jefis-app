@@ -197,6 +197,7 @@ export default function BudgetingPage() {
                         selected={date}
                         onSelect={setDate}
                         className="rounded-md"
+                        weekStartsOn={1}
                     />
                 </CardContent>
             </Card>
@@ -297,3 +298,6 @@ export default function BudgetingPage() {
   );
 }
 
+
+
+    
