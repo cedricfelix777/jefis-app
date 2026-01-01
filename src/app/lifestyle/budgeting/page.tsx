@@ -10,17 +10,20 @@ import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlusCircle, MinusCircle, DollarSign, Trash2 } from 'lucide-react';
-import { useState, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useState, useMemo, useEffect } from 'react';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
+  quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
+  unitPrice: z.coerce.number().positive('Unit price must be positive'),
   amount: z.coerce.number().positive('Amount must be positive'),
   category: z.string().min(1, 'Category is required'),
   type: z.enum(['income', 'expense']),
+  subdivision: z.enum(['cashInHand', 'cashAtBank', 'assets', 'other']).optional(),
 });
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
@@ -39,18 +42,38 @@ export default function BudgetingPage() {
     resolver: zodResolver(transactionSchema),
     defaultValues: {
       type: 'expense',
+      quantity: 1,
     }
   });
+  
+  const quantity = useWatch({ control: form.control, name: 'quantity' });
+  const unitPrice = useWatch({ control: form.control, name: 'unitPrice' });
+  const transactionType = useWatch({ control: form.control, name: 'type' });
+
+  useEffect(() => {
+    const total = (quantity || 0) * (unitPrice || 0);
+    form.setValue('amount', total, { shouldValidate: true });
+  }, [quantity, unitPrice, form]);
+
 
   const dailyTransactions = useMemo(() => {
     return transactions.filter(t => date && format(t.date, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd'));
   }, [transactions, date]);
 
-  const { income, expenses, balance } = useMemo(() => {
-    const income = dailyTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+  const { income, expenses, balance, subdivisions } = useMemo(() => {
+    const incomeTransactions = dailyTransactions.filter(t => t.type === 'income');
+    const income = incomeTransactions.reduce((sum, t) => sum + t.amount, 0);
     const expenses = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
     const balance = income - expenses;
-    return { income, expenses, balance };
+    
+    const subdivisions = {
+        cashInHand: incomeTransactions.filter(t => t.subdivision === 'cashInHand').reduce((sum, t) => sum + t.amount, 0),
+        cashAtBank: incomeTransactions.filter(t => t.subdivision === 'cashAtBank').reduce((sum, t) => sum + t.amount, 0),
+        assets: incomeTransactions.filter(t => t.subdivision === 'assets').reduce((sum, t) => sum + t.amount, 0),
+        other: incomeTransactions.filter(t => t.subdivision === 'other' || !t.subdivision).reduce((sum, t) => sum + t.amount, 0),
+    };
+
+    return { income, expenses, balance, subdivisions };
   }, [dailyTransactions]);
 
   function onSubmit(data: TransactionFormValues) {
@@ -61,7 +84,10 @@ export default function BudgetingPage() {
       date: date,
     };
     setTransactions(prev => [...prev, newTransaction]);
-    form.reset();
+    form.reset({
+        type: 'expense',
+        quantity: 1,
+    });
     setIsDialogOpen(false);
   }
 
@@ -106,6 +132,26 @@ export default function BudgetingPage() {
                     )}
                 />
               </div>
+               {transactionType === 'income' && (
+                <div className="space-y-2">
+                    <Label>Income Subdivision</Label>
+                    <Controller
+                        control={form.control}
+                        name="subdivision"
+                        render={({ field }) => (
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <SelectTrigger><SelectValue placeholder="Select a subdivision"/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="cashInHand">Cash in Hand</SelectItem>
+                                <SelectItem value="cashAtBank">Cash at Bank</SelectItem>
+                                <SelectItem value="assets">Assets</SelectItem>
+                                <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        )}
+                    />
+                </div>
+               )}
               <div className="space-y-2">
                 <Label>Description</Label>
                 <Input {...form.register('description')} placeholder="e.g., Groceries" />
@@ -116,9 +162,21 @@ export default function BudgetingPage() {
                 <Input {...form.register('category')} placeholder="e.g., Food" />
                  {form.formState.errors.category && <p className="text-destructive text-sm">{form.formState.errors.category.message}</p>}
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label>Quantity</Label>
+                    <Input {...form.register('quantity')} type="number" placeholder="1" />
+                    {form.formState.errors.quantity && <p className="text-destructive text-sm">{form.formState.errors.quantity.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label>Unit Price (TZS)</Label>
+                    <Input {...form.register('unitPrice')} type="number" placeholder="50000" />
+                    {form.formState.errors.unitPrice && <p className="text-destructive text-sm">{form.formState.errors.unitPrice.message}</p>}
+                </div>
+              </div>
               <div className="space-y-2">
-                <Label>Amount (TZS)</Label>
-                <Input {...form.register('amount')} type="number" placeholder="50000" />
+                <Label>Total Amount (TZS)</Label>
+                <Input {...form.register('amount')} type="number" placeholder="50000" readOnly className="bg-muted"/>
                 {form.formState.errors.amount && <p className="text-destructive text-sm">{form.formState.errors.amount.message}</p>}
               </div>
               <DialogFooter>
@@ -149,11 +207,29 @@ export default function BudgetingPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Income</span>
+                        <span className="font-bold text-lg text-green-500">Total Income</span>
                         <span className="font-bold text-green-500">TZS {income.toLocaleString()}</span>
                     </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Expenses</span>
+                    <div className="pl-4 space-y-2 text-sm">
+                        <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Cash in Hand</span>
+                            <span>TZS {subdivisions.cashInHand.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Cash at Bank</span>
+                            <span>TZS {subdivisions.cashAtBank.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Assets</span>
+                            <span>TZS {subdivisions.assets.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Other</span>
+                            <span>TZS {subdivisions.other.toLocaleString()}</span>
+                        </div>
+                    </div>
+                    <div className="flex justify-between items-center border-t pt-4">
+                        <span className="text-muted-foreground">Total Expenses</span>
                         <span className="font-bold text-red-500">TZS {expenses.toLocaleString()}</span>
                     </div>
                      <div className="flex justify-between items-center border-t pt-4">
@@ -177,6 +253,8 @@ export default function BudgetingPage() {
                             <TableHead className="border">Description</TableHead>
                             <TableHead className="border">Category</TableHead>
                             <TableHead className="border">Type</TableHead>
+                            <TableHead className="text-right border">Qty</TableHead>
+                            <TableHead className="text-right border">Unit Price</TableHead>
                             <TableHead className="text-right border">Amount</TableHead>
                              <TableHead className="w-12 border"></TableHead>
                         </TableRow>
@@ -184,7 +262,7 @@ export default function BudgetingPage() {
                     <TableBody>
                         {dailyTransactions.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={5} className="text-center text-muted-foreground h-48 border">
+                                <TableCell colSpan={7} className="text-center text-muted-foreground h-48 border">
                                     No transactions for this day.
                                 </TableCell>
                             </TableRow>
@@ -198,6 +276,8 @@ export default function BudgetingPage() {
                                         <span className="flex items-center text-green-500"><PlusCircle className="mr-2 h-4 w-4"/>Income</span> : 
                                         <span className="flex items-center text-red-500"><MinusCircle className="mr-2 h-4 w-4"/>Expense</span>}
                                     </TableCell>
+                                    <TableCell className="text-right font-mono border">{t.quantity.toLocaleString()}</TableCell>
+                                    <TableCell className="text-right font-mono border">{t.unitPrice.toLocaleString()}</TableCell>
                                     <TableCell className="text-right font-mono border">TZS {t.amount.toLocaleString()}</TableCell>
                                     <TableCell className="border">
                                       <Button variant="ghost" size="icon" onClick={() => deleteTransaction(t.id)}>
@@ -216,3 +296,4 @@ export default function BudgetingPage() {
     </div>
   );
 }
+
