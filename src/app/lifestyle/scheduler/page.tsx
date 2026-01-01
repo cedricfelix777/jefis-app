@@ -5,20 +5,26 @@ import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Bell, Trash2 } from 'lucide-react';
+import { PlusCircle, Bell, Trash2, AlarmClock } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { requestNotificationPermission } from '@/firebase/messaging';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+
+type ReminderType = 'notification' | 'alarm';
 
 type Task = {
   id: string;
   title: string;
   time: string;
   date: Date;
-  reminder: string;
-  timeoutId?: NodeJS.Timeout;
+  reminderLeadTime: string;
+  reminderType: ReminderType;
+  reminderCount: string;
+  reminderInterval: string;
+  timeoutIds: NodeJS.Timeout[];
 };
 
 export default function SchedulerPage() {
@@ -26,37 +32,50 @@ export default function SchedulerPage() {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [taskTitle, setTaskTitle] = useState('');
     const [taskTime, setTaskTime] = useState('');
-    const [reminder, setReminder] = useState('5'); // default to 5 minutes
+    const [reminderLeadTime, setReminderLeadTime] = useState('5'); // default to 5 minutes before
+    const [reminderType, setReminderType] = useState<ReminderType>('notification');
+    const [reminderCount, setReminderCount] = useState('1');
+    const [reminderInterval, setReminderInterval] = useState('1');
+
     const { toast } = useToast();
 
     const dailyTasks = useMemo(() => {
         return tasks.filter(t => date && format(t.date, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')).sort((a,b) => a.time.localeCompare(b.time));
     }, [tasks, date]);
 
-    const scheduleNotification = (task: Task) => {
+    const scheduleNotifications = (task: Omit<Task, 'id' | 'timeoutIds'>) => {
         const [hours, minutes] = task.time.split(':').map(Number);
         const taskDateTime = new Date(task.date);
         taskDateTime.setHours(hours, minutes, 0, 0);
 
-        const reminderMinutes = parseInt(task.reminder, 10);
-        const reminderTime = new Date(taskDateTime.getTime() - reminderMinutes * 60 * 1000);
-
+        const leadTimeMinutes = parseInt(task.reminderLeadTime, 10);
+        const intervalMinutes = parseInt(task.reminderInterval, 10);
+        const count = parseInt(task.reminderCount, 10);
         const now = new Date();
-        if (reminderTime < now) {
-            console.log('Reminder time is in the past. Not scheduling.');
-            return undefined;
+        const timeoutIds: NodeJS.Timeout[] = [];
+
+        for (let i = 0; i < count; i++) {
+            const reminderTime = new Date(taskDateTime.getTime() - (leadTimeMinutes * 60 * 1000) - (i * intervalMinutes * 60 * 1000));
+            
+            if (reminderTime < now) {
+                console.log(`Reminder ${i + 1} is in the past. Not scheduling.`);
+                continue;
+            }
+
+            const delay = reminderTime.getTime() - now.getTime();
+            
+            const timeoutId = setTimeout(() => {
+                const isAlarm = task.reminderType === 'alarm';
+                new Notification(isAlarm ? 'Alarm Reminder' : 'Task Reminder', {
+                    body: `Your task "${task.title}" is starting in about ${leadTimeMinutes} minutes.`,
+                    icon: '/logo.png',
+                    // In a real app, an alarm would play a sound.
+                });
+            }, delay);
+            timeoutIds.push(timeoutId);
         }
 
-        const delay = reminderTime.getTime() - now.getTime();
-
-        const timeoutId = setTimeout(() => {
-            new Notification('Task Reminder', {
-                body: `Your task "${task.title}" is starting in ${reminderMinutes} minutes.`,
-                icon: '/logo.png', // Make sure you have a logo here
-            });
-        }, delay);
-
-        return timeoutId;
+        return timeoutIds;
     }
 
     const handleAddTask = async (e: React.FormEvent) => {
@@ -91,16 +110,23 @@ export default function SchedulerPage() {
             }
         }
         
-        const newTask: Task = {
-            id: crypto.randomUUID(),
+        const taskData = {
             title: taskTitle,
             time: taskTime,
             date: date,
-            reminder: reminder,
+            reminderLeadTime,
+            reminderType,
+            reminderCount,
+            reminderInterval,
         };
 
-        const timeoutId = scheduleNotification(newTask);
-        newTask.timeoutId = timeoutId;
+        const timeoutIds = scheduleNotifications(taskData);
+        
+        const newTask: Task = {
+            ...taskData,
+            id: crypto.randomUUID(),
+            timeoutIds,
+        };
 
         setTasks(prev => [...prev, newTask]);
         setTaskTitle('');
@@ -113,8 +139,8 @@ export default function SchedulerPage() {
 
     const handleDeleteTask = (taskId: string) => {
         const taskToDelete = tasks.find(t => t.id === taskId);
-        if (taskToDelete && taskToDelete.timeoutId) {
-            clearTimeout(taskToDelete.timeoutId);
+        if (taskToDelete && taskToDelete.timeoutIds) {
+            taskToDelete.timeoutIds.forEach(clearTimeout);
         }
         setTasks(prev => prev.filter(t => t.id !== taskId));
         toast({
@@ -134,11 +160,11 @@ export default function SchedulerPage() {
                     <CardHeader>
                         <CardTitle>Add a New Task</CardTitle>
                         <CardDescription>
-                            Select a day, add your task, and set a reminder.
+                            Select a day, add your task, and set reminders.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={handleAddTask} className="space-y-4">
+                        <form onSubmit={handleAddTask} className="space-y-6">
                             <div className="space-y-2">
                                 <Label htmlFor="task-title">Task Title</Label>
                                 <Input 
@@ -159,10 +185,10 @@ export default function SchedulerPage() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="reminder">Reminder</Label>
-                                     <Select value={reminder} onValueChange={setReminder}>
+                                    <Label htmlFor="reminder">Remind Me Before</Label>
+                                     <Select value={reminderLeadTime} onValueChange={setReminderLeadTime}>
                                         <SelectTrigger id="reminder">
-                                            <SelectValue placeholder="Set a reminder" />
+                                            <SelectValue placeholder="Set lead time" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="5">5 minutes before</SelectItem>
@@ -173,6 +199,53 @@ export default function SchedulerPage() {
                                     </Select>
                                 </div>
                             </div>
+                            
+                            <div className="space-y-4 rounded-md border p-4">
+                                <Label>Reminder Settings</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-normal">Reminder Type</Label>
+                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-4">
+                                        <div className="flex items-center space-x-2">
+                                            <RadioGroupItem value="notification" id="r-notification" />
+                                            <Label htmlFor="r-notification" className="font-normal flex items-center gap-2"><Bell className="h-4 w-4" /> Notification</Label>
+                                        </div>
+                                        <div className="flex items-center space-x-2">
+                                            <RadioGroupItem value="alarm" id="r-alarm" />
+                                            <Label htmlFor="r-alarm" className="font-normal flex items-center gap-2"><AlarmClock className="h-4 w-4" /> Alarm</Label>
+                                        </div>
+                                    </RadioGroup>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                     <div className="space-y-2">
+                                        <Label htmlFor="reminder-count" className="text-sm font-normal">Number of Reminders</Label>
+                                        <Select value={reminderCount} onValueChange={setReminderCount}>
+                                            <SelectTrigger id="reminder-count">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="1">1</SelectItem>
+                                                <SelectItem value="2">2</SelectItem>
+                                                <SelectItem value="3">3</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="reminder-interval" className="text-sm font-normal">Interval Between</Label>
+                                        <Select value={reminderInterval} onValueChange={setReminderInterval} disabled={reminderCount === '1'}>
+                                            <SelectTrigger id="reminder-interval">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="1">1 minute</SelectItem>
+                                                <SelectItem value="5">5 minutes</SelectItem>
+                                                <SelectItem value="10">10 minutes</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                            </div>
+
+
                              <Button type="submit">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add Task for {date ? format(date, 'MMM do') : '...'}
@@ -196,7 +269,7 @@ export default function SchedulerPage() {
                                         <div>
                                             <p className="font-semibold">{task.title}</p>
                                             <p className="text-sm text-muted-foreground">
-                                                At {task.time} (Reminder: {task.reminder} min before)
+                                                At {task.time} &bull; Reminder: {task.reminderCount} {task.reminderType}(s), {task.reminderInterval} min apart
                                             </p>
                                         </div>
                                         <Button variant="ghost" size="icon" onClick={() => handleDeleteTask(task.id)}>
