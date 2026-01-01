@@ -119,8 +119,8 @@ export default function ConversationPage() {
 
 
     return (
-        <div className="container max-w-2xl mx-auto p-4 flex flex-col h-[calc(100vh-5rem)]">
-            <header className="flex items-center gap-4 py-4 border-b">
+        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full">
+            <header className="flex items-center gap-4 py-4 border-b bg-background sticky top-0 z-10 px-4">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}>
                     <ArrowLeft />
                 </Button>
@@ -161,7 +161,7 @@ export default function ConversationPage() {
                 </div>
             </ScrollArea>
             
-            <footer className="py-4">
+            <footer className="py-4 sticky bottom-0 bg-background px-4">
                 <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                     <Input 
                         value={message}

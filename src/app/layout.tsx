@@ -48,10 +48,10 @@ export default function RootLayout({
         >
           <FirebaseClientProvider>
               <ServiceWorkerRegistrar />
-              <div className="relative flex min-h-screen flex-col overflow-x-hidden">
+              <div className="relative flex min-h-screen flex-col overflow-hidden">
                 <SiteHeader />
                 <CategoryNav />
-                <main className="flex-1 pb-24 pt-28 h-full">
+                <main className="flex-1 pb-24 pt-28 h-full overflow-y-auto">
                   <SwipeWrapper>{children}</SwipeWrapper>
                 </main>
                 <LifestyleWidget />
