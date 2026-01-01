@@ -6,7 +6,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from './ui/button';
-import { CalendarCheck2, Sparkles, Wallet } from 'lucide-react';
+import { CalendarCheck2, Sparkles, Wallet, FileText } from 'lucide-react';
 import Link from 'next/link';
 
 export function LifestyleWidget() {
@@ -26,7 +26,7 @@ export function LifestyleWidget() {
           <div className="space-y-2">
             <h4 className="font-medium leading-none">Lifestyle Tools</h4>
             <p className="text-sm text-muted-foreground">
-              Manage your budget and schedule.
+              Your personal toolkit for daily life.
             </p>
           </div>
           <div className="grid gap-2">
@@ -46,6 +46,15 @@ export function LifestyleWidget() {
               >
                 <CalendarCheck2 className="mr-2 h-4 w-4" />
                 Scheduler
+              </Button>
+            </Link>
+            <Link href="/lifestyle/notes" className="block">
+              <Button
+                variant="ghost"
+                className="w-full justify-start"
+              >
+                <FileText className="mr-2 h-4 w-4" />
+                Notes
               </Button>
             </Link>
           </div>
