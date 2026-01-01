@@ -9,12 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, MinusCircle, DollarSign, Trash2 } from 'lucide-react';
+import { PlusCircle, MinusCircle, Trash2 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
+import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, Timestamp } from 'firebase/firestore';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -30,13 +32,20 @@ type TransactionFormValues = z.infer<typeof transactionSchema>;
 
 type Transaction = TransactionFormValues & {
   id: string;
-  date: Date;
+  date: Timestamp; // Changed from Date to Timestamp
 };
 
 export default function BudgetingPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { user, firestore } = useFirebase();
+
+  const transactionsCollectionRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'users', user.uid, 'transactions');
+  }, [firestore, user]);
+  
+  const { data: transactions = [], isLoading } = useCollection<Transaction>(transactionsCollectionRef);
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -57,14 +66,16 @@ export default function BudgetingPage() {
 
 
   const dailyTransactions = useMemo(() => {
-    return transactions.filter(t => date && format(t.date, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd'));
+    if (!date || !transactions) return [];
+    const selectedDateStr = format(date, 'yyyy-MM-dd');
+    return transactions.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr);
   }, [transactions, date]);
 
   const { income, expenses, balance, subdivisions } = useMemo(() => {
     const incomeTransactions = dailyTransactions.filter(t => t.type === 'income');
     const income = incomeTransactions.reduce((sum, t) => sum + t.amount, 0);
-    const expenses = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
-    const balance = income - expenses;
+    const expensesTotal = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+    const balance = income - expensesTotal;
     
     const subdivisions = {
         cashInHand: incomeTransactions.filter(t => t.subdivision === 'cashInHand').reduce((sum, t) => sum + t.amount, 0),
@@ -73,26 +84,31 @@ export default function BudgetingPage() {
         other: incomeTransactions.filter(t => t.subdivision === 'other' || !t.subdivision).reduce((sum, t) => sum + t.amount, 0),
     };
 
-    return { income, expenses, balance, subdivisions };
+    return { income, expenses: expensesTotal, balance, subdivisions };
   }, [dailyTransactions]);
 
   function onSubmit(data: TransactionFormValues) {
-    if (!date) return;
-    const newTransaction: Transaction = {
+    if (!date || !transactionsCollectionRef) return;
+    const newTransaction = {
       ...data,
-      id: crypto.randomUUID(),
-      date: date,
+      date: Timestamp.fromDate(date),
+      userId: user?.uid,
     };
-    setTransactions(prev => [...prev, newTransaction]);
+    addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
     form.reset({
         type: 'expense',
         quantity: 1,
+        description: '',
+        category: '',
+        unitPrice: undefined,
     });
     setIsDialogOpen(false);
   }
 
   const deleteTransaction = (id: string) => {
-    setTransactions(prev => prev.filter(t => t.id !== id));
+    if (!transactionsCollectionRef) return;
+    const docRef = doc(transactionsCollectionRef, id);
+    deleteDocumentNonBlocking(docRef);
   };
   
   return (
@@ -103,7 +119,7 @@ export default function BudgetingPage() {
         </h1>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button disabled={!user}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Add Transaction
             </Button>
@@ -261,7 +277,21 @@ export default function BudgetingPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {dailyTransactions.length === 0 ? (
+                        {isLoading && (
+                             <TableRow>
+                                <TableCell colSpan={7} className="text-center text-muted-foreground h-48 border">
+                                    Loading transactions...
+                                </TableCell>
+                            </TableRow>
+                        )}
+                        {!isLoading && !user && (
+                            <TableRow>
+                                <TableCell colSpan={7} className="text-center text-muted-foreground h-48 border">
+                                    Please log in to manage your budget.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                         {!isLoading && user && dailyTransactions.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={7} className="text-center text-muted-foreground h-48 border">
                                     No transactions for this day.
@@ -297,7 +327,5 @@ export default function BudgetingPage() {
     </div>
   );
 }
-
-
 
     

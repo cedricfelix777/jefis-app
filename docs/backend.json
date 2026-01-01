@@ -295,6 +295,62 @@
         "followingId",
         "timestamp"
       ]
+    },
+    "NoteFolder": {
+        "title": "NoteFolder",
+        "type": "object",
+        "description": "Represents a folder to organize notes.",
+        "properties": {
+            "name": { "type": "string", "description": "The name of the folder." },
+            "userId": { "type": "string", "description": "The ID of the user who owns the folder." }
+        },
+        "required": ["name", "userId"]
+    },
+    "Note": {
+        "title": "Note",
+        "type": "object",
+        "description": "Represents a single note within a folder.",
+        "properties": {
+            "title": { "type": "string", "description": "The title of the note." },
+            "content": { "type": "string", "description": "The content of the note." },
+            "folderId": { "type": "string", "description": "The ID of the folder this note belongs to." },
+            "userId": { "type": "string", "description": "The ID of the user who owns the note." },
+            "lastModified": { "type": "string", "format": "date-time", "description": "Timestamp of the last modification." }
+        },
+        "required": ["title", "folderId", "userId", "lastModified"]
+    },
+    "Task": {
+        "title": "Task",
+        "type": "object",
+        "description": "Represents a scheduled task.",
+        "properties": {
+            "title": { "type": "string", "description": "The title of the task." },
+            "time": { "type": "string", "format": "time", "description": "The time the task is scheduled for." },
+            "date": { "type": "string", "format": "date-time", "description": "The date the task is scheduled for." },
+            "reminderLeadTime": { "type": "string", "description": "How many minutes before the task to send a reminder." },
+            "reminderType": { "type": "string", "enum": ["notification", "alarm"] },
+            "reminderCount": { "type": "string", "description": "Number of reminders to send." },
+            "reminderInterval": { "type": "string", "description": "Interval in minutes between reminders." },
+            "userId": { "type": "string", "description": "The ID of the user who owns the task." }
+        },
+        "required": ["title", "time", "date", "userId"]
+    },
+    "Transaction": {
+        "title": "Transaction",
+        "type": "object",
+        "description": "Represents a budget transaction (income or expense).",
+        "properties": {
+            "description": { "type": "string", "description": "Description of the transaction." },
+            "quantity": { "type": "number" },
+            "unitPrice": { "type": "number" },
+            "amount": { "type": "number", "description": "Total amount of the transaction." },
+            "category": { "type": "string", "description": "Category of the transaction." },
+            "type": { "type": "string", "enum": ["income", "expense"] },
+            "subdivision": { "type": "string", "enum": ["cashInHand", "cashAtBank", "assets", "other"], "description": "Subdivision for income." },
+            "date": { "type": "string", "format": "date-time", "description": "The date of the transaction." },
+            "userId": { "type": "string", "description": "The ID of the user who owns the transaction." }
+        },
+        "required": ["description", "amount", "category", "type", "date", "userId"]
     }
   },
   "auth": {
@@ -444,8 +500,42 @@
             }
           ]
         }
+      },
+      {
+        "path": "/users/{userId}/noteFolders/{folderId}",
+        "definition": {
+          "entityName": "NoteFolder",
+          "schema": { "$ref": "#/backend/entities/NoteFolder" },
+          "description": "Stores a user's note folders."
+        }
+      },
+      {
+        "path": "/users/{userId}/notes/{noteId}",
+        "definition": {
+          "entityName": "Note",
+          "schema": { "$ref": "#/backend/entities/Note" },
+          "description": "Stores a user's notes."
+        }
+      },
+      {
+        "path": "/users/{userId}/tasks/{taskId}",
+        "definition": {
+          "entityName": "Task",
+          "schema": { "$ref": "#/backend/entities/Task" },
+          "description": "Stores a user's scheduled tasks."
+        }
+      },
+      {
+        "path": "/users/{userId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": { "$ref": "#/backend/entities/Transaction" },
+          "description": "Stores a user's budget transactions."
+        }
       }
     ],
-    "reasoning": "The Firestore structure is designed to be secure, scalable, and easily debuggable, following the core design principles and strategy mandates. It uses path-based ownership and denormalization to achieve authorization independence and support secure list operations. The structure focuses on clarity of intent for easier debugging and maintenance.\n\n**Authorization Independence:**\n\n*   The `PhoneListing` documents are stored under `/users/{userId}/phoneListings/{phoneListingId}` which inherently links the listing to its owner.  No `get()` calls are needed to check ownership.\n*   Comments are stored under `/phoneListings/{phoneListingId}/comments/{commentId}` and the `userId` of the user who created the comment is denormalized into each comment document.  This allows listing comments and verifying ownership of comments without `get()` calls.\n\n**Structural Segregation:**\n\n*   User data is stored separately under `/users/{userId}`, ensuring that all documents in the `users` collection share the same security requirements.\n*   Phone listings, comments, messages, and notifications are stored in separate collections, each with its own specific security rules.\n\n**Access Modeling:**\n\n*   Private user data is stored under `/users/{userId}`, following path-based ownership.\n*   Phone listings are owned by users and stored under `/users/{userId}/phoneListings/{phoneListingId}`.\n*   Comments belong to phone listings and are stored under `/phoneListings/{phoneListingId}/comments/{commentId}`.\n*   Messages are structured within conversations. A top-level `messages` collection holds `conversation` documents. Each `conversation` has a `chats` subcollection for the actual messages. This allows for both direct and group messages, authorized by a `participants` array in the `conversation` document.\n*   Notifications are stored under `/users/{userId}/notifications/{notificationId}` and are specific to each user.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure supports secure list operations by storing user-owned data under `/users/{userId}`. This allows listing all phone listings for a specific user without using `get()` calls in security rules.\n*   Storing comments under `/phoneListings/{phoneListingId}/comments/{commentId}` along with the `userId` field denormalized in each comment allows listing comments and verifying ownership of comments without `get()` calls, thereby preventing rules from acting as filters.\n\n**Additional Considerations**\n\n*   This design stores media files (videos, texts, and images) in Google Cloud Storage. Storing these files directly in Firestore documents is not recommended due to Firestore's limitations on document size and performance. Cloud Storage is more suitable for handling media files and can be accessed securely using Firebase Authentication and Storage security rules.\n*   The data structure is optimized for real-time price display, location display, and phone model pictures, with clear paths for accessing and displaying this information in the UI."
+    "reasoning": "The Firestore structure is designed to be secure, scalable, and easily debuggable, following the core design principles and strategy mandates. It uses path-based ownership and denormalization to achieve authorization independence and support secure list operations. The structure focuses on clarity of intent for easier debugging and maintenance.\n\n**Authorization Independence:**\n\n*   The `PhoneListing` documents are stored under `/users/{userId}/phoneListings/{phoneListingId}` which inherently links the listing to its owner.  No `get()` calls are needed to check ownership.\n*   Comments are stored under `/phoneListings/{phoneListingId}/comments/{commentId}` and the `userId` of the user who created the comment is denormalized into each comment document.  This allows listing comments and verifying ownership of comments without `get()` calls.\n\n**Structural Segregation:**\n\n*   User data is stored separately under `/users/{userId}`, ensuring that all documents in the `users` collection share the same security requirements.\n*   Phone listings, comments, messages, and notifications are stored in separate collections, each with its own specific security rules.\n\n**Access Modeling:**\n\n*   Private user data is stored under `/users/{userId}`, following path-based ownership.\n*   Phone listings are owned by users and stored under `/users/{userId}/phoneListings/{phoneListingId}`.\n*   Comments belong to phone listings and are stored under `/phoneListings/{phoneListingId}/comments/{commentId}`.\n*   Messages are structured within conversations. A top-level `messages` collection holds `conversation` documents. Each `conversation` has a `chats` subcollection for the actual messages. This allows for both direct and group messages, authorized by a `participants` array in the `conversation` document.\n*   Notifications are stored under `/users/{userId}/notifications/{notificationId}` and are specific to each user.\n*   Lifestyle tools data (notes, tasks, transactions) are stored in user-specific subcollections to ensure data privacy and ownership.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure supports secure list operations by storing user-owned data under `/users/{userId}`. This allows listing all phone listings for a specific user without using `get()` calls in security rules.\n*   Storing comments under `/phoneListings/{phoneListingId}/comments/{commentId}` along with the `userId` field denormalized in each comment allows listing comments and verifying ownership of comments without `get()` calls, thereby preventing rules from acting as filters.\n\n**Additional Considerations**\n\n*   This design stores media files (videos, texts, and images) in Google Cloud Storage. Storing these files directly in Firestore documents is not recommended due to Firestore's limitations on document size and performance. Cloud Storage is more suitable for handling media files and can be accessed securely using Firebase Authentication and Storage security rules.\n*   The data structure is optimized for real-time price display, location display, and phone model pictures, with clear paths for accessing and displaying this information in the UI."
   }
 }
+
+    

@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -17,101 +16,118 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Folder, FileText, PlusCircle, Trash2, Edit } from 'lucide-react';
-import { useState } from 'react';
+import { Folder, FileText, PlusCircle, Trash2 } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc, orderBy, query, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 type Note = {
   id: string;
   title: string;
   content: string;
-  lastModified: number;
+  folderId: string;
+  lastModified: Timestamp;
 };
 
-type Folder = {
+type NoteFolder = {
   id: string;
   name: string;
-  notes: Note[];
 };
 
 export default function NotesPage() {
-  const [folders, setFolders] = useState<Folder[]>([
-    { id: 'default', name: 'My First Folder', notes: [] },
-  ]);
-  const [selectedFolderId, setSelectedFolderId] = useState<string>('default');
-  const [selectedNote, setSelectedNote] = useState<Note | null>(null);
-
-  const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
-
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
 
-  const selectedFolder = folders.find((f) => f.id === selectedFolderId);
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [selectedNote, setSelectedNote] = useState<Note | null>(null);
+  const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  
+  // Firestore collections
+  const foldersCollectionRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'users', user.uid, 'noteFolders');
+  }, [firestore, user]);
+
+  const notesCollectionRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return collection(firestore, 'users', user.uid, 'notes');
+  }, [firestore, user]);
+  
+  const { data: folders, isLoading: foldersLoading } = useCollection<NoteFolder>(
+      foldersCollectionRef ? query(foldersCollectionRef, orderBy('name')) : null
+  );
+  
+  const { data: allNotes, isLoading: notesLoading } = useCollection<Note>(
+      notesCollectionRef ? query(notesCollectionRef, orderBy('lastModified', 'desc')) : null
+  );
+
+  // Set default folder if none is selected
+  useMemo(() => {
+      if (!selectedFolderId && folders && folders.length > 0) {
+          setSelectedFolderId(folders[0].id);
+      }
+  }, [folders, selectedFolderId]);
+  
+  const notesInSelectedFolder = useMemo(() => {
+    if (!selectedFolderId || !allNotes) return [];
+    return allNotes.filter(n => n.folderId === selectedFolderId);
+  }, [allNotes, selectedFolderId]);
+
 
   const handleCreateFolder = () => {
-    if (!newFolderName.trim()) {
+    if (!newFolderName.trim() || !foldersCollectionRef) {
       toast({
         variant: 'destructive',
         title: 'Folder name cannot be empty.',
       });
       return;
     }
-    const newFolder: Folder = {
-      id: crypto.randomUUID(),
-      name: newFolderName,
-      notes: [],
-    };
-    setFolders([...folders, newFolder]);
-    setSelectedFolderId(newFolder.id);
+    addDocumentNonBlocking(foldersCollectionRef, { name: newFolderName, userId: user?.uid });
     setNewFolderName('');
     setIsFolderDialogOpen(false);
     toast({ title: `Folder "${newFolderName}" created!` });
   };
 
   const handleCreateNote = () => {
-    if (!selectedFolder) return;
-
-    const newNote: Note = {
-      id: crypto.randomUUID(),
+    if (!selectedFolderId || !notesCollectionRef) return;
+    const newNote = {
       title: 'New Note',
       content: '',
-      lastModified: Date.now(),
+      folderId: selectedFolderId,
+      lastModified: serverTimestamp(),
+      userId: user?.uid
     };
-
-    const updatedFolders = folders.map((f) =>
-      f.id === selectedFolderId ? { ...f, notes: [newNote, ...f.notes] } : f
-    );
-    setFolders(updatedFolders);
-    setSelectedNote(newNote);
+    const newNotePromise = addDocumentNonBlocking(notesCollectionRef, newNote);
+    newNotePromise.then(docRef => {
+        if(docRef) {
+            setSelectedNote({ ...newNote, id: docRef.id, lastModified: Timestamp.now() });
+        }
+    });
   };
   
   const handleUpdateNote = (field: 'title' | 'content', value: string) => {
-    if (!selectedNote || !selectedFolder) return;
-
-    const updatedNote = { ...selectedNote, [field]: value, lastModified: Date.now() };
+    if (!selectedNote || !notesCollectionRef) return;
+    const updatedNote = { ...selectedNote, [field]: value, lastModified: Timestamp.now() };
     setSelectedNote(updatedNote);
-
-    const updatedFolders = folders.map(f => f.id === selectedFolderId ? {
-      ...f,
-      notes: f.notes.map(n => n.id === selectedNote.id ? updatedNote : n)
-    } : f);
-
-    setFolders(updatedFolders);
+    
+    const docRef = doc(notesCollectionRef, selectedNote.id);
+    updateDocumentNonBlocking(docRef, { [field]: value, lastModified: serverTimestamp() });
   }
 
   const handleDeleteNote = (noteId: string) => {
-     if (!selectedFolder) return;
-     const updatedFolders = folders.map(f => f.id === selectedFolderId ? {
-         ...f,
-         notes: f.notes.filter(n => n.id !== noteId)
-     } : f);
-     setFolders(updatedFolders);
+     if (!notesCollectionRef) return;
+     const docRef = doc(notesCollectionRef, noteId);
+     deleteDocumentNonBlocking(docRef);
+
      if (selectedNote?.id === noteId) {
          setSelectedNote(null);
      }
      toast({ title: "Note deleted." });
   }
 
-
+  const selectedFolder = folders?.find(f => f.id === selectedFolderId);
+  
   return (
     <div className="container max-w-7xl mx-auto py-12 px-4 pb-24 h-full">
       <div className="flex justify-between items-center mb-8">
@@ -120,7 +136,7 @@ export default function NotesPage() {
         </h1>
         <Dialog open={isFolderDialogOpen} onOpenChange={setIsFolderDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button disabled={!user}>
               <PlusCircle className="mr-2" /> New Folder
             </Button>
           </DialogTrigger>
@@ -157,7 +173,10 @@ export default function NotesPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {folders.map((folder) => (
+              {foldersLoading && <p>Loading folders...</p>}
+              {!user && !foldersLoading && <p className="text-muted-foreground text-sm">Please log in to see your folders.</p>}
+              {user && !foldersLoading && folders?.length === 0 && <p className="text-muted-foreground text-sm">No folders yet. Create one!</p>}
+              {folders?.map((folder) => (
                 <Button
                   key={folder.id}
                   variant={selectedFolderId === folder.id ? 'secondary' : 'ghost'}
@@ -180,16 +199,15 @@ export default function NotesPage() {
           <Card className="lg:col-span-1 flex flex-col h-full">
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>{selectedFolder?.name || 'Notes'}</CardTitle>
-              <Button size="sm" onClick={handleCreateNote} disabled={!selectedFolder}>
+              <Button size="sm" onClick={handleCreateNote} disabled={!selectedFolderId}>
                 <PlusCircle className="mr-2" /> New Note
               </Button>
             </CardHeader>
             <CardContent className="overflow-y-auto flex-1">
-              {selectedFolder && selectedFolder.notes.length > 0 ? (
+              {notesLoading && <p>Loading notes...</p>}
+              {!notesLoading && notesInSelectedFolder && notesInSelectedFolder.length > 0 ? (
                 <div className="space-y-2">
-                    {selectedFolder.notes
-                        .sort((a,b) => b.lastModified - a.lastModified)
-                        .map((note) => (
+                    {notesInSelectedFolder.map((note) => (
                     <div key={note.id} onClick={() => setSelectedNote(note)} className={cn(
                         "p-3 rounded-lg cursor-pointer border-2",
                         selectedNote?.id === note.id ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted"
@@ -200,11 +218,13 @@ export default function NotesPage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center text-muted-foreground flex flex-col items-center justify-center h-full">
-                    <FileText className="h-12 w-12 mb-4" />
-                    <h3 className="font-semibold">No notes in this folder.</h3>
-                    <p className="text-sm">Create a new note to get started.</p>
-                </div>
+                !notesLoading && (
+                    <div className="text-center text-muted-foreground flex flex-col items-center justify-center h-full">
+                        <FileText className="h-12 w-12 mb-4" />
+                        <h3 className="font-semibold">No notes in this folder.</h3>
+                        <p className="text-sm">Create a new note to get started.</p>
+                    </div>
+                )
               )}
             </CardContent>
           </Card>
@@ -214,18 +234,19 @@ export default function NotesPage() {
                 {selectedNote ? (
                     <div className="flex flex-col h-full">
                          <CardHeader className="flex-row justify-between items-center">
-                            <CardTitle className="truncate">{selectedNote.title || 'Untitled Note'}</CardTitle>
+                            <CardTitle className="truncate w-full">
+                                <Input 
+                                    placeholder="Note Title"
+                                    value={selectedNote.title}
+                                    onChange={(e) => handleUpdateNote('title', e.target.value)}
+                                    className="text-2xl font-semibold leading-none tracking-tight border-0 shadow-none px-0 focus-visible:ring-0 h-auto"
+                                />
+                            </CardTitle>
                             <Button variant="ghost" size="icon" onClick={() => handleDeleteNote(selectedNote.id)}>
                                 <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                          </CardHeader>
                          <CardContent className="flex-1 flex flex-col gap-4">
-                             <Input 
-                                placeholder="Note Title"
-                                value={selectedNote.title}
-                                onChange={(e) => handleUpdateNote('title', e.target.value)}
-                                className="text-lg font-semibold border-0 shadow-none px-0 focus-visible:ring-0"
-                             />
                              <Textarea
                                 placeholder="Start writing your note here..."
                                 value={selectedNote.content}
@@ -245,3 +266,5 @@ export default function NotesPage() {
     </div>
   );
 }
+
+    

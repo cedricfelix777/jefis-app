@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -6,12 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlusCircle, Bell, Trash2, AlarmClock } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { requestNotificationPermission } from '@/firebase/messaging';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, Timestamp, doc } from 'firebase/firestore';
 
 type ReminderType = 'notification' | 'alarm';
 
@@ -19,33 +22,63 @@ type Task = {
   id: string;
   title: string;
   time: string;
-  date: Date;
+  date: Timestamp;
   reminderLeadTime: string;
   reminderType: ReminderType;
   reminderCount: string;
   reminderInterval: string;
-  timeoutIds: NodeJS.Timeout[];
 };
+
+// We will keep the timeout management on the client side
+const taskTimeouts = new Map<string, NodeJS.Timeout[]>();
 
 export default function SchedulerPage() {
     const [date, setDate] = useState<Date | undefined>(new Date());
-    const [tasks, setTasks] = useState<Task[]>([]);
     const [taskTitle, setTaskTitle] = useState('');
     const [taskTime, setTaskTime] = useState('');
-    const [reminderLeadTime, setReminderLeadTime] = useState('5'); // default to 5 minutes before
+    const [reminderLeadTime, setReminderLeadTime] = useState('5');
     const [reminderType, setReminderType] = useState<ReminderType>('notification');
     const [reminderCount, setReminderCount] = useState('1');
     const [reminderInterval, setReminderInterval] = useState('1');
-
+    
     const { toast } = useToast();
+    const { user, firestore } = useFirebase();
+
+    const tasksCollectionRef = useMemoFirebase(() => {
+        if (!user) return null;
+        return collection(firestore, 'users', user.uid, 'tasks');
+    }, [firestore, user]);
+    
+    const { data: tasks = [], isLoading } = useCollection<Task>(tasksCollectionRef);
+
+    useEffect(() => {
+        // Clear all existing timeouts when component unmounts or tasks change
+        return () => {
+            taskTimeouts.forEach(timeouts => timeouts.forEach(clearTimeout));
+            taskTimeouts.clear();
+        };
+    }, []);
+
+    useEffect(() => {
+        // When tasks are loaded from Firestore, schedule notifications for them
+        tasks.forEach(scheduleNotificationsForTask);
+    }, [tasks]);
+
 
     const dailyTasks = useMemo(() => {
-        return tasks.filter(t => date && format(t.date, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')).sort((a,b) => a.time.localeCompare(b.time));
+        if (!date || !tasks) return [];
+        const selectedDateStr = format(date, 'yyyy-MM-dd');
+        return tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr).sort((a,b) => a.time.localeCompare(b.time));
     }, [tasks, date]);
 
-    const scheduleNotifications = (task: Omit<Task, 'id' | 'timeoutIds'>) => {
+    const scheduleNotificationsForTask = (task: Task) => {
+        // Clear any existing timeouts for this task to prevent duplicates
+        if (taskTimeouts.has(task.id)) {
+            taskTimeouts.get(task.id)?.forEach(clearTimeout);
+        }
+
         const [hours, minutes] = task.time.split(':').map(Number);
-        const taskDateTime = new Date(task.date);
+        const taskDateTime = task.date.toDate();
         taskDateTime.setHours(hours, minutes, 0, 0);
 
         const leadTimeMinutes = parseInt(task.reminderLeadTime, 10);
@@ -58,7 +91,7 @@ export default function SchedulerPage() {
             const reminderTime = new Date(taskDateTime.getTime() - (leadTimeMinutes * 60 * 1000) - (i * intervalMinutes * 60 * 1000));
             
             if (reminderTime < now) {
-                console.log(`Reminder ${i + 1} is in the past. Not scheduling.`);
+                console.log(`Reminder for task "${task.title}" is in the past. Not scheduling.`);
                 continue;
             }
 
@@ -69,18 +102,16 @@ export default function SchedulerPage() {
                 new Notification(isAlarm ? 'Alarm Reminder' : 'Task Reminder', {
                     body: `Your task "${task.title}" is starting in about ${leadTimeMinutes} minutes.`,
                     icon: '/logo.png',
-                    // In a real app, an alarm would play a sound.
                 });
             }, delay);
             timeoutIds.push(timeoutId);
         }
-
-        return timeoutIds;
+        taskTimeouts.set(task.id, timeoutIds);
     }
 
     const handleAddTask = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!date || !taskTitle || !taskTime) {
+        if (!date || !taskTitle || !taskTime || !tasksCollectionRef) {
             toast({
                 variant: 'destructive',
                 title: 'Missing Information',
@@ -110,25 +141,18 @@ export default function SchedulerPage() {
             }
         }
         
-        const taskData = {
+        const newTask: Omit<Task, 'id'> = {
             title: taskTitle,
             time: taskTime,
-            date: date,
+            date: Timestamp.fromDate(date),
             reminderLeadTime,
             reminderType,
             reminderCount,
             reminderInterval,
         };
 
-        const timeoutIds = scheduleNotifications(taskData);
+        addDocumentNonBlocking(tasksCollectionRef, newTask);
         
-        const newTask: Task = {
-            ...taskData,
-            id: crypto.randomUUID(),
-            timeoutIds,
-        };
-
-        setTasks(prev => [...prev, newTask]);
         setTaskTitle('');
         setTaskTime('');
         toast({
@@ -138,11 +162,14 @@ export default function SchedulerPage() {
     };
 
     const handleDeleteTask = (taskId: string) => {
-        const taskToDelete = tasks.find(t => t.id === taskId);
-        if (taskToDelete && taskToDelete.timeoutIds) {
-            taskToDelete.timeoutIds.forEach(clearTimeout);
+        if (!tasksCollectionRef) return;
+        // Clear scheduled notifications
+        if (taskTimeouts.has(taskId)) {
+            taskTimeouts.get(taskId)?.forEach(clearTimeout);
+            taskTimeouts.delete(taskId);
         }
-        setTasks(prev => prev.filter(t => t.id !== taskId));
+        const docRef = doc(tasksCollectionRef, taskId);
+        deleteDocumentNonBlocking(docRef);
         toast({
             title: 'Task Removed',
         })
@@ -172,6 +199,7 @@ export default function SchedulerPage() {
                                     placeholder="e.g., Meeting with client" 
                                     value={taskTitle}
                                     onChange={(e) => setTaskTitle(e.target.value)}
+                                    disabled={!user}
                                 />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -182,11 +210,12 @@ export default function SchedulerPage() {
                                         type="time" 
                                         value={taskTime}
                                         onChange={(e) => setTaskTime(e.target.value)}
+                                        disabled={!user}
                                     />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="reminder">Remind Me Before</Label>
-                                     <Select value={reminderLeadTime} onValueChange={setReminderLeadTime}>
+                                     <Select value={reminderLeadTime} onValueChange={setReminderLeadTime} disabled={!user}>
                                         <SelectTrigger id="reminder">
                                             <SelectValue placeholder="Set lead time" />
                                         </SelectTrigger>
@@ -204,7 +233,7 @@ export default function SchedulerPage() {
                                 <Label>Reminder Settings</Label>
                                 <div className="space-y-2">
                                     <Label className="text-sm font-normal">Reminder Type</Label>
-                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-4">
+                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-4" disabled={!user}>
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="notification" id="r-notification" />
                                             <Label htmlFor="r-notification" className="font-normal flex items-center gap-2"><Bell className="h-4 w-4" /> Notification</Label>
@@ -218,7 +247,7 @@ export default function SchedulerPage() {
                                 <div className="grid grid-cols-2 gap-4">
                                      <div className="space-y-2">
                                         <Label htmlFor="reminder-count" className="text-sm font-normal">Number of Reminders</Label>
-                                        <Select value={reminderCount} onValueChange={setReminderCount}>
+                                        <Select value={reminderCount} onValueChange={setReminderCount} disabled={!user}>
                                             <SelectTrigger id="reminder-count">
                                                 <SelectValue />
                                             </SelectTrigger>
@@ -231,7 +260,7 @@ export default function SchedulerPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="reminder-interval" className="text-sm font-normal">Interval Between</Label>
-                                        <Select value={reminderInterval} onValueChange={setReminderInterval} disabled={reminderCount === '1'}>
+                                        <Select value={reminderInterval} onValueChange={setReminderInterval} disabled={!user || reminderCount === '1'}>
                                             <SelectTrigger id="reminder-interval">
                                                 <SelectValue />
                                             </SelectTrigger>
@@ -246,7 +275,7 @@ export default function SchedulerPage() {
                             </div>
 
 
-                             <Button type="submit">
+                             <Button type="submit" disabled={!user}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add Task for {date ? format(date, 'MMM do') : '...'}
                             </Button>
@@ -258,7 +287,9 @@ export default function SchedulerPage() {
                         <CardTitle>Tasks for {date ? format(date, 'PPP') : '...'}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        {dailyTasks.length === 0 ? (
+                        {isLoading && <p className="text-muted-foreground text-center py-8">Loading tasks...</p>}
+                        {!isLoading && !user && <p className="text-muted-foreground text-center py-8">Please log in to see your tasks.</p>}
+                        {!isLoading && user && dailyTasks.length === 0 ? (
                              <p className="text-muted-foreground text-center py-8">
                                 No tasks scheduled for this day.
                             </p>
@@ -295,3 +326,5 @@ export default function SchedulerPage() {
     </div>
   );
 }
+
+    

@@ -147,6 +147,23 @@ service cloud.firestore {
         match /notifications/{notificationId} {
           allow get, list, write: if isOwner(userId);
         }
+
+        //-------------------------------------------------------------------------
+        // Lifestyle Tools Subcollections
+        //-------------------------------------------------------------------------
+
+        match /noteFolders/{folderId} {
+            allow list, get, create, update, delete: if isOwner(userId);
+        }
+        match /notes/{noteId} {
+            allow list, get, create, update, delete: if isOwner(userId);
+        }
+        match /tasks/{taskId} {
+            allow list, get, create, update, delete: if isOwner(userId);
+        }
+        match /transactions/{transactionId} {
+            allow list, get, create, update, delete: if isOwner(userId);
+        }
     }
 
     //-------------------------------------------------------------------------
@@ -215,3 +232,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
