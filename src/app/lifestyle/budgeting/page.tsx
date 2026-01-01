@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlusCircle, MinusCircle, DollarSign, Trash2 } from 'lucide-react';
 import { useState, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
@@ -92,15 +92,19 @@ export default function BudgetingPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <Label>Type</Label>
-                <ControllerRender form={form} name="type" render={({ field }) => (
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="expense">Expense</SelectItem>
-                      <SelectItem value="income">Income</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )} />
+                <Controller
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                        <SelectItem value="expense">Expense</SelectItem>
+                        <SelectItem value="income">Income</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    )}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Description</Label>
@@ -167,35 +171,35 @@ export default function BudgetingPage() {
               <CardTitle>Transactions for {date ? format(date, 'PPP') : '...'}</CardTitle>
             </CardHeader>
             <CardContent>
-                <Table>
+                <Table className="border">
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                             <TableHead className="w-12"></TableHead>
+                            <TableHead className="border">Description</TableHead>
+                            <TableHead className="border">Category</TableHead>
+                            <TableHead className="border">Type</TableHead>
+                            <TableHead className="text-right border">Amount</TableHead>
+                             <TableHead className="w-12 border"></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {dailyTransactions.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={5} className="text-center text-muted-foreground h-48">
+                                <TableCell colSpan={5} className="text-center text-muted-foreground h-48 border">
                                     No transactions for this day.
                                 </TableCell>
                             </TableRow>
                         ) : (
                             dailyTransactions.map(t => (
                                 <TableRow key={t.id}>
-                                    <TableCell className="font-medium">{t.description}</TableCell>
-                                    <TableCell><span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{t.category}</span></TableCell>
-                                    <TableCell>
+                                    <TableCell className="font-medium border">{t.description}</TableCell>
+                                    <TableCell className="border"><span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{t.category}</span></TableCell>
+                                    <TableCell className="border">
                                       {t.type === 'income' ? 
                                         <span className="flex items-center text-green-500"><PlusCircle className="mr-2 h-4 w-4"/>Income</span> : 
                                         <span className="flex items-center text-red-500"><MinusCircle className="mr-2 h-4 w-4"/>Expense</span>}
                                     </TableCell>
-                                    <TableCell className="text-right font-mono">TZS {t.amount.toLocaleString()}</TableCell>
-                                    <TableCell>
+                                    <TableCell className="text-right font-mono border">TZS {t.amount.toLocaleString()}</TableCell>
+                                    <TableCell className="border">
                                       <Button variant="ghost" size="icon" onClick={() => deleteTransaction(t.id)}>
                                         <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                                       </Button>
@@ -211,15 +215,4 @@ export default function BudgetingPage() {
       </div>
     </div>
   );
-}
-
-// Helper component to integrate RHF with ShadCN select
-const ControllerRender = ({ form, name, render }: any) => {
-  return (
-    <form.control
-      control={form.control}
-      name={name}
-      render={render}
-    />
-  )
 }
