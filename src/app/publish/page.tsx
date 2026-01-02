@@ -26,6 +26,10 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 
+type LocationState = {
+    text: string;
+    coordinates: { lat: number; lon: number } | null;
+  };
 
 export default function PublishPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -34,7 +38,7 @@ export default function PublishPage() {
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
   const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState<LocationState>({ text: '', coordinates: null });
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -198,29 +202,30 @@ export default function PublishPage() {
       });
       return;
     }
-
+  
     setIsFetchingLocation(true);
-    setLocation("Fetching location...");
-
+    setLocation({ text: "Fetching location...", coordinates: null });
+  
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        // In a real app, you would use a reverse geocoding API here.
-        // For this prototype, we'll just use a placeholder.
-        console.log('Lat:', position.coords.latitude, 'Lon:', position.coords.longitude);
-        setLocation("Current Location, TZ"); 
+        const { latitude, longitude } = position.coords;
+        // In a real app, you would use a reverse geocoding API to get a city/region name
+        const locationText = `Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`;
+        setLocation({ text: locationText, coordinates: { lat: latitude, lon: longitude } });
         setIsFetchingLocation(false);
         toast({
           title: "Location Acquired!",
+          description: "Your precise location has been set.",
         });
       },
       (error) => {
         console.error("Geolocation Error:", error);
-        setLocation("");
+        setLocation({ text: "", coordinates: null });
         setIsFetchingLocation(false);
         toast({
           variant: "destructive",
           title: "Location Error",
-          description: "Could not fetch your location. Please enter it manually.",
+          description: "Could not fetch your location. Please enable location services or enter it manually.",
         });
       }
     );
@@ -262,7 +267,8 @@ export default function PublishPage() {
             storage: formData.get("storage") as string,
             condition: formData.get("condition") as string,
             color: formData.get("color") as string,
-            location: location || formData.get("location") as string,
+            location: location.text || formData.get("location") as string,
+            coordinates: location.coordinates,
             contact: formData.get("contact") as string,
             description: formData.get("description") as string,
             mediaUrl: mediaUrl,
@@ -366,10 +372,18 @@ export default function PublishPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="grid gap-2">
+               <div className="grid gap-2">
                   <Label htmlFor="location">Your Location</Label>
                   <div className="flex items-center gap-2">
-                    <Input id="location" name="location" placeholder="Dar es Salaam" required value={location} onChange={(e) => setLocation(e.target.value)} />
+                    <Input 
+                      id="location" 
+                      name="location" 
+                      placeholder="e.g., Dar es Salaam" 
+                      required 
+                      value={location.text} 
+                      onChange={(e) => setLocation({ text: e.target.value, coordinates: null })}
+                      disabled={isFetchingLocation}
+                    />
                     <Button type="button" variant="outline" size="icon" onClick={handleGetLocation} disabled={isFetchingLocation}>
                       {isFetchingLocation ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
                       <span className="sr-only">Get current location</span>
@@ -446,5 +460,3 @@ export default function PublishPage() {
     </div>
   );
 }
-
-    
