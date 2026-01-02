@@ -16,23 +16,27 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Folder, FileText, PlusCircle, Trash2 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { Folder, FileText, PlusCircle, Trash2, BookOpen } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc, orderBy, query, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, Timestamp, where } from 'firebase/firestore';
 
 type Note = {
   id: string;
   title: string;
   content: string;
-  folderId: string;
+  folderId: string; // Will be a regular folder ID or the special "bible-study" ID
   lastModified: Timestamp;
 };
 
 type NoteFolder = {
-  id: string;
+  id:string;
   name: string;
 };
+
+// Special ID for the Bible Study virtual folder
+const BIBLE_STUDY_FOLDER_ID = 'bible-study-notes';
+const BIBLE_STUDY_FOLDER_NAME = 'Bible Study Notes';
 
 export default function NotesPage() {
   const { user, firestore } = useFirebase();
@@ -54,20 +58,28 @@ export default function NotesPage() {
     return collection(firestore, 'users', user.uid, 'notes');
   }, [firestore, user]);
   
-  const { data: folders, isLoading: foldersLoading } = useCollection<NoteFolder>(
-      foldersCollectionRef ? query(foldersCollectionRef, orderBy('name')) : null
-  );
+  // Fetch regular folders, excluding a "Bible Study Notes" folder if it exists by name
+  const regularFoldersQuery = useMemoFirebase(() => {
+    if (!foldersCollectionRef) return null;
+    return query(foldersCollectionRef, where('name', '!=', BIBLE_STUDY_FOLDER_NAME), orderBy('name'));
+  }, [foldersCollectionRef]);
+
+  const { data: regularFolders, isLoading: foldersLoading } = useCollection<NoteFolder>(regularFoldersQuery);
   
   const { data: allNotes, isLoading: notesLoading } = useCollection<Note>(
       notesCollectionRef ? query(notesCollectionRef, orderBy('lastModified', 'desc')) : null
   );
+  
+  const bibleStudyFolder = useMemo<NoteFolder>(() => ({ id: BIBLE_STUDY_FOLDER_ID, name: BIBLE_STUDY_FOLDER_NAME }), []);
 
-  // Set default folder if none is selected
-  useMemo(() => {
-      if (!selectedFolderId && folders && folders.length > 0) {
-          setSelectedFolderId(folders[0].id);
+  // Set a default folder if none is selected
+  useEffect(() => {
+      if (!selectedFolderId && regularFolders && regularFolders.length > 0) {
+          setSelectedFolderId(regularFolders[0].id);
+      } else if (!selectedFolderId && regularFolders && regularFolders.length === 0) {
+          setSelectedFolderId(BIBLE_STUDY_FOLDER_ID); // Default to bible study if no other folders
       }
-  }, [folders, selectedFolderId]);
+  }, [regularFolders, selectedFolderId]);
   
   const notesInSelectedFolder = useMemo(() => {
     if (!selectedFolderId || !allNotes) return [];
@@ -83,27 +95,41 @@ export default function NotesPage() {
       });
       return;
     }
+     if (newFolderName.trim() === BIBLE_STUDY_FOLDER_NAME) {
+      toast({
+        variant: 'destructive',
+        title: 'Reserved Name',
+        description: `"${BIBLE_STUDY_FOLDER_NAME}" is a special folder.`,
+      });
+      return;
+    }
     addDocumentNonBlocking(foldersCollectionRef, { name: newFolderName, userId: user?.uid });
     setNewFolderName('');
     setIsFolderDialogOpen(false);
     toast({ title: `Folder "${newFolderName}" created!` });
   };
-
-  const handleCreateNote = () => {
+  
+  const handleCreateNote = async () => {
     if (!selectedFolderId || !notesCollectionRef) return;
+    
+    // If it's a regular folder and it doesn't exist (e.g., deleted), do nothing.
+    if (selectedFolderId !== BIBLE_STUDY_FOLDER_ID && !regularFolders?.find(f => f.id === selectedFolderId)) {
+        toast({variant: 'destructive', title: 'Folder not found'});
+        return;
+    }
+    
     const newNote = {
       title: 'New Note',
       content: '',
-      folderId: selectedFolderId,
+      folderId: selectedFolderId, // Use the selected folder ID
       lastModified: serverTimestamp(),
       userId: user?.uid
     };
-    const newNotePromise = addDocumentNonBlocking(notesCollectionRef, newNote);
-    newNotePromise.then(docRef => {
-        if(docRef) {
-            setSelectedNote({ ...newNote, id: docRef.id, lastModified: Timestamp.now() });
-        }
-    });
+    
+    const docRef = await addDocumentNonBlocking(notesCollectionRef, newNote);
+    if(docRef) {
+        setSelectedNote({ ...newNote, id: docRef.id, lastModified: Timestamp.now() });
+    }
   };
   
   const handleUpdateNote = (field: 'title' | 'content', value: string) => {
@@ -126,8 +152,11 @@ export default function NotesPage() {
      toast({ title: "Note deleted." });
   }
 
-  const selectedFolder = folders?.find(f => f.id === selectedFolderId);
-  
+  const selectedFolder = useMemo(() => {
+    if (selectedFolderId === BIBLE_STUDY_FOLDER_ID) return bibleStudyFolder;
+    return regularFolders?.find(f => f.id === selectedFolderId);
+  }, [selectedFolderId, regularFolders, bibleStudyFolder]);
+
   return (
     <div className="container max-w-7xl mx-auto py-12 px-4 pb-24 h-full">
       <div className="flex justify-between items-center mb-8">
@@ -175,8 +204,21 @@ export default function NotesPage() {
             <div className="space-y-2">
               {foldersLoading && <p>Loading folders...</p>}
               {!user && !foldersLoading && <p className="text-muted-foreground text-sm">Please log in to see your folders.</p>}
-              {user && !foldersLoading && folders?.length === 0 && <p className="text-muted-foreground text-sm">No folders yet. Create one!</p>}
-              {folders?.map((folder) => (
+              
+              {/* Special Bible Study Folder */}
+               <Button
+                  variant={selectedFolderId === bibleStudyFolder.id ? 'secondary' : 'ghost'}
+                  className="w-full justify-start font-semibold"
+                  onClick={() => {
+                      setSelectedFolderId(bibleStudyFolder.id);
+                      setSelectedNote(null);
+                  }}
+                >
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  {bibleStudyFolder.name}
+                </Button>
+
+              {regularFolders?.map((folder) => (
                 <Button
                   key={folder.id}
                   variant={selectedFolderId === folder.id ? 'secondary' : 'ghost'}
@@ -190,6 +232,10 @@ export default function NotesPage() {
                   {folder.name}
                 </Button>
               ))}
+
+              {user && !foldersLoading && !regularFolders?.length && (
+                 <p className="text-muted-foreground text-sm px-4 pt-2">No other folders yet. Create one!</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -199,7 +245,7 @@ export default function NotesPage() {
           <Card className="lg:col-span-1 flex flex-col h-full">
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>{selectedFolder?.name || 'Notes'}</CardTitle>
-              <Button size="sm" onClick={handleCreateNote} disabled={!selectedFolderId}>
+              <Button size="sm" onClick={handleCreateNote} disabled={!selectedFolderId || !user}>
                 <PlusCircle className="mr-2" /> New Note
               </Button>
             </CardHeader>
@@ -266,5 +312,3 @@ export default function NotesPage() {
     </div>
   );
 }
-
-    
