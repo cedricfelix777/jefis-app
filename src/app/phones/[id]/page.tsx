@@ -13,7 +13,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { type Comment as CommentType } from "@/lib/data";
 import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -231,13 +231,25 @@ export default function ProductDetailPage() {
 
   const getCategoryIcon = () => {
     switch (product.category) {
-      case 'Laptop':
-        return <Laptop className="mr-2 h-5 w-5 text-muted-foreground" />;
-      case 'Accessory':
-        return <Star className="mr-2 h-5 w-5 text-muted-foreground" />;
-      case 'Phone':
-      default:
-        return <Smartphone className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Laptop':
+        case 'PC':
+          return <Laptop className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Accessory':
+        case 'Gadget':
+          return <Star className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Appliance':
+            return <Home className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Furniture':
+            return <ShoppingCart className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Clothes':
+            return <Shirt className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Shoes':
+            return <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5 text-muted-foreground"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 0 1-2 2h-1.5"/></svg>;
+        case 'Hardware':
+            return <Wrench className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Phone':
+        default:
+          return <Smartphone className="mr-2 h-5 w-5 text-muted-foreground" />;
     }
   }
 

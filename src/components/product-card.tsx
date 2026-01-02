@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 interface ProductCardProps {
@@ -22,9 +22,24 @@ export function ProductCard({ product }: ProductCardProps) {
   const getCategoryIcon = () => {
     switch (product.category) {
       case 'Laptop':
+      case 'PC':
         return <Laptop className="mr-1 h-4 w-4" />;
       case 'Accessory':
+      case 'Gadget':
         return <Star className="mr-1 h-4 w-4" />;
+      case 'Appliance':
+          return <Home className="mr-1 h-4 w-4" />;
+      case 'Furniture':
+          return <ShoppingCart className="mr-1 h-4 w-4" />;
+      case 'Clothes':
+          return <Shirt className="mr-1 h-4 w-4" />;
+
+      // Using HardDrive for "Hardware" as there's no direct "Shoes" icon, we can use a generic one or decide on a better fit
+      case 'Shoes':
+          // Using a generic icon, you might want to replace it if a better one is available
+          return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 h-4 w-4"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 0 1-2 2h-1.5"/></svg>;
+      case 'Hardware':
+          return <Wrench className="mr-1 h-4 w-4" />;
       case 'Phone':
       default:
         return <Smartphone className="mr-1 h-4 w-4" />;
