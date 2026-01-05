@@ -25,7 +25,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories, shoeSubCategories } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories, shoeSubCategories, applianceSubCategories } from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -435,6 +435,23 @@ export default function PublishPage() {
               </div>
             )}
 
+            {selectedCategory === 'appliance' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">Appliance Type</Label>
+                <Select name="subCategory">
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select an appliance type (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(applianceSubCategories).map(([key, value]) => {
+                      if (value.query === '') return null;
+                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
@@ -567,3 +584,5 @@ export default function PublishPage() {
     </div>
   );
 }
+
+    

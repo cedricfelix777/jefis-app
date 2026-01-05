@@ -99,6 +99,19 @@ export const shoeSubCategories: Record<string, SubCategory> = {
   'special-shoes': { name: 'Seasonal & Special', query: 'special-shoes' },
 };
 
+export const applianceSubCategories: Record<string, SubCategory> = {
+  'all-appliances': { name: 'All Appliances', query: '' },
+  'fridges': { name: 'Fridges', query: 'fridges' },
+  'tvs': { name: 'TVs', query: 'tvs' },
+  'cookers': { name: 'Cookers & Kitchen', query: 'cookers' },
+  'washing-machines': { name: 'Washing Machines', query: 'washing-machines' },
+  'ac-coolers': { name: 'AC & Coolers', query: 'ac-coolers' },
+  'vacuums': { name: 'Vacuum Cleaners', query: 'vacuums' },
+  'water-heaters': { name: 'Water Heaters', query: 'water-heaters' },
+  'curtains': { name: 'Curtains & Accessories', query: 'curtains' },
+  'other': { name: 'Other Appliances', query: 'other' },
+};
+
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
@@ -428,6 +441,7 @@ export const products: Product[] = [
   {
     id: '10',
     category: 'Appliance',
+    subCategory: 'fridges',
     brand: 'Hisense',
     model: 'Fridge',
     price: 850000,
@@ -728,5 +742,7 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
+
+    
 
     
