@@ -60,6 +60,12 @@ export const phoneSubCategories: Record<string, SubCategory> = {
   'phone-repair': { name: 'Repair Services', query: 'phone-repair' },
 };
 
+export const pcSubCategories: Record<string, SubCategory> = {
+  'all-pcs': { name: 'All PCs', query: '' },
+  'pc-repair': { name: 'Computer Repair', query: 'pc-repair' },
+  'software-services': { name: 'Software Services', query: 'software-services' },
+};
+
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
@@ -165,7 +171,7 @@ export const products: Product[] = [
   {
     id: '15',
     category: 'Services',
-    subCategory: 'business-professional',
+    subCategory: 'marketing-advertising',
     brand: 'Creative Solutions',
     model: 'Graphic Design & Branding',
     price: 150000,
@@ -191,7 +197,7 @@ export const products: Product[] = [
     id: '18',
     category: 'Phone',
     subCategory: 'phone-repair',
-    brand: 'Carlcare',
+    brand: 'Pro Fixers',
     model: 'Screen Replacement',
     price: 80000,
     currency: 'TZS',
@@ -236,6 +242,56 @@ export const products: Product[] = [
     description: 'Get the best value monthly internet package with 30GB of data. Fast and reliable connection across the country.',
     postedAt: '2024-07-31T11:00:00Z',
     likes: 34,
+  },
+   {
+    id: '20',
+    category: 'PC',
+    subCategory: 'pc-repair',
+    brand: 'PC Clinic',
+    model: 'Laptop & Desktop Repair',
+    price: 50000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-2',
+      name: 'PC Clinic',
+      location: 'Mwanza',
+      contact: '+255723456789',
+      avatarUrl: findImage('user-2'),
+      avatarHint: findImageHint('user-2'),
+    },
+    imageUrls: ['https://picsum.photos/seed/pcrepair/800/600'],
+    imageHints: ['laptop repair'],
+    storage: 'Diagnostics',
+    status: 'New',
+    color: 'N/A',
+    description: 'Hardware diagnostics, virus removal, and component upgrades for all PC and laptop brands. Starting from 50,000 TZS.',
+    postedAt: '2024-07-31T12:00:00Z',
+    likes: 12,
+  },
+  {
+    id: '21',
+    category: 'PC',
+    subCategory: 'software-services',
+    brand: 'Soft-Solutions',
+    model: 'Windows & Office Installation',
+    price: 40000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-3',
+      name: 'Soft-Solutions',
+      location: 'Dar es Salaam',
+      contact: '+255712345678',
+      avatarUrl: findImage('user-3'),
+      avatarHint: findImageHint('user-3'),
+    },
+    imageUrls: ['https://picsum.photos/seed/software/800/600'],
+    imageHints: ['software code'],
+    storage: 'All Versions',
+    status: 'New',
+    color: 'N/A',
+    description: 'Genuine Windows and Microsoft Office installation and troubleshooting services. Get your software running smoothly.',
+    postedAt: '2024-07-31T13:00:00Z',
+    likes: 28,
   },
   {
     id: '16',

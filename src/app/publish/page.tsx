@@ -25,7 +25,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories } from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -360,6 +360,23 @@ export default function PublishPage() {
                   <SelectContent>
                     {Object.entries(phoneSubCategories).map(([key, value]) => {
                       if (value.query === '') return null; // Don't show "All Phones"
+                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {selectedCategory === 'pc' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">PC Service Type</Label>
+                <Select name="subCategory">
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select a service type (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(pcSubCategories).map(([key, value]) => {
+                      if (value.query === '') return null;
                       return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
                     })}
                   </SelectContent>

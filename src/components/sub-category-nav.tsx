@@ -5,7 +5,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories, type SubCategory } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories, type SubCategory } from "@/lib/data";
 import { useMemo } from "react";
 
 export function SubCategoryNav() {
@@ -20,6 +20,9 @@ export function SubCategoryNav() {
     }
     if (currentCategoryQuery === 'phone') {
       return phoneSubCategories;
+    }
+    if (currentCategoryQuery === 'pc') {
+      return pcSubCategories;
     }
     return null;
   }, [currentCategoryQuery]);
