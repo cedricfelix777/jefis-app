@@ -25,7 +25,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories, pcSubCategories } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories } from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -376,6 +376,40 @@ export default function PublishPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(pcSubCategories).map(([key, value]) => {
+                      if (value.query === '') return null;
+                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            
+            {selectedCategory === 'gadget' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">Gadget Type</Label>
+                <Select name="subCategory">
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select a gadget type (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(gadgetSubCategories).map(([key, value]) => {
+                      if (value.query === '') return null;
+                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {selectedCategory === 'clothes' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">Clothing Type</Label>
+                <Select name="subCategory">
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select a clothing type (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(clothesSubCategories).map(([key, value]) => {
                       if (value.query === '') return null;
                       return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
                     })}

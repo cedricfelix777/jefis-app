@@ -81,6 +81,15 @@ export const gadgetSubCategories: Record<string, SubCategory> = {
   'security-safety': { name: 'Security & Safety', query: 'security-safety' },
 };
 
+export const clothesSubCategories: Record<string, SubCategory> = {
+  'all-clothes': { name: 'All Clothes', query: '' },
+  'menswear': { name: 'Menswear', query: 'menswear' },
+  'womenswear': { name: 'Womenswear', query: 'womenswear' },
+  'sportswear': { name: 'Sportswear', query: 'sportswear' },
+  'kidswear': { name: 'Kidswear', query: 'kidswear' },
+  'special-clothing': { name: 'Seasonal & Special', query: 'special-clothing' },
+};
+
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
@@ -309,6 +318,31 @@ export const products: Product[] = [
     likes: 28,
   },
   {
+    id: '22',
+    category: 'Gadget',
+    subCategory: 'mobile-communication',
+    brand: 'Generic',
+    model: 'Phone Case',
+    price: 15000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-4',
+      name: 'Fast Phones',
+      location: 'Dar es Salaam',
+      contact: '+255745678901',
+      avatarUrl: findImage('user-4'),
+      avatarHint: findImageHint('user-4'),
+    },
+    imageUrls: ['https://picsum.photos/seed/gadget1/800/600'],
+    imageHints: ['phone case'],
+    storage: 'For iPhone 14',
+    status: 'New',
+    color: 'Clear',
+    description: 'A durable and clear phone case for the iPhone 14, protecting it from scratches and drops.',
+    postedAt: '2024-07-31T15:00:00Z',
+    likes: 5,
+  },
+  {
     id: '16',
     category: 'Services',
     subCategory: 'hospitals-clinics',
@@ -506,6 +540,7 @@ export const products: Product[] = [
   {
     id: '12',
     category: 'Clothes',
+    subCategory: 'menswear',
     brand: 'Local Brand',
     model: 'Kitenge Shirt',
     price: 35000,

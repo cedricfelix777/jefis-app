@@ -43,7 +43,7 @@ export default function Home({
 
     // If a subCategory is selected, we must match BOTH the main category and the subcategory
     if (subCategoryQuery) {
-        if (mainCategoryQuery === 'services' || mainCategoryQuery === 'phone' || mainCategoryQuery === 'pc' || mainCategoryQuery === 'gadget') {
+        if (mainCategoryQuery === 'services' || mainCategoryQuery === 'phone' || mainCategoryQuery === 'pc' || mainCategoryQuery === 'gadget' || mainCategoryQuery === 'clothes') {
              return categoryMatches && subCategoryMatches;
         }
     }
