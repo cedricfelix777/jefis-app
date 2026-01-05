@@ -1,7 +1,7 @@
 
 'use client';
 
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -63,7 +63,6 @@ export function SubCategoryNav() {
             </Link>
           ))}
         </div>
-        <ScrollBar orientation="horizontal" />
       </ScrollArea>
     </div>
   );
