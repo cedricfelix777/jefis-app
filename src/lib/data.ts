@@ -125,6 +125,20 @@ export const furnitureSubCategories: Record<string, SubCategory> = {
     'kids-furniture': { name: 'Kids Furniture', query: 'kids-furniture' },
 };
 
+export const hardwareSubCategories: Record<string, SubCategory> = {
+  'all-hardware': { name: 'All Hardware', query: '' },
+  'power-tools': { name: 'Power Tools', query: 'power-tools' },
+  'hand-tools': { name: 'Hand Tools', query: 'hand-tools' },
+  'fasteners-fixings': { name: 'Fasteners & Fixings', query: 'fasteners-fixings' },
+  'plumbing-supplies': { name: 'Plumbing Tools & Supplies', query: 'plumbing-supplies' },
+  'electrical-hardware': { name: 'Electrical Hardware', query: 'electrical-hardware' },
+  'construction-materials': { name: 'Construction Materials', query: 'construction-materials' },
+  'paint-accessories': { name: 'Paint & Accessories', query: 'paint-accessories' },
+  'locks-security': { name: 'Locks & Security Hardware', query: 'locks-security' },
+  'gardening-tools': { name: 'Gardening & Outdoor Tools', query: 'gardening-tools' },
+  'storage-organizers': { name: 'Storage & Organizers', query: 'storage-organizers' },
+};
+
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },

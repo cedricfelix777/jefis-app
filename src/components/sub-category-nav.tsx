@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories, pcSubCategories, gadgetSubCategories, clothesSubCategories, shoeSubCategories, applianceSubCategories, furnitureSubCategories, type SubCategory } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories, gadgetSubCategories, clothesSubCategories, shoeSubCategories, applianceSubCategories, furnitureSubCategories, hardwareSubCategories, type SubCategory } from "@/lib/data";
 import { useMemo } from "react";
 
 export function SubCategoryNav() {
@@ -39,6 +39,9 @@ export function SubCategoryNav() {
     }
     if (currentCategoryQuery === 'furniture') {
         return furnitureSubCategories;
+    }
+    if (currentCategoryQuery === 'hardware') {
+      return hardwareSubCategories;
     }
     return null;
   }, [currentCategoryQuery]);
