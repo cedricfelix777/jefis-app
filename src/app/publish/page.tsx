@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +24,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
+import { serviceSubCategories } from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -40,6 +40,7 @@ export default function PublishPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [location, setLocation] = useState<LocationState>({ text: '', coordinates: null });
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -261,6 +262,7 @@ export default function PublishPage() {
         const newListing = {
             userId: user.uid,
             category: formData.get("category") as string,
+            subCategory: formData.get("subCategory") as string | undefined,
             brand: formData.get("brand") as string,
             model: formData.get("model") as string,
             price: Number(formData.get("price")),
@@ -312,7 +314,7 @@ export default function PublishPage() {
           <CardContent className="grid gap-6">
             <div className="grid gap-2">
               <Label htmlFor="category">Category</Label>
-              <Select name="category" required>
+              <Select name="category" required onValueChange={setSelectedCategory}>
                 <SelectTrigger id="category">
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
@@ -331,14 +333,31 @@ export default function PublishPage() {
               </Select>
             </div>
 
+            {selectedCategory === 'services' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">Service Type</Label>
+                <Select name="subCategory" required>
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select a service type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(serviceSubCategories).map(([key, value]) => (
+                        <SelectItem key={key} value={key}>{value.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="brand">Brand (e.g., Samsung)</Label>
-                <Input id="brand" name="brand" placeholder="Samsung" required />
+                <Label htmlFor="brand">Brand / Company Name</Label>
+                <Input id="brand" name="brand" placeholder="e.g., Samsung or Acme Inc." required />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="model">Model (e.g., Galaxy S23)</Label>
-                <Input id="model" name="model" placeholder="Galaxy S23" required />
+                <Label htmlFor="model">Model / Service Title</Label>
+                <Input id="model" name="model" placeholder="e.g., Galaxy S23 or Plumbing Services" required />
               </div>
             </div>
 

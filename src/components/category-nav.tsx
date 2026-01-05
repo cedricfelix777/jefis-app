@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-const categories = [
+export const mainCategories = [
   { name: "All", query: "" },
   { name: "Phones", query: "phone" },
   { name: "Cars & Motors", query: "car" },
@@ -30,10 +30,9 @@ export function CategoryNav() {
   }
 
   return (
-    <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="container flex items-center h-12 space-x-4 text-sm">
-          {categories.map((category) => (
+          {mainCategories.map((category) => (
             <Link
               key={category.name}
               href={category.query ? `/?query=${category.query}` : '/'}
@@ -48,6 +47,5 @@ export function CategoryNav() {
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
-    </div>
   );
 }

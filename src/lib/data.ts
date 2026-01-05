@@ -7,6 +7,7 @@ const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === i
 export type Product = {
   id: string;
   category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors' | 'Services';
+  subCategory?: string;
   brand: string;
   model: string;
   price: number;
@@ -46,6 +47,15 @@ export type Comment = {
   datePublished?: any;
   parentCommentId?: string | null;
   likes?: number;
+};
+
+export const serviceSubCategories = {
+    "health-wellness": { name: "Health & Wellness", query: "health-wellness" },
+    "financial-services": { name: "Financial Services", query: "financial-services" },
+    "business-professional": { name: "Business & Professional", query: "business-professional" },
+    "community-government": { name: "Community & Government", query: "community-government" },
+    "security-services": { name: "Security", query: "security-services" },
+    "events-entertainment": { name: "Events & Entertainment", query: "events-entertainment" }
 };
 
 export const products: Product[] = [
@@ -124,6 +134,7 @@ export const products: Product[] = [
   {
     id: '15',
     category: 'Services',
+    subCategory: 'Business & Professional',
     brand: 'Creative Solutions',
     model: 'Graphic Design & Branding',
     price: 150000,
@@ -144,6 +155,56 @@ export const products: Product[] = [
     description: 'Professional logo design, business cards, and full branding packages for startups and established businesses. Let\'s make your brand stand out!',
     postedAt: '2024-07-29T14:00:00Z',
     likes: 22,
+  },
+  {
+    id: '16',
+    category: 'Services',
+    subCategory: 'Health & Wellness',
+    brand: 'Afya Bora Clinic',
+    model: 'General Medical Consultation',
+    price: 20000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-4',
+      name: 'Afya Bora Clinic',
+      location: 'Dodoma',
+      contact: '+255745678901',
+      avatarUrl: findImage('user-4'),
+      avatarHint: findImageHint('user-4'),
+    },
+    imageUrls: ['https://picsum.photos/seed/hospital1/800/600'],
+    imageHints: ['doctor stethoscope'],
+    storage: 'Per Visit',
+    status: 'New',
+    color: 'N/A',
+    description: 'Comprehensive health check-ups and consultations with experienced doctors. Your health is our priority.',
+    postedAt: '2024-07-28T11:00:00Z',
+    likes: 15,
+  },
+  {
+    id: '17',
+    category: 'Services',
+    subCategory: 'Events & Entertainment',
+    brand: 'DJ Spark',
+    model: 'Professional DJ Services',
+    price: 450000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-3',
+      name: 'DJ Spark',
+      location: 'Dar es Salaam',
+      contact: '+255712345678',
+      avatarUrl: findImage('user-3'),
+      avatarHint: findImageHint('user-3'),
+    },
+    imageUrls: ['https://picsum.photos/seed/dj1/800/600'],
+    imageHints: ['dj turntable'],
+    storage: 'Per Event',
+    status: 'New',
+    color: 'N/A',
+    description: 'Bringing the beat to your wedding, corporate event, or private party. State-of-the-art equipment and a massive music library.',
+    postedAt: '2024-07-27T18:00:00Z',
+    likes: 38,
   },
   {
     id: '7',

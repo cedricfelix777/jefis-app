@@ -11,6 +11,7 @@ import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';
 import { LifestyleWidget } from '@/components/lifestyle-widget';
+import { SubCategoryNav } from '@/components/sub-category-nav';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -50,8 +51,11 @@ export default function RootLayout({
               <ServiceWorkerRegistrar />
               <div className="relative flex min-h-screen flex-col overflow-hidden">
                 <SiteHeader />
-                <CategoryNav />
-                <main className="flex-1 pb-24 pt-28 h-full overflow-y-auto">
+                <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
+                  <CategoryNav />
+                  <SubCategoryNav />
+                </div>
+                <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto">
                   <SwipeWrapper>{children}</SwipeWrapper>
                 </main>
                 <LifestyleWidget />
