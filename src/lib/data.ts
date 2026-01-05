@@ -55,6 +55,13 @@ export type SubCategory = {
   query: string;
 }
 
+export const carSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Vehicles', query: '' },
+  'cars': { name: 'Cars', query: 'cars' },
+  'motorcycles-scooters': { name: 'Motorcycles & Scooters', query: 'motorcycles-scooters' },
+  'commercial-utility': { name: 'Commercial & Utility', query: 'commercial-utility' },
+};
+
 export const phoneSubCategories: Record<string, SubCategory> = {
   'all-phones': { name: 'All Phones', query: '' },
   'network-internet': { name: 'Network & Internet', query: 'network-internet' },
@@ -196,6 +203,7 @@ export const products: Product[] = [
   {
     id: '14',
     category: 'Cars and Motors',
+    subCategory: 'cars',
     brand: 'Toyota',
     model: 'RAV4',
     price: 45000000,
@@ -493,6 +501,7 @@ export const products: Product[] = [
   {
     id: '11',
     category: 'Furniture',
+    subCategory: 'sofas-seating',
     brand: 'Generic',
     model: 'Wooden Sofa Set',
     price: 1200000,
