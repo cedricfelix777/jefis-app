@@ -6,7 +6,7 @@ const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === i
 
 export type Product = {
   id: string;
-  category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors';
+  category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors' | 'Services';
   brand: string;
   model: string;
   price: number;
@@ -74,6 +74,30 @@ export const products: Product[] = [
     likes: 25,
   },
   {
+    id: '14',
+    category: 'Cars and Motors',
+    brand: 'Toyota',
+    model: 'RAV4',
+    price: 45000000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-2',
+      name: 'Auto Deals TZ',
+      location: 'Mwanza',
+      contact: '+255723456789',
+      avatarUrl: findImage('user-2'),
+      avatarHint: findImageHint('user-2'),
+    },
+    imageUrls: ['https://picsum.photos/seed/car1/800/600'],
+    imageHints: ['suv car'],
+    storage: '2018 Model',
+    status: 'Used',
+    color: 'Pearl White',
+    description: 'A reliable and fuel-efficient Toyota RAV4. Well-maintained with full service history. Perfect for city and upcountry drives.',
+    postedAt: '2024-07-30T08:00:00Z',
+    likes: 58,
+  },
+  {
     id: '2',
     category: 'Phone',
     brand: 'Samsung',
@@ -96,6 +120,30 @@ export const products: Product[] = [
     description: 'A powerhouse of a phone with a stunning display and versatile S Pen. Perfect for productivity and gaming.',
     postedAt: '2024-07-28T10:00:00Z',
     likes: 42,
+  },
+  {
+    id: '15',
+    category: 'Services',
+    brand: 'Creative Solutions',
+    model: 'Graphic Design & Branding',
+    price: 150000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-1',
+      name: 'Cedric Designs',
+      location: 'Arusha',
+      contact: '+255734567890',
+      avatarUrl: findImage('user-1'),
+      avatarHint: findImageHint('user-1'),
+    },
+    imageUrls: ['https://picsum.photos/seed/design1/800/600'],
+    imageHints: ['design logo'],
+    storage: 'Per Project',
+    status: 'New',
+    color: 'N/A',
+    description: 'Professional logo design, business cards, and full branding packages for startups and established businesses. Let\'s make your brand stand out!',
+    postedAt: '2024-07-29T14:00:00Z',
+    likes: 22,
   },
   {
     id: '7',
