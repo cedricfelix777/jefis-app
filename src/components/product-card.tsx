@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 
 interface ProductCardProps {
@@ -33,6 +33,8 @@ export function ProductCard({ product }: ProductCardProps) {
           return <ShoppingCart className="mr-1 h-4 w-4" />;
       case 'Clothes':
           return <Shirt className="mr-1 h-4 w-4" />;
+      case 'Cars and Motors':
+          return <Car className="mr-1 h-4 w-4" />;
 
       // Using HardDrive for "Hardware" as there's no direct "Shoes" icon, we can use a generic one or decide on a better fit
       case 'Shoes':

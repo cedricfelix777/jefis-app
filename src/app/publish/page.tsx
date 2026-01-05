@@ -318,6 +318,7 @@ export default function PublishPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="phone">Phone</SelectItem>
+                  <SelectItem value="car">Cars & Motors</SelectItem>
                   <SelectItem value="pc">PC / Laptop</SelectItem>
                   <SelectItem value="gadget">Gadget / Accessory</SelectItem>
                   <SelectItem value="clothes">Clothes/Fittings</SelectItem>

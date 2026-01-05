@@ -6,7 +6,7 @@ const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === i
 
 export type Product = {
   id: string;
-  category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget';
+  category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors';
   brand: string;
   model: string;
   price: number;
@@ -421,5 +421,3 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
-
-    

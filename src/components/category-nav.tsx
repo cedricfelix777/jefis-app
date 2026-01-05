@@ -9,6 +9,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 const categories = [
   { name: "All", query: "" },
   { name: "Phones", query: "phone" },
+  { name: "Cars & Motors", query: "car" },
   { name: "PCs", query: "pc" },
   { name: "Gadgets", query: "gadget" },
   { name: "Clothes/Fittings", query: "clothes" },
