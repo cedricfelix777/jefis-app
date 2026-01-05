@@ -25,7 +25,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories, shoeSubCategories } from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -410,6 +410,23 @@ export default function PublishPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(clothesSubCategories).map(([key, value]) => {
+                      if (value.query === '') return null;
+                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            
+            {selectedCategory === 'shoes' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">Shoe Type</Label>
+                <Select name="subCategory">
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select a shoe type (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(shoeSubCategories).map(([key, value]) => {
                       if (value.query === '') return null;
                       return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
                     })}

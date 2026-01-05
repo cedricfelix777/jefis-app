@@ -90,6 +90,15 @@ export const clothesSubCategories: Record<string, SubCategory> = {
   'special-clothing': { name: 'Seasonal & Special', query: 'special-clothing' },
 };
 
+export const shoeSubCategories: Record<string, SubCategory> = {
+  'all-shoes': { name: 'All Shoes', query: '' },
+  'mens-shoes': { name: 'Mens Shoes', query: 'mens-shoes' },
+  'womens-shoes': { name: 'Womens Shoes', query: 'womens-shoes' },
+  'sports-shoes': { name: 'Sports Shoes', query: 'sports-shoes' },
+  'kids-shoes': { name: 'Kids Shoes', query: 'kids-shoes' },
+  'special-shoes': { name: 'Seasonal & Special', query: 'special-shoes' },
+};
+
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
@@ -565,6 +574,7 @@ export const products: Product[] = [
   {
     id: '13',
     category: 'Shoes',
+    subCategory: 'mens-shoes',
     brand: 'Bata',
     model: 'Safari Boots',
     price: 120000,
