@@ -8,13 +8,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Camera, Edit, Grid, UserPlus, Check, Video, MessageCircle } from 'lucide-react';
+import { Camera, Edit, Grid, UserPlus, Check, Video, MessageCircle, User as UserIcon, Building, Store } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
+
+type AccountType = 'person' | 'company' | 'shop';
 
 type UserProfile = {
     id: string;
@@ -23,7 +26,15 @@ type UserProfile = {
     bio: string;
     profilePictureUrl?: string;
     createdAt: string;
+    accountType?: AccountType;
 };
+
+const accountTypeDetails: Record<AccountType, { icon: React.ElementType, label: string }> = {
+    person: { icon: UserIcon, label: 'Personal Account' },
+    company: { icon: Building, label: 'Company / Organisation' },
+    shop: { icon: Store, label: 'Business / Shop' },
+};
+
 
 export default function ProfilePage() {
     const params = useParams();
@@ -113,6 +124,19 @@ export default function ProfilePage() {
         const conversationId = [currentUser.uid, userId].sort().join('_');
         router.push(`/messages/${conversationId}`);
     }
+    
+    const AccountTypeBadge = ({ type }: { type: AccountType | undefined }) => {
+        if (!type) return null;
+        const { icon: Icon, label } = accountTypeDetails[type] || {};
+        if (!Icon) return null;
+    
+        return (
+            <Badge variant="secondary" className="flex items-center gap-2">
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+            </Badge>
+        );
+    }
 
     if (isProfileLoading) {
         return <ProfileSkeleton />;
@@ -137,8 +161,10 @@ export default function ProfilePage() {
                         </div>
                          <div className="absolute top-4 right-4 flex gap-2">
                             {isOwnProfile ? (
-                                <Button variant="outline" size="sm">
-                                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                                <Button variant="outline" size="sm" asChild>
+                                    <a href="/onboarding">
+                                      <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                                    </a>
                                 </Button>
                             ) : (
                                 <>
@@ -155,7 +181,10 @@ export default function ProfilePage() {
                     </div>
                 </CardHeader>
                 <CardContent className="pt-16 p-6">
-                    <h1 className="text-2xl font-bold">{profile.displayName}</h1>
+                    <div className="flex items-center gap-4">
+                        <h1 className="text-2xl font-bold">{profile.displayName}</h1>
+                        <AccountTypeBadge type={profile.accountType} />
+                    </div>
                     <p className="text-sm text-muted-foreground">@{profile.displayName?.toLowerCase().replace(/\s/g, '')}</p>
                     <p className="mt-4 text-foreground/80">{profile.bio || "No bio yet."}</p>
                     <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">

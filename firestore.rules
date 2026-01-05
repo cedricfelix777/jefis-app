@@ -182,8 +182,8 @@ service cloud.firestore {
     match /phoneListings/{phoneListingId} {
       allow get, list: if true;
       allow create: if isSignedIn() && newDocHasCorrectOwner();
-      allow update: if isSignedIn() && resource != null && isOwner(resource.data.seller.id) && request.resource.data.seller.id == resource.data.seller.id;
-      allow delete: if isSignedIn() && resource != null && isOwner(resource.data.seller.id);
+      allow update: if isSignedIn() && resource != null && isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isSignedIn() && resource != null && isOwner(resource.data.userId);
     }
 
 
@@ -232,5 +232,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
