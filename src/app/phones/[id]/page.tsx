@@ -301,8 +301,12 @@ export default function ProductDetailPage() {
                     </CarouselItem>
                 ))}
             </CarouselContent>
-            <CarouselPrevious className="left-4" />
-            <CarouselNext className="right-4" />
+            {product.imageUrls.length > 1 && (
+                <>
+                    <CarouselPrevious className="left-4" />
+                    <CarouselNext className="right-4" />
+                </>
+            )}
         </Carousel>
 
         <div className="flex flex-col gap-6">
@@ -509,3 +513,5 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
+
+    

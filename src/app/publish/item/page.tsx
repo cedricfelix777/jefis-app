@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, RefreshCcw, Upload, Video, Mic, MapPin, Loader2 } from "lucide-react";
+import { Camera, RefreshCcw, Upload, Video, Mic, MapPin, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,21 +32,21 @@ type LocationState = {
     coordinates: { lat: number; lon: number } | null;
   };
 
+type MediaFile = {
+    file: Blob;
+    previewUrl: string;
+    type: 'image' | 'video';
+}
+
 export default function PublishItemPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
-  const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
+  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [location, setLocation] = useState<LocationState>({ text: '', coordinates: null });
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
@@ -54,146 +54,63 @@ export default function PublishItemPage() {
   const router = useRouter();
 
 
-  const getMediaStream = async () => {
-    if (streamRef.current) return streamRef.current;
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setHasCameraPermission(false);
-      toast({
-        variant: 'destructive',
-        title: 'Camera Not Supported',
-        description: 'Your browser does not support the camera API.',
-      });
-      return null;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      streamRef.current = stream;
-      setHasCameraPermission(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      return stream;
-    } catch (error) {
-      setHasCameraPermission(false);
-      toast({
-        variant: 'destructive',
-        title: 'Camera Access Denied',
-        description: 'Please enable camera and microphone permissions in your browser settings to use this app.',
-      });
-      return null;
-    }
-  };
-
   useEffect(() => {
-    if (!capturedImage && !recordedVideoUrl) {
-      getMediaStream();
+    if (typeof window !== 'undefined' && 'mediaDevices' in navigator) {
+        navigator.mediaDevices.enumerateDevices()
+            .then(devices => {
+                const hasCamera = devices.some(device => device.kind === 'videoinput');
+                if (!hasCamera) {
+                    setHasCameraPermission(false);
+                }
+            })
+            .catch(() => setHasCameraPermission(false));
+    } else {
+        setHasCameraPermission(false);
     }
-    
-    return () => {
-        if (streamRef.current) {
-            streamRef.current.getTracks().forEach(track => track.stop());
-            streamRef.current = null;
-        }
-    }
-  }, [capturedImage, recordedVideoUrl]);
+  }, []);
 
-  const stopCurrentStream = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
-        streamRef.current = null;
-    }
-  }
 
-  const handleTakePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const context = canvas.getContext('2d');
-      context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
-      const dataUrl = canvas.toDataURL('image/png');
-      setCapturedImage(dataUrl);
-
-      canvas.toBlob((blob) => {
-        if (blob) setMediaBlob(blob);
-      }, 'image/png');
-      
-      setRecordedVideoUrl(null);
-      stopCurrentStream();
+  const handleTakePhoto = async () => {
+    if (mediaFiles.length >= 10) {
+        toast({ title: "Limit Reached", description: "You can upload a maximum of 10 media files."});
+        return;
     }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const videoTrack = stream.getVideoTracks()[0];
+    const imageCapture = new ImageCapture(videoTrack);
+    const blob = await imageCapture.takePhoto();
+    const previewUrl = URL.createObjectURL(blob);
+    setMediaFiles(prev => [...prev, { file: blob, previewUrl, type: 'image' }]);
+    stream.getTracks().forEach(track => track.stop());
   };
 
-  const handleStartRecording = async () => {
-    setCapturedImage(null);
-    const stream = await getMediaStream();
-    if (!stream) return;
-
-    setIsRecording(true);
-    const recordedChunks: Blob[] = [];
-    const mediaRecorder = new MediaRecorder(stream);
-    mediaRecorderRef.current = mediaRecorder;
-
-    mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-            recordedChunks.push(event.data);
-        }
-    };
-
-    mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunks, { type: 'video/webm' });
-        setMediaBlob(blob);
-        const url = URL.createObjectURL(blob);
-        setRecordedVideoUrl(url);
-        setIsRecording(false);
-        stopCurrentStream();
-    };
-
-    mediaRecorder.start();
-  };
-
-  const handleStopRecording = () => {
-    if (mediaRecorderRef.current) {
-      mediaRecorderRef.current.stop();
-    }
-  };
-
-  const handleRetake = () => {
-    setCapturedImage(null);
-    setRecordedVideoUrl(null);
-    setMediaBlob(null);
-    if(mediaRecorderRef.current && isRecording){
-        mediaRecorderRef.current.stop();
-        setIsRecording(false);
-    }
-  };
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-        setMediaBlob(file);
-        const url = URL.createObjectURL(file);
-        if (file.type.startsWith('image/')) {
-            setCapturedImage(url);
-            setRecordedVideoUrl(null);
-        } else if (file.type.startsWith('video/')) {
-            setRecordedVideoUrl(url);
-            setCapturedImage(null);
+    const files = event.target.files;
+    if (files) {
+        const currentFilesCount = mediaFiles.length;
+        if (files.length + currentFilesCount > 10) {
+            toast({ title: "Limit Exceeded", description: `You can only select up to ${10 - currentFilesCount} more files.` });
+            return;
         }
-        stopCurrentStream();
+
+        const newMediaFiles = Array.from(files).map(file => {
+            const previewUrl = URL.createObjectURL(file);
+            const type = file.type.startsWith('image/') ? 'image' : 'video';
+            return { file, previewUrl, type };
+        });
+        setMediaFiles(prev => [...prev, ...newMediaFiles]);
     }
   };
+
+  const removeMediaFile = (index: number) => {
+    setMediaFiles(prev => prev.filter((_, i) => i !== index));
+  }
+
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -245,19 +162,23 @@ export default function PublishItemPage() {
         router.push('/login');
         return;
     }
+
+    if(mediaFiles.length === 0) {
+        toast({ variant: 'destructive', title: 'No Media', description: 'Please add at least one photo of your item.' });
+        return;
+    }
     
     setIsUploading(true);
     const formData = new FormData(event.currentTarget);
-    let mediaUrl = "";
-    let mediaType = "";
-
+    const mediaUrls: string[] = [];
+    
     try {
-        if (mediaBlob) {
-            mediaType = mediaBlob.type.startsWith('video/') ? 'video' : 'image';
-            const fileExtension = mediaType === 'video' ? 'webm' : 'png';
+        for (const mediaFile of mediaFiles) {
+            const fileExtension = mediaFile.file.type.split('/')[1];
             const storageRef = ref(storage, `uploads/${user.uid}/${Date.now()}.${fileExtension}`);
-            const uploadResult = await uploadBytes(storageRef, mediaBlob);
-            mediaUrl = await getDownloadURL(uploadResult.ref);
+            const uploadResult = await uploadBytes(storageRef, mediaFile.file);
+            const downloadUrl = await getDownloadURL(uploadResult.ref);
+            mediaUrls.push(downloadUrl);
         }
 
         const newListing = {
@@ -274,8 +195,7 @@ export default function PublishItemPage() {
             coordinates: location.coordinates,
             contact: formData.get("contact") as string,
             description: formData.get("description") as string,
-            mediaUrl: mediaUrl,
-            mediaType: mediaType,
+            imageUrls: mediaUrls, // Use imageUrls to store multiple URLs
             postedAt: serverTimestamp(),
             likes: 0,
         };
@@ -586,47 +506,42 @@ export default function PublishItemPage() {
 
             <div className="grid gap-4">
               <div>
-                <Label>{isService ? 'Service Image / Logo' : 'Item Images & Video'}</Label>
+                <Label>{isService ? 'Service Image / Logo' : 'Item Images'}</Label>
                 <div className="mt-2 grid gap-4">
-                  <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative">
-                      {capturedImage ? (
-                        <Image src={capturedImage} alt="Captured item" layout="fill" objectFit="cover" />
-                      ) : recordedVideoUrl ? (
-                        <video src={recordedVideoUrl} className="w-full h-full object-cover" controls autoPlay loop />
-                      ) : (
-                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                      )}
-                       <canvas ref={canvasRef} className="hidden"></canvas>
-                  </div>
-                  { !hasCameraPermission && (
+                   {mediaFiles.length > 0 && (
+                     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                        {mediaFiles.map((media, index) => (
+                           <div key={index} className="relative aspect-square rounded-md overflow-hidden">
+                             <Image src={media.previewUrl} alt={`Preview ${index}`} layout="fill" objectFit="cover" />
+                             <Button
+                                type="button"
+                                variant="destructive"
+                                size="icon"
+                                className="absolute top-1 right-1 h-6 w-6"
+                                onClick={() => removeMediaFile(index)}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                           </div>
+                        ))}
+                     </div>
+                   )}
+                  { !hasCameraPermission && !isService && (
                     <Alert variant="destructive">
                         <AlertTitle>Camera Access Required</AlertTitle>
                         <AlertDescription>
-                          Please allow camera and mic access in your browser to take photos and record video.
+                          Please allow camera access in your browser to take photos.
                         </AlertDescription>
                     </Alert>
                   )}
                   <div className="flex items-center flex-wrap gap-4">
-                      {capturedImage || recordedVideoUrl ? (
-                        <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
-                      ) : (
-                        <>
-                          <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission || isRecording}>
-                            <Camera className="mr-2 h-4 w-4" /> Take Photo
-                          </Button>
-                          <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission || isRecording}>
-                                  {isRecording ? (
-                                      <><Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop</>
-                                  ) : (
-                                    <><Video className="mr-2 h-4 w-4" /> Record</>
-                                  )}
-                          </Button>
-                        </>
-                      )}
+                      <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission || isService}>
+                        <Camera className="mr-2 h-4 w-4" /> Take Photo
+                      </Button>
                      <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
-                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
+                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" multiple />
                   </div>
-                  <p className="text-xs text-muted-foreground">You can take a photo, record a video, or upload from your device.</p>
+                  <p className="text-xs text-muted-foreground">You can add up to 10 photos.</p>
                 </div>
               </div>
             </div>
@@ -641,3 +556,5 @@ export default function PublishItemPage() {
     </div>
   );
 }
+
+    
