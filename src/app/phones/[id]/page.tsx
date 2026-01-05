@@ -359,7 +359,7 @@ export default function ProductDetailPage() {
                 <a href={`tel:${product.seller.contact}`} className="hover:underline">{product.seller.contact}</a>
               </div>
             </CardContent>
-          </Card>>
+          </Card>
           {isOwner ? (
              <div className="grid grid-cols-2 gap-4">
                 <Button size="lg" onClick={handleMarkAsSold} variant="outline">
@@ -513,5 +513,3 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
-
-    
