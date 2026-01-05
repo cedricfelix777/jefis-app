@@ -49,15 +49,19 @@ export type Comment = {
   likes?: number;
 };
 
-export const serviceSubCategories = {
-  'health-wellness': { name: 'Health & Wellness', query: 'health-wellness' },
-  'financial-services': { name: 'Financial Services', query: 'financial-services' },
-  'business-professional': { name: 'Business & Professional', query: 'business-professional' },
-  'building-construction': { name: 'Building & Construction', query: 'building-construction' },
-  'legal-services': { name: 'Legal Services', query: 'legal-services' },
-  'community-government': { name: 'Community & Government', query: 'community-government' },
-  'security-services': { name: 'Security', query: 'security-services' },
-  'events-entertainment': { name: 'Events & Entertainment', query: 'events-entertainment' },
+export type SubCategory = {
+  name: string;
+  query: string;
+}
+
+export const phoneSubCategories: Record<string, SubCategory> = {
+  'all-phones': { name: 'All Phones', query: '' },
+  'network-internet': { name: 'Network & Internet', query: 'network-internet' },
+  'phone-repair': { name: 'Repair Services', query: 'phone-repair' },
+};
+
+
+export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
   'pharmacies-delivery': { name: 'Pharmacies / Delivery', query: 'pharmacies-delivery' },
   'fitness-gyms': { name: 'Fitness & Gyms', query: 'fitness-gyms' },
@@ -81,6 +85,8 @@ export const serviceSubCategories = {
   'photo-video': { name: 'Photography & Videography', query: 'photo-video' },
   'djs-music': { name: 'DJs & Music', query: 'djs-music' },
   'catering-services': { name: 'Catering Services', query: 'catering-services' },
+  'building-construction': { name: 'Building & Construction', query: 'building-construction' },
+  'legal-services': { name: 'Legal Services', query: 'legal-services' },
 };
 
 export const products: Product[] = [
@@ -180,6 +186,56 @@ export const products: Product[] = [
     description: 'Professional logo design, business cards, and full branding packages for startups and established businesses. Let\'s make your brand stand out!',
     postedAt: '2024-07-29T14:00:00Z',
     likes: 22,
+  },
+  {
+    id: '18',
+    category: 'Phone',
+    subCategory: 'phone-repair',
+    brand: 'Carlcare',
+    model: 'Screen Replacement',
+    price: 80000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-1',
+      name: 'Pro Fixers',
+      location: 'Arusha',
+      contact: '+255734567890',
+      avatarUrl: findImage('user-1'),
+      avatarHint: findImageHint('user-1'),
+    },
+    imageUrls: ['https://picsum.photos/seed/repair1/800/600'],
+    imageHints: ['phone repair'],
+    storage: 'All Models',
+    status: 'New',
+    color: 'N/A',
+    description: 'Cracked screen? We can fix it! Professional screen replacement for all major phone brands. Quick and reliable service.',
+    postedAt: '2024-07-31T09:00:00Z',
+    likes: 18,
+  },
+  {
+    id: '19',
+    category: 'Phone',
+    subCategory: 'network-internet',
+    brand: 'Vodacom',
+    model: 'Monthly Internet Bundle',
+    price: 25000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-4',
+      name: 'Data Kings',
+      location: 'Dar es Salaam',
+      contact: '+255745678901',
+      avatarUrl: findImage('user-4'),
+      avatarHint: findImageHint('user-4'),
+    },
+    imageUrls: ['https://picsum.photos/seed/network1/800/600'],
+    imageHints: ['internet tower'],
+    storage: '30GB',
+    status: 'New',
+    color: 'N/A',
+    description: 'Get the best value monthly internet package with 30GB of data. Fast and reliable connection across the country.',
+    postedAt: '2024-07-31T11:00:00Z',
+    likes: 34,
   },
   {
     id: '16',

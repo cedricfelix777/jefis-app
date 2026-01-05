@@ -1,3 +1,4 @@
+
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 
@@ -13,39 +14,41 @@ export default function Home({
   const subCategoryQuery = searchParams?.subCategory || "";
   
   const filteredProducts = products.filter((product) => {
-    const searchTerm = searchQuery.toLowerCase();
+    const mainCategoryQuery = searchQuery.toLowerCase();
     
     // Primary category filter
     let categoryMatches = false;
-    if (!searchTerm) {
+    if (!mainCategoryQuery) {
       categoryMatches = true; // Show all if no main category is selected
-    } else if (searchTerm === 'pc') {
+    } else if (mainCategoryQuery === 'pc') {
       categoryMatches = product.category.toLowerCase() === 'pc' || product.category.toLowerCase() === 'laptop';
-    } else if (searchTerm === 'gadget') {
+    } else if (mainCategoryQuery === 'gadget') {
       categoryMatches = product.category.toLowerCase() === 'gadget' || product.category.toLowerCase() === 'accessory';
     } else {
-      categoryMatches = product.category.toLowerCase().includes(searchTerm);
+      categoryMatches = product.category.toLowerCase().includes(mainCategoryQuery);
     }
     
     // Sub-category filter (only applies if a sub-category is selected)
     const subCategoryMatches = !subCategoryQuery || (product.subCategory?.toLowerCase() === subCategoryQuery.toLowerCase());
     
-    // Search term filter
+    // Search term filter for general text search
     const textSearchMatches = 
-      !searchQuery || // if no search query, everything text-matches
-      product.brand.toLowerCase().includes(searchTerm) ||
-      product.model.toLowerCase().includes(searchTerm) ||
-      product.seller.location.toLowerCase().includes(searchTerm) ||
-      product.category.toLowerCase().includes(searchTerm) ||
-      (product.subCategory && product.subCategory.toLowerCase().includes(searchTerm));
+      !mainCategoryQuery || // if no search query, everything text-matches
+      product.brand.toLowerCase().includes(mainCategoryQuery) ||
+      product.model.toLowerCase().includes(mainCategoryQuery) ||
+      product.seller.location.toLowerCase().includes(mainCategoryQuery) ||
+      product.category.toLowerCase().includes(mainCategoryQuery) ||
+      (product.subCategory && product.subCategory.toLowerCase().includes(mainCategoryQuery));
 
-    // If a subCategory is selected, we must match BOTH the main category ('services') and the subcategory
+    // If a subCategory is selected, we must match BOTH the main category and the subcategory
     if (subCategoryQuery) {
-        return searchTerm === 'services' && subCategoryMatches;
+        if (mainCategoryQuery === 'services' || mainCategoryQuery === 'phone') {
+             return categoryMatches && subCategoryMatches;
+        }
     }
     
     // If no subcategory, just filter by main category or search term
-    if (searchTerm) {
+    if (mainCategoryQuery) {
         return categoryMatches || textSearchMatches;
     }
 

@@ -5,7 +5,8 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { serviceSubCategories } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, type SubCategory } from "@/lib/data";
+import { useMemo } from "react";
 
 export function SubCategoryNav() {
   const pathname = usePathname();
@@ -13,13 +14,27 @@ export function SubCategoryNav() {
   const currentCategoryQuery = searchParams.get('query') || '';
   const currentSubCategoryQuery = searchParams.get('subCategory') || '';
 
-  if (pathname !== '/' || currentCategoryQuery !== 'services') {
+  const subCategories: Record<string, SubCategory> | null = useMemo(() => {
+    if (currentCategoryQuery === 'services') {
+      return serviceSubCategories;
+    }
+    if (currentCategoryQuery === 'phone') {
+      return phoneSubCategories;
+    }
+    return null;
+  }, [currentCategoryQuery]);
+
+  if (pathname !== '/' || !subCategories) {
     return null;
   }
   
   const createQueryString = (name: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set(name, value)
+    if (value) {
+      params.set(name, value);
+    } else {
+      params.delete(name);
+    }
     return params.toString()
   }
 
@@ -27,13 +42,15 @@ export function SubCategoryNav() {
     <div className="border-t">
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="container flex items-center h-11 space-x-4 text-xs">
-          {Object.values(serviceSubCategories).map((category) => (
+          {Object.values(subCategories).map((category) => (
             <Link
               key={category.query}
               href={`/?${createQueryString('subCategory', category.query)}`}
               className={cn(
                 "px-2.5 py-1 rounded-full transition-colors whitespace-nowrap border",
-                currentSubCategoryQuery === category.query ? "bg-secondary text-secondary-foreground border-transparent" : "hover:bg-muted/50"
+                currentSubCategoryQuery === category.query || (!currentSubCategoryQuery && category.query === '')
+                  ? "bg-secondary text-secondary-foreground border-transparent" 
+                  : "hover:bg-muted/50"
               )}
             >
               {category.name}
