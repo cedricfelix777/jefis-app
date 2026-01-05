@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories, shoeSubCategories, applianceSubCategories } from "@/lib/data";
+import { serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories, shoeSubCategories, applianceSubCategories, furnitureSubCategories } from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -444,6 +445,23 @@ export default function PublishPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(applianceSubCategories).map(([key, value]) => {
+                      if (value.query === '') return null;
+                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {selectedCategory === 'furniture' && (
+              <div className="grid gap-2">
+                <Label htmlFor="subCategory">Furniture Type</Label>
+                <Select name="subCategory">
+                  <SelectTrigger id="subCategory">
+                    <SelectValue placeholder="Select a furniture type (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(furnitureSubCategories).map(([key, value]) => {
                       if (value.query === '') return null;
                       return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
                     })}

@@ -1,4 +1,5 @@
 
+
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -110,6 +111,18 @@ export const applianceSubCategories: Record<string, SubCategory> = {
   'water-heaters': { name: 'Water Heaters', query: 'water-heaters' },
   'curtains': { name: 'Curtains & Accessories', query: 'curtains' },
   'other': { name: 'Other Appliances', query: 'other' },
+};
+
+export const furnitureSubCategories: Record<string, SubCategory> = {
+    'all-furniture': { name: 'All Furniture', query: '' },
+    'sofas-seating': { name: 'Sofas & Seating', query: 'sofas-seating' },
+    'beds-mattresses': { name: 'Beds & Mattresses', query: 'beds-mattresses' },
+    'tables-desks': { name: 'Tables & Desks', query: 'tables-desks' },
+    'storage-cabinets': { name: 'Storage & Cabinets', query: 'storage-cabinets' },
+    'chairs-stools': { name: 'Chairs & Stools', query: 'chairs-stools' },
+    'outdoor-furniture': { name: 'Outdoor Furniture', query: 'outdoor-furniture' },
+    'home-decor': { name: 'Home Decor & Accessories', query: 'home-decor' },
+    'kids-furniture': { name: 'Kids Furniture', query: 'kids-furniture' },
 };
 
 
