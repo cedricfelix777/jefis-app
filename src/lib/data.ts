@@ -53,6 +53,8 @@ export const serviceSubCategories = {
     "health-wellness": { name: "Health & Wellness", query: "health-wellness" },
     "financial-services": { name: "Financial Services", query: "financial-services" },
     "business-professional": { name: "Business & Professional", query: "business-professional" },
+    "building-construction": { name: "Building & Construction", query: "building-construction" },
+    "legal-services": { name: "Legal Services", query: "legal-services" },
     "community-government": { name: "Community & Government", query: "community-government" },
     "security-services": { name: "Security", query: "security-services" },
     "events-entertainment": { name: "Events & Entertainment", query: "events-entertainment" }
