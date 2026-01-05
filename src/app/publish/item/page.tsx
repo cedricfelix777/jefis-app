@@ -302,6 +302,10 @@ export default function PublishItemPage() {
     }
   };
 
+  const isService = selectedCategory === 'services';
+  const isCar = selectedCategory === 'car';
+  const isPhysicalProduct = !isService;
+
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <form onSubmit={handlePublish}>
@@ -506,45 +510,49 @@ export default function PublishItemPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="brand">Brand / Company Name</Label>
-                <Input id="brand" name="brand" placeholder="e.g., Samsung or Acme Inc." required />
+                <Label htmlFor="brand">{isService ? 'Company Name' : 'Brand'}</Label>
+                <Input id="brand" name="brand" placeholder={isService ? 'e.g., Acme Inc.' : 'e.g., Samsung'} required />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="model">Model / Service Title</Label>
-                <Input id="model" name="model" placeholder="e.g., Galaxy S23 or Plumbing Services" required />
+                <Label htmlFor="model">{isService ? 'Service Title' : 'Model'}</Label>
+                <Input id="model" name="model" placeholder={isService ? 'e.g., Plumbing Services' : 'e.g., Galaxy S23'} required />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="price">Price (TZS)</Label>
-                <Input id="price" name="price" type="number" placeholder="1800000" required />
+                <Input id="price" name="price" type="number" placeholder={isService ? '50000 (per hour, etc.)' : '1800000'} required />
               </div>
-              <div className="grid gap-2">
-                  <Label htmlFor="storage">Storage / Capacity</Label>
-                  <Input id="storage" name="storage" placeholder="e.g., 256GB or 10000mAh" />
-              </div>
+               {isPhysicalProduct && (
+                 <div className="grid gap-2">
+                    <Label htmlFor="storage">{isCar ? 'Model Year' : 'Storage / Capacity / Size'}</Label>
+                    <Input id="storage" name="storage" placeholder={isCar ? 'e.g., 2018' : 'e.g., 256GB, 10000mAh, Large'} />
+                </div>
+               )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label>Condition</Label>
-                <RadioGroup name="condition" defaultValue="used" className="flex items-center gap-4 pt-2">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="new" id="r-new" />
-                    <Label htmlFor="r-new">New</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="used" id="r-used" />
-                    <Label htmlFor="r-used">Used</Label>
-                  </div>
-                </RadioGroup>
-              </div>
-              <div className="grid gap-2">
-                  <Label htmlFor="color">Color</Label>
-                  <Input id="color" name="color" placeholder="e.g., Phantom Black" />
-              </div>
-            </div>
+             {isPhysicalProduct && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                        <Label>Condition</Label>
+                        <RadioGroup name="condition" defaultValue="used" className="flex items-center gap-4 pt-2">
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="new" id="r-new" />
+                            <Label htmlFor="r-new">New</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="used" id="r-used" />
+                            <Label htmlFor="r-used">Used</Label>
+                        </div>
+                        </RadioGroup>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="color">Color</Label>
+                        <Input id="color" name="color" placeholder="e.g., Phantom Black" />
+                    </div>
+                </div>
+             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                <div className="grid gap-2">
@@ -573,12 +581,12 @@ export default function PublishItemPage() {
 
             <div className="grid gap-2">
               <Label htmlFor="description">Description</Label>
-              <Textarea id="description" name="description" placeholder="Briefly describe the item's condition, features, etc." />
+              <Textarea id="description" name="description" placeholder={isService ? "Describe the service you offer..." : "Briefly describe the item's condition, features, etc."} />
             </div>
 
             <div className="grid gap-4">
               <div>
-                <Label>Item Images & Video</Label>
+                <Label>{isService ? 'Service Image / Logo' : 'Item Images & Video'}</Label>
                 <div className="mt-2 grid gap-4">
                   <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative">
                       {capturedImage ? (
@@ -606,15 +614,13 @@ export default function PublishItemPage() {
                           <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission || isRecording}>
                             <Camera className="mr-2 h-4 w-4" /> Take Photo
                           </Button>
-                          {isRecording ? (
-                              <Button onClick={handleStopRecording} type="button" variant="destructive">
-                                  <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
-                              </Button>
-                          ) : (
-                              <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission}>
-                                  <Video className="mr-2 h-4 w-4" /> Take Video
-                              </Button>
-                          )}
+                          <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission || isRecording}>
+                                  {isRecording ? (
+                                      <><Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop</>
+                                  ) : (
+                                    <><Video className="mr-2 h-4 w-4" /> Record</>
+                                  )}
+                          </Button>
                         </>
                       )}
                      <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
