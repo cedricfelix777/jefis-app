@@ -50,14 +50,37 @@ export type Comment = {
 };
 
 export const serviceSubCategories = {
-    "health-wellness": { name: "Health & Wellness", query: "health-wellness" },
-    "financial-services": { name: "Financial Services", query: "financial-services" },
-    "business-professional": { name: "Business & Professional", query: "business-professional" },
-    "building-construction": { name: "Building & Construction", query: "building-construction" },
-    "legal-services": { name: "Legal Services", query: "legal-services" },
-    "community-government": { name: "Community & Government", query: "community-government" },
-    "security-services": { name: "Security", query: "security-services" },
-    "events-entertainment": { name: "Events & Entertainment", query: "events-entertainment" }
+  'health-wellness': { name: 'Health & Wellness', query: 'health-wellness' },
+  'financial-services': { name: 'Financial Services', query: 'financial-services' },
+  'business-professional': { name: 'Business & Professional', query: 'business-professional' },
+  'building-construction': { name: 'Building & Construction', query: 'building-construction' },
+  'legal-services': { name: 'Legal Services', query: 'legal-services' },
+  'community-government': { name: 'Community & Government', query: 'community-government' },
+  'security-services': { name: 'Security', query: 'security-services' },
+  'events-entertainment': { name: 'Events & Entertainment', query: 'events-entertainment' },
+  'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
+  'pharmacies-delivery': { name: 'Pharmacies / Delivery', query: 'pharmacies-delivery' },
+  'fitness-gyms': { name: 'Fitness & Gyms', query: 'fitness-gyms' },
+  'banking-payments': { name: 'Banking & Payments', query: 'banking-payments' },
+  'loans-credit': { name: 'Loans & Credit', query: 'loans-credit' },
+  'investment-options': { name: 'Investment Options', query: 'investment-options' },
+  'insurance-providers': { name: 'Insurance Providers', query: 'insurance-providers' },
+  'auditing-services': { name: 'Auditing Services', query: 'auditing-services' },
+  'marketing-advertising': { name: 'Marketing & Advertising', query: 'marketing-advertising' },
+  'it-software': { name: 'IT & Software', query: 'it-software' },
+  'hr-recruitment': { name: 'HR & Recruitment', query: 'hr-recruitment' },
+  'education-training': { name: 'Education & Training', query: 'education-training' },
+  'business-registration': { name: 'Business Registration', query: 'business-registration' },
+  'consulting-services': { name: 'Consulting Services', query: 'consulting-services' },
+  'ngos-community': { name: 'NGOs & Community', query: 'ngos-community' },
+  'religious-services': { name: 'Religious Services', query: 'religious-services' },
+  'government-services': { name: 'Government Services', query: 'government-services' },
+  'security-guards': { name: 'Security Guards', query: 'security-guards' },
+  'cctv-surveillance': { name: 'CCTV & Surveillance', query: 'cctv-surveillance' },
+  'event-planning': { name: 'Event Planning', query: 'event-planning' },
+  'photo-video': { name: 'Photography & Videography', query: 'photo-video' },
+  'djs-music': { name: 'DJs & Music', query: 'djs-music' },
+  'catering-services': { name: 'Catering Services', query: 'catering-services' },
 };
 
 export const products: Product[] = [
@@ -136,7 +159,7 @@ export const products: Product[] = [
   {
     id: '15',
     category: 'Services',
-    subCategory: 'Business & Professional',
+    subCategory: 'business-professional',
     brand: 'Creative Solutions',
     model: 'Graphic Design & Branding',
     price: 150000,
@@ -161,7 +184,7 @@ export const products: Product[] = [
   {
     id: '16',
     category: 'Services',
-    subCategory: 'Health & Wellness',
+    subCategory: 'hospitals-clinics',
     brand: 'Afya Bora Clinic',
     model: 'General Medical Consultation',
     price: 20000,
@@ -186,7 +209,7 @@ export const products: Product[] = [
   {
     id: '17',
     category: 'Services',
-    subCategory: 'Events & Entertainment',
+    subCategory: 'djs-music',
     brand: 'DJ Spark',
     model: 'Professional DJ Services',
     price: 450000,

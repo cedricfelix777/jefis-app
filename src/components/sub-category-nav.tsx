@@ -27,9 +27,9 @@ export function SubCategoryNav() {
     <div className="border-t">
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="container flex items-center h-11 space-x-4 text-xs">
-          {Object.entries(serviceSubCategories).map(([key, category]) => (
+          {Object.values(serviceSubCategories).map((category) => (
             <Link
-              key={key}
+              key={category.query}
               href={`/?${createQueryString('subCategory', category.query)}`}
               className={cn(
                 "px-2.5 py-1 rounded-full transition-colors whitespace-nowrap border",
