@@ -13,7 +13,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { type Comment as CommentType } from "@/lib/data";
 import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -27,6 +27,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+  } from "@/components/ui/alert-dialog"
 
 
 export default function ProductDetailPage() {
@@ -157,6 +168,21 @@ export default function ProductDetailPage() {
     router.push(`/messages/${conversationId}`);
   }
 
+  const handleMarkAsSold = () => {
+    if (!user || !product || !firestore) return;
+    const productDocRef = doc(firestore, 'phoneListings', product.id);
+    updateDocumentNonBlocking(productDocRef, { status: 'sold-out' });
+    toast({ title: "Listing updated", description: "Item marked as sold out." });
+  }
+
+  const handleDeletePost = () => {
+    if (!user || !product || !firestore) return;
+    const productDocRef = doc(firestore, 'phoneListings', product.id);
+    deleteDocumentNonBlocking(productDocRef);
+    toast({ title: "Post Deleted", description: "Your listing has been removed." });
+    router.push('/');
+  }
+
 
   const handleLike = () => {
     if (!user) return showLoginToast();
@@ -252,6 +278,8 @@ export default function ProductDetailPage() {
           return <Smartphone className="mr-2 h-5 w-5 text-muted-foreground" />;
     }
   }
+  
+  const isOwner = user?.uid === product.seller.id;
 
   return (
     <div className="container max-w-6xl mx-auto py-8 px-4 pb-24">
@@ -290,7 +318,7 @@ export default function ProductDetailPage() {
               {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-                <Badge variant={product.status === 'New' ? 'default' : 'secondary'}>{product.status}</Badge>
+                <Badge variant={product.condition === 'New' ? 'default' : 'secondary'}>{product.condition}</Badge>
                 <Badge variant="outline">{product.color}</Badge>
                 <Badge variant="outline">{product.storage}</Badge>
             </div>
@@ -301,10 +329,12 @@ export default function ProductDetailPage() {
           <Card>
             <CardHeader className='flex-row items-center justify-between'>
               <CardTitle>Seller Information</CardTitle>
-              <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user || user?.uid === product.seller.id}>
-                {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                {isFollowing ? 'Following' : 'Follow'}
-              </Button>
+              {!isOwner && (
+                <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user}>
+                  {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                  {isFollowing ? 'Following' : 'Follow'}
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
@@ -325,33 +355,61 @@ export default function ProductDetailPage() {
                 <a href={`tel:${product.seller.contact}`} className="hover:underline">{product.seller.contact}</a>
               </div>
             </CardContent>
-          </Card>
-          <div className="grid grid-cols-3 items-center gap-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="lg" className="col-span-1">Contact</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={handleMessageSeller}>
-                  <MessageSquare className="mr-2 h-4 w-4" />
-                  <span>Send a Message</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleStartCall}>
-                  <PhoneCall className="mr-2 h-4 w-4" />
-                  <span>Start a Call</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          </Card>>
+          {isOwner ? (
+             <div className="grid grid-cols-2 gap-4">
+                <Button size="lg" onClick={handleMarkAsSold} variant="outline">
+                    <Archive className="mr-2 h-4 w-4" /> Mark as Sold
+                </Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button size="lg" variant="destructive">
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete Post
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete your
+                            listing and remove its data from our servers.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeletePost}>Continue</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+             </div>
+          ) : (
+            <div className="grid grid-cols-3 items-center gap-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="lg" className="col-span-1">Contact</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={handleMessageSeller}>
+                    <MessageSquare className="mr-2 h-4 w-4" />
+                    <span>Send a Message</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleStartCall}>
+                    <PhoneCall className="mr-2 h-4 w-4" />
+                    <span>Start a Call</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-            <Button size="lg" variant="outline" onClick={handleLike} className="col-span-1">
-              <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-destructive text-destructive' : ''}`} />
-              {liked ? 'Unlike' : 'Like'} ({product.likes})
-            </Button>
-             <Button size="lg" variant="outline" onClick={handleShare} className="col-span-1">
-              <Share2 className="mr-2 h-5 w-5" />
-              Share
-            </Button>
-          </div>
+              <Button size="lg" variant="outline" onClick={handleLike} className="col-span-1">
+                <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-destructive text-destructive' : ''}`} />
+                {liked ? 'Unlike' : 'Like'} ({product.likes})
+              </Button>
+              <Button size="lg" variant="outline" onClick={handleShare} className="col-span-1">
+                <Share2 className="mr-2 h-5 w-5" />
+                Share
+              </Button>
+            </div>
+          )}
         </div>
       </div>
       

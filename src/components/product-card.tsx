@@ -1,4 +1,5 @@
 
+
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/data";
@@ -10,8 +11,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
+import { cn } from "@/lib/utils";
 
 interface ProductCardProps {
   product: Product;
@@ -51,7 +53,10 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link href={`/phones/${product.id}`} className="group">
-      <Card className="h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1">
+      <Card className={cn(
+          "h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1",
+          product.status === 'sold-out' && 'opacity-60'
+        )}>
         <CardHeader className="p-0">
           <div className="relative h-64 w-full">
             <Image
@@ -59,12 +64,22 @@ export function ProductCard({ product }: ProductCardProps) {
               alt={`${product.brand} ${product.model}`}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+              className={cn(
+                "object-cover transition-transform duration-300 ease-in-out group-hover:scale-105",
+                product.status === 'sold-out' && 'grayscale'
+                )}
               data-ai-hint={product.imageHints[0]}
             />
-             <Badge className="absolute top-2 right-2" variant={product.status === 'New' ? 'default' : 'secondary'}>
-              {product.status}
-            </Badge>
+            {product.status === 'sold-out' ? (
+                <Badge className="absolute top-2 right-2 bg-destructive text-destructive-foreground" variant="destructive">
+                    <XCircle className="mr-2 h-4 w-4" />
+                    Sold Out
+                </Badge>
+            ) : (
+                <Badge className="absolute top-2 right-2" variant={product.condition === 'New' ? 'default' : 'secondary'}>
+                    {product.condition}
+                </Badge>
+            )}
           </div>
         </CardHeader>
         <CardContent className="flex-grow p-4">
