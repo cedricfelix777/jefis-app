@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Home, Bot, PlusCircle, User as UserIcon, MessagesSquare, Video } from 'lucide-react';
+import { Home, Users, PlusCircle, User as UserIcon, MessagesSquare, Video } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -35,8 +35,8 @@ export function BottomNav() {
     { href: '/', icon: Home, label: 'Home' },
     { href: '/reels', icon: Video, label: 'Reels' },
     { href: '/publish', icon: PlusCircle, label: 'Publish', isCenter: true },
+    { href: '/socialize', icon: Users, label: 'Socialize' },
     { href: '/messages', icon: MessagesSquare, label: 'Messages' },
-    { href: '/chatbot', icon: Bot, label: 'Chat', isChat: true },
   ];
 
   const renderNavItems = () => {
@@ -55,24 +55,6 @@ export function BottomNav() {
                     </div>
                 </Link>
             )
-        }
-        if (item.isChat) {
-             return (
-                <Link href={item.href} key={item.href}>
-                    <div
-                    className={cn(
-                        'relative flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-primary',
-                        pathname === item.href && 'text-primary'
-                    )}
-                    >
-                    <div className="relative">
-                        <item.icon className="h-7 w-7" />
-                         <span className="absolute -bottom-1 -right-2 text-xs font-bold text-accent bg-accent/20 px-1 py-0.5 rounded-full border border-accent">AI</span>
-                    </div>
-                    <span className="text-xs font-medium">{item.label}</span>
-                    </div>
-                </Link>
-             )
         }
         return (
             <Link href={item.href} key={item.href}>
@@ -150,7 +132,7 @@ export function BottomNav() {
                     <Link href={`/profile/${user.uid}`}>My Profile</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                    <Link href="/publish">Publish Item</Link>
+                    <Link href="/publish">Publish</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
               </DropdownMenuGroup>

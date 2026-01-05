@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -15,7 +16,7 @@ export function LifestyleWidget() {
       <PopoverTrigger asChild>
         <Button
           variant="default"
-          className="fixed bottom-20 right-4 z-40 h-14 w-14 rounded-full shadow-lg"
+          className="h-14 w-14 rounded-full shadow-lg"
         >
           <Sparkles className="h-7 w-7" />
           <span className="sr-only">Open Lifestyle Tools</span>
