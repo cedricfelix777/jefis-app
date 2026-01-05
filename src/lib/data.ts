@@ -218,8 +218,12 @@ export const products: Product[] = [
       avatarUrl: findImage('user-2'),
       avatarHint: findImageHint('user-2'),
     },
-    imageUrls: ['https://picsum.photos/seed/car1/800/600'],
-    imageHints: ['suv car'],
+    imageUrls: [
+      'https://picsum.photos/seed/car1/800/600',
+      'https://picsum.photos/seed/car1-interior/800/600',
+      'https://picsum.photos/seed/car1-side/800/600'
+    ],
+    imageHints: ['suv car', 'car interior', 'suv side'],
     storage: '2018 Model',
     condition: 'Used',
     status: 'available',
