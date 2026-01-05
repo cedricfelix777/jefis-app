@@ -230,5 +230,22 @@ service cloud.firestore {
         allow update, delete: if false; // Messages are immutable
       }
     }
+    
+    //-------------------------------------------------------------------------
+    // Social Posts (/socialPosts)
+    //-------------------------------------------------------------------------
+    /**
+     * @description Manages public social posts. Anyone can view them, but only
+     *              the creator can manage their own posts.
+     * @path /socialPosts/{postId}
+     */
+    match /socialPosts/{postId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && newDocHasCorrectOwner();
+      allow update: if isSignedIn() && isExistingOwner(resource.data.userId) && ownerIsImmutable();
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.userId);
+    }
   }
 }
+
+    

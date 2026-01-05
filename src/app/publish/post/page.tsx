@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,12 +25,15 @@ import { useRouter } from "next/navigation";
 export default function PublishPostPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
   const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [postContent, setPostContent] = useState('');
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -39,8 +42,10 @@ export default function PublishPostPage() {
   const router = useRouter();
 
 
-  const getMediaStream = async () => {
-    if (streamRef.current) return streamRef.current;
+  const getMediaStream = async ({ video, audio }: { video: boolean, audio: boolean }) => {
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+    }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setHasCameraPermission(false);
@@ -48,7 +53,7 @@ export default function PublishPostPage() {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ video, audio });
       streamRef.current = stream;
       setHasCameraPermission(true);
       if (videoRef.current) {
@@ -56,14 +61,20 @@ export default function PublishPostPage() {
       }
       return stream;
     } catch (error) {
+      console.error("Error accessing media devices:", error);
       setHasCameraPermission(false);
+      toast({
+        variant: "destructive",
+        title: "Media Access Denied",
+        description: "Please enable camera/microphone permissions in your browser settings."
+      })
       return null;
     }
   };
 
   useEffect(() => {
-    if (!capturedImage) {
-      getMediaStream();
+    if (!capturedImage && !recordedVideoUrl) {
+      getMediaStream({ video: true, audio: false });
     }
     
     return () => {
@@ -72,21 +83,20 @@ export default function PublishPostPage() {
             streamRef.current = null;
         }
     }
-  }, [capturedImage]);
+  }, [capturedImage, recordedVideoUrl]);
 
   const stopCurrentStream = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
-     if (streamRef.current) {
+    if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
     }
+    if (videoRef.current) {
+        videoRef.current.srcObject = null;
+    }
   }
 
-  const handleTakePhoto = () => {
+  const handleTakePhoto = async () => {
+    await getMediaStream({ video: true, audio: false });
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
@@ -100,14 +110,55 @@ export default function PublishPostPage() {
       canvas.toBlob((blob) => {
         if (blob) setMediaBlob(blob);
       }, 'image/png');
-      
+
+      setRecordedVideoUrl(null);
       stopCurrentStream();
     }
   };
 
+  const handleStartRecording = async () => {
+    setCapturedImage(null);
+    const stream = await getMediaStream({ video: true, audio: true });
+    if (!stream) return;
+
+    setIsRecording(true);
+    const recordedChunks: Blob[] = [];
+    const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    mediaRecorderRef.current = mediaRecorder;
+
+    mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+        }
+    };
+
+    mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        setMediaBlob(blob);
+        const url = URL.createObjectURL(blob);
+        setRecordedVideoUrl(url);
+        setIsRecording(false);
+        stopCurrentStream();
+    };
+
+    mediaRecorder.start();
+  };
+
+  const handleStopRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+
   const handleRetake = () => {
     setCapturedImage(null);
+    setRecordedVideoUrl(null);
     setMediaBlob(null);
+    if(mediaRecorderRef.current && isRecording){
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+    }
   };
 
   const handleUploadClick = () => {
@@ -116,17 +167,25 @@ export default function PublishPostPage() {
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file) {
+        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+            toast({
+                variant: "destructive",
+                title: "Invalid File Type",
+                description: "Please select an image or video file."
+            });
+            return;
+        }
         setMediaBlob(file);
         const url = URL.createObjectURL(file);
-        setCapturedImage(url);
+        if (file.type.startsWith('image/')) {
+            setCapturedImage(url);
+            setRecordedVideoUrl(null);
+        } else {
+            setRecordedVideoUrl(url);
+            setCapturedImage(null);
+        }
         stopCurrentStream();
-    } else {
-        toast({
-            variant: "destructive",
-            title: "Invalid File Type",
-            description: "Please select an image file."
-        })
     }
   };
 
@@ -146,20 +205,22 @@ export default function PublishPostPage() {
         toast({
             variant: "destructive",
             title: "Empty Post",
-            description: "Please write something or add an image."
+            description: "Please write something or add an image/video."
         });
         return;
     }
     
     setIsUploading(true);
-    let imageUrl = "";
+    let mediaUrl = "";
+    let mediaType = "";
 
     try {
         if (mediaBlob) {
-            const fileExtension = 'png';
+            mediaType = mediaBlob.type.startsWith('video/') ? 'video' : 'image';
+            const fileExtension = mediaBlob.type.split('/')[1];
             const storageRef = ref(storage, `social-posts/${user.uid}/${Date.now()}.${fileExtension}`);
             const uploadResult = await uploadBytes(storageRef, mediaBlob);
-            imageUrl = await getDownloadURL(uploadResult.ref);
+            mediaUrl = await getDownloadURL(uploadResult.ref);
         }
 
         const newPost = {
@@ -167,7 +228,8 @@ export default function PublishPostPage() {
             userName: user.displayName,
             userAvatar: user.photoURL,
             content: postContent,
-            imageUrl: imageUrl,
+            mediaUrl: mediaUrl,
+            mediaType: mediaType,
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
@@ -196,20 +258,22 @@ export default function PublishPostPage() {
     }
   };
 
+  const hasMedia = capturedImage || recordedVideoUrl;
+
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <form onSubmit={handlePublish}>
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-headline">Create a Social Post</CardTitle>
+            <CardTitle className="text-2xl font-headline">Create a Post</CardTitle>
             <CardDescription>
-              Share what's on your mind or post a photo for your followers.
+              Share a Framez (short text), a photo, or a video with your followers.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
             <div className="grid gap-2">
                 <Textarea 
-                    placeholder="What's happening?" 
+                    placeholder="What's happening? Share your Framez here..." 
                     className="h-32 text-lg"
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
@@ -222,14 +286,16 @@ export default function PublishPostPage() {
                   <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative">
                       {capturedImage ? (
                         <Image src={capturedImage} alt="Captured preview" layout="fill" objectFit="cover" />
-                      ) : (
+                      ) : recordedVideoUrl ? (
+                        <video src={recordedVideoUrl} className="w-full h-full object-cover" controls autoPlay loop playsInline />
+                      ): (
                         <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                       )}
                        <canvas ref={canvasRef} className="hidden"></canvas>
-                        {!capturedImage && (
+                        {!hasMedia && (
                             <div className="absolute flex flex-col items-center text-muted-foreground">
                                 <ImageIcon className="h-10 w-10 mb-2"/>
-                                <p>Add a photo to your post</p>
+                                <p>Add a photo or video to your post</p>
                             </div>
                         )}
                   </div>
@@ -237,20 +303,31 @@ export default function PublishPostPage() {
                     <Alert variant="destructive">
                         <AlertTitle>Camera Access Required</AlertTitle>
                         <AlertDescription>
-                          Please allow camera access to take a photo.
+                          Please allow camera access to take photos or record videos.
                         </AlertDescription>
                     </Alert>
                   )}
                   <div className="flex items-center flex-wrap gap-4">
-                      {capturedImage ? (
-                        <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake Photo</Button>
+                      {hasMedia ? (
+                        <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
                       ) : (
+                        <>
                           <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
                             <Camera className="mr-2 h-4 w-4" /> Take Photo
                           </Button>
+                           {isRecording ? (
+                              <Button onClick={handleStopRecording} type="button" variant="destructive">
+                                  <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
+                              </Button>
+                          ) : (
+                              <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission}>
+                                  <Video className="mr-2 h-4 w-4" /> Record Video
+                              </Button>
+                          )}
+                        </>
                       )}
-                     <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload from Device</Button>
-                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+                     <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
                   </div>
                 </div>
               </div>
@@ -266,3 +343,5 @@ export default function PublishPostPage() {
     </div>
   );
 }
+
+    
