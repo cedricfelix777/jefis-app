@@ -16,6 +16,7 @@ const categories = [
   { name: "Home Appliances", query: "appliance" },
   { name: "Furniture", query: "furniture" },
   { name: "Hardware", query: "hardware" },
+  { name: "Services", query: "services" },
 ];
 
 export function CategoryNav() {

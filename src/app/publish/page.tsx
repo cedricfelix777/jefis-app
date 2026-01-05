@@ -325,6 +325,7 @@ export default function PublishPage() {
                   <SelectItem value="appliance">Home Appliance</SelectItem>
                   <SelectItem value="furniture">Furniture</SelectItem>
                   <SelectItem value="hardware">Hardware</SelectItem>
+                  <SelectItem value="services">Services</SelectItem>
                 </SelectContent>
               </Select>
             </div>
