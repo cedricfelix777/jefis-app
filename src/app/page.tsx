@@ -1,4 +1,5 @@
 
+
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 
@@ -42,7 +43,7 @@ export default function Home({
 
     // If a subCategory is selected, we must match BOTH the main category and the subcategory
     if (subCategoryQuery) {
-        if (mainCategoryQuery === 'services' || mainCategoryQuery === 'phone' || mainCategoryQuery === 'pc') {
+        if (mainCategoryQuery === 'services' || mainCategoryQuery === 'phone' || mainCategoryQuery === 'pc' || mainCategoryQuery === 'gadget') {
              return categoryMatches && subCategoryMatches;
         }
     }
@@ -74,3 +75,5 @@ export default function Home({
     </div>
   );
 }
+
+    

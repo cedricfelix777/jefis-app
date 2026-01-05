@@ -66,6 +66,21 @@ export const pcSubCategories: Record<string, SubCategory> = {
   'software-services': { name: 'Software Services', query: 'software-services' },
 };
 
+export const gadgetSubCategories: Record<string, SubCategory> = {
+  'all-gadgets': { name: 'All Gadgets', query: '' },
+  'mobile-communication': { name: 'Mobile & Communication', query: 'mobile-communication' },
+  'computing-office': { name: 'Computing & Office', query: 'computing-office' },
+  'audio-music': { name: 'Audio & Music', query: 'audio-music' },
+  'gaming': { name: 'Gaming', query: 'gaming' },
+  'smart-home': { name: 'Smart Home', query: 'smart-home' },
+  'wearable-health': { name: 'Wearable & Health', query: 'wearable-health' },
+  'camera-photography': { name: 'Camera & Photography', query: 'camera-photography' },
+  'home-lifestyle': { name: 'Home & Lifestyle', query: 'home-lifestyle' },
+  'car-travel': { name: 'Car & Travel', query: 'car-travel' },
+  'accessories-addons': { name: 'Accessories & Add-Ons', query: 'accessories-addons' },
+  'security-safety': { name: 'Security & Safety', query: 'security-safety' },
+};
+
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
@@ -442,6 +457,7 @@ export const products: Product[] = [
   {
     id: '8',
     category: 'Gadget',
+    subCategory: 'accessories-addons',
     brand: 'Anker',
     model: 'PowerCore 10000',
     price: 80000,
@@ -667,3 +683,5 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
+
+    
