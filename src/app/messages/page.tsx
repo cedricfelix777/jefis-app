@@ -4,13 +4,15 @@
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where } from "firebase/firestore";
+import { collection, query, where, orderBy } from "firebase/firestore";
 import { Bot, MessagesSquare, User as UserIcon, Phone, Users, Shield } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 type Conversation = {
     id: string;
@@ -19,6 +21,7 @@ type Conversation = {
     lastMessageSender: string;
     lastMessageTimestamp: any;
     participantDetails: { [key: string]: { displayName: string, profilePictureUrl?: string } };
+    isGroup?: boolean;
 };
 
 const getOtherParticipant = (participants: string[], currentUserId: string) => {
@@ -30,10 +33,16 @@ export default function MessagesPage() {
 
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return query(collection(firestore, 'messages'), where('participants', 'array-contains', user.uid));
+        return query(collection(firestore, 'messages'), where('participants', 'array-contains', user.uid), orderBy('lastMessageTimestamp', 'desc'));
     }, [firestore, user]);
 
     const { data: conversations, isLoading: areConversationsLoading } = useCollection<Conversation>(conversationsQuery);
+    
+    const { privateChats, groupChats } = useMemo(() => {
+        const privateChats = conversations?.filter(c => !c.isGroup) || [];
+        const groupChats = conversations?.filter(c => c.isGroup) || [];
+        return { privateChats, groupChats };
+    }, [conversations]);
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
@@ -52,70 +61,90 @@ export default function MessagesPage() {
                 </Card>
             </Link>
 
+            <Tabs defaultValue="messages" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="messages">Messages</TabsTrigger>
+                    <TabsTrigger value="groups">Groups</TabsTrigger>
+                    <TabsTrigger value="communities">Communities</TabsTrigger>
+                </TabsList>
+                <TabsContent value="messages">
+                    <Card className="mt-4">
+                        <CardContent className="p-0">
+                            <div className="divide-y">
+                                {areConversationsLoading && (
+                                    <>
+                                        <ConversationSkeleton />
+                                        <ConversationSkeleton />
+                                    </>
+                                )}
 
-            <Card>
-                <CardContent className="p-0">
-                    <div className="divide-y">
-                        {areConversationsLoading && (
-                            <>
-                                <ConversationSkeleton />
-                                <ConversationSkeleton />
-                            </>
-                        )}
+                                {privateChats && privateChats.map((convo) => {
+                                    const otherUserId = getOtherParticipant(convo.participants, user!.uid);
+                                    if (!otherUserId) return null; // Should not happen in a private chat
 
-                        {conversations && conversations.map((convo) => {
-                            const otherUserId = getOtherParticipant(convo.participants, user!.uid);
-                            if (!otherUserId) return null; // Should not happen
+                                    const otherUserDetails = convo.participantDetails[otherUserId] || {};
 
-                            const otherUserDetails = convo.participantDetails[otherUserId] || {};
-
-                            return (
-                                <Link key={convo.id} href={`/messages/${convo.id}`} className="block hover:bg-muted/50 transition-colors">
-                                    <div className="flex items-center gap-4 p-4">
-                                        <Avatar className="h-12 w-12">
-                                            <AvatarImage src={otherUserDetails.profilePictureUrl} />
-                                            <AvatarFallback><UserIcon /></AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1">
-                                            <div className="flex justify-between">
-                                                <h3 className="font-semibold">{otherUserDetails.displayName || 'Chat User'}</h3>
-                                                <span className="text-xs text-muted-foreground">
-                                                    {convo.lastMessageTimestamp?.toDate ? formatDistanceToNow(convo.lastMessageTimestamp.toDate(), { addSuffix: true }) : ''}
-                                                </span>
+                                    return (
+                                        <Link key={convo.id} href={`/messages/${convo.id}`} className="block hover:bg-muted/50 transition-colors">
+                                            <div className="flex items-center gap-4 p-4">
+                                                <Avatar className="h-12 w-12">
+                                                    <AvatarImage src={otherUserDetails.profilePictureUrl} />
+                                                    <AvatarFallback><UserIcon /></AvatarFallback>
+                                                </Avatar>
+                                                <div className="flex-1">
+                                                    <div className="flex justify-between">
+                                                        <h3 className="font-semibold">{otherUserDetails.displayName || 'Chat User'}</h3>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {convo.lastMessageTimestamp?.toDate ? formatDistanceToNow(convo.lastMessageTimestamp.toDate(), { addSuffix: true }) : ''}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
+                                                </div>
                                             </div>
-                                            <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
-                                        </div>
-                                    </div>
-                                </Link>
-                            )
-                        })}
+                                        </Link>
+                                    )
+                                })}
 
-                        {!areConversationsLoading && (!conversations || conversations.length === 0) && (
-                             <div className="text-center py-20 text-muted-foreground">
-                                <MessagesSquare className="mx-auto h-12 w-12" />
-                                <h3 className="mt-4 text-lg font-semibold">No messages yet</h3>
-                                <p className="mt-2 text-sm">
-                                    When you start a conversation with a seller, it will appear here.
-                                </p>
+                                {!areConversationsLoading && (!privateChats || privateChats.length === 0) && (
+                                    <div className="text-center py-20 text-muted-foreground">
+                                        <MessagesSquare className="mx-auto h-12 w-12" />
+                                        <h3 className="mt-4 text-lg font-semibold">No messages yet</h3>
+                                        <p className="mt-2 text-sm">
+                                            When you start a conversation with a seller, it will appear here.
+                                        </p>
+                                    </div>
+                                )}
                             </div>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="groups">
+                     <Card className="mt-4">
+                        <CardContent className="text-center py-20 text-muted-foreground">
+                            <Users className="mx-auto h-12 w-12" />
+                            <h3 className="mt-4 text-lg font-semibold">No Groups Joined</h3>
+                            <p className="mt-2 text-sm">
+                                You can create or join groups. This feature is coming soon!
+                            </p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="communities">
+                     <Card className="mt-4">
+                        <CardContent className="text-center py-20 text-muted-foreground">
+                            <Shield className="mx-auto h-12 w-12" />
+                            <h3 className="mt-4 text-lg font-semibold">No Communities Joined</h3>
+                            <p className="mt-2 text-sm">
+                                You can create or join communities. This feature is coming soon!
+                            </p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
 
-function FeatureButton({ href, icon: Icon, label }: { href: string; icon: React.ElementType; label: string; }) {
-    return (
-        <Link href={href}>
-            <Button variant="outline" className="w-full h-20 flex-col gap-2">
-                <Icon className="h-6 w-6 text-primary" />
-                <span>{label}</span>
-            </Button>
-        </Link>
-    )
-}
 
 function ConversationSkeleton() {
     return (
