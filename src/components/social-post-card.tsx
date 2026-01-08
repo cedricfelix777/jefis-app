@@ -44,13 +44,13 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                 {post.content && <p className="mb-4 whitespace-pre-wrap">{post.content}</p>}
                 
                 {post.mediaType === 'image' && post.mediaUrl && (
-                    <div className="relative aspect-square w-full rounded-lg overflow-hidden">
+                    <div className="relative aspect-video w-full rounded-lg overflow-hidden">
                         <Image src={post.mediaUrl} alt="Post image" fill className="object-cover" />
                     </div>
                 )}
                 {post.mediaType === 'video' && post.mediaUrl && (
-                    <div className="aspect-video w-full rounded-lg overflow-hidden">
-                        <video src={post.mediaUrl} className="w-full h-full object-cover" controls playsInline />
+                    <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
+                        <video src={post.mediaUrl} className="w-full h-full object-contain" controls playsInline />
                     </div>
                 )}
 
@@ -78,3 +78,4 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         </Card>
     );
 }
+

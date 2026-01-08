@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,6 +21,16 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+const filters = [
+  { name: "None", class: "" },
+  { name: "Vintage", class: "sepia-[.6] brightness-110 contrast-75" },
+  { name: "Grayscale", class: "grayscale" },
+  { name: "Warm", class: "sepia-[.2] contrast-125" },
+  { name: "Cool", class: "hue-rotate-[-15deg] saturate-150" },
+];
 
 export default function PublishPostPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -30,6 +40,8 @@ export default function PublishPostPage() {
   const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [postContent, setPostContent] = useState('');
+  const [caption, setCaption] = useState('');
+  const [activeFilter, setActiveFilter] = useState('');
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -155,6 +167,7 @@ export default function PublishPostPage() {
     setCapturedImage(null);
     setRecordedVideoUrl(null);
     setMediaBlob(null);
+    setActiveFilter('');
     if(mediaRecorderRef.current && isRecording){
         mediaRecorderRef.current.stop();
         setIsRecording(false);
@@ -201,11 +214,11 @@ export default function PublishPostPage() {
         return;
     }
 
-    if (!postContent.trim() && !mediaBlob) {
+    if (!postContent.trim() && !mediaBlob && !caption.trim()) {
         toast({
             variant: "destructive",
             title: "Empty Post",
-            description: "Please write something or add an image/video."
+            description: "Please write something or add some media."
         });
         return;
     }
@@ -227,7 +240,7 @@ export default function PublishPostPage() {
             userId: user.uid,
             userName: user.displayName,
             userAvatar: user.photoURL,
-            content: postContent,
+            content: postContent + (caption ? `\n\n${caption}` : ''),
             mediaUrl: mediaUrl,
             mediaType: mediaType,
             createdAt: serverTimestamp(),
@@ -281,9 +294,8 @@ export default function PublishPostPage() {
             </div>
 
             <div className="grid gap-4">
-              <div>
                 <div className="mt-2 grid gap-4">
-                  <div className="aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative">
+                  <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all", activeFilter)}>
                       {capturedImage ? (
                         <Image src={capturedImage} alt="Captured preview" layout="fill" objectFit="cover" />
                       ) : recordedVideoUrl ? (
@@ -299,6 +311,33 @@ export default function PublishPostPage() {
                             </div>
                         )}
                   </div>
+
+                   {hasMedia && (
+                    <div className="space-y-4">
+                        <Input
+                            placeholder="Write a caption..."
+                            value={caption}
+                            onChange={(e) => setCaption(e.target.value)}
+                         />
+                        <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-2"><Wand2 className="h-4 w-4" /> Filters</p>
+                            <div className="flex flex-wrap gap-2">
+                                {filters.map(filter => (
+                                    <Button
+                                        key={filter.name}
+                                        type="button"
+                                        variant={activeFilter === filter.class ? "default" : "outline"}
+                                        size="sm"
+                                        onClick={() => setActiveFilter(filter.class)}
+                                    >
+                                        {filter.name}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                   )}
+
                   { !hasCameraPermission && (
                     <Alert variant="destructive">
                         <AlertTitle>Camera Access Required</AlertTitle>
@@ -330,7 +369,6 @@ export default function PublishPostPage() {
                      <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
                   </div>
                 </div>
-              </div>
             </div>
           </CardContent>
           <CardFooter>
@@ -344,4 +382,3 @@ export default function PublishPostPage() {
   );
 }
 
-    
