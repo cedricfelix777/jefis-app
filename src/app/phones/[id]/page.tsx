@@ -13,7 +13,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { type Comment as CommentType } from "@/lib/data";
 import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -269,6 +269,10 @@ export default function ProductDetailPage() {
             return <ShoppingCart className="mr-2 h-5 w-5 text-muted-foreground" />;
         case 'Clothes':
             return <Shirt className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Cars and Motors':
+            return <Car className="mr-2 h-5 w-5 text-muted-foreground" />;
+        case 'Services':
+            return <Briefcase className="mr-2 h-5 w-5 text-muted-foreground" />;
         case 'Shoes':
             return <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5 text-muted-foreground"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 0 1-2 2h-1.5"/></svg>;
         case 'Hardware':
@@ -278,6 +282,25 @@ export default function ProductDetailPage() {
           return <Smartphone className="mr-2 h-5 w-5 text-muted-foreground" />;
     }
   }
+
+  const SellerProfileLink = ({ children }: { children: React.ReactNode }) => {
+    const handleClick = (e: React.MouseEvent) => {
+        if (!user) {
+            e.preventDefault();
+            router.push('/login');
+        }
+    };
+
+    return (
+        <Link 
+            href={`/profile/${product.seller.id}`} 
+            onClick={handleClick} 
+            className="flex items-center gap-3 group"
+        >
+            {children}
+        </Link>
+    );
+};
   
   const isOwner = user?.uid === product.seller.id;
 
@@ -342,13 +365,13 @@ export default function ProductDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <Link href={`/profile/${product.seller.id}`} className="flex items-center gap-3 group">
+                <SellerProfileLink>
                     <Avatar>
-                    <AvatarImage src={product.seller.avatarUrl} alt={product.seller.name} data-ai-hint={product.seller.avatarHint} />
-                    <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
+                        <AvatarImage src={product.seller.avatarUrl} alt={product.seller.name} data-ai-hint={product.seller.avatarHint} />
+                        <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <span className="font-semibold group-hover:underline">{product.seller.name}</span>
-                </Link>
+                </SellerProfileLink>
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -513,3 +536,5 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
+
+    
