@@ -33,9 +33,12 @@ export function NotificationBell() {
         return collection(firestore, 'users', user.uid, 'notifications');
     }, [firestore, user]);
 
-    const { data: notifications, isLoading } = useCollection<Notification>(
-        notificationsCollectionRef ? query(notificationsCollectionRef, orderBy('timestamp', 'desc')) : null
-    );
+    const notificationsQuery = useMemoFirebase(() => {
+        if (!notificationsCollectionRef) return null;
+        return query(notificationsCollectionRef, orderBy('timestamp', 'desc'));
+    }, [notificationsCollectionRef]);
+
+    const { data: notifications, isLoading } = useCollection<Notification>(notificationsQuery);
 
     const handleEnableNotifications = () => {
         if (!user) return;
