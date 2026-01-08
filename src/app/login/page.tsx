@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth, useUser, useFirestore, setDocumentNonBlocking } from "@/firebase";
-import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
+import { initiateAnonymousSignIn, initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { doc, serverTimestamp } from "firebase/firestore";
 import Link from "next/link";
@@ -68,6 +68,12 @@ export default function LoginPage() {
     }
   };
 
+  const handleGuestSignIn = () => {
+    if (!auth) return;
+    initiateAnonymousSignIn(auth);
+    router.push("/");
+  }
+
   const handleLogout = () => {
     auth.signOut();
     router.push("/");
@@ -92,7 +98,7 @@ export default function LoginPage() {
           <CardHeader>
             <CardTitle className="text-2xl font-headline">You are already logged in</CardTitle>
             <CardDescription>
-                You are logged in as {user.email}.
+                You are logged in as {user.isAnonymous ? 'a guest' : user.email}.
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex flex-col gap-4">
@@ -115,39 +121,50 @@ export default function LoginPage() {
             Enter your details below to login to your account.
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleLogin}>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
-                type="email" 
-                placeholder="m@example.com" 
-                required 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+        <CardContent className="grid gap-4">
+            <Button className="w-full" onClick={handleGuestSignIn} variant="secondary">Continue as Guest</Button>
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <Separator />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">
+                    Or with email
+                    </span>
+                </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                required 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-             <Button className="w-full" type="submit">Sign in</Button>
-          </CardContent>
-        </form>
+            <form onSubmit={handleLogin} className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input 
+                        id="email" 
+                        type="email" 
+                        placeholder="m@example.com" 
+                        required 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input 
+                        id="password" 
+                        type="password" 
+                        required 
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                </div>
+                <Button className="w-full" type="submit">Sign in</Button>
+            </form>
+        </CardContent>
          <div className="relative mb-6">
             <div className="absolute inset-0 flex items-center">
                 <Separator />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-background px-2 text-muted-foreground">
-                Or continue with
+                Or
                 </span>
             </div>
         </div>
@@ -167,5 +184,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    

@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
@@ -125,6 +126,12 @@ export default function SignupPage() {
       });
     }
   };
+  
+  const handleGuestSignIn = () => {
+    if (!auth) return;
+    initiateAnonymousSignIn(auth);
+    router.push("/");
+  }
 
 
   return (
@@ -136,71 +143,82 @@ export default function SignupPage() {
               Create an account to start selling and chatting.
             </CardDescription>
         </CardHeader>
-        <form onSubmit={handleSignup}>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="name">Name</Label>
-              <Input 
-                id="name" 
-                placeholder="John Doe" 
-                required 
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+        <CardContent className="grid gap-4">
+             <Button className="w-full" onClick={handleGuestSignIn} variant="secondary">Continue as Guest</Button>
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <Separator />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">
+                    Or create an account
+                    </span>
+                </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
-                type="email" 
-                placeholder="m@example.com" 
-                required 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                required 
-                minLength={4}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-             <div className="grid gap-2">
-              <Label htmlFor="bio">Bio</Label>
-              <Textarea 
-                id="bio" 
-                placeholder="Tell us a little about yourself..."
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-              />
-            </div>
-             <div className="flex items-center space-x-2">
-                <Checkbox id="terms" checked={agreedToTerms} onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)} />
-                <label
-                    htmlFor="terms"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                >
-                    I agree to the{' '}
-                    <Link href="/terms" className="underline text-primary" target="_blank">
-                    Terms and Conditions
-                    </Link>
-                </label>
-            </div>
-            <Button className="w-full" type="submit" disabled={!agreedToTerms}>Create Account</Button>
-          </CardContent>
-        </form>
+            <form onSubmit={handleSignup} className="grid gap-4">
+                <div className="grid gap-2">
+                <Label htmlFor="name">Name</Label>
+                <Input 
+                    id="name" 
+                    placeholder="John Doe" 
+                    required 
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+                </div>
+                <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input 
+                    id="email" 
+                    type="email" 
+                    placeholder="m@example.com" 
+                    required 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                />
+                </div>
+                <div className="grid gap-2">
+                <Label htmlFor="password">Password</Label>
+                <Input 
+                    id="password" 
+                    type="password" 
+                    required 
+                    minLength={4}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                />
+                </div>
+                <div className="grid gap-2">
+                <Label htmlFor="bio">Bio</Label>
+                <Textarea 
+                    id="bio" 
+                    placeholder="Tell us a little about yourself..."
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                />
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Checkbox id="terms" checked={agreedToTerms} onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)} />
+                    <label
+                        htmlFor="terms"
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                        I agree to the{' '}
+                        <Link href="/terms" className="underline text-primary" target="_blank">
+                        Terms and Conditions
+                        </Link>
+                    </label>
+                </div>
+                <Button className="w-full" type="submit" disabled={!agreedToTerms}>Create Account</Button>
+            </form>
+        </CardContent>
          <div className="relative mb-6 px-6">
             <div className="absolute inset-0 flex items-center">
                 <Separator />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-background px-2 text-muted-foreground">
-                Or continue with
+                Or
                 </span>
             </div>
         </div>
