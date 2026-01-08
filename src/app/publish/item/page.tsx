@@ -224,6 +224,7 @@ export default function PublishItemPage() {
 
   const isService = selectedCategory === 'services';
   const isCar = selectedCategory === 'car';
+  const isClothingOrShoe = selectedCategory === 'clothes' || selectedCategory === 'shoes';
   const isPhysicalProduct = !isService;
 
   return (
@@ -446,8 +447,8 @@ export default function PublishItemPage() {
               </div>
                {isPhysicalProduct && (
                  <div className="grid gap-2">
-                    <Label htmlFor="storage">{isCar ? 'Model Year' : 'Storage / Capacity / Size'}</Label>
-                    <Input id="storage" name="storage" placeholder={isCar ? 'e.g., 2018' : 'e.g., 256GB, 10000mAh, Large'} />
+                    <Label htmlFor="storage">{isCar ? 'Model Year' : (isClothingOrShoe ? 'Size' : 'Storage / Capacity')}</Label>
+                    <Input id="storage" name="storage" placeholder={isCar ? 'e.g., 2018' : (isClothingOrShoe ? 'e.g., Large, 42' : 'e.g., 256GB, 10000mAh')} />
                 </div>
                )}
             </div>
@@ -526,7 +527,7 @@ export default function PublishItemPage() {
                         ))}
                      </div>
                    )}
-                  { !hasCameraPermission && !isService && (
+                  { !hasCameraPermission && (
                     <Alert variant="destructive">
                         <AlertTitle>Camera Access Required</AlertTitle>
                         <AlertDescription>
@@ -535,7 +536,7 @@ export default function PublishItemPage() {
                     </Alert>
                   )}
                   <div className="flex items-center flex-wrap gap-4">
-                      <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission || isService}>
+                      <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
                         <Camera className="mr-2 h-4 w-4" /> Take Photo
                       </Button>
                      <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
@@ -556,5 +557,3 @@ export default function PublishItemPage() {
     </div>
   );
 }
-
-    
