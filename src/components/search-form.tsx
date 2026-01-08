@@ -19,6 +19,8 @@ export function SearchForm() {
 
   if (pathname === '/socialize' || pathname === '/reels') {
     placeholder = "Search posts, users, or #hashtags...";
+  } else if (pathname.startsWith('/messages')) {
+    placeholder = "Search groups, user names, or communities...";
   } else if (currentCategory === 'gadget' && currentSubCategory) {
     placeholder = `Search for items in ${currentSubCategory}...`;
   } else if (currentCategory === 'gadget') {
@@ -35,7 +37,7 @@ export function SearchForm() {
     
     // The search logic will differ based on the page
     let targetPath = '/';
-    if (pathname === '/socialize' || pathname === '/reels') {
+    if (pathname === '/socialize' || pathname === '/reels' || pathname.startsWith('/messages')) {
         targetPath = pathname;
     }
     
