@@ -1,4 +1,5 @@
 
+'use client';
 
 import Image from "next/image";
 import Link from "next/link";
@@ -11,15 +12,36 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle, Bookmark } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
 interface ProductCardProps {
   product: Product;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const { toast } = useToast();
+  const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
+  const isSaved = savedItems.includes(product.id);
+
+  const handleSaveToggle = (e: React.MouseEvent) => {
+    e.preventDefault(); // Prevent navigating to product page
+    e.stopPropagation(); // Stop event bubbling
+
+    let newSavedItems;
+    if (isSaved) {
+        newSavedItems = savedItems.filter(id => id !== product.id);
+        toast({ title: "Unsaved", description: "Product removed from your saved items." });
+    } else {
+        newSavedItems = [...savedItems, product.id];
+        toast({ title: "Saved!", description: "Product added to your saved items." });
+    }
+    setSavedItems(newSavedItems);
+  }
 
   const getCategoryIcon = () => {
     switch (product.category) {
@@ -70,16 +92,26 @@ export function ProductCard({ product }: ProductCardProps) {
                 )}
               data-ai-hint={product.imageHints[0]}
             />
-            {product.status === 'sold-out' ? (
-                <Badge className="absolute top-2 right-2 bg-destructive text-destructive-foreground" variant="destructive">
-                    <XCircle className="mr-2 h-4 w-4" />
-                    Sold Out
-                </Badge>
-            ) : (
-                <Badge className="absolute top-2 right-2" variant={product.condition === 'New' ? 'default' : 'secondary'}>
-                    {product.condition}
-                </Badge>
-            )}
+            <div className="absolute top-2 right-2 flex flex-col gap-2">
+                 <Button
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+                    onClick={handleSaveToggle}
+                  >
+                    <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />
+                  </Button>
+                  {product.status === 'sold-out' ? (
+                      <Badge className="bg-destructive text-destructive-foreground" variant="destructive">
+                          <XCircle className="mr-2 h-4 w-4" />
+                          Sold Out
+                      </Badge>
+                  ) : (
+                      <Badge variant={product.condition === 'New' ? 'default' : 'secondary'}>
+                          {product.condition}
+                      </Badge>
+                  )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="flex-grow p-4">

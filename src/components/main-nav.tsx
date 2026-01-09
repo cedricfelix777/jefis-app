@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, Bookmark } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -24,6 +24,10 @@ export function MainNav() {
         <DropdownMenuItem asChild>
           <Link href="/feeds">Feeds</Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/saved">Saved</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/about">About Us</Link>
         </DropdownMenuItem>

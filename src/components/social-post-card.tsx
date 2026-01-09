@@ -1,11 +1,12 @@
 
+
 'use client';
 
 import type { SocialPost } from '@/lib/social-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Share2, MoreHorizontal, Eye, Send, ThumbsUp } from 'lucide-react';
+import { MessageCircle, Heart, Share2, MoreHorizontal, Eye, Send, ThumbsUp, Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
@@ -16,6 +17,9 @@ import { useFirebase } from '@/firebase';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ScrollArea } from './ui/scroll-area';
 import { Input } from './ui/input';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { cn } from '@/lib/utils';
+
 
 export function SocialPostCard({ post }: { post: SocialPost }) {
     const [liked, setLiked] = useState(false);
@@ -23,6 +27,21 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
     const { user } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
+    const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-social-posts', []);
+
+    const isSaved = savedItems.includes(post.id);
+
+    const handleSaveToggle = () => {
+        let newSavedItems;
+        if (isSaved) {
+            newSavedItems = savedItems.filter(id => id !== post.id);
+            toast({ title: "Unsaved", description: "Post removed from your saved items." });
+        } else {
+            newSavedItems = [...savedItems, post.id];
+            toast({ title: "Saved!", description: "Post added to your saved items." });
+        }
+        setSavedItems(newSavedItems);
+    }
 
     const checkAuth = () => {
         if (!user) {
@@ -100,7 +119,7 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                     <Eye className="h-5 w-5" />
                     <span>{post.views.toLocaleString()}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
                     <Button variant="ghost" size="sm" onClick={handleLike}>
                         <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
                         {likeCount}
@@ -159,6 +178,10 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                     <Button variant="ghost" size="sm" onClick={handleShare}>
                         <Share2 className="mr-2 h-5 w-5" />
                         Share
+                    </Button>
+                     <Button variant="ghost" size="sm" onClick={handleSaveToggle}>
+                        <Bookmark className={cn("mr-2 h-5 w-5", isSaved && "fill-yellow-400 text-yellow-400")} />
+                        Save
                     </Button>
                 </div>
             </CardFooter>
