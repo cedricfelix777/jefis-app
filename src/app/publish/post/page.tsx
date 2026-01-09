@@ -75,7 +75,10 @@ export default function PublishPostPage() {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video, audio });
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: video ? { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'environment' } : false,
+        audio 
+      });
       streamRef.current = stream;
       setHasCameraPermission(true);
       if (videoRef.current) {
@@ -118,25 +121,21 @@ export default function PublishPostPage() {
   }
 
   const handleTakePhoto = async () => {
-    await getMediaStream({ video: true, audio: false });
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const context = canvas.getContext('2d');
-      context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
-      const dataUrl = canvas.toDataURL('image/png');
-      setCapturedImage(dataUrl);
+    const stream = await getMediaStream({ video: true, audio: false });
+    if (!stream) return;
 
-      canvas.toBlob((blob) => {
-        if (blob) setMediaBlob(blob);
-      }, 'image/png');
-
-      setRecordedVideoUrl(null);
-      stopCurrentStream();
+    if (videoRef.current) {
+        const videoTrack = stream.getVideoTracks()[0];
+        const imageCapture = new ImageCapture(videoTrack);
+        const blob = await imageCapture.takePhoto();
+        
+        const dataUrl = URL.createObjectURL(blob);
+        setCapturedImage(dataUrl);
+        setMediaBlob(blob);
+        setRecordedVideoUrl(null);
+        stopCurrentStream();
     }
-  };
+};
 
   const handleStartRecording = async () => {
     setCapturedImage(null);

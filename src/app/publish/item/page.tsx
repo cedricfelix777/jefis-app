@@ -75,7 +75,13 @@ export default function PublishItemPage() {
         toast({ title: "Limit Reached", description: "You can upload a maximum of 10 media files."});
         return;
     }
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+            width: { ideal: 1920 }, 
+            height: { ideal: 1080 },
+            facingMode: 'environment' 
+        } 
+    });
     const videoTrack = stream.getVideoTracks()[0];
     const imageCapture = new ImageCapture(videoTrack);
     const blob = await imageCapture.takePhoto();
