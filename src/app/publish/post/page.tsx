@@ -11,8 +11,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic } from "lucide-react";
+import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Image from "next/image";
@@ -32,6 +32,14 @@ const filters = [
   { name: "Cool", class: "hue-rotate-[-15deg] saturate-150" },
 ];
 
+const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1'];
+
+type Style = {
+    fontWeight: 'normal' | 'bold';
+    fontStyle: 'normal' | 'italic';
+    color: string;
+};
+
 export default function PublishPostPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -42,7 +50,10 @@ export default function PublishPostPage() {
   const [postContent, setPostContent] = useState('');
   const [caption, setCaption] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
-  
+
+  const [contentStyle, setContentStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))' });
+  const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))' });
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -52,7 +63,6 @@ export default function PublishPostPage() {
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
   const router = useRouter();
-
 
   const getMediaStream = async ({ video, audio }: { video: boolean, audio: boolean }) => {
     if (streamRef.current) {
@@ -162,7 +172,6 @@ export default function PublishPostPage() {
     }
   };
 
-
   const handleRetake = () => {
     setCapturedImage(null);
     setRecordedVideoUrl(null);
@@ -240,7 +249,10 @@ export default function PublishPostPage() {
             userId: user.uid,
             userName: user.displayName,
             userAvatar: user.photoURL,
-            content: postContent + (caption ? `\n\n${caption}` : ''),
+            content: postContent,
+            contentStyle,
+            caption,
+            captionStyle,
             mediaUrl: mediaUrl,
             mediaType: mediaType,
             createdAt: serverTimestamp(),
@@ -273,6 +285,51 @@ export default function PublishPostPage() {
 
   const hasMedia = capturedImage || recordedVideoUrl;
 
+  const toggleStyle = (styleType: 'content' | 'caption', property: 'fontWeight' | 'fontStyle') => {
+      const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
+      const currentStyle = styleType === 'content' ? contentStyle : captionStyle;
+      
+      let newValue: 'bold' | 'normal' | 'italic';
+      if (property === 'fontWeight') {
+        newValue = currentStyle.fontWeight === 'bold' ? 'normal' : 'bold';
+      } else {
+        newValue = currentStyle.fontStyle === 'italic' ? 'normal' : 'italic';
+      }
+
+      setStyle(prev => ({...prev, [property]: newValue }));
+  }
+
+  const changeColor = (styleType: 'content' | 'caption', color: string) => {
+    const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
+    setStyle(prev => ({...prev, color}));
+  }
+
+  const StyleToolbar = ({ styleType }: { styleType: 'content' | 'caption' }) => {
+    const currentStyle = styleType === 'content' ? contentStyle : captionStyle;
+    return (
+        <div className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
+            <Button type="button" variant={currentStyle.fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontWeight')}>
+                <Bold className="h-4 w-4" />
+            </Button>
+            <Button type="button" variant={currentStyle.fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontStyle')}>
+                <Italic className="h-4 w-4" />
+            </Button>
+            <div className="flex items-center gap-1.5 ml-2">
+                {fontColors.map(color => (
+                    <button
+                        key={color}
+                        type="button"
+                        className={cn("h-6 w-6 rounded-full border-2", currentStyle.color === color ? 'border-primary' : 'border-transparent')}
+                        style={{ backgroundColor: color }}
+                        onClick={() => changeColor(styleType, color)}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+  };
+
+
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <form onSubmit={handlePublish}>
@@ -290,7 +347,9 @@ export default function PublishPostPage() {
                     className="h-32 text-lg"
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
+                    style={contentStyle as CSSProperties}
                 />
+                <StyleToolbar styleType="content" />
             </div>
 
             <div className="grid gap-4">
@@ -314,11 +373,15 @@ export default function PublishPostPage() {
 
                    {hasMedia && (
                     <div className="space-y-4">
-                        <Input
-                            placeholder="Write a caption..."
-                            value={caption}
-                            onChange={(e) => setCaption(e.target.value)}
-                         />
+                        <div className="grid gap-2">
+                          <Input
+                              placeholder="Write a caption..."
+                              value={caption}
+                              onChange={(e) => setCaption(e.target.value)}
+                              style={captionStyle as CSSProperties}
+                          />
+                          <StyleToolbar styleType="caption" />
+                        </div>
                         <div>
                             <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-2"><Wand2 className="h-4 w-4" /> Filters</p>
                             <div className="flex flex-wrap gap-2">
@@ -381,4 +444,3 @@ export default function PublishPostPage() {
     </div>
   );
 }
-
