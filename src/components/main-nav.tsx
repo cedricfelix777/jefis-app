@@ -22,6 +22,9 @@ export function MainNav() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
+          <Link href="/feeds">Feeds</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/about">About Us</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
