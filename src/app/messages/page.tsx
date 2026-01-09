@@ -33,12 +33,19 @@ export default function MessagesPage() {
 
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return query(collection(firestore, 'messages'), where('participants', 'array-contains', user.uid), orderBy('lastMessageTimestamp', 'desc'));
+        return query(
+            collection(firestore, 'messages'), 
+            where('participants', 'array-contains', user.uid), 
+            orderBy('lastMessageTimestamp', 'desc')
+        );
     }, [firestore, user]);
 
     const { data: conversations, isLoading: areConversationsLoading } = useCollection<Conversation>(conversationsQuery);
     
     const { privateChats, groupChats } = useMemo(() => {
+        if (!conversations) {
+            return { privateChats: [], groupChats: [] };
+        }
         const privateChats = conversations?.filter(c => !c.isGroup) || [];
         const groupChats = conversations?.filter(c => c.isGroup) || [];
         return { privateChats, groupChats };
