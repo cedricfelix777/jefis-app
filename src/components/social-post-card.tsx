@@ -5,21 +5,61 @@ import type { SocialPost } from '@/lib/social-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Share2, MoreHorizontal, Eye } from 'lucide-react';
+import { MessageCircle, Heart, Share2, MoreHorizontal, Eye, Send, ThumbsUp } from 'lucide-react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
 import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useFirebase } from '@/firebase';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { ScrollArea } from './ui/scroll-area';
+import { Input } from './ui/input';
 
 export function SocialPostCard({ post }: { post: SocialPost }) {
     const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(post.likes);
+    const { user } = useFirebase();
+    const { toast } = useToast();
+    const router = useRouter();
+
+    const checkAuth = () => {
+        if (!user) {
+            toast({
+                variant: 'destructive',
+                title: 'Please log in',
+                description: 'You need to be logged in to interact with posts.',
+            });
+            router.push('/login');
+            return false;
+        }
+        return true;
+    };
 
     const handleLike = () => {
+        if (!checkAuth()) return;
         setLiked(!liked);
         setLikeCount(liked ? likeCount - 1 : likeCount + 1);
         // In a real app, this would also trigger a non-blocking update to Firestore
     };
+    
+    const handleShare = async () => {
+        const shareData = {
+          title: `Post by ${post.userName}`,
+          text: post.content,
+          url: window.location.origin + '/socialize', // In a real app, you'd link to the specific post
+        };
+        try {
+          await navigator.share(shareData);
+        } catch (err) {
+          navigator.clipboard.writeText(shareData.url);
+          toast({
+            title: "Link Copied",
+            description: "Sharing failed, so a link was copied to your clipboard.",
+          });
+        }
+      };
 
     return (
         <Card>
@@ -65,11 +105,58 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                         <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
                         {likeCount}
                     </Button>
-                    <Button variant="ghost" size="sm">
-                        <MessageCircle className="mr-2 h-5 w-5" />
-                        {post.comments?.length || 0}
-                    </Button>
-                    <Button variant="ghost" size="sm">
+                    <Sheet>
+                        <SheetTrigger asChild>
+                             <Button variant="ghost" size="sm">
+                                <MessageCircle className="mr-2 h-5 w-5" />
+                                {post.comments?.length || 0}
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent side="bottom" className="h-[80vh] flex flex-col">
+                            <SheetHeader className="text-left">
+                                <SheetTitle>Comments ({post.comments?.length || 0})</SheetTitle>
+                            </SheetHeader>
+                            <ScrollArea className="flex-1 -mx-6 px-6">
+                                <div className="space-y-4 py-4">
+                                    {post.comments && post.comments.length > 0 ? post.comments.map((comment: any) => (
+                                        <div key={comment.id} className="flex items-start gap-3">
+                                            <Avatar className="h-8 w-8 border">
+                                                <AvatarImage src={comment.user.avatarUrl} alt={comment.user.name} />
+                                                <AvatarFallback>{comment.user.name?.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <div className='flex-1'>
+                                                <p><span className="font-semibold text-sm hover:underline">{comment.user.name}</span> <span className='text-sm'>{comment.text}</span></p>
+                                                <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                                                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => {}}>
+                                                        <ThumbsUp className={`h-3 w-3 mr-1`} />
+                                                        0
+                                                    </Button>
+                                                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => {}}>
+                                                        Reply
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )) : (
+                                        <p className="text-muted-foreground text-center py-8">No comments yet.</p>
+                                    )}
+                                </div>
+                            </ScrollArea>
+                            <div className="mt-auto border-t -mx-6 px-4 pt-4 bg-background">
+                                <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if(checkAuth()) toast({title: "Comment posted!"}); }}>
+                                    <Avatar className="h-8 w-8">
+                                        <AvatarImage src={user?.photoURL || undefined} />
+                                        <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                    </Avatar>
+                                    <Input name="comment-input" placeholder="Add a comment..." className="flex-1" disabled={!user} />
+                                    <Button type="submit" size="icon" disabled={!user}>
+                                        <Send className="h-4 w-4" />
+                                    </Button>
+                                </form>
+                            </div>
+                        </SheetContent>
+                    </Sheet>
+                    <Button variant="ghost" size="sm" onClick={handleShare}>
                         <Share2 className="mr-2 h-5 w-5" />
                         Share
                     </Button>
@@ -78,4 +165,3 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         </Card>
     );
 }
-
