@@ -2,6 +2,9 @@
 
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
+import { events } from "@/lib/events-data";
+import { EventCard } from "@/components/event-card";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 export default function Home({
   searchParams,
@@ -57,23 +60,38 @@ export default function Home({
   });
 
   return (
-    <div className="container py-8">
-      {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-20">
-          <h2 className="text-2xl font-bold">No results found</h2>
-          <p className="text-muted-foreground mt-2">
-            Try adjusting your search or category to find what you're looking for.
-          </p>
-        </div>
-      )}
+    <div className="container py-8 space-y-12">
+      <div>
+        <h2 className="text-2xl font-headline font-bold mb-4">Popular Events</h2>
+        <ScrollArea>
+          <div className="flex space-x-4 pb-4">
+            {events.map((event) => (
+              <div key={event.id} className="w-80 flex-shrink-0">
+                <EventCard event={event} />
+              </div>
+            ))}
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
+      </div>
+
+      <div>
+        {filteredProducts.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            {filteredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-20">
+            <h2 className="text-2xl font-bold">No results found</h2>
+            <p className="text-muted-foreground mt-2">
+              Try adjusting your search or category to find what you're looking for.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-
     
