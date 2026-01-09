@@ -537,4 +537,3 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
     );
 }
 
-    
