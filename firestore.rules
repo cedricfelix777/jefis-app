@@ -224,7 +224,7 @@ service cloud.firestore {
      */
     match /messages/{conversationId} {
       allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
-      allow list: if isSignedIn() && request.auth.uid == request.query.where.participants.array_contains;
+      allow list: if isSignedIn() && request.query.where.participants.array_contains == request.auth.uid;
 
       match /chats/{messageId} {
         allow read, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/messages/$(conversationId)).data.participants;
