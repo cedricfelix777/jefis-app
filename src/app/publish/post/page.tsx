@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -23,6 +23,8 @@ import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 const filters = [
   { name: "None", class: "" },
@@ -32,12 +34,27 @@ const filters = [
   { name: "Cool", class: "hue-rotate-[-15deg] saturate-150" },
 ];
 
-const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1'];
+const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1', '#FFC300', '#C70039'];
+
+const fontFamilies: Record<string, string> = {
+  'font-1': 'var(--font-sans)',
+  'font-2': 'var(--font-serif)',
+  'font-3': 'var(--font-mono)',
+};
+
+const fontSizes: Record<string, string> = {
+  'small': '0.75rem',
+  'normal': '1rem',
+  'big': '1.5rem',
+};
+
 
 type Style = {
     fontWeight: 'normal' | 'bold';
     fontStyle: 'normal' | 'italic';
     color: string;
+    fontFamily: string;
+    fontSize: string;
 };
 
 export default function PublishPostPage() {
@@ -51,8 +68,8 @@ export default function PublishPostPage() {
   const [caption, setCaption] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
 
-  const [contentStyle, setContentStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))' });
-  const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))' });
+  const [contentStyle, setContentStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
+  const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -298,29 +315,54 @@ export default function PublishPostPage() {
       setStyle(prev => ({...prev, [property]: newValue }));
   }
 
-  const changeColor = (styleType: 'content' | 'caption', color: string) => {
+  const changeStyle = (styleType: 'content' | 'caption', property: 'color' | 'fontFamily' | 'fontSize', value: string) => {
     const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
-    setStyle(prev => ({...prev, color}));
+    setStyle(prev => ({...prev, [property]: value}));
   }
 
-  const StyleToolbar = ({ styleType }: { styleType: 'content' | 'caption' }) => {
+  const StyleToolbar = ({ styleType, label }: { styleType: 'content' | 'caption', label: string }) => {
     const currentStyle = styleType === 'content' ? contentStyle : captionStyle;
+    
     return (
-        <div className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
-            <Button type="button" variant={currentStyle.fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontWeight')}>
-                <Bold className="h-4 w-4" />
-            </Button>
-            <Button type="button" variant={currentStyle.fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontStyle')}>
-                <Italic className="h-4 w-4" />
-            </Button>
-            <div className="flex items-center gap-1.5 ml-2">
+        <div className="p-3 border rounded-lg space-y-4">
+             <Label className="text-sm font-medium">{label}</Label>
+            <div className="grid grid-cols-2 gap-4">
+                 <div className="flex items-center gap-2">
+                    <Button type="button" variant={currentStyle.fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontWeight')}>
+                        <Bold className="h-4 w-4" />
+                    </Button>
+                    <Button type="button" variant={currentStyle.fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontStyle')}>
+                        <Italic className="h-4 w-4" />
+                    </Button>
+                </div>
+                <Select value={currentStyle.fontSize} onValueChange={(value) => changeStyle(styleType, 'fontSize', value)}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="small">Small</SelectItem>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="big">Big</SelectItem>
+                    </SelectContent>
+                </Select>
+                 <Select value={currentStyle.fontFamily} onValueChange={(value) => changeStyle(styleType, 'fontFamily', value)}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                        {Object.entries(fontFamilies).map(([key, value]) => (
+                            <SelectItem key={key} value={key} style={{fontFamily: value}}>
+                                {key.replace('-', ' ')}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+           
+            <div className="flex flex-wrap items-center gap-1.5">
                 {fontColors.map(color => (
                     <button
                         key={color}
                         type="button"
                         className={cn("h-6 w-6 rounded-full border-2", currentStyle.color === color ? 'border-primary' : 'border-transparent')}
                         style={{ backgroundColor: color }}
-                        onClick={() => changeColor(styleType, color)}
+                        onClick={() => changeStyle(styleType, 'color', color)}
                     />
                 ))}
             </div>
@@ -343,12 +385,16 @@ export default function PublishPostPage() {
             <div className="grid gap-2">
                 <Textarea 
                     placeholder="What's happening? Share your Framez here..." 
-                    className="h-32 text-lg"
+                    className="h-32"
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
-                    style={contentStyle as CSSProperties}
+                    style={{
+                        ...contentStyle,
+                        fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
+                        fontSize: fontSizes[contentStyle.fontSize] || '1rem',
+                    } as CSSProperties}
                 />
-                <StyleToolbar styleType="content" />
+                <StyleToolbar styleType="content" label="Content Styling"/>
             </div>
 
             <div className="grid gap-4">
@@ -377,9 +423,13 @@ export default function PublishPostPage() {
                               placeholder="Write a caption..."
                               value={caption}
                               onChange={(e) => setCaption(e.target.value)}
-                              style={captionStyle as CSSProperties}
+                              style={{
+                                ...captionStyle,
+                                fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
+                                fontSize: fontSizes[captionStyle.fontSize] || '1rem',
+                              } as CSSProperties}
                           />
-                          <StyleToolbar styleType="caption" />
+                           <StyleToolbar styleType="caption" label="Caption Styling" />
                         </div>
                         <div>
                             <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-2"><Wand2 className="h-4 w-4" /> Filters</p>
@@ -443,3 +493,5 @@ export default function PublishPostPage() {
     </div>
   );
 }
+
+    

@@ -10,7 +10,7 @@ import { MessageCircle, Heart, Share2, MoreHorizontal, Eye, Send, ThumbsUp, Book
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, CSSProperties } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
@@ -19,6 +19,18 @@ import { ScrollArea } from './ui/scroll-area';
 import { Input } from './ui/input';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
+
+const fontFamilies: Record<string, string> = {
+    'font-1': 'var(--font-sans)',
+    'font-2': 'var(--font-serif)',
+    'font-3': 'var(--font-mono)',
+};
+  
+const fontSizes: Record<string, string> = {
+    'small': '0.75rem',
+    'normal': '1rem',
+    'big': '1.5rem',
+};
 
 
 export function SocialPostCard({ post }: { post: SocialPost }) {
@@ -80,6 +92,22 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         }
       };
 
+      const contentStyle: CSSProperties = {
+        fontWeight: post.contentStyle?.fontWeight || 'normal',
+        fontStyle: post.contentStyle?.fontStyle || 'normal',
+        color: post.contentStyle?.color || 'hsl(var(--foreground))',
+        fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'],
+        fontSize: fontSizes[post.contentStyle?.fontSize || 'normal'],
+      };
+    
+      const captionStyle: CSSProperties = {
+        fontWeight: post.captionStyle?.fontWeight || 'normal',
+        fontStyle: post.captionStyle?.fontStyle || 'normal',
+        color: post.captionStyle?.color || 'hsl(var(--foreground))',
+        fontFamily: fontFamilies[post.captionStyle?.fontFamily || 'font-1'],
+        fontSize: fontSizes[post.captionStyle?.fontSize || 'small'],
+      };
+
     return (
         <Card>
             <CardHeader className="flex-row items-center gap-4">
@@ -100,7 +128,7 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                 </Button>
             </CardHeader>
             <CardContent>
-                {post.content && <p className="mb-4 whitespace-pre-wrap">{post.content}</p>}
+                {post.content && <p className="mb-4 whitespace-pre-wrap" style={contentStyle}>{post.content}</p>}
                 
                 {post.mediaType === 'image' && post.mediaUrl && (
                     <div className="relative aspect-video w-full rounded-lg overflow-hidden">
@@ -112,7 +140,7 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                         <video src={post.mediaUrl} className="w-full h-full object-contain" controls playsInline />
                     </div>
                 )}
-
+                 {post.caption && <p className="mt-2 text-sm" style={captionStyle}>{post.caption}</p>}
             </CardContent>
             <CardFooter className="flex justify-between items-center border-t pt-4">
                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -188,3 +216,5 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         </Card>
     );
 }
+
+    

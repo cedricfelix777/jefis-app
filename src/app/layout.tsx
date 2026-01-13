@@ -1,5 +1,6 @@
+
 import type { Metadata } from 'next';
-import { PT_Sans } from 'next/font/google';
+import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
@@ -20,6 +21,19 @@ const ptSans = PT_Sans({
   variable: '--font-body',
 });
 
+const notoSerif = Noto_Serif({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-serif',
+});
+
+const courierPrime = Courier_Prime({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-mono',
+});
+
+
 export const metadata: Metadata = {
   title: 'Simu Ze2',
   description: 'Find the best phone deals from wholesalers and retailers.',
@@ -39,7 +53,9 @@ export default function RootLayout({
       <body
         className={cn(
           'min-h-screen bg-background font-body antialiased',
-          ptSans.variable
+          ptSans.variable,
+          notoSerif.variable,
+          courierPrime.variable
         )}
       >
         <ThemeProvider
