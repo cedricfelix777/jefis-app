@@ -69,9 +69,10 @@ export default function MessagesPage() {
             </Link>
 
             <Tabs defaultValue="messages" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="messages">Messages</TabsTrigger>
                     <TabsTrigger value="groups">Groups</TabsTrigger>
+                    <TabsTrigger value="calls">Calls</TabsTrigger>
                     <TabsTrigger value="communities">Communities</TabsTrigger>
                 </TabsList>
                 <TabsContent value="messages">
@@ -132,6 +133,17 @@ export default function MessagesPage() {
                             <h3 className="mt-4 text-lg font-semibold">No Groups Joined</h3>
                             <p className="mt-2 text-sm">
                                 You can create or join groups. This feature is coming soon!
+                            </p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="calls">
+                     <Card className="mt-4">
+                        <CardContent className="text-center py-20 text-muted-foreground">
+                            <Phone className="mx-auto h-12 w-12" />
+                            <h3 className="mt-4 text-lg font-semibold">No Call History</h3>
+                            <p className="mt-2 text-sm">
+                                Your voice and video call history will appear here. This feature is coming soon!
                             </p>
                         </CardContent>
                     </Card>
