@@ -98,6 +98,8 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         color: post.contentStyle?.color || 'hsl(var(--foreground))',
         fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'],
         fontSize: fontSizes[post.contentStyle?.fontSize || 'normal'],
+        textDecoration: post.contentStyle?.textDecoration || 'none',
+        backgroundColor: post.contentStyle?.backgroundColor || 'transparent',
       };
     
       const captionStyle: CSSProperties = {
@@ -106,6 +108,8 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         color: post.captionStyle?.color || 'hsl(var(--foreground))',
         fontFamily: fontFamilies[post.captionStyle?.fontFamily || 'font-1'],
         fontSize: fontSizes[post.captionStyle?.fontSize || 'small'],
+        textDecoration: post.captionStyle?.textDecoration || 'none',
+        backgroundColor: post.captionStyle?.backgroundColor || 'transparent',
       };
 
     return (

@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -35,6 +35,7 @@ const filters = [
 ];
 
 const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1', '#FFC300', '#C70039'];
+const highlightColors = ['transparent', 'yellow', 'pink', 'lightblue', 'lightgreen'];
 
 const fontFamilies: Record<string, string> = {
   'font-1': 'var(--font-sans)',
@@ -52,6 +53,8 @@ const fontSizes: Record<string, string> = {
 type Style = {
     fontWeight: 'normal' | 'bold';
     fontStyle: 'normal' | 'italic';
+    textDecoration: 'none' | 'underline';
+    backgroundColor: string;
     color: string;
     fontFamily: string;
     fontSize: string;
@@ -68,8 +71,8 @@ export default function PublishPostPage() {
   const [caption, setCaption] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
 
-  const [contentStyle, setContentStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
-  const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
+  const [contentStyle, setContentStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', textDecoration: 'none', backgroundColor: 'transparent', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
+  const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', textDecoration: 'none', backgroundColor: 'transparent', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -301,21 +304,23 @@ export default function PublishPostPage() {
 
   const hasMedia = capturedImage || recordedVideoUrl;
 
-  const toggleStyle = (styleType: 'content' | 'caption', property: 'fontWeight' | 'fontStyle') => {
+  const toggleStyle = (styleType: 'content' | 'caption', property: 'fontWeight' | 'fontStyle' | 'textDecoration') => {
       const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
       const currentStyle = styleType === 'content' ? contentStyle : captionStyle;
       
-      let newValue: 'bold' | 'normal' | 'italic';
+      let newValue: 'bold' | 'normal' | 'italic' | 'underline' | 'none';
       if (property === 'fontWeight') {
         newValue = currentStyle.fontWeight === 'bold' ? 'normal' : 'bold';
-      } else {
+      } else if (property === 'fontStyle') {
         newValue = currentStyle.fontStyle === 'italic' ? 'normal' : 'italic';
+      } else {
+        newValue = currentStyle.textDecoration === 'underline' ? 'none' : 'underline';
       }
 
       setStyle(prev => ({...prev, [property]: newValue }));
   }
 
-  const changeStyle = (styleType: 'content' | 'caption', property: 'color' | 'fontFamily' | 'fontSize', value: string) => {
+  const changeStyle = (styleType: 'content' | 'caption', property: 'color' | 'fontFamily' | 'fontSize' | 'backgroundColor', value: string) => {
     const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
     setStyle(prev => ({...prev, [property]: value}));
   }
@@ -333,6 +338,9 @@ export default function PublishPostPage() {
                     </Button>
                     <Button type="button" variant={currentStyle.fontStyle === 'italic' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontStyle')}>
                         <Italic className="h-4 w-4" />
+                    </Button>
+                    <Button type="button" variant={currentStyle.textDecoration === 'underline' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'textDecoration')}>
+                        <Underline className="h-4 w-4" />
                     </Button>
                 </div>
                 <Select value={currentStyle.fontSize} onValueChange={(value) => changeStyle(styleType, 'fontSize', value)}>
@@ -355,16 +363,33 @@ export default function PublishPostPage() {
                 </Select>
             </div>
            
-            <div className="flex flex-wrap items-center gap-1.5">
-                {fontColors.map(color => (
-                    <button
-                        key={color}
-                        type="button"
-                        className={cn("h-6 w-6 rounded-full border-2", currentStyle.color === color ? 'border-primary' : 'border-transparent')}
-                        style={{ backgroundColor: color }}
-                        onClick={() => changeStyle(styleType, 'color', color)}
-                    />
-                ))}
+            <div className="space-y-2">
+              <Label className="text-xs">Font Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                  {fontColors.map(color => (
+                      <button
+                          key={color}
+                          type="button"
+                          className={cn("h-6 w-6 rounded-full border-2", currentStyle.color === color ? 'border-primary' : 'border-transparent')}
+                          style={{ backgroundColor: color }}
+                          onClick={() => changeStyle(styleType, 'color', color)}
+                      />
+                  ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs flex items-center"><Highlighter className="h-4 w-4 mr-2" /> Highlight Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                  {highlightColors.map(color => (
+                      <button
+                          key={color}
+                          type="button"
+                          className={cn("h-6 w-6 rounded-full border-2", currentStyle.backgroundColor === color ? 'border-primary' : 'border-input')}
+                          style={{ backgroundColor: color === 'transparent' ? 'hsl(var(--muted))' : color }}
+                          onClick={() => changeStyle(styleType, 'backgroundColor', color)}
+                      />
+                  ))}
+              </div>
             </div>
         </div>
     );
@@ -392,6 +417,8 @@ export default function PublishPostPage() {
                         ...contentStyle,
                         fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
                         fontSize: fontSizes[contentStyle.fontSize] || '1rem',
+                        textDecoration: contentStyle.textDecoration,
+                        backgroundColor: contentStyle.backgroundColor,
                     } as CSSProperties}
                 />
                 <StyleToolbar styleType="content" label="Content Styling"/>
@@ -427,6 +454,8 @@ export default function PublishPostPage() {
                                 ...captionStyle,
                                 fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
                                 fontSize: fontSizes[captionStyle.fontSize] || '1rem',
+                                textDecoration: captionStyle.textDecoration,
+                                backgroundColor: captionStyle.backgroundColor,
                               } as CSSProperties}
                           />
                            <StyleToolbar styleType="caption" label="Caption Styling" />

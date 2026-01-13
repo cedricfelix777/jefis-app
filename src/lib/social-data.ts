@@ -7,6 +7,8 @@ const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.
 type TextStyle = {
     fontWeight?: 'normal' | 'bold';
     fontStyle?: 'normal' | 'italic';
+    textDecoration?: 'none' | 'underline';
+    backgroundColor?: string;
     color?: string;
     fontFamily?: string;
     fontSize?: string;
@@ -53,7 +55,9 @@ export const socialPosts: SocialPost[] = [
             fontWeight: 'bold',
             color: '#3357FF',
             fontSize: 'big',
-            fontFamily: 'font-3'
+            fontFamily: 'font-3',
+            textDecoration: 'underline',
+            backgroundColor: 'yellow',
         },
         caption: "Check out this amazing mechanical keyboard.",
         mediaUrl: 'https://images.unsplash.com/photo-1603481588273-2f908a9a7a1b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxnYW1pbmclMjBrZXlib2FyZHxlbnwwfHx8fDE3NjYyNjA3NzJ8MA&ixlib=rb-4.1.0&q=80&w=1080',

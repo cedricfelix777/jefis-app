@@ -383,6 +383,8 @@
           "properties": {
             "fontWeight": { "type": "string" },
             "fontStyle": { "type": "string" },
+            "textDecoration": { "type": "string" },
+            "backgroundColor": { "type": "string" },
             "color": { "type": "string" },
             "fontFamily": { "type": "string" },
             "fontSize": { "type": "string" }
@@ -395,6 +397,8 @@
           "properties": {
             "fontWeight": { "type": "string" },
             "fontStyle": { "type": "string" },
+            "textDecoration": { "type": "string" },
+            "backgroundColor": { "type": "string" },
             "color": { "type": "string" },
             "fontFamily": { "type": "string" },
             "fontSize": { "type": "string" }
