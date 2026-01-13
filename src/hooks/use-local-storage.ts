@@ -53,7 +53,8 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T)
     // Read stored value from localStorage on mount
      useEffect(() => {
         setStoredValue(readValue());
-    }, [readValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Listen for changes to the storage key
     useEffect(() => {
