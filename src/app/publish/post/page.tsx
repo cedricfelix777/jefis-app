@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import Link from "next/link";
 
 const filters = [
   { name: "None", class: "" },
@@ -38,7 +39,7 @@ const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF3
 const highlightColors = ['transparent', 'yellow', 'pink', 'lightblue', 'lightgreen'];
 
 const fontFamilies: Record<string, string> = {
-  'font-1': 'var(--font-sans)',
+  'font-1': 'var(--font-body)',
   'font-2': 'var(--font-serif)',
   'font-3': 'var(--font-mono)',
 };
@@ -453,7 +454,7 @@ export default function PublishPostPage() {
                               style={{
                                 ...captionStyle,
                                 fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
-                                fontSize: fontSizes[captionStyle.fontSize] || '1rem',
+                                fontSize: fontSizes[captionStyle.fontSize] || 'small',
                                 textDecoration: captionStyle.textDecoration,
                                 backgroundColor: captionStyle.backgroundColor,
                               } as CSSProperties}
@@ -489,7 +490,12 @@ export default function PublishPostPage() {
                   )}
                   <div className="flex items-center flex-wrap gap-4">
                       {hasMedia ? (
-                        <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
+                        <>
+                          <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
+                          <Button variant="secondary" type="button" asChild>
+                            <Link href="/publish/post/edit"><Edit className="mr-2 h-4 w-4" /> Edit</Link>
+                          </Button>
+                        </>
                       ) : (
                         <>
                           <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
@@ -522,5 +528,6 @@ export default function PublishPostPage() {
     </div>
   );
 }
+
 
     
