@@ -8,7 +8,7 @@ export default function ChatbotPage() {
             <CardHeader>
                 <CardTitle className="font-headline text-2xl">Chat with Estel</CardTitle>
                 <CardDescription>
-                Ask questions about products, get recommendations, or just chat. Estel is a Google-powered AI assistant here to help you.
+                Estel is your AI assistant for products and social guidance. Ask for product info, comparisons, or just chat.
                 </CardDescription>
             </CardHeader>
         </Card>

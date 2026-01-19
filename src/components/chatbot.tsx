@@ -2,20 +2,18 @@
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
-import { productChatbot } from "@/ai/flows/product-chatbot";
-import { textToSpeech } from "@/ai/flows/text-to-speech";
+import { askEstel } from "@/ai/flows/assistant-flow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, Bot, User as UserIcon, Loader2, Search, Volume2 } from "lucide-react";
+import { Send, Bot, User as UserIcon, Loader2 } from "lucide-react";
 import { Card, CardContent } from "./ui/card";
 import { ScrollArea } from "./ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
 
 type Message = {
   role: "user" | "bot";
   text: string;
-  audioDataUri?: string;
 };
 
 export function Chatbot() {
@@ -33,11 +31,6 @@ export function Chatbot() {
     }
   }, [messages]);
 
-  const handlePlayAudio = (audioDataUri: string) => {
-    const audio = new Audio(audioDataUri);
-    audio.play();
-  };
-
   const handleSubmit = async (e?: FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
     if (!input.trim() || isLoading) return;
@@ -48,13 +41,10 @@ export function Chatbot() {
     setIsLoading(true);
 
     try {
-      const response = await productChatbot({ question: input, language: 'English' });
-      const { audioDataUri } = await textToSpeech({ text: response.answer });
-
+      const response = await askEstel({ message: input });
       const botMessage: Message = {
         role: "bot",
-        text: response.answer,
-        audioDataUri: audioDataUri,
+        text: response.response,
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
@@ -69,11 +59,6 @@ export function Chatbot() {
     }
   };
 
-  const handleGoogleSearch = (query: string) => {
-    const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
-    window.open(searchUrl, '_blank', 'noopener,noreferrer');
-  };
-
   return (
     <Card className="h-[calc(100vh-18rem)] flex flex-col">
        <ScrollArea className="flex-1" ref={scrollAreaRef}>
@@ -82,7 +67,7 @@ export function Chatbot() {
             <div className="text-center text-muted-foreground pt-16">
               <Bot className="mx-auto h-16 w-16 mb-4" />
               <h2 className="text-xl font-semibold">Hello, I'm Estel</h2>
-              <p>Your Google-powered AI assistant. Ask me anything!</p>
+              <p>Your AI assistant for products and social guidance.</p>
             </div>
           )}
           {messages.map((message, index) => (
@@ -109,19 +94,6 @@ export function Chatbot() {
                 )}
               >
                 <p className="text-sm whitespace-pre-wrap">{message.text}</p>
-                 {message.role === "bot" && (
-                  <div className="mt-2 pt-2 border-t border-muted-foreground/20 flex items-center gap-2">
-                    {message.audioDataUri && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handlePlayAudio(message.audioDataUri!)}>
-                        <Volume2 className="w-4 h-4" />
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="sm" className="h-7" onClick={() => handleGoogleSearch(messages[index-1]?.text || input)}>
-                      <Search className="w-4 h-4 mr-2" />
-                      Search on Google
-                    </Button>
-                  </div>
-                 )}
               </div>
               {message.role === "user" && (
                 <Avatar className="w-8 h-8 border">
