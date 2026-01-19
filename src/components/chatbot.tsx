@@ -61,7 +61,7 @@ export function Chatbot() {
       console.error("Chatbot error:", error);
       const errorMessage: Message = {
         role: "bot",
-        text: "Sorry, I encountered an error. Please try again.",
+        text: "I'm having trouble accessing my knowledge base at the moment. This can happen due to a temporary network issue.\n\n**How to fix it:**\n*   Please try your question again in a moment.\n*   Ensure you have a stable internet connection.\n\nIf the problem continues, our team is already working on it to ensure I can provide accurate answers.",
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
