@@ -75,15 +75,15 @@ const googleSearch = ai.defineTool(
 );
 
 
-export const AssistantInputSchema = z.object({
+const AssistantInputSchema = z.object({
     message: z.string(),
 });
-export type AssistantInput = z.infer<typeof AssistantInputSchema>;
+type AssistantInput = z.infer<typeof AssistantInputSchema>;
 
-export const AssistantOutputSchema = z.object({
+const AssistantOutputSchema = z.object({
     response: z.string(),
 });
-export type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
+type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
 
 
 const assistantFlow = ai.defineFlow(
