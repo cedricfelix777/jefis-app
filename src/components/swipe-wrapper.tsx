@@ -10,7 +10,7 @@ interface SwipeWrapperProps {
 
 const SWIPE_THRESHOLD = 50; // Minimum pixels for a swipe to be registered
 
-const pageOrder = ['/', '/reels', '/publish', '/messages', '/chatbot'];
+const pageOrder = ['/', '/reels', '/publish', '/socialize', '/messages'];
 
 export function SwipeWrapper({ children }: SwipeWrapperProps) {
   const router = useRouter();

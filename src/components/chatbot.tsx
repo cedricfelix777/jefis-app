@@ -6,7 +6,6 @@ import { askEstel } from "@/ai/flows/assistant-flow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, Bot, User as UserIcon, Loader2 } from "lucide-react";
-import { Card, CardContent } from "./ui/card";
 import { ScrollArea } from "./ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
@@ -60,9 +59,9 @@ export function Chatbot() {
   };
 
   return (
-    <Card className="h-[calc(100vh-18rem)] flex flex-col">
+    <div className="h-full flex flex-col bg-background">
        <ScrollArea className="flex-1" ref={scrollAreaRef}>
-        <CardContent className="p-6 space-y-6">
+        <div className="p-6 space-y-6">
           {messages.length === 0 && (
             <div className="text-center text-muted-foreground pt-16">
               <Bot className="mx-auto h-16 w-16 mb-4" />
@@ -116,7 +115,7 @@ export function Chatbot() {
               </div>
             </div>
           )}
-        </CardContent>
+        </div>
       </ScrollArea>
       <div className="border-t p-4 bg-background">
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
@@ -133,6 +132,6 @@ export function Chatbot() {
           </Button>
         </form>
       </div>
-    </Card>
+    </div>
   );
 }

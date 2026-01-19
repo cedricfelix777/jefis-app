@@ -13,6 +13,7 @@ import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';
 import { LifestyleWidget } from '@/components/lifestyle-widget';
 import { SubCategoryNav } from '@/components/sub-category-nav';
+import { ChatbotWidget } from '@/components/chatbot-widget';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -75,6 +76,7 @@ export default function RootLayout({
                   <SwipeWrapper>{children}</SwipeWrapper>
                 </main>
                 <div className="fixed bottom-20 right-4 z-40 flex flex-col gap-4">
+                  <ChatbotWidget />
                   <LifestyleWidget />
                 </div>
                 <BottomNav />
