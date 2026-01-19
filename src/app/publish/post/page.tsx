@@ -26,14 +26,13 @@ import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
+import { useEditorStore } from "@/lib/store";
 
-const filters = [
-  { name: "None", class: "" },
-  { name: "Vintage", class: "sepia-[.6] brightness-110 contrast-75" },
-  { name: "Grayscale", class: "grayscale" },
-  { name: "Warm", class: "sepia-[.2] contrast-125" },
-  { name: "Cool", class: "hue-rotate-[-15deg] saturate-150" },
-];
+type MediaFile = {
+    file: Blob;
+    previewUrl: string;
+    type: 'image' | 'video';
+}
 
 const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1', '#FFC300', '#C70039'];
 const highlightColors = ['transparent', 'yellow', 'pink', 'lightblue', 'lightgreen'];
@@ -63,10 +62,8 @@ type Style = {
 
 export default function PublishPostPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  
   const [isRecording, setIsRecording] = useState(false);
-  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
-  const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [postContent, setPostContent] = useState('');
   const [caption, setCaption] = useState('');
@@ -76,7 +73,6 @@ export default function PublishPostPage() {
   const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', textDecoration: 'none', backgroundColor: 'transparent', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,6 +80,9 @@ export default function PublishPostPage() {
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
   const router = useRouter();
+
+  const { mediaFile, setMediaFile } = useEditorStore();
+
 
   const getMediaStream = async ({ video, audio }: { video: boolean, audio: boolean }) => {
     if (streamRef.current) {
@@ -119,7 +118,7 @@ export default function PublishPostPage() {
   };
 
   useEffect(() => {
-    if (!capturedImage && !recordedVideoUrl) {
+    if (!mediaFile) {
       getMediaStream({ video: true, audio: false });
     }
     
@@ -129,7 +128,7 @@ export default function PublishPostPage() {
             streamRef.current = null;
         }
     }
-  }, [capturedImage, recordedVideoUrl]);
+  }, [mediaFile]);
 
   const stopCurrentStream = () => {
     if (streamRef.current) {
@@ -150,16 +149,14 @@ export default function PublishPostPage() {
         const imageCapture = new ImageCapture(videoTrack);
         const blob = await imageCapture.takePhoto();
         
-        const dataUrl = URL.createObjectURL(blob);
-        setCapturedImage(dataUrl);
-        setMediaBlob(blob);
-        setRecordedVideoUrl(null);
+        const previewUrl = URL.createObjectURL(blob);
+        setMediaFile({ file: blob, previewUrl, type: 'image' });
         stopCurrentStream();
     }
 };
 
   const handleStartRecording = async () => {
-    setCapturedImage(null);
+    setMediaFile(null);
     const stream = await getMediaStream({ video: true, audio: true });
     if (!stream) return;
 
@@ -176,9 +173,8 @@ export default function PublishPostPage() {
 
     mediaRecorder.onstop = () => {
         const blob = new Blob(recordedChunks, { type: 'video/webm' });
-        setMediaBlob(blob);
         const url = URL.createObjectURL(blob);
-        setRecordedVideoUrl(url);
+        setMediaFile({ file: blob, previewUrl: url, type: 'video' });
         setIsRecording(false);
         stopCurrentStream();
     };
@@ -193,9 +189,7 @@ export default function PublishPostPage() {
   };
 
   const handleRetake = () => {
-    setCapturedImage(null);
-    setRecordedVideoUrl(null);
-    setMediaBlob(null);
+    setMediaFile(null);
     setActiveFilter('');
     if(mediaRecorderRef.current && isRecording){
         mediaRecorderRef.current.stop();
@@ -218,15 +212,9 @@ export default function PublishPostPage() {
             });
             return;
         }
-        setMediaBlob(file);
         const url = URL.createObjectURL(file);
-        if (file.type.startsWith('image/')) {
-            setCapturedImage(url);
-            setRecordedVideoUrl(null);
-        } else {
-            setRecordedVideoUrl(url);
-            setCapturedImage(null);
-        }
+        const type = file.type.startsWith('image/') ? 'image' : 'video';
+        setMediaFile({ file, previewUrl: url, type });
         stopCurrentStream();
     }
   };
@@ -243,7 +231,7 @@ export default function PublishPostPage() {
         return;
     }
 
-    if (!postContent.trim() && !mediaBlob && !caption.trim()) {
+    if (!postContent.trim() && !mediaFile && !caption.trim()) {
         toast({
             variant: "destructive",
             title: "Empty Post",
@@ -257,11 +245,11 @@ export default function PublishPostPage() {
     let mediaType = "";
 
     try {
-        if (mediaBlob) {
-            mediaType = mediaBlob.type.startsWith('video/') ? 'video' : 'image';
-            const fileExtension = mediaBlob.type.split('/')[1];
+        if (mediaFile) {
+            mediaType = mediaFile.type;
+            const fileExtension = mediaFile.file.type.split('/')[1];
             const storageRef = ref(storage, `social-posts/${user.uid}/${Date.now()}.${fileExtension}`);
-            const uploadResult = await uploadBytes(storageRef, mediaBlob);
+            const uploadResult = await uploadBytes(storageRef, mediaFile.file);
             mediaUrl = await getDownloadURL(uploadResult.ref);
         }
 
@@ -289,6 +277,7 @@ export default function PublishPostPage() {
             description: "Your post is now live on the Socialize feed."
         });
 
+        setMediaFile(null); // Clear store after successful post
         router.push('/socialize');
 
     } catch (error) {
@@ -303,7 +292,7 @@ export default function PublishPostPage() {
     }
   };
 
-  const hasMedia = capturedImage || recordedVideoUrl;
+  const hasMedia = !!mediaFile;
 
   const toggleStyle = (styleType: 'content' | 'caption', property: 'fontWeight' | 'fontStyle' | 'textDecoration') => {
       const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
@@ -428,14 +417,14 @@ export default function PublishPostPage() {
             <div className="grid gap-4">
                 <div className="mt-2 grid gap-4">
                   <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all", activeFilter)}>
-                      {capturedImage ? (
-                        <Image src={capturedImage} alt="Captured preview" layout="fill" objectFit="cover" />
-                      ) : recordedVideoUrl ? (
-                        <video src={recordedVideoUrl} className="w-full h-full object-cover" controls autoPlay loop playsInline />
+                      {mediaFile?.type === 'image' ? (
+                        <Image src={mediaFile.previewUrl} alt="Captured preview" layout="fill" objectFit="cover" />
+                      ) : mediaFile?.type === 'video' ? (
+                        <video src={mediaFile.previewUrl} className="w-full h-full object-cover" controls autoPlay loop playsInline />
                       ): (
                         <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                       )}
-                       <canvas ref={canvasRef} className="hidden"></canvas>
+                       
                         {!hasMedia && (
                             <div className="absolute flex flex-col items-center text-muted-foreground">
                                 <ImageIcon className="h-10 w-10 mb-2"/>
@@ -460,22 +449,6 @@ export default function PublishPostPage() {
                               } as CSSProperties}
                           />
                            <StyleToolbar styleType="caption" label="Caption Styling" />
-                        </div>
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-2"><Wand2 className="h-4 w-4" /> Filters</p>
-                            <div className="flex flex-wrap gap-2">
-                                {filters.map(filter => (
-                                    <Button
-                                        key={filter.name}
-                                        type="button"
-                                        variant={activeFilter === filter.class ? "default" : "outline"}
-                                        size="sm"
-                                        onClick={() => setActiveFilter(filter.class)}
-                                    >
-                                        {filter.name}
-                                    </Button>
-                                ))}
-                            </div>
                         </div>
                     </div>
                    )}
@@ -528,6 +501,3 @@ export default function PublishPostPage() {
     </div>
   );
 }
-
-
-    
