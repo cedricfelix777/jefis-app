@@ -6,15 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp } from 'firebase/firestore';
-import { formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Send, User as UserIcon, Mic, Square, Trash2, Play, Pause, Loader2 } from 'lucide-react';
+import { collection, doc, orderBy, query, serverTimestamp, arrayUnion } from 'firebase/firestore';
+import { format, formatDistanceToNow } from 'date-fns';
+import { ArrowLeft, Send, Mic, Square, Loader2, Play, Pause, Paperclip, FileText, Download, Check, CheckCheck } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
 
 type Message = {
     id: string;
@@ -22,7 +23,12 @@ type Message = {
     senderId: string;
     timestamp: any;
     mediaUrl?: string;
-    mediaType?: 'audio';
+    mediaType?: string;
+    mediaMetadata?: {
+        name: string;
+        size: number;
+    },
+    readBy?: string[];
 };
 
 type UserProfile = {
@@ -38,8 +44,10 @@ export default function ConversationPage() {
     const { toast } = useToast();
 
     const { firestore, user: currentUser, storage } = useFirebase();
-    const [message, setMessage] = useState('');
+    const [messageText, setMessageText] = useState('');
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     const [isRecording, setIsRecording] = useState(false);
     const [recordingTime, setRecordingTime] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
@@ -70,48 +78,60 @@ export default function ConversationPage() {
     }, [messagesCollectionRef]);
 
     const { data: messages, isLoading } = useCollection<Message>(messagesQuery);
+
      useEffect(() => {
         if (scrollAreaRef.current) {
             scrollAreaRef.current.scrollTo({
                 top: scrollAreaRef.current.scrollHeight,
-                behavior: 'smooth'
+                behavior: 'auto'
             });
         }
     }, [messages]);
 
-    const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        if (!message.trim() || !currentUser || !messagesCollectionRef || !firestore) return;
-        
+    const updateConversationMetadata = (lastMessageText: string) => {
+        if (!currentUser || !firestore || !otherUserId) return;
         const conversationDocRef = doc(firestore, 'chats', conversationId);
-
-        const newMessage = {
-            text: message,
-            senderId: currentUser.uid,
-            timestamp: serverTimestamp(),
-        };
-
-        addDocumentNonBlocking(messagesCollectionRef, newMessage);
-
         setDocumentNonBlocking(conversationDocRef, {
             participants: [currentUser.uid, otherUserId],
             participantDetails: {
-                [currentUser.uid]: {
-                    displayName: currentUser.displayName,
-                    profilePictureUrl: currentUser.photoURL,
-                },
-                [otherUserId!]: {
-                    displayName: otherUser?.displayName,
-                    profilePictureUrl: otherUser?.profilePictureUrl,
-                }
+                [currentUser.uid]: { displayName: currentUser.displayName, profilePictureUrl: currentUser.photoURL },
+                [otherUserId!]: { displayName: otherUser?.displayName, profilePictureUrl: otherUser?.profilePictureUrl }
             },
-            lastMessage: message,
+            lastMessage: lastMessageText,
             lastMessageSender: currentUser.uid,
             lastMessageTimestamp: serverTimestamp(),
         }, { merge: true });
+    }
 
-        setMessage('');
+    const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const trimmedMessage = messageText.trim();
+        if (!trimmedMessage || !currentUser || !messagesCollectionRef) return;
+        
+        addDocumentNonBlocking(messagesCollectionRef, {
+            text: trimmedMessage,
+            senderId: currentUser.uid,
+            timestamp: serverTimestamp(),
+            readBy: [currentUser.uid],
+        });
+        
+        updateConversationMetadata(trimmedMessage);
+        sendNotification(trimmedMessage);
+        setMessageText('');
     };
+
+    const sendNotification = (messageContent: string) => {
+        if (!otherUserId || !currentUser?.displayName) return;
+        fetch('/api/send-notification', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                receiverId: otherUserId,
+                senderName: currentUser.displayName,
+                messageText: messageContent,
+            }),
+        }).catch(err => console.error("Notification trigger failed:", err));
+    }
 
      const startRecording = async () => {
         try {
@@ -119,22 +139,19 @@ export default function ConversationPage() {
             mediaRecorderRef.current = new MediaRecorder(stream);
             const audioChunks: Blob[] = [];
 
-            mediaRecorderRef.current.ondataavailable = event => {
-                audioChunks.push(event.data);
-            };
+            mediaRecorderRef.current.ondataavailable = event => audioChunks.push(event.data);
 
             mediaRecorderRef.current.onstop = async () => {
                 const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                await sendAudioMessage(audioBlob);
-                stream.getTracks().forEach(track => track.stop()); // Stop the microphone access
+                const audioFile = new File([audioBlob], "voice-note.webm", { type: "audio/webm" });
+                await sendMediaMessage(audioFile);
+                stream.getTracks().forEach(track => track.stop());
             };
 
             mediaRecorderRef.current.start();
             setIsRecording(true);
             setRecordingTime(0);
-            recordingIntervalRef.current = setInterval(() => {
-                setRecordingTime(prev => prev + 1);
-            }, 1000);
+            recordingIntervalRef.current = setInterval(() => setRecordingTime(prev => prev + 1), 1000);
         } catch (err) {
             toast({
                 variant: 'destructive',
@@ -152,44 +169,47 @@ export default function ConversationPage() {
         }
     };
 
-    const sendAudioMessage = async (audioBlob: Blob) => {
-        if (!currentUser || !storage || !firestore || !messagesCollectionRef) return;
+    const handleAttachmentClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            sendMediaMessage(file);
+        }
+    };
+
+    const sendMediaMessage = async (file: File) => {
+        if (!currentUser || !storage || !messagesCollectionRef) return;
         
         setIsUploading(true);
+        const lastMessageText = file.type.startsWith('image/') ? '📷 Image' : file.type.startsWith('video/') ? '📹 Video' : file.type.startsWith('audio/') ? '🎤 Voice Message' : '📎 Attachment';
 
         try {
-            const storageRef = ref(storage, `voice-notes/${currentUser.uid}/${Date.now()}.webm`);
-            const uploadResult = await uploadBytes(storageRef, audioBlob);
+            const storageRef = ref(storage, `chat-media/${conversationId}/${Date.now()}-${file.name}`);
+            const uploadResult = await uploadBytes(storageRef, file);
             const downloadUrl = await getDownloadURL(uploadResult.ref);
 
-            const newMessage = {
+            addDocumentNonBlocking(messagesCollectionRef, {
                 senderId: currentUser.uid,
                 timestamp: serverTimestamp(),
                 mediaUrl: downloadUrl,
-                mediaType: 'audio' as const,
-            };
-            addDocumentNonBlocking(messagesCollectionRef, newMessage);
-
-            const conversationDocRef = doc(firestore, 'chats', conversationId);
-            setDocumentNonBlocking(conversationDocRef, {
-                participants: [currentUser.uid, otherUserId],
-                participantDetails: {
-                    [currentUser.uid]: { displayName: currentUser.displayName, profilePictureUrl: currentUser.photoURL },
-                    [otherUserId!]: { displayName: otherUser?.displayName, profilePictureUrl: otherUser?.profilePictureUrl }
-                },
-                lastMessage: 'Voice Message',
-                lastMessageSender: currentUser.uid,
-                lastMessageTimestamp: serverTimestamp(),
-            }, { merge: true });
+                mediaType: file.type,
+                mediaMetadata: { name: file.name, size: file.size },
+                readBy: [currentUser.uid],
+            });
+            
+            updateConversationMetadata(lastMessageText);
+            sendNotification(lastMessageText);
 
         } catch (error) {
-            console.error("Error uploading voice note:", error);
-            toast({ variant: 'destructive', title: 'Upload Failed', description: 'Could not send the voice note.' });
+            console.error("Error uploading media:", error);
+            toast({ variant: 'destructive', title: 'Upload Failed', description: 'Could not send the file.' });
         } finally {
             setIsUploading(false);
         }
     };
-
 
     if (!currentUser) {
         router.push('/login');
@@ -199,7 +219,6 @@ export default function ConversationPage() {
     if (!otherUserId) {
         notFound();
     }
-
 
     return (
         <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full">
@@ -218,37 +237,18 @@ export default function ConversationPage() {
                 <div className="space-y-4 px-4">
                     {isLoading && <p>Loading messages...</p>}
                     {messages?.map(msg => (
-                        <div key={msg.id} className={cn("flex items-end gap-2", msg.senderId === currentUser.uid ? 'justify-end' : '')}>
-                             {msg.senderId !== currentUser.uid && (
-                                <Avatar className="h-8 w-8">
-                                    <AvatarImage src={otherUser?.profilePictureUrl} />
-                                    <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                                </Avatar>
-                            )}
-                            <div className="max-w-md">
-                                <div className={cn("rounded-lg p-3 text-sm", msg.senderId === currentUser.uid ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
-                                    {msg.mediaType === 'audio' && msg.mediaUrl ? (
-                                        <AudioPlayer src={msg.mediaUrl} />
-                                    ) : (
-                                        msg.text
-                                    )}
-                                </div>
-                                <p className={cn("text-xs text-muted-foreground mt-1", msg.senderId === currentUser.uid ? 'text-right' : '')}>
-                                    {msg.timestamp?.toDate ? formatDistanceToNow(msg.timestamp.toDate(), { addSuffix: true }) : 'sending...'}
-                                </p>
-                            </div>
-                              {msg.senderId === currentUser.uid && (
-                                <Avatar className="h-8 w-8">
-                                    <AvatarImage src={currentUser.photoURL || undefined} />
-                                    <AvatarFallback>{currentUser.displayName?.charAt(0) || 'Me'}</AvatarFallback>
-                                </Avatar>
-                            )}
-                        </div>
+                        <MessageBubble 
+                            key={msg.id} 
+                            message={msg} 
+                            isOwnMessage={msg.senderId === currentUser.uid}
+                            otherUser={otherUser}
+                            conversationId={conversationId}
+                        />
                     ))}
                 </div>
             </ScrollArea>
             
-            <footer className="py-4 sticky bottom-0 bg-background px-4">
+            <footer className="py-4 sticky bottom-0 bg-background px-4 border-t">
                 {isRecording ? (
                      <div className="flex items-center gap-2">
                         <Button variant="destructive" size="icon" onClick={stopRecording}>
@@ -263,15 +263,19 @@ export default function ConversationPage() {
                     </div>
                 ) : (
                     <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                        <Button type="button" variant="ghost" size="icon" onClick={handleAttachmentClick} disabled={isUploading}>
+                            <Paperclip className="h-5 w-5" />
+                        </Button>
+                        <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} />
                         <Input 
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
+                            value={messageText}
+                            onChange={(e) => setMessageText(e.target.value)}
                             placeholder="Type a message..."
                             autoComplete="off"
                             disabled={isUploading}
                         />
-                        {message.trim() ? (
-                            <Button type="submit" size="icon" disabled={!message.trim() || isUploading}>
+                        {messageText.trim() ? (
+                            <Button type="submit" size="icon" disabled={!messageText.trim() || isUploading}>
                                 {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4" />}
                             </Button>
                         ) : (
@@ -285,6 +289,101 @@ export default function ConversationPage() {
         </div>
     )
 }
+
+// Sub-components for better organization
+
+interface MessageBubbleProps {
+    message: Message;
+    isOwnMessage: boolean;
+    otherUser: UserProfile | null;
+    conversationId: string;
+}
+
+function MessageBubble({ message, isOwnMessage, otherUser, conversationId }: MessageBubbleProps) {
+    const { firestore, user: currentUser } = useFirebase();
+    const messageRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!messageRef.current || !firestore || !currentUser || isOwnMessage) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting && !message.readBy?.includes(currentUser.uid)) {
+                    const msgDocRef = doc(firestore, 'chats', conversationId, 'messages', message.id);
+                    updateDocumentNonBlocking(msgDocRef, {
+                        readBy: arrayUnion(currentUser.uid)
+                    });
+                    observer.disconnect(); // Mark as read only once
+                }
+            },
+            { threshold: 0.8 }
+        );
+
+        observer.observe(messageRef.current);
+        return () => observer.disconnect();
+    }, [message, firestore, currentUser, isOwnMessage, conversationId]);
+
+    const isRead = isOwnMessage && otherUser && message.readBy?.includes(otherUser.id);
+    const sentAt = message.timestamp?.toDate ? format(message.timestamp.toDate(), 'p') : '';
+
+    return (
+        <div ref={messageRef} className={cn("flex items-end gap-2", isOwnMessage ? 'justify-end' : '')}>
+            {!isOwnMessage && (
+                <Avatar className="h-8 w-8 self-end">
+                    <AvatarImage src={otherUser?.profilePictureUrl} />
+                    <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                </Avatar>
+            )}
+            <div className="max-w-md">
+                <div className={cn("rounded-lg p-3 text-sm", isOwnMessage ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                    <MediaDisplay message={message} />
+                    {message.text && <p>{message.text}</p>}
+                </div>
+                 <div className={cn("text-xs text-muted-foreground mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '')}>
+                    <span>{sentAt}</span>
+                    {isOwnMessage && (isRead ? <CheckCheck className="h-4 w-4 text-blue-500" /> : <Check className="h-4 w-4" />)}
+                 </div>
+            </div>
+            {isOwnMessage && (
+                <Avatar className="h-8 w-8 self-end">
+                    <AvatarImage src={currentUser?.photoURL || undefined} />
+                    <AvatarFallback>{currentUser?.displayName?.charAt(0) || 'Me'}</AvatarFallback>
+                </Avatar>
+            )}
+        </div>
+    );
+}
+
+function MediaDisplay({ message }: { message: Message }) {
+    if (!message.mediaUrl || !message.mediaType) return null;
+
+    if (message.mediaType.startsWith('image/')) {
+        return (
+            <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer">
+                <Image src={message.mediaUrl} alt={message.mediaMetadata?.name || 'Sent image'} width={300} height={300} className="rounded-md object-cover" />
+            </a>
+        );
+    }
+    if (message.mediaType.startsWith('video/')) {
+        return <video src={message.mediaUrl} controls className="rounded-md w-full max-w-xs" />;
+    }
+    if (message.mediaType.startsWith('audio/')) {
+        return <AudioPlayer src={message.mediaUrl} />;
+    }
+    
+    // Fallback for other file types
+    return (
+        <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 bg-background/20 p-3 rounded-md hover:bg-background/40">
+            <FileText className="h-8 w-8" />
+            <div className="flex-1">
+                <p className="font-semibold truncate">{message.mediaMetadata?.name || 'File'}</p>
+                {message.mediaMetadata?.size && <p className="text-xs opacity-80">{(message.mediaMetadata.size / 1024 / 1024).toFixed(2)} MB</p>}
+            </div>
+            <Download className="h-5 w-5" />
+        </a>
+    );
+}
+
 
 function AudioPlayer({ src }: { src: string }) {
     const audioRef = useRef<HTMLAudioElement>(null);
@@ -306,43 +405,39 @@ function AudioPlayer({ src }: { src: string }) {
     useEffect(() => {
         const audio = audioRef.current;
         if (audio) {
-            const setAudioData = () => {
-                setDuration(audio.duration);
-                setCurrentTime(audio.currentTime);
-            };
+            const setAudioData = () => { setDuration(audio.duration); setCurrentTime(audio.currentTime); };
             const setAudioTime = () => setCurrentTime(audio.currentTime);
-
+            const onEnded = () => setIsPlaying(false);
+            
             audio.addEventListener('loadeddata', setAudioData);
             audio.addEventListener('timeupdate', setAudioTime);
-            audio.addEventListener('ended', () => setIsPlaying(false));
+            audio.addEventListener('ended', onEnded);
 
             return () => {
                 audio.removeEventListener('loadeddata', setAudioData);
                 audio.removeEventListener('timeupdate', setAudioTime);
-                audio.removeEventListener('ended', () => setIsPlaying(false));
+                audio.removeEventListener('ended', onEnded);
             };
         }
     }, []);
     
     const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+    const formatTime = (time: number) => new Date(time * 1000).toISOString().substr(14, 5);
 
     return (
         <div className="flex items-center gap-2 w-64">
             <audio ref={audioRef} src={src} preload="metadata"></audio>
-            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0">
+            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0 hover:bg-white/20">
                 {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </Button>
-            <div className="flex-1 h-1 bg-white/30 rounded-full">
-                 <div className="h-1 bg-white rounded-full" style={{ width: `${progress}%` }}></div>
+            <div className="relative flex-1 h-1 bg-white/30 rounded-full">
+                 <div className="absolute h-1 bg-white rounded-full" style={{ width: `${progress}%` }}></div>
             </div>
             <span className="text-xs font-mono w-12 text-right">
-                {duration > 0 ? new Date(currentTime * 1000).toISOString().substr(14, 5) : "00:00"}
+                {duration > 0 ? formatTime(currentTime) : "00:00"}
             </span>
         </div>
     );
 }
-
-
-    
 
     

@@ -1,17 +1,27 @@
+
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow public read access to all files.
-    match /{allPaths=**} {
+
+    // Publicly readable user uploads (avatars, product images)
+    // Users can only write to their own folder.
+    match /uploads/{userId}/{allPaths=**} {
       allow read;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Allow authenticated users to write to an `uploads` directory.
-    // This is a common pattern for user-generated content.
-    // The {userId} wildcard ensures that users can only write to their own subfolder.
-    match /uploads/{userId}/{fileId} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+    // Secure chat media. Only participants can read/write.
+    match /chat-media/{chatId}/{fileId} {
+      allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      
+      // Also validate file size and type on write
+      allow write: if request.auth != null 
+                   && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+                   && request.resource.size < 25 * 1024 * 1024 // 25MB limit
+                   && request.resource.contentType.matches('image/.*|video/.*|audio/.*|application/pdf|application/zip|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.ms-excel|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
   }
 }
+
+    

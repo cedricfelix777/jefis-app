@@ -228,7 +228,11 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow update, delete: if false; // Messages are immutable
+        // Allow participants to update the readBy field to mark messages as read
+        allow update: if isSignedIn() 
+                      && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']);
+        allow delete: if false; // Messages are immutable
       }
     }
     
@@ -270,5 +274,7 @@ service cloud.firestore {
     }
   }
 }
+
+    
 
     
