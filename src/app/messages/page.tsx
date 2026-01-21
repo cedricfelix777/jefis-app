@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CallHistory } from "@/components/call-history";
 
 
 type Conversation = {
@@ -126,12 +127,8 @@ export default function MessagesPage() {
                 </TabsContent>
                 <TabsContent value="calls">
                      <Card className="mt-4">
-                        <CardContent className="text-center py-20 text-muted-foreground">
-                            <Phone className="mx-auto h-12 w-12" />
-                            <h3 className="mt-4 text-lg font-semibold">No Call History</h3>
-                            <p className="mt-2 text-sm">
-                                Your voice and video call history will appear here. This feature is coming soon!
-                            </p>
+                        <CardContent className="p-0">
+                           <CallHistory />
                         </CardContent>
                     </Card>
                 </TabsContent>

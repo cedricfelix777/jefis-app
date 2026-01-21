@@ -13,7 +13,7 @@ import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { deleteDocumentNonBlocking, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 
@@ -125,6 +125,30 @@ export default function ProfilePage() {
         router.push(`/messages/${conversationId}`);
     }
     
+    const handleCall = async () => {
+        if (!currentUser || !firestore || !profile) {
+            router.push('/login');
+            return;
+        }
+        const callsCollection = collection(firestore, 'calls');
+        const newCall = {
+            callerId: currentUser.uid,
+            callerName: currentUser.displayName,
+            callerAvatar: currentUser.photoURL,
+            receiverId: profile.id,
+            receiverName: profile.displayName,
+            receiverAvatar: profile.profilePictureUrl,
+            participants: [currentUser.uid, profile.id],
+            status: 'offered' as const,
+            type: 'video' as const,
+            createdAt: serverTimestamp(),
+        };
+        const docRef = await addDocumentNonBlocking(callsCollection, newCall);
+        if (docRef) {
+            router.push(`/call/${docRef.id}`);
+        }
+    }
+    
     const AccountTypeBadge = ({ type }: { type: AccountType | undefined }) => {
         if (!type) return null;
         const { icon: Icon, label } = accountTypeDetails[type] || {};
@@ -168,6 +192,9 @@ export default function ProfilePage() {
                                 </Button>
                             ) : (
                                 <>
+                                <Button variant="outline" size="sm" onClick={handleCall}>
+                                    <Video className="mr-2 h-4 w-4" /> Call
+                                </Button>
                                 <Button variant="outline" size="sm" onClick={handleMessage}>
                                     <MessageCircle className="mr-2 h-4 w-4" /> Message
                                 </Button>

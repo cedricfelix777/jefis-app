@@ -13,7 +13,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { type Comment as CommentType } from "@/lib/data";
 import { products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -161,9 +161,34 @@ export default function ProductDetailPage() {
     if (!product || !product.seller.contact) return;
     window.location.href = `tel:${product.seller.contact}`;
   };
+  
+  const handleStartVideoCall = async () => {
+    if (!user || !firestore || !product) return showLoginToast();
+    const callsCollection = collection(firestore, 'calls');
+    const newCall = {
+        callerId: user.uid,
+        callerName: user.displayName,
+        callerAvatar: user.photoURL,
+        receiverId: product.seller.id,
+        receiverName: product.seller.name,
+        receiverAvatar: product.seller.avatarUrl,
+        participants: [user.uid, product.seller.id],
+        status: 'offered',
+        type: 'video',
+        createdAt: serverTimestamp(),
+    };
+    const docRef = await addDocumentNonBlocking(callsCollection, newCall);
+    if(docRef) {
+      router.push(`/call/${docRef.id}`);
+    }
+  }
 
   const handleMessageSeller = () => {
     if (!user || !product) return showLoginToast();
+    if (user.uid === product.seller.id) {
+        toast({ title: "This is your own listing." });
+        return;
+    }
     const conversationId = [user.uid, product.seller.id].sort().join('_');
     router.push(`/messages/${conversationId}`);
   }
@@ -422,7 +447,11 @@ export default function ProductDetailPage() {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleStartCall}>
                     <PhoneCall className="mr-2 h-4 w-4" />
-                    <span>Start a Call</span>
+                    <span>Start an Audio Call</span>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem onClick={handleStartVideoCall}>
+                    <Video className="mr-2 h-4 w-4" />
+                    <span>Start a Video Call</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -536,4 +565,3 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
         </div>
     );
 }
-

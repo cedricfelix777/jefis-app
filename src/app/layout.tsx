@@ -14,6 +14,7 @@ import { CategoryNav } from '@/components/category-nav';
 import { LifestyleWidget } from '@/components/lifestyle-widget';
 import { SubCategoryNav } from '@/components/sub-category-nav';
 import { ChatbotWidget } from '@/components/chatbot-widget';
+import { CallProvider } from '@/components/call-provider';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -66,6 +67,7 @@ export default function RootLayout({
         >
           <FirebaseClientProvider>
               <ServiceWorkerRegistrar />
+              <CallProvider />
               <div className="relative flex min-h-screen flex-col overflow-hidden">
                 <SiteHeader />
                 <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
