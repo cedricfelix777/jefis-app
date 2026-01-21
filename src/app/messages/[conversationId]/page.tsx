@@ -61,7 +61,7 @@ export default function ConversationPage() {
 
     const messagesCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
-        return collection(firestore, 'messages', conversationId, 'chats');
+        return collection(firestore, 'chats', conversationId, 'messages');
     }, [firestore, conversationId]);
 
     const messagesQuery = useMemoFirebase(() => {
@@ -83,7 +83,7 @@ export default function ConversationPage() {
         e.preventDefault();
         if (!message.trim() || !currentUser || !messagesCollectionRef || !firestore) return;
         
-        const conversationDocRef = doc(firestore, 'messages', conversationId);
+        const conversationDocRef = doc(firestore, 'chats', conversationId);
 
         const newMessage = {
             text: message,
@@ -170,7 +170,7 @@ export default function ConversationPage() {
             };
             addDocumentNonBlocking(messagesCollectionRef, newMessage);
 
-            const conversationDocRef = doc(firestore, 'messages', conversationId);
+            const conversationDocRef = doc(firestore, 'chats', conversationId);
             setDocumentNonBlocking(conversationDocRef, {
                 participants: [currentUser.uid, otherUserId],
                 participantDetails: {
@@ -342,5 +342,7 @@ function AudioPlayer({ src }: { src: string }) {
     );
 }
 
+
+    
 
     

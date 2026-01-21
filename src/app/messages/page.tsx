@@ -35,7 +35,7 @@ export default function MessagesPage() {
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
-            collection(firestore, 'messages'), 
+            collection(firestore, 'chats'), 
             where('participants', 'array-contains', user.uid), 
             orderBy('lastMessageTimestamp', 'desc')
         );
@@ -160,3 +160,5 @@ function ConversationSkeleton() {
         </div>
     )
 }
+
+    

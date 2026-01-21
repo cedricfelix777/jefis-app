@@ -212,22 +212,22 @@ service cloud.firestore {
 
 
     //-------------------------------------------------------------------------
-    // Messages (/messages)
+    // Chats (/chats)
     //-------------------------------------------------------------------------
 
     /**
      * @description Secures private messages between two users or within a group.
-     * @path /messages/{conversationId}/chats/{messageId}
+     * @path /chats/{chatId}/messages/{messageId}
      * @allow (read, list) A user can read messages in a conversation they are part of.
      * @allow (create) A user can send a message in a conversation they are part of.
      * @principle Enforces access for a closed set of collaborators. The user's UID must be in the `participants` array of the parent conversation document.
      */
-    match /messages/{conversationId} {
+    match /chats/{chatId} {
       allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
       allow list: if isSignedIn() && request.query.where.participants.array_contains == request.auth.uid;
 
-      match /chats/{messageId} {
-        allow read, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/messages/$(conversationId)).data.participants;
+      match /messages/{messageId} {
+        allow read, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
         allow update, delete: if false; // Messages are immutable
       }
     }
@@ -270,3 +270,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
