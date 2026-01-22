@@ -23,6 +23,7 @@ export function IncomingCallProvider() {
         if (!user || !firestore) return null;
         return query(
             collection(firestore, 'calls'),
+            where('participants', 'array-contains', user.uid),
             where('receiverId', '==', user.uid),
             where('status', '==', 'offered')
         );
