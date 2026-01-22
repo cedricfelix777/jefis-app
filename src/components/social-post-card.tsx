@@ -6,7 +6,7 @@ import type { SocialPost } from '@/lib/social-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Share2, MoreHorizontal, Eye, Send, ThumbsUp, Bookmark } from 'lucide-react';
+import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
@@ -19,6 +19,8 @@ import { ScrollArea } from './ui/scroll-area';
 import { Input } from './ui/input';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
+import { VerificationBadge } from './verification-badge';
+import { UserActionsMenu } from './user-actions-menu';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -122,14 +124,19 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                     </Avatar>
                 </Link>
                 <div className="flex-1">
-                    <Link href={`/profile/${post.userId}`} className="font-semibold hover:underline">{post.userName}</Link>
+                    <div className="flex items-center gap-2">
+                        <Link href={`/profile/${post.userId}`} className="font-semibold hover:underline">{post.userName}</Link>
+                        <VerificationBadge status={post.userVerificationStatus} />
+                    </div>
                     <p className="text-xs text-muted-foreground">
                         {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
                     </p>
                 </div>
-                <Button variant="ghost" size="icon">
-                    <MoreHorizontal className="h-5 w-5" />
-                </Button>
+                 <UserActionsMenu
+                  reportedUserId={post.userId}
+                  reportedContentId={post.id}
+                  reportedContentType="post"
+                />
             </CardHeader>
             <CardContent>
                 {post.content && <p className="mb-4 whitespace-pre-wrap" style={contentStyle}>{post.content}</p>}
@@ -220,5 +227,3 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         </Card>
     );
 }
-
-    

@@ -112,8 +112,7 @@ service cloud.firestore {
         /**
          * @description Secures the 'following' subcollection for a user.
          * @path /users/{userId}/following/{followingId}
-         * @allow (read) Any signed-in user can see who a user is following.
-         * @allow (write) A user can only modify their own 'following' list.
+         * @allow (read, write) A user can only modify their own 'following' list.
          * @principle Path-based ownership for a user's social graph.
          */
         match /following/{followingId} {
@@ -164,6 +163,13 @@ service cloud.firestore {
         match /transactions/{transactionId} {
             allow list, get, create, update, delete: if isOwner(userId);
         }
+
+        //-------------------------------------------------------------------------
+        // Blocked Users Subcollection
+        //-------------------------------------------------------------------------
+        match /blocked/{blockedId} {
+            allow read, write: if isOwner(userId);
+        }
     }
 
     //-------------------------------------------------------------------------
@@ -205,7 +211,7 @@ service cloud.firestore {
       // Allow owner to edit, or any signed-in user to increment likes.
       allow update: if isSignedIn() && resource != null && (
                       (isOwner(resource.data.userId) && ownerIsImmutable() && request.resource.data.phoneListingId == resource.data.phoneListingId) || 
-                      (request.resource.data.likes == resource.data.likes + 1)
+                      (request.resource.data.likes == request.resource.data.likes + 1)
                     );
       allow delete: if isSignedIn() && resource != null && isOwner(resource.data.userId);
     }
@@ -272,6 +278,14 @@ service cloud.firestore {
         match /{candidateCollection=**} {
             allow read, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/calls/$(callId)).data.participants;
         }
+    }
+
+    //-------------------------------------------------------------------------
+    // Reports (/reports)
+    //-------------------------------------------------------------------------
+    match /reports/{reportId} {
+        allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;
+        allow read, list, update, delete: if false; // Admin only
     }
   }
 }

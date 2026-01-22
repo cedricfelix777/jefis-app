@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { VerificationBadge } from '@/components/verification-badge';
+import { UserActionsMenu } from '@/components/user-actions-menu';
 
 type AccountType = 'person' | 'company' | 'shop';
 
@@ -27,6 +29,7 @@ type UserProfile = {
     profilePictureUrl?: string;
     createdAt: string;
     accountType?: AccountType;
+    verificationStatus?: 'verified' | 'new' | 'unverified';
 };
 
 const accountTypeDetails: Record<AccountType, { icon: React.ElementType, label: string }> = {
@@ -51,62 +54,52 @@ export default function ProfilePage() {
     const { data: profile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
     const listingsCollectionRef = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !userId) return null;
         return collection(firestore, 'phoneListings');
-    }, [firestore]);
+    }, [firestore, userId]);
 
-    const userListingsQuery = useMemoFirebase(() => {
-        if (!listingsCollectionRef || !userId) return null;
+    const listingsQuery = useMemoFirebase(() => {
+        if (!listingsCollectionRef) return null;
         return query(listingsCollectionRef, where('seller.id', '==', userId));
     }, [listingsCollectionRef, userId]);
-    
-    const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(userListingsQuery);
 
-    const followersCollectionRef = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return collection(firestore, 'users', userId, 'followers');
-    }, [firestore, userId]);
-    const { data: followers } = useCollection(followersCollectionRef);
-
-    const followingCollectionRef = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return collection(firestore, 'users', userId, 'following');
-    }, [firestore, userId]);
-    const { data: following } = useCollection(followingCollectionRef);
+    const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(listingsQuery);
 
     const followDocRef = useMemoFirebase(() => {
-        if (!firestore || !currentUser || !userId || currentUser.uid === userId) return null;
+        if (!currentUser?.uid || !userId || currentUser?.uid === userId) return null;
         return doc(firestore, 'users', currentUser.uid, 'following', userId);
-    }, [firestore, currentUser, userId]);
-
+    }, [firestore, currentUser?.uid, userId]);
     const { data: followDoc } = useDoc(followDocRef);
     const isFollowing = !!followDoc;
 
     const isOwnProfile = currentUser?.uid === userId;
 
-    const handleFollowToggle = () => {
-        if (!followDocRef || !currentUser || !firestore) {
+    if (!isProfileLoading && !profile) {
+        notFound();
+    }
+
+    const handleFollowToggle = async () => {
+        if (!currentUser?.uid) {
+            toast({
+                variant: 'destructive',
+                title: 'Log in required',
+                description: 'You must be logged in to follow accounts',
+            });
             router.push('/login');
             return;
-        };
-    
+        }
+        if (!followDocRef) return;
+
         if (isFollowing) {
             deleteDocumentNonBlocking(followDocRef);
-            const targetFollowerDoc = doc(firestore, 'users', userId, 'followers', currentUser.uid);
-            deleteDocumentNonBlocking(targetFollowerDoc);
             toast({
                 title: "Unfollowed",
                 description: `You are no longer following ${profile?.displayName}.`,
             });
         } else {
-            setDocumentNonBlocking(followDocRef, {
+             setDocumentNonBlocking(followDocRef, {
                 followingId: userId,
-                followerId: currentUser.uid,
-                timestamp: serverTimestamp()
-            }, {});
-            const targetFollowerDoc = doc(firestore, 'users', userId, 'followers', currentUser.uid);
-            setDocumentNonBlocking(targetFollowerDoc, {
-                followerId: currentUser.uid,
+                followerId: currentUser?.uid,
                 timestamp: serverTimestamp()
             }, {});
             toast({
@@ -114,179 +107,128 @@ export default function ProfilePage() {
                 description: `You are now following ${profile?.displayName}.`,
             });
         }
-    }
+    };
 
-    const handleMessage = () => {
-        if (!currentUser) {
-            router.push('/login');
-            return;
-        }
-        const conversationId = [currentUser.uid, userId].sort().join('_');
-        router.push(`/messages/${conversationId}`);
-    }
-    
-    const handleCall = async () => {
-        if (!currentUser || !firestore || !profile) {
-            router.push('/login');
-            return;
-        }
-        const callsCollection = collection(firestore, 'calls');
-        const newCall = {
-            callerId: currentUser.uid,
-            callerName: currentUser.displayName,
-            callerAvatar: currentUser.photoURL,
-            receiverId: profile.id,
-            receiverName: profile.displayName,
-            receiverAvatar: profile.profilePictureUrl,
-            participants: [currentUser.uid, profile.id],
-            status: 'offered' as const,
-            type: 'video' as const,
-            createdAt: serverTimestamp(),
-        };
-        const docRef = await addDocumentNonBlocking(callsCollection, newCall);
-        if (docRef) {
-            router.push(`/call/${docRef.id}`);
-        }
-    }
-    
-    const AccountTypeBadge = ({ type }: { type: AccountType | undefined }) => {
-        if (!type) return null;
-        const { icon: Icon, label } = accountTypeDetails[type] || {};
-        if (!Icon) return null;
-    
-        return (
-            <Badge variant="secondary" className="flex items-center gap-2">
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
-            </Badge>
-        );
-    }
+    const handleEditProfile = () => {
+        router.push('/profile/edit');
+    };
 
-    if (isProfileLoading) {
-        return <ProfileSkeleton />;
-    }
-
-    if (!profile) {
-        notFound();
-    }
 
     return (
-        <div className="container max-w-4xl mx-auto py-8 px-4 pb-24">
-            <Card className="overflow-hidden">
-                <CardHeader className="p-0">
-                    <div className="relative h-40 bg-muted">
-                        <div className="absolute bottom-4 left-4 flex items-end gap-4">
-                            <Avatar className="h-24 w-24 border-4 border-background bg-background">
-                                <AvatarImage src={profile.profilePictureUrl} alt={profile.displayName} />
-                                <AvatarFallback className="text-3xl">
-                                    {profile.displayName?.charAt(0).toUpperCase()}
-                                </AvatarFallback>
-                            </Avatar>
-                        </div>
-                         <div className="absolute top-4 right-4 flex gap-2">
-                            {isOwnProfile ? (
-                                <Button variant="outline" size="sm" asChild>
-                                    <a href="/onboarding">
-                                      <Edit className="mr-2 h-4 w-4" /> Edit Profile
-                                    </a>
-                                </Button>
-                            ) : (
-                                <>
-                                <Button variant="outline" size="sm" onClick={handleCall}>
-                                    <Video className="mr-2 h-4 w-4" /> Call
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={handleMessage}>
-                                    <MessageCircle className="mr-2 h-4 w-4" /> Message
-                                </Button>
-                                <Button variant={isFollowing ? 'default' : 'outline'} size="sm" onClick={handleFollowToggle} disabled={!currentUser}>
-                                    {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                                    {isFollowing ? 'Following' : 'Follow'}
-                                </Button>
-                                </>
-                            )}
+        <div className="container max-w-4xl mx-auto py-8 px-4">
+            {isProfileLoading ? (
+                <div className="space-y-4">
+                    <div className="flex items-center space-x-4">
+                        <Skeleton className="h-16 w-16 rounded-full" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-32" />
+                            <Skeleton className="h-4 w-48" />
                         </div>
                     </div>
-                </CardHeader>
-                <CardContent className="pt-16 p-6">
-                    <div className="flex items-center gap-4">
-                        <h1 className="text-2xl font-bold">{profile.displayName}</h1>
-                        <AccountTypeBadge type={profile.accountType} />
-                    </div>
-                    <p className="text-sm text-muted-foreground">@{profile.displayName?.toLowerCase().replace(/\s/g, '')}</p>
-                    <p className="mt-4 text-foreground/80">{profile.bio || "No bio yet."}</p>
-                    <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
-                        <span><span className="font-bold text-foreground">{listings?.length || 0}</span> Posts</span>
-                        <span><span className="font-bold text-foreground">{followers?.length || 0}</span> Followers</span>
-                        <span><span className="font-bold text-foreground">{following?.length || 0}</span> Following</span>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Tabs defaultValue="posts" className="mt-8">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="posts"><Grid className="mr-2 h-4 w-4" /> Posts</TabsTrigger>
-                    <TabsTrigger value="reels"><Video className="mr-2 h-4 w-4" /> Reels</TabsTrigger>
-                </TabsList>
-                <TabsContent value="posts">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-                        {areListingsLoading ? (
-                           [...Array(3)].map((_, i) => <Skeleton key={i} className="h-96 w-full" />)
-                        ) : listings && listings.length > 0 ? (
-                            listings.map((product) => (
-                                <ProductCard key={product.id} product={product as Product} />
-                            ))
-                        ) : (
-                            <div className="col-span-full text-center py-20 text-muted-foreground">
-                                <Camera className="mx-auto h-12 w-12" />
-                                <h3 className="mt-4 text-lg font-semibold">No posts yet</h3>
-                                <p className="mt-2 text-sm">
-                                    When {isOwnProfile ? 'you' : profile.displayName} post items, they'll appear here.
-                                </p>
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                    <Skeleton className="h-4 w-full" />
+                </div>
+            ) : (
+                <div className="space-y-6">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <div className="flex items-center space-x-4">
+                                <Avatar className="h-16 w-16">
+                                    <AvatarImage src={profile?.profilePictureUrl || undefined} alt={profile?.displayName || "Profile Picture"} />
+                                    <AvatarFallback>{profile?.displayName?.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div className="space-y-1">
+                                    <CardTitle className="text-2xl font-bold flex items-center gap-2">
+                                        {profile?.displayName}
+                                        <VerificationBadge status={profile?.verificationStatus} />
+                                    </CardTitle>
+                                    <p className="text-sm text-muted-foreground">
+                                        Joined {new Date(profile?.createdAt).toLocaleDateString()}
+                                    </p>
+                                </div>
                             </div>
-                        )}
-                    </div>
-                </TabsContent>
-                 <TabsContent value="reels">
-                    <div className="text-center py-20 text-muted-foreground col-span-full">
-                        <Video className="mx-auto h-12 w-12" />
-                        <h3 className="mt-4 text-lg font-semibold">No reels yet</h3>
-                        <p className="mt-2 text-sm">
-                            When {isOwnProfile ? 'you' : profile.displayName} post reels, they'll appear here.
-                        </p>
-                    </div>
-                </TabsContent>
-            </Tabs>
+                             <div className="flex items-center gap-2">
+                                {isOwnProfile ? (
+                                    <Button onClick={handleEditProfile}>
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        Edit Profile
+                                    </Button>
+                                ) : (
+                                    <>
+                                        <Button variant={isFollowing ? "default" : "outline"} onClick={handleFollowToggle}>
+                                            {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                                            {isFollowing ? "Following" : "Follow"}
+                                        </Button>
+                                         <Button onClick={() => router.push(`/messages/${[currentUser?.uid, userId].sort().join('_')}`)}>
+                                            <MessageCircle className="mr-2 h-4 w-4" />
+                                            Message
+                                        </Button>
+                                    </>
+                                )}
+                                 <UserActionsMenu reportedUserId={userId} />
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {profile?.accountType && (
+                                <Badge variant="secondary" className="mb-4">
+                                    {accountTypeDetails[profile.accountType].label}
+                                </Badge>
+                            )}
+                            <div className="text-sm text-muted-foreground">{profile?.bio || <span className='italic'>No bio provided.</span>}</div>
+                        </CardContent>
+                    </Card>
+
+                    <Tabs defaultValue="listings" className="w-full">
+                        <TabsList>
+                            <TabsTrigger value="listings">
+                                <Grid className="mr-2 h-4 w-4" />
+                                Listings
+                            </TabsTrigger>
+                           {isOwnProfile && (
+                                <TabsTrigger value="saved">
+                                    <Bookmark className="mr-2 h-4 w-4" />
+                                    Saved
+                                </TabsTrigger>
+                            )}
+                        </TabsList>
+                        <TabsContent value="listings" className="space-y-4">
+                            {areListingsLoading ? (
+                                <div className="grid sm:grid-cols-2 gap-4">
+                                    {[...Array(6)].map((_, i) => (
+                                        <div key={i} className="space-y-2">
+                                            <Skeleton className="h-40 w-full rounded-md" />
+                                            <Skeleton className="h-4 w-32" />
+                                            <Skeleton className="h-4 w-48" />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : listings?.length ? (
+                                <div className="grid sm:grid-cols-2 gap-4">
+                                    {listings.map((listing) => (
+                                        <ProductCard key={listing.id} product={listing} />
+                                    ))}
+                                </div>
+                            ) : (
+                                <Card>
+                                    <CardContent className="py-8 text-center">
+                                        This user has no listings yet.
+                                    </CardContent>
+                                </Card>
+                            )}
+                        </TabsContent>
+                         {isOwnProfile && (
+                            <TabsContent value="saved" className="space-y-4">
+                                <Card>
+                                    <CardContent className="py-8 text-center">
+                                        Saved content will appear here.
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                         )}
+                    </Tabs>
+                </div>
+            )}
         </div>
     );
-}
-
-function ProfileSkeleton() {
-    return (
-        <div className="container max-w-4xl mx-auto py-8 px-4 pb-24">
-            <Card>
-                 <CardHeader className="p-0">
-                    <Skeleton className="h-40 w-full" />
-                 </CardHeader>
-                 <CardContent className="pt-16 p-6">
-                    <Skeleton className="h-8 w-48 mb-2" />
-                    <Skeleton className="h-4 w-32 mb-4" />
-                    <Skeleton className="h-4 w-full mb-1" />
-                    <Skeleton className="h-4 w-2/3 mb-4" />
-                    <div className="flex gap-4">
-                        <Skeleton className="h-4 w-20" />
-                        <Skeleton className="h-4 w-20" />
-                        <Skeleton className="h-4 w-20" />
-                    </div>
-                 </CardContent>
-            </Card>
-            <div className="mt-8">
-                 <Skeleton className="h-10 w-full" />
-                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-                    <Skeleton className="h-96 w-full" />
-                    <Skeleton className="h-96 w-full" />
-                    <Skeleton className="h-96 w-full" />
-                 </div>
-            </div>
-        </div>
-    )
 }

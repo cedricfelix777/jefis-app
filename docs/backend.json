@@ -64,6 +64,11 @@
           "type": "string",
           "format": "date-time",
           "description": "The timestamp when the user account was created."
+        },
+        "verificationStatus": {
+            "type": "string",
+            "description": "The verification status of the user's account.",
+            "enum": ["verified", "new", "unverified"]
         }
       },
       "required": [
@@ -472,6 +477,31 @@
             "sdpMLineIndex": { "type": "number" }
         },
         "required": ["candidate", "sdpMid", "sdpMLineIndex"]
+    },
+    "Report": {
+        "title": "Report",
+        "type": "object",
+        "description": "Represents a report made by a user against another user or content.",
+        "properties": {
+            "reporterId": { "type": "string" },
+            "reportedUserId": { "type": "string" },
+            "reportedContentId": { "type": "string" },
+            "reportedContentType": { "type": "string", "enum": ["post", "comment", "profile"] },
+            "reason": { "type": "string", "enum": ["spam", "scam", "fake_business", "abusive_behavior"] },
+            "timestamp": { "type": "string", "format": "date-time" }
+        },
+        "required": ["reporterId", "reportedUserId", "reason", "timestamp"]
+    },
+    "Block": {
+        "title": "Block",
+        "type": "object",
+        "description": "Represents a block relationship from one user to another.",
+        "properties": {
+            "blockerId": { "type": "string" },
+            "blockedId": { "type": "string" },
+            "timestamp": { "type": "string", "format": "date-time" }
+        },
+        "required": ["blockerId", "blockedId", "timestamp"]
     }
   },
   "auth": {
@@ -706,12 +736,24 @@
           "schema": { "$ref": "#/backend/entities/IceCandidate" },
           "description": "Stores ICE candidates from the receiver."
         }
+      },
+      {
+        "path": "/reports/{reportId}",
+        "definition": {
+          "entityName": "Report",
+          "schema": { "$ref": "#/backend/entities/Report" },
+          "description": "Stores user-submitted reports for moderation."
+        }
+      },
+      {
+        "path": "/users/{userId}/blocked/{blockedId}",
+        "definition": {
+          "entityName": "Block",
+          "schema": { "$ref": "#/backend/entities/Block" },
+          "description": "Stores a list of users that a specific user has blocked."
+        }
       }
     ],
     "reasoning": "The Firestore structure is designed to be secure, scalable, and easily debuggable, following the core design principles and strategy mandates. It uses path-based ownership and denormalization to achieve authorization independence and support secure list operations. The structure focuses on clarity of intent for easier debugging and maintenance.\n\n**Authorization Independence:**\n\n*   The `PhoneListing` documents are stored under `/users/{userId}/phoneListings/{phoneListingId}` which inherently links the listing to its owner.  No `get()` calls are needed to check ownership.\n*   Comments are stored under `/phoneListings/{phoneListingId}/comments/{commentId}` and the `userId` of the user who created the comment is denormalized into each comment document.  This allows listing comments and verifying ownership of comments without `get()` calls.\n\n**Structural Segregation:**\n\n*   User data is stored separately under `/users/{userId}`, ensuring that all documents in the `users` collection share the same security requirements.\n*   Phone listings, comments, messages, and notifications are stored in separate collections, each with its own specific security rules.\n\n**Access Modeling:**\n\n*   Private user data is stored under `/users/{userId}`, following path-based ownership.\n*   Phone listings are owned by users and stored under `/users/{userId}/phoneListings/{phoneListingId}`.\n*   Comments belong to phone listings and are stored under `/phoneListings/{phoneListingId}/comments/{commentId}`.\n*   Messages are structured within conversations. A top-level `messages` collection holds `conversation` documents. Each `conversation` has a `chats` subcollection for the actual messages. This allows for both direct and group messages, authorized by a `participants` array in the `conversation` document.\n*   Notifications are stored under `/users/{userId}/notifications/{notificationId}` and are specific to each user.\n*   Lifestyle tools data (notes, tasks, transactions) are stored in user-specific subcollections to ensure data privacy and ownership.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure supports secure list operations by storing user-owned data under `/users/{userId}`. This allows listing all phone listings for a specific user without using `get()` calls in security rules.\n*   Storing comments under `/phoneListings/{phoneListingId}/comments/{commentId}` along with the `userId` field denormalized in each comment allows listing comments and verifying ownership of comments without `get()` calls, thereby preventing rules from acting as filters.\n\n**Additional Considerations**\n\n*   This design stores media files (videos, texts, and images) in Google Cloud Storage. Storing these files directly in Firestore documents is not recommended due to Firestore's limitations on document size and performance. Cloud Storage is more suitable for handling media files and can be accessed securely using Firebase Authentication and Storage security rules.\n*   The data structure is optimized for real-time price display, location display, and phone model pictures, with clear paths for accessing and displaying this information in the UI."
   }
 }
-
-    
-
-    

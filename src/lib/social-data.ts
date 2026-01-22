@@ -19,6 +19,7 @@ export type SocialPost = {
   userId: string;
   userName: string;
   userAvatar: string;
+  userVerificationStatus?: 'verified' | 'new' | 'unverified';
   content: string;
   contentStyle?: TextStyle;
   caption?: string;
@@ -39,6 +40,7 @@ export const socialPosts: SocialPost[] = [
         userId: 'seller-1',
         userName: 'Apple Resellers TZ',
         userAvatar: findImage('user-1'),
+        userVerificationStatus: 'verified',
         content: "Just enjoying the beautiful weather in Arusha today! ☀️ What's everyone up to?",
         createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
         likes: 15,
@@ -50,6 +52,7 @@ export const socialPosts: SocialPost[] = [
         userId: 'seller-3',
         userName: 'Gadget World',
         userAvatar: findImage('user-3'),
+        userVerificationStatus: 'verified',
         content: "New shipment of gaming accessories just arrived!",
         contentStyle: {
             fontWeight: 'bold',
@@ -72,6 +75,7 @@ export const socialPosts: SocialPost[] = [
         userId: 'seller-2',
         userName: 'Tech Savvy',
         userAvatar: findImage('user-2'),
+        userVerificationStatus: 'new',
         content: "Quick tour of our shop in Mwanza! Come visit us for the best deals on electronics.",
         mediaUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
         mediaType: 'video',
@@ -85,6 +89,7 @@ export const socialPosts: SocialPost[] = [
         userId: 'seller-4',
         userName: 'Fast Phones',
         userAvatar: findImage('user-4'),
+        userVerificationStatus: 'unverified',
         content: `Framez of the day: "The best way to predict the future is to create it." - Peter Drucker #motivation #tech`,
         createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
         likes: 88,

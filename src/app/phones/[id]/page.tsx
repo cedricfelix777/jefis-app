@@ -38,6 +38,8 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog"
+import { VerificationBadge } from '@/components/verification-badge';
+import { UserActionsMenu } from '@/components/user-actions-menu';
 
 
 export default function ProductDetailPage() {
@@ -380,13 +382,19 @@ export default function ProductDetailPage() {
           
           <Card>
             <CardHeader className='flex-row items-center justify-between'>
-              <CardTitle>Seller Information</CardTitle>
-              {!isOwner && (
-                <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user}>
-                  {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                  {isFollowing ? 'Following' : 'Follow'}
-                </Button>
-              )}
+              <div className="flex items-center gap-2">
+                <CardTitle>Seller Information</CardTitle>
+                <VerificationBadge status={product.seller.verificationStatus} />
+              </div>
+              <div className="flex items-center gap-2">
+                {!isOwner && (
+                  <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user}>
+                    {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                    {isFollowing ? 'Following' : 'Follow'}
+                  </Button>
+                )}
+                 <UserActionsMenu reportedUserId={product.seller.id} />
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
