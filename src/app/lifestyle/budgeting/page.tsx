@@ -23,7 +23,7 @@ const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
   unitPrice: z.coerce.number().positive('Unit price must be positive'),
-  amount: z.coerce.number().positive('Amount must be positive'),
+  amount: z.coerce.number(), // Redundant validation removed.
   category: z.string().min(1, 'Category is required'),
   type: z.enum(['income', 'expense']),
   subdivision: z.enum(['cashInHand', 'cashAtBank', 'assets', 'other']).optional(),
@@ -63,11 +63,12 @@ export default function BudgetingPage() {
   const quantity = useWatch({ control: form.control, name: 'quantity' });
   const unitPrice = useWatch({ control: form.control, name: 'unitPrice' });
   const transactionType = useWatch({ control: form.control, name: 'type' });
+  const { setValue } = form;
 
   useEffect(() => {
     const total = (quantity || 0) * (unitPrice || 0);
-    form.setValue('amount', total, { shouldValidate: true });
-  }, [quantity, unitPrice, form]);
+    setValue('amount', total, { shouldValidate: true });
+  }, [quantity, unitPrice, setValue]);
 
 
   const dailyTransactions = useMemo(() => {
