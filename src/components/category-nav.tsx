@@ -31,7 +31,7 @@ export function CategoryNav() {
 
   return (
       <ScrollArea className="w-full whitespace-nowrap">
-        <div className="container flex items-center h-12 space-x-4 text-sm">
+        <div className="flex items-center h-12 space-x-4 px-4 text-sm">
           {mainCategories.map((category) => (
             <Link
               key={category.name}
