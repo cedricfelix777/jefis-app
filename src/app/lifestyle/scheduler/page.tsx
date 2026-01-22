@@ -66,7 +66,9 @@ export default function SchedulerPage() {
 
     useEffect(() => {
         // When tasks are loaded from Firestore, schedule notifications for them
-        tasks.forEach(scheduleNotificationsForTask);
+        if (tasks) {
+            tasks.forEach(scheduleNotificationsForTask);
+        }
     }, [tasks]);
 
 
