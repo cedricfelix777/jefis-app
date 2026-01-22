@@ -211,17 +211,13 @@ export default function BudgetingPage() {
       <div className="grid md:grid-cols-3 gap-8">
         {/* Left Column */}
         <div className="md:col-span-1 space-y-8">
-            <Card>
-                <CardContent className="p-0">
-                    <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={setDate}
-                        className="rounded-md"
-                        weekStartsOn={1}
-                    />
-                </CardContent>
-            </Card>
+            <Calendar
+                mode="single"
+                selected={date}
+                onSelect={setDate}
+                className="rounded-md border"
+                weekStartsOn={1}
+            />
             <Card>
                 <CardHeader>
                     <CardTitle>Daily Summary</CardTitle>
