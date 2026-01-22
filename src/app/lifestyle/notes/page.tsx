@@ -20,6 +20,7 @@ import { Folder, FileText, PlusCircle, Trash2, BookOpen } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, orderBy, query, serverTimestamp, Timestamp, where } from 'firebase/firestore';
+import { useLifeSyncStore } from '@/lib/store';
 
 type Note = {
   id: string;
@@ -41,6 +42,7 @@ const BIBLE_STUDY_FOLDER_NAME = 'Bible Study Notes';
 export default function NotesPage() {
   const { user, firestore } = useFirebase();
   const { toast } = useToast();
+  const { noteFromTask, setNoteFromTask } = useLifeSyncStore();
 
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
@@ -71,6 +73,42 @@ export default function NotesPage() {
   );
   
   const bibleStudyFolder = useMemo<NoteFolder>(() => ({ id: BIBLE_STUDY_FOLDER_ID, name: BIBLE_STUDY_FOLDER_NAME }), []);
+
+  // Life-Sync Effect: Create note from task
+  useEffect(() => {
+    const createNoteFromTask = async () => {
+        if (noteFromTask && !foldersLoading && !notesLoading && user && notesCollectionRef) {
+            const { title, folderId, content } = noteFromTask;
+
+            let targetFolderId = folderId;
+            if (!targetFolderId) {
+                if (regularFolders && regularFolders.length > 0) {
+                    targetFolderId = regularFolders[0].id;
+                } else {
+                    targetFolderId = BIBLE_STUDY_FOLDER_ID;
+                }
+            }
+            
+            const newNote = {
+              title: title,
+              content: content,
+              folderId: targetFolderId,
+              lastModified: serverTimestamp(),
+              userId: user.uid
+            };
+            
+            const docRef = await addDocumentNonBlocking(notesCollectionRef, newNote);
+            if (docRef) {
+                setSelectedFolderId(targetFolderId);
+                setSelectedNote({ ...newNote, id: docRef.id, lastModified: Timestamp.now() });
+                toast({ title: "Note Drafted!", description: `A draft for "${title}" has been created.` });
+            }
+            setNoteFromTask(null);
+        }
+    }
+    createNoteFromTask();
+}, [noteFromTask, foldersLoading, notesLoading, user, notesCollectionRef, regularFolders, setNoteFromTask, toast]);
+
 
   // Set a default folder if none is selected
   useEffect(() => {

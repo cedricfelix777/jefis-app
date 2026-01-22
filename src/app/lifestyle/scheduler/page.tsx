@@ -15,6 +15,9 @@ import { requestNotificationPermission } from '@/firebase/messaging';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, Timestamp, doc } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { ToastAction } from '@/components/ui/toast';
+import { useLifeSyncStore } from '@/lib/store';
 
 type ReminderType = 'notification' | 'alarm';
 
@@ -43,6 +46,8 @@ export default function SchedulerPage() {
     
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
+    const router = useRouter();
+    const { setNoteFromTask } = useLifeSyncStore();
 
     const tasksCollectionRef = useMemoFirebase(() => {
         if (!user) return null;
@@ -153,12 +158,66 @@ export default function SchedulerPage() {
 
         addDocumentNonBlocking(tasksCollectionRef, newTask);
         
+        const originalTaskTitle = taskTitle;
+        const originalDate = date;
+
         setTaskTitle('');
         setTaskTime('');
         toast({
             title: 'Task Added!',
-            description: `"${taskTitle}" has been scheduled for ${format(date, 'PPP')} at ${taskTime}.`,
+            description: `"${originalTaskTitle}" has been scheduled for ${format(originalDate, 'PPP')} at ${taskTime}.`,
         });
+
+        // Life-Sync Logic
+        const lowerCaseTitle = originalTaskTitle.toLowerCase();
+        
+        // Note suggestion
+        const noteKeywords = ['meeting', 'plan', 'discuss', 'prepare', 'agenda', 'trip', 'call', 'study'];
+        if (noteKeywords.some(keyword => lowerCaseTitle.includes(keyword))) {
+            let folderId = '';
+            let content = '';
+            if (lowerCaseTitle.includes('study')) {
+                folderId = 'bible-study-notes';
+            }
+             if (lowerCaseTitle.includes('meeting')) {
+                content = '# Agenda\n\n- \n\n# Talking Points\n\n- \n\n# Action Items\n\n- ';
+            } else if (lowerCaseTitle.includes('trip')) {
+                content = '# Itinerary\n\n- \n\n# Packing List\n\n- \n\n# Budget\n\n- ';
+            }
+
+            setTimeout(() => {
+                 toast({
+                    title: "Life-Sync Suggestion",
+                    description: `Create a note for "${originalTaskTitle}"?`,
+                    action: (
+                        <ToastAction altText="Create Note" onClick={() => {
+                            setNoteFromTask({ title: originalTaskTitle, folderId: folderId, content });
+                            router.push('/lifestyle/notes');
+                        }}>
+                            Create
+                        </ToastAction>
+                    ),
+                    duration: 10000,
+                });
+            }, 1000);
+        }
+        
+        // Budget suggestion
+        const budgetKeywords = ['buy', 'shopping', 'dinner', 'restaurant', 'travel', 'flight', 'hotel', 'market'];
+        if (budgetKeywords.some(keyword => lowerCaseTitle.includes(keyword))) {
+             setTimeout(() => {
+                toast({
+                    title: "Life-Sync Suggestion",
+                    description: `This might involve an expense. Want to add it to your budget?`,
+                    action: (
+                        <ToastAction altText="Add to Budget" onClick={() => router.push(`/lifestyle/budgeting?date=${format(originalDate, 'yyyy-MM-dd')}`)}>
+                            Go to Budget
+                        </ToastAction>
+                    ),
+                    duration: 10000,
+                });
+            }, 1000);
+        }
     };
 
     const handleDeleteTask = (taskId: string) => {
@@ -326,5 +385,3 @@ export default function SchedulerPage() {
     </div>
   );
 }
-
-    

@@ -16,7 +16,8 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, Timestamp } from 'firebase/firestore';
+import { collection, query, where, Timestamp, doc } from 'firebase/firestore';
+import { useSearchParams } from 'next/navigation';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -36,7 +37,11 @@ type Transaction = TransactionFormValues & {
 };
 
 export default function BudgetingPage() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const searchParams = useSearchParams();
+  const initialDateStr = searchParams.get('date');
+  const initialDate = initialDateStr ? new Date(`${initialDateStr}T00:00:00`) : new Date();
+
+  const [date, setDate] = useState<Date | undefined>(initialDate);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { user, firestore } = useFirebase();
 
@@ -327,5 +332,3 @@ export default function BudgetingPage() {
     </div>
   );
 }
-
-    
