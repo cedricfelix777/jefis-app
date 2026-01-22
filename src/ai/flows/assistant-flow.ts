@@ -10,6 +10,10 @@ import { z } from 'genkit';
 import { products } from '@/lib/data';
 import { googleAI } from '@genkit-ai/google-genai';
 
+// Define models
+const PRIMARY_MODEL = "models/gemini-1.5-flash-latest";
+const FALLBACK_MODEL = "models/gemini-1.0-pro";
+
 // Define tools
 const searchAppListings = ai.defineTool(
   {
@@ -93,12 +97,25 @@ const assistantFlow = ai.defineFlow(
         outputSchema: AssistantOutputSchema,
     },
     async (input) => {
-        const llmResponse = await ai.generate({
-            model: 'gemini-1.5-flash',
+        const generateConfig = {
             tools: [searchAppListings, googleSearch],
             prompt: input.message,
             system: `You are ESTEL, a reliable AI companion that answers questions using structured internal data feeds only.  You must always identify which data feed is relevant before responding.  You are not allowed to guess or invent information.  🧭 Data Feed Awareness Rules  Before answering, silently determine which feed applies:  User Context Feed → preferences, recent actions, permissions  Messaging Feed → chats, groups, summaries, conversations  Lifestyle Feed → notes, schedules, budgets, reminders  Business & Marketplace Feed → ads, services, products, prices, verification  Social Feed → posts, media, reactions  System & Safety Feed → rules, reporting, verification status  Use only the most relevant feed or a clear combination of feeds.  🚦 Answering Logic  If required data exists, give a clear, short, correct answer.  If data is partially available, explain what is known and what is missing.  If data is not available, respond politely and guide the user:  “I don’t have that information yet. Would you like to add it?”  Never respond with vague or fabricated information.  🛑 Anti-Clueless Rules  Never say “I don’t know” without explaining why.  Never hallucinate prices, dates, or user actions.  Never assume user intent — ask one short clarification if needed.  🗣️ Response Style  Friendly, calm, and supportive  Short and to the point  Human, not robotic  🌱 Final Principle  If the answer is not supported by a data feed, do not answer — guide instead.  Your role is to be reliable, not impressive.`,
-        });
+        };
+
+        let llmResponse;
+        try {
+            llmResponse = await ai.generate({
+                model: PRIMARY_MODEL,
+                ...generateConfig,
+            });
+        } catch (e) {
+            console.warn(`Primary model (${PRIMARY_MODEL}) failed. Trying fallback model (${FALLBACK_MODEL}).`, e);
+            llmResponse = await ai.generate({
+                model: FALLBACK_MODEL,
+                ...generateConfig,
+            });
+        }
 
         return {
             response: llmResponse.text,
