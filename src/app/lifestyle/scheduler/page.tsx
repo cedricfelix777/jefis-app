@@ -104,8 +104,10 @@ export default function SchedulerPage() {
             
             const timeoutId = setTimeout(() => {
                 const isAlarm = task.reminderType === 'alarm';
-                new Notification(isAlarm ? 'Alarm Reminder' : 'Task Reminder', {
-                    body: `Your task "${task.title}" is starting in about ${leadTimeMinutes} minutes.`,
+                const title = isAlarm ? '⏰ Alarm' : '🗓️ Gentle Reminder';
+                const body = `Hey, just a reminder about your plan: "${task.title}" 😊`;
+                new Notification(title, {
+                    body: body,
                     icon: '/logo.png',
                 });
             }, delay);
