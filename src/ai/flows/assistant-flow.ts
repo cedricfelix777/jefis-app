@@ -11,8 +11,8 @@ import { products } from '@/lib/data';
 import { googleAI } from '@genkit-ai/google-genai';
 
 // Define models
-const PRIMARY_MODEL = "models/gemini-1.5-flash-latest";
-const FALLBACK_MODEL = "models/gemini-1.0-pro";
+const PRIMARY_MODEL = "gemini-1.5-flash-latest";
+const FALLBACK_MODEL = "gemini-1.0-pro";
 
 // Define tools
 const searchAppListings = ai.defineTool(
