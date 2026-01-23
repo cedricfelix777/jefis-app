@@ -231,6 +231,7 @@ export default function PublishItemPage() {
   const isService = selectedCategory === 'services';
   const isCar = selectedCategory === 'car';
   const isClothingOrShoe = selectedCategory === 'clothes' || selectedCategory === 'shoes';
+  const isAppliance = selectedCategory === 'appliance';
   const isPhysicalProduct = !isService;
 
   return (
@@ -453,8 +454,18 @@ export default function PublishItemPage() {
               </div>
                {isPhysicalProduct && (
                  <div className="grid gap-2">
-                    <Label htmlFor="storage">{isCar ? 'Model Year' : (isClothingOrShoe ? 'Size' : 'Storage / Capacity')}</Label>
-                    <Input id="storage" name="storage" placeholder={isCar ? 'e.g., 2018' : (isClothingOrShoe ? 'e.g., Large, 42' : 'e.g., 256GB, 10000mAh')} />
+                    <Label htmlFor="storage">{
+                        isCar ? 'Model Year' :
+                        isClothingOrShoe ? 'Size' :
+                        isAppliance ? 'Capacity / Size' :
+                        'Storage / Capacity'
+                    }</Label>
+                    <Input id="storage" name="storage" placeholder={
+                        isCar ? 'e.g., 2018' :
+                        isClothingOrShoe ? 'e.g., Large, 42' :
+                        isAppliance ? 'e.g., 200L, 1200W' :
+                        'e.g., 256GB, 10000mAh'
+                    } />
                 </div>
                )}
             </div>
