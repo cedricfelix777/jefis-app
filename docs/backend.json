@@ -394,6 +394,7 @@
         "userName": { "type": "string", "description": "Display name of the user who created the post." },
         "userAvatar": { "type": "string", "format": "uri", "description": "URL of the user's avatar." },
         "content": { "type": "string", "description": "The text content of the post (Framez/Tweet)." },
+        "contentBackgroundImageUrl": { "type": "string", "format": "uri", "description": "URL for the background image of the post content." },
         "contentStyle": {
           "type": "object",
           "description": "CSS styles for the main content.",

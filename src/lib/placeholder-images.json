@@ -1,6 +1,30 @@
 {
   "placeholderImages": [
     {
+      "id": "bg-1",
+      "description": "Abstract gradient background",
+      "imageUrl": "https://images.unsplash.com/photo-1557683316-973673baf926?w=800&q=80",
+      "imageHint": "abstract gradient"
+    },
+    {
+      "id": "bg-2",
+      "description": "Dark textured background",
+      "imageUrl": "https://images.unsplash.com/photo-1533134486753-c833f0ed4866?w=800&q=80",
+      "imageHint": "dark texture"
+    },
+    {
+      "id": "bg-3",
+      "description": "Pastel colorful background",
+      "imageUrl": "https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=80",
+      "imageHint": "pastel gradient"
+    },
+    {
+      "id": "bg-4",
+      "description": "Light paper texture background",
+      "imageUrl": "https://images.unsplash.com/photo-1526289034009-02403b684533?w=800&q=80",
+      "imageHint": "paper texture"
+    },
+    {
       "id": "phone-1-a",
       "description": "A modern smartphone with a large screen, front view.",
       "imageUrl": "https://images.unsplash.com/photo-1662468353955-d7adce63c1be?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzbWFydHBob25lJTIwc2NyZWVufGVufDB8fHx8MTc2NTM2NzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080",

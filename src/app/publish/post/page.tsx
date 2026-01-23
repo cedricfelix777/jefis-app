@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,6 +27,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useEditorStore } from "@/lib/store";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+
 
 type MediaFile = {
     file: Blob;
@@ -49,6 +51,8 @@ const fontSizes: Record<string, string> = {
   'big': '1.5rem',
 };
 
+const presetBackgrounds = PlaceHolderImages.filter(img => img.id.startsWith('bg-'));
+
 
 type Style = {
     fontWeight: 'normal' | 'bold';
@@ -67,7 +71,10 @@ export default function PublishPostPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [postContent, setPostContent] = useState('');
   const [caption, setCaption] = useState('');
-  const [activeFilter, setActiveFilter] = useState('');
+  
+  const [backgroundFile, setBackgroundFile] = useState<MediaFile | null>(null);
+  const [presetBackgroundUrl, setPresetBackgroundUrl] = useState<string>('');
+
 
   const [contentStyle, setContentStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', textDecoration: 'none', backgroundColor: 'transparent', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
   const [captionStyle, setCaptionStyle] = useState<Style>({ fontWeight: 'normal', fontStyle: 'normal', textDecoration: 'none', backgroundColor: 'transparent', color: 'hsl(var(--foreground))', fontFamily: 'font-1', fontSize: 'normal' });
@@ -76,6 +83,7 @@ export default function PublishPostPage() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const backgroundFileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
@@ -190,15 +198,14 @@ export default function PublishPostPage() {
 
   const handleRetake = () => {
     setMediaFile(null);
-    setActiveFilter('');
     if(mediaRecorderRef.current && isRecording){
         mediaRecorderRef.current.stop();
         setIsRecording(false);
     }
   };
 
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
+  const handleUploadClick = (ref: React.RefObject<HTMLInputElement>) => {
+    ref.current?.click();
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -218,6 +225,24 @@ export default function PublishPostPage() {
         stopCurrentStream();
     }
   };
+  
+  const handleBackgroundFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+        if (!file.type.startsWith('image/')) {
+            toast({ variant: "destructive", title: "Invalid File Type", description: "Please select an image file."});
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        setBackgroundFile({ file, previewUrl: url, type: 'image' });
+        setPresetBackgroundUrl(''); // Clear preset if a custom one is uploaded
+    }
+  }
+  
+  const handleSelectPresetBg = (url: string) => {
+    setPresetBackgroundUrl(url);
+    setBackgroundFile(null); // Clear custom file if a preset is selected
+  }
 
   const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -243,8 +268,16 @@ export default function PublishPostPage() {
     setIsUploading(true);
     let mediaUrl = "";
     let mediaType = "";
+    let contentBackgroundImageUrl = presetBackgroundUrl;
 
     try {
+        if (backgroundFile) {
+            const bgFileExtension = backgroundFile.file.type.split('/')[1];
+            const bgStorageRef = ref(storage, `social-posts/${user.uid}/backgrounds/${Date.now()}.${bgFileExtension}`);
+            const bgUploadResult = await uploadBytes(bgStorageRef, backgroundFile.file);
+            contentBackgroundImageUrl = await getDownloadURL(bgUploadResult.ref);
+        }
+
         if (mediaFile) {
             mediaType = mediaFile.type;
             const fileExtension = mediaFile.file.type.split('/')[1];
@@ -259,6 +292,7 @@ export default function PublishPostPage() {
             userAvatar: user.photoURL,
             content: postContent,
             contentStyle,
+            contentBackgroundImageUrl,
             caption,
             captionStyle,
             mediaUrl: mediaUrl,
@@ -293,6 +327,7 @@ export default function PublishPostPage() {
   };
 
   const hasMedia = !!mediaFile;
+  const effectiveBackgroundUrl = backgroundFile?.previewUrl || presetBackgroundUrl;
 
   const toggleStyle = (styleType: 'content' | 'caption', property: 'fontWeight' | 'fontStyle' | 'textDecoration') => {
       const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
@@ -397,26 +432,69 @@ export default function PublishPostPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
-            <div className="grid gap-2">
-                <Textarea 
-                    placeholder="What's happening? Share your Framez here..." 
-                    className="h-32"
-                    value={postContent}
-                    onChange={(e) => setPostContent(e.target.value)}
-                    style={{
-                        ...contentStyle,
-                        fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
-                        fontSize: fontSizes[contentStyle.fontSize] || '1rem',
-                        textDecoration: contentStyle.textDecoration,
-                        backgroundColor: contentStyle.backgroundColor,
-                    } as CSSProperties}
-                />
+            <div className="grid gap-4">
+                <div 
+                    className="relative aspect-video w-full rounded-lg overflow-hidden flex items-center justify-center p-4 bg-muted bg-cover bg-center"
+                    style={{ backgroundImage: effectiveBackgroundUrl ? `url(${effectiveBackgroundUrl})` : 'none' }}
+                >
+                    <Textarea 
+                        placeholder="What's happening? Share your Framez here..." 
+                        className={cn(
+                            "h-full w-full border-none resize-none focus-visible:ring-0",
+                            effectiveBackgroundUrl ? "bg-black/30 text-white placeholder:text-gray-300" : "bg-transparent"
+                        )}
+                        value={postContent}
+                        onChange={(e) => setPostContent(e.target.value)}
+                        style={{
+                            ...contentStyle,
+                            fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
+                            fontSize: fontSizes[contentStyle.fontSize] || '1rem',
+                            textDecoration: contentStyle.textDecoration,
+                            // Override component style if a background is set
+                            backgroundColor: effectiveBackgroundUrl ? 'transparent' : contentStyle.backgroundColor,
+                            color: effectiveBackgroundUrl ? '#FFFFFF' : contentStyle.color,
+                        } as CSSProperties}
+                    />
+                </div>
                 <StyleToolbar styleType="content" label="Content Styling"/>
+            </div>
+            
+            <div className="space-y-4">
+                <Label>Content Background</Label>
+                <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">Select a preset</p>
+                    <div className="flex gap-2 flex-wrap">
+                        {presetBackgrounds.map(bg => (
+                            <button key={bg.id} type="button" onClick={() => handleSelectPresetBg(bg.imageUrl)} className={cn("h-14 w-14 rounded-md overflow-hidden border-2", presetBackgroundUrl === bg.imageUrl ? "border-primary" : "border-transparent")}>
+                                <Image src={bg.imageUrl} alt={bg.description} width={56} height={56} className="object-cover h-full w-full"/>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                <div className="flex items-center gap-4">
+                    <p className="text-sm text-muted-foreground">or upload your own</p>
+                    <Button type="button" variant="outline" onClick={() => handleUploadClick(backgroundFileInputRef)}><Upload className="mr-2"/> Upload</Button>
+                    <input type="file" ref={backgroundFileInputRef} onChange={handleBackgroundFileChange} className="hidden" accept="image/*" />
+                </div>
+                {backgroundFile && (
+                     <div className="relative aspect-video w-full max-w-xs rounded-md overflow-hidden">
+                        <Image src={backgroundFile.previewUrl} alt="Background preview" layout="fill" objectFit="cover" />
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            className="absolute top-1 right-1 h-6 w-6"
+                            onClick={() => setBackgroundFile(null)}
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
+                     </div>
+                )}
             </div>
 
             <div className="grid gap-4">
                 <div className="mt-2 grid gap-4">
-                  <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all", activeFilter)}>
+                  <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all")}>
                       {mediaFile?.type === 'image' ? (
                         <Image src={mediaFile.previewUrl} alt="Captured preview" layout="fill" objectFit="cover" />
                       ) : mediaFile?.type === 'video' ? (
@@ -428,7 +506,7 @@ export default function PublishPostPage() {
                         {!hasMedia && (
                             <div className="absolute flex flex-col items-center text-muted-foreground">
                                 <ImageIcon className="h-10 w-10 mb-2"/>
-                                <p>Add a photo or video to your post</p>
+                                <p>Add a photo or video</p>
                             </div>
                         )}
                   </div>
@@ -485,7 +563,7 @@ export default function PublishPostPage() {
                           )}
                         </>
                       )}
-                     <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                     <Button variant="outline" type="button" onClick={() => handleUploadClick(fileInputRef)}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
                      <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
                   </div>
                 </div>

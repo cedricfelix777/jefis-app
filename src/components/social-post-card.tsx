@@ -139,7 +139,27 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                 />
             </CardHeader>
             <CardContent>
-                {post.content && <p className="mb-4 whitespace-pre-wrap" style={contentStyle}>{post.content}</p>}
+                {post.content && (
+                    <div
+                        className="p-4 rounded-lg mb-4 bg-cover bg-center min-h-[100px] flex items-center justify-center"
+                        style={{ backgroundImage: post.contentBackgroundImageUrl ? `url(${post.contentBackgroundImageUrl})` : 'none' }}
+                    >
+                        <p 
+                            className="whitespace-pre-wrap" 
+                            style={{ 
+                                ...contentStyle,
+                                color: post.contentBackgroundImageUrl ? '#FFFFFF' : contentStyle.color,
+                                backgroundColor: post.contentBackgroundImageUrl ? 'rgba(0,0,0,0.4)' : contentStyle.backgroundColor,
+                                padding: post.contentBackgroundImageUrl ? '1rem' : 0,
+                                borderRadius: post.contentBackgroundImageUrl ? '0.5rem' : 0,
+                                width: '100%',
+                                textAlign: 'center',
+                            }}
+                        >
+                            {post.content}
+                        </p>
+                    </div>
+                )}
                 
                 {post.mediaType === 'image' && post.mediaUrl && (
                     <div className="relative aspect-video w-full rounded-lg overflow-hidden">

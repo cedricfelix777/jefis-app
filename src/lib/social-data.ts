@@ -22,6 +22,7 @@ export type SocialPost = {
   userVerificationStatus?: 'verified' | 'new' | 'unverified';
   content: string;
   contentStyle?: TextStyle;
+  contentBackgroundImageUrl?: string;
   caption?: string;
   captionStyle?: TextStyle;
   mediaUrl?: string;
@@ -54,13 +55,12 @@ export const socialPosts: SocialPost[] = [
         userAvatar: findImage('user-3'),
         userVerificationStatus: 'verified',
         content: "New shipment of gaming accessories just arrived!",
+        contentBackgroundImageUrl: findImage('bg-2'),
         contentStyle: {
             fontWeight: 'bold',
-            color: '#3357FF',
+            color: '#FFFFFF',
             fontSize: 'big',
             fontFamily: 'font-3',
-            textDecoration: 'underline',
-            backgroundColor: 'yellow',
         },
         caption: "Check out this amazing mechanical keyboard.",
         mediaUrl: 'https://images.unsplash.com/photo-1603481588273-2f908a9a7a1b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxnYW1pbmclMjBrZXlib2FyZHxlbnwwfHx8fDE3NjYyNjA3NzJ8MA&ixlib=rb-4.1.0&q=80&w=1080',
