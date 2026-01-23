@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MainNav } from "@/components/main-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SearchForm } from "./search-form";
@@ -16,9 +17,11 @@ export function SiteHeader() {
         </div>
         <div className="flex flex-none items-center justify-end space-x-2">
           <nav className="flex items-center space-x-1">
-            <Button variant="ghost" size="icon" className="relative">
-                <Star className="h-5 w-5" />
-                <span className="sr-only">Events</span>
+            <Button variant="ghost" size="icon" className="relative" asChild>
+                <Link href="/?query=events">
+                    <Star className="h-5 w-5" />
+                    <span className="sr-only">Events</span>
+                </Link>
             </Button>
             <NotificationBell />
             <ThemeToggle />

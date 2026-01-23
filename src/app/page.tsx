@@ -16,8 +16,11 @@ export default function Home({
 }) {
   const searchQuery = searchParams?.query || "";
   const subCategoryQuery = searchParams?.subCategory || "";
+
+  const showEvents = searchQuery === "" || searchQuery === "events";
+  const showProducts = searchQuery !== "events";
   
-  const filteredProducts = products.filter((product) => {
+  const filteredProducts = showProducts ? products.filter((product) => {
     const mainCategoryQuery = searchQuery.toLowerCase();
     
     // Primary category filter
@@ -57,40 +60,53 @@ export default function Home({
     }
 
     return true; // Show all products if no filters
-  });
+  }) : [];
 
   return (
     <div className="container py-8 space-y-12">
-      <div>
-        <h2 className="text-2xl font-headline font-bold mb-4">Popular Events</h2>
-        <ScrollArea>
-          <div className="flex space-x-4 pb-4">
-            {events.map((event) => (
-              <div key={event.id} className="w-80 flex-shrink-0">
-                <EventCard event={event} />
+      {showEvents && (
+        <div>
+          <h2 className="text-2xl font-headline font-bold mb-4">Popular Events</h2>
+          {searchQuery === "events" ? (
+             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {events.map((event) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+          ) : (
+            <ScrollArea>
+              <div className="flex space-x-4 pb-4">
+                {events.map((event) => (
+                  <div key={event.id} className="w-80 flex-shrink-0">
+                    <EventCard event={event} />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
-      </div>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+          )}
+        </div>
+      )}
 
-      <div>
-        {filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-20">
-            <h2 className="text-2xl font-bold">No results found</h2>
-            <p className="text-muted-foreground mt-2">
-              Try adjusting your search or category to find what you're looking for.
-            </p>
-          </div>
-        )}
-      </div>
+      {showProducts && (
+        <div>
+          {searchQuery === "" && <h2 className="text-2xl font-headline font-bold mb-4">Latest Products</h2>}
+          {filteredProducts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-20">
+              <h2 className="text-2xl font-bold">No results found</h2>
+              <p className="text-muted-foreground mt-2">
+                Try adjusting your search or category to find what you're looking for.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -8,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 export const mainCategories = [
   { name: "All", query: "" },
+  { name: "Events", query: "events" },
   { name: "Phones", query: "phone" },
   { name: "Cars & Motors", query: "car" },
   { name: "PCs", query: "pc" },
