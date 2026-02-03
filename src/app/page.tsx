@@ -1,10 +1,10 @@
 
-
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { ReelsRow } from "@/components/reels-row";
 
 export default function Home({
   searchParams,
@@ -62,6 +62,10 @@ export default function Home({
     return true; // Show all products if no filters
   }) : [];
 
+  const firstProducts = filteredProducts.slice(0, 6);
+  const remainingProducts = filteredProducts.slice(6);
+  const showReels = searchQuery === "" && filteredProducts.length > 6;
+
   return (
     <div className="container py-8 space-y-12">
       {showEvents && (
@@ -92,10 +96,22 @@ export default function Home({
         <div>
           {searchQuery === "" && <h2 className="text-2xl font-headline font-bold mb-4">Latest Products</h2>}
           {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+            <div className="space-y-12">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                {firstProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              {showReels && <ReelsRow />}
+
+              {remainingProducts.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                  {remainingProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="text-center py-20">
