@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Reel } from "@/app/reels/page";
+import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp } from "lucide-react";

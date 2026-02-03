@@ -1,19 +1,23 @@
 
 'use client';
 
-import { businessReels, Reel } from "@/lib/reels-data";
+import { allReels } from "@/lib/reels-data";
 import { Card, CardContent, CardHeader } from "./ui/card";
 import Link from "next/link";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 import { PlayCircle, Video } from "lucide-react";
+import { useMemo } from "react";
 
 export function ReelsRow() {
-    const reelsToShow = businessReels.slice(0, 3);
+    const reelsToShow = useMemo(() => {
+        return [...allReels].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
+    }, []);
+
     return (
         <div className="space-y-4">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                 <Video className="text-primary"/>
-                Business Reels
+                Reels
             </h2>
             <ScrollArea>
                 <div className="flex space-x-4 pb-4">
@@ -33,6 +37,7 @@ export function ReelsRow() {
                                     <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                         <PlayCircle className="h-12 w-12 text-white/80" />
                                     </div>
+                                    {reel.product && <div className="absolute bottom-2 left-2 bg-primary/80 text-primary-foreground text-xs font-bold px-2 py-1 rounded-full">Business</div>}
                                 </CardHeader>
                                 <CardContent className="p-2">
                                     <p className="text-xs font-semibold truncate group-hover:text-primary">{reel.caption}</p>

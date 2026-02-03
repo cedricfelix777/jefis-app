@@ -144,7 +144,7 @@ export default function PublishReelPage() {
 
       const newReel = {
         userId: user.uid,
-        productId: formData.get("productId") as string,
+        productId: (formData.get("productId") as string) || null,
         caption: formData.get("caption") as string,
         videoUrl: downloadUrl,
         createdAt: serverTimestamp(),
@@ -155,8 +155,8 @@ export default function PublishReelPage() {
       const reelsCollection = collection(firestore, 'reels');
       await addDocumentNonBlocking(reelsCollection, newReel);
       
-      toast({ title: "Reel Published!", description: "Your business reel is now live." });
-      router.push('/');
+      toast({ title: "Reel Published!", description: "Your reel is now live." });
+      router.push('/reels');
 
     } catch (error) {
       console.error("Error publishing reel:", error);
@@ -171,9 +171,9 @@ export default function PublishReelPage() {
       <form onSubmit={handlePublish}>
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-headline">Publish a Business Reel</CardTitle>
+            <CardTitle className="text-2xl font-headline">Publish a Reel</CardTitle>
             <CardDescription>
-              Create a short video to showcase your product.
+              Record or upload a short video. You can link it to one of your products to create a Business Reel.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
@@ -216,8 +216,8 @@ export default function PublishReelPage() {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="productId">Link to Product</Label>
-              <Select name="productId" required>
+              <Label htmlFor="productId">Link to Product (Optional)</Label>
+              <Select name="productId">
                 <SelectTrigger id="productId">
                   <SelectValue placeholder="Select a product to feature" />
                 </SelectTrigger>

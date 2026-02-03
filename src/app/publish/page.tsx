@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +10,7 @@ export default function PublishPage() {
     <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-headline font-bold text-primary">What would you like to publish?</h1>
-        <p className="text-lg text-muted-foreground mt-2">Choose between listing an item, sharing a social post, or uploading a business reel.</p>
+        <p className="text-lg text-muted-foreground mt-2">Choose between listing an item, sharing a social post, or uploading a reel.</p>
       </div>
 
       <div className="grid md:grid-cols-3 gap-8">
@@ -33,13 +32,13 @@ export default function PublishPage() {
           <Card className="h-full hover:shadow-lg hover:-translate-y-1 transition-all">
             <CardHeader className="text-center">
                 <Video className="mx-auto h-12 w-12 text-blue-500 mb-4" />
-              <CardTitle className="text-xl">Publish a Business Reel</CardTitle>
+              <CardTitle className="text-xl">Publish a Reel</CardTitle>
               <CardDescription>
-                Create a short video to showcase your product. Reels appear on the home page and reels tab.
+                Create a short video for business or social sharing. You can optionally link it to a product.
               </CardDescription>
             </CardHeader>
              <div className="text-center pb-6 text-blue-500 font-semibold flex items-center justify-center">
-              Create a Reel <ArrowRight className="ml-2 h-4 w-4" />
+              Create Reel <ArrowRight className="ml-2 h-4 w-4" />
             </div>
           </Card>
         </Link>
