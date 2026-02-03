@@ -5,19 +5,26 @@ import { allReels } from "@/lib/reels-data";
 import { Card, CardContent, CardHeader } from "./ui/card";
 import Link from "next/link";
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
-import { PlayCircle, Video } from "lucide-react";
+import { PlayCircle, Video, Users } from "lucide-react";
 import { useMemo } from "react";
 
-export function ReelsRow() {
+export function ReelsRow({ type }: { type: 'business' | 'social' }) {
     const reelsToShow = useMemo(() => {
-        return [...allReels].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
-    }, []);
+        return allReels.filter(reel => reel.type === type).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
+    }, [type]);
+
+    if (reelsToShow.length === 0) {
+        return null; // Don't render the component if there are no reels of the specified type
+    }
+    
+    const title = type === 'business' ? 'Business Reels' : 'Social Reels';
+    const icon = type === 'business' ? <Video className="text-primary"/> : <Users className="text-primary" />;
 
     return (
         <div className="space-y-4">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                <Video className="text-primary"/>
-                Reels
+                {icon}
+                {title}
             </h2>
             <ScrollArea>
                 <div className="flex space-x-4 pb-4">

@@ -1,5 +1,4 @@
 
-
 import { products } from './data';
 import { PlaceHolderImages } from './placeholder-images';
 import type { Comment } from './data';
@@ -15,6 +14,8 @@ export type Reel = {
     likes: number;
     commentsCount: number;
     createdAt: string;
+    type: 'business' | 'social';
+    category?: string;
     user: {
         id: string;
         name: string;
@@ -38,6 +39,8 @@ export const allReels: Reel[] = [
         likes: 1203,
         commentsCount: 45,
         createdAt: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
+        type: 'business',
+        category: 'phone',
         user: {
             id: 'seller-3',
             name: 'Gadget World',
@@ -57,6 +60,7 @@ export const allReels: Reel[] = [
         likes: 543,
         commentsCount: 22,
         createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
+        type: 'social',
         user: {
             id: 'seller-2',
             name: 'Tech Savvy',
@@ -72,6 +76,8 @@ export const allReels: Reel[] = [
         likes: 2567,
         commentsCount: 123,
         createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
+        type: 'business',
+        category: 'pc',
         user: {
             id: 'seller-1',
             name: 'Apple Resellers TZ',
@@ -91,6 +97,7 @@ export const allReels: Reel[] = [
         likes: 987,
         commentsCount: 15,
         createdAt: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
+        type: 'social',
         user: {
             id: 'seller-4',
             name: 'Fast Phones',
@@ -106,6 +113,8 @@ export const allReels: Reel[] = [
         likes: 842,
         commentsCount: 30,
         createdAt: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
+        type: 'business',
+        category: 'car',
         user: {
             id: 'seller-2',
             name: 'Auto Deals TZ',

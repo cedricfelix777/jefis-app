@@ -16,24 +16,28 @@ import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import Image from "next/image";
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp, query, where } from "firebase/firestore";
+import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Label } from "@/components/ui/label";
-import { products, Product } from "@/lib/data"; // Using static data for now
+import { products } from "@/lib/data";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { mainCategories } from "@/components/category-nav";
 
 type MediaFile = {
     file: Blob;
     previewUrl: string;
 }
 
+const businessCategories = mainCategories.filter(c => c.query !== '' && c.query !== 'events');
+
 export default function PublishReelPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
   const [mediaFile, setMediaFile] = useState<MediaFile | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [reelType, setReelType] = useState<'social' | 'business' | null>(null);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -44,9 +48,7 @@ export default function PublishReelPage() {
   const { storage, user, firestore } = useFirebase();
   const router = useRouter();
 
-  // In a real app, you'd fetch the user's actual products.
-  // For this example, we'll just use the static list.
-  const userProducts = products.filter(p => p.seller.id === user?.uid || p.seller.id === 'seller-1'); // Simulate user's products
+  const userProducts = products.filter(p => p.seller.id === user?.uid || p.seller.id === 'seller-1'); 
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'mediaDevices' in navigator) {
@@ -132,6 +134,10 @@ export default function PublishReelPage() {
       toast({ variant: 'destructive', title: 'No Video', description: 'Please record or upload a video for your reel.' });
       return;
     }
+     if (!reelType) {
+      toast({ variant: 'destructive', title: 'Reel Type Required', description: 'Please select whether this is a Social or Business reel.' });
+      return;
+    }
     
     setIsUploading(true);
     const formData = new FormData(event.currentTarget);
@@ -144,12 +150,14 @@ export default function PublishReelPage() {
 
       const newReel = {
         userId: user.uid,
-        productId: (formData.get("productId") as string) || null,
+        productId: reelType === 'business' ? (formData.get("productId") as string) || null : null,
         caption: formData.get("caption") as string,
         videoUrl: downloadUrl,
         createdAt: serverTimestamp(),
         likes: 0,
         commentsCount: 0,
+        type: reelType,
+        category: reelType === 'business' ? (formData.get("category") as string) : undefined,
       };
 
       const reelsCollection = collection(firestore, 'reels');
@@ -173,7 +181,7 @@ export default function PublishReelPage() {
           <CardHeader>
             <CardTitle className="text-2xl font-headline">Publish a Reel</CardTitle>
             <CardDescription>
-              Record or upload a short video. You can link it to one of your products to create a Business Reel.
+              Record or upload a short video. Choose a reel type to determine where it appears.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
@@ -216,20 +224,51 @@ export default function PublishReelPage() {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="productId">Link to Product (Optional)</Label>
-              <Select name="productId">
-                <SelectTrigger id="productId">
-                  <SelectValue placeholder="Select a product to feature" />
-                </SelectTrigger>
-                <SelectContent>
-                  {userProducts.length > 0 ? userProducts.map(product => (
-                    <SelectItem key={product.id} value={product.id}>{product.brand} {product.model}</SelectItem>
-                  )) : (
-                    <SelectItem value="none" disabled>You have no products to link.</SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+              <Label>Reel Type</Label>
+              <RadioGroup name="type" onValueChange={(value) => setReelType(value as 'social' | 'business')} className="flex items-center gap-4 pt-2">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="social" id="r-social" />
+                  <Label htmlFor="r-social">Social Reel</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="business" id="r-business" />
+                  <Label htmlFor="r-business">Business Reel</Label>
+                </div>
+              </RadioGroup>
             </div>
+
+            {reelType === 'business' && (
+              <div className="grid gap-4 p-4 border rounded-lg bg-muted/50">
+                 <div className="grid gap-2">
+                    <Label htmlFor="category">Business Category</Label>
+                    <Select name="category">
+                      <SelectTrigger id="category">
+                        <SelectValue placeholder="Select a business category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {businessCategories.map(category => (
+                            <SelectItem key={category.query} value={category.query}>{category.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="productId">Link to Product (Optional)</Label>
+                    <Select name="productId">
+                        <SelectTrigger id="productId">
+                        <SelectValue placeholder="Select a product to feature" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        {userProducts.length > 0 ? userProducts.map(product => (
+                            <SelectItem key={product.id} value={product.id}>{product.brand} {product.model}</SelectItem>
+                        )) : (
+                            <SelectItem value="none" disabled>You have no products to link.</SelectItem>
+                        )}
+                        </SelectContent>
+                    </Select>
+                </div>
+              </div>
+            )}
             
             <div className="grid gap-2">
               <Label htmlFor="caption">Caption</Label>

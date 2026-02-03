@@ -17,7 +17,7 @@ export default function SocializePage() {
             {firstPost.map(post => <SocialPostCard key={post.id} post={post} />)}
             
             <div className="py-6">
-                <ReelsRow />
+                <ReelsRow type="social" />
             </div>
 
             {remainingPosts.map(post => <SocialPostCard key={post.id} post={post} />)}
