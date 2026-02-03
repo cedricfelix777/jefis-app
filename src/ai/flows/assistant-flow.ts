@@ -11,7 +11,7 @@ import { products } from '@/lib/data';
 import { googleAI } from '@genkit-ai/google-genai';
 
 // Define model
-const MODEL_NAME = "googleai/gemini-3-flash-lite"; // The "Mini" high-speed model
+const MODEL_NAME = "googleai/gemini-1.5-flash-latest"; // Fast, smart, and current
 
 // Define tools
 const searchAppListings = ai.defineTool(
