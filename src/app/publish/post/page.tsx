@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useEditorStore } from "@/lib/store";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 type MediaFile = {
@@ -331,18 +332,19 @@ export default function PublishPostPage() {
 
   const toggleStyle = (styleType: 'content' | 'caption', property: 'fontWeight' | 'fontStyle' | 'textDecoration') => {
       const setStyle = styleType === 'content' ? setContentStyle : setCaptionStyle;
-      const currentStyle = styleType === 'content' ? contentStyle : captionStyle;
       
       let newValue: 'bold' | 'normal' | 'italic' | 'underline' | 'none';
-      if (property === 'fontWeight') {
-        newValue = currentStyle.fontWeight === 'bold' ? 'normal' : 'bold';
-      } else if (property === 'fontStyle') {
-        newValue = currentStyle.fontStyle === 'italic' ? 'normal' : 'italic';
-      } else {
-        newValue = currentStyle.textDecoration === 'underline' ? 'none' : 'underline';
-      }
-
-      setStyle(prev => ({...prev, [property]: newValue }));
+      setStyle(prev => {
+        const currentStyle = prev;
+        if (property === 'fontWeight') {
+            newValue = currentStyle.fontWeight === 'bold' ? 'normal' : 'bold';
+        } else if (property === 'fontStyle') {
+            newValue = currentStyle.fontStyle === 'italic' ? 'normal' : 'italic';
+        } else {
+            newValue = currentStyle.textDecoration === 'underline' ? 'none' : 'underline';
+        }
+        return {...prev, [property]: newValue };
+      });
   }
 
   const changeStyle = (styleType: 'content' | 'caption', property: 'color' | 'fontFamily' | 'fontSize' | 'backgroundColor', value: string) => {
@@ -350,14 +352,14 @@ export default function PublishPostPage() {
     setStyle(prev => ({...prev, [property]: value}));
   }
 
-  const StyleToolbar = ({ styleType, label }: { styleType: 'content' | 'caption', label: string }) => {
+  const renderStyleControls = (styleType: 'content' | 'caption') => {
     const currentStyle = styleType === 'content' ? contentStyle : captionStyle;
-    
+
     return (
-        <div className="p-3 border rounded-lg space-y-4">
-             <Label className="text-sm font-medium">{label}</Label>
-            <div className="grid grid-cols-2 gap-4">
-                 <div className="flex items-center gap-2">
+        <div className="space-y-6">
+            <div className="space-y-2">
+                <Label className="text-xs">Format</Label>
+                <div className="flex items-center gap-2">
                     <Button type="button" variant={currentStyle.fontWeight === 'bold' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8" onClick={() => toggleStyle(styleType, 'fontWeight')}>
                         <Bold className="h-4 w-4" />
                     </Button>
@@ -368,29 +370,36 @@ export default function PublishPostPage() {
                         <Underline className="h-4 w-4" />
                     </Button>
                 </div>
-                <Select value={currentStyle.fontSize} onValueChange={(value) => changeStyle(styleType, 'fontSize', value)}>
-                    <SelectTrigger><SelectValue/></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="small">Small</SelectItem>
-                        <SelectItem value="normal">Normal</SelectItem>
-                        <SelectItem value="big">Big</SelectItem>
-                    </SelectContent>
-                </Select>
-                 <Select value={currentStyle.fontFamily} onValueChange={(value) => changeStyle(styleType, 'fontFamily', value)}>
-                    <SelectTrigger><SelectValue/></SelectTrigger>
-                    <SelectContent>
-                        {Object.entries(fontFamilies).map(([key, value]) => (
-                            <SelectItem key={key} value={key} style={{fontFamily: value}}>
-                                {key.replace('-', ' ')}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
             </div>
-           
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label className="text-xs">Font Family</Label>
+                    <Select value={currentStyle.fontFamily} onValueChange={(value) => changeStyle(styleType, 'fontFamily', value)}>
+                        <SelectTrigger><SelectValue/></SelectTrigger>
+                        <SelectContent>
+                            {Object.entries(fontFamilies).map(([key, value]) => (
+                                <SelectItem key={key} value={key} style={{fontFamily: value}}>
+                                    {key.replace('-', ' ')}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-2">
+                    <Label className="text-xs">Font Size</Label>
+                    <Select value={currentStyle.fontSize} onValueChange={(value) => changeStyle(styleType, 'fontSize', value)}>
+                        <SelectTrigger><SelectValue/></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="small">Small</SelectItem>
+                            <SelectItem value="normal">Normal</SelectItem>
+                            <SelectItem value="big">Big</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
             <div className="space-y-2">
               <Label className="text-xs">Font Color</Label>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                   {fontColors.map(color => (
                       <button
                           key={color}
@@ -403,8 +412,8 @@ export default function PublishPostPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs flex items-center"><Highlighter className="h-4 w-4 mr-2" /> Highlight Color</Label>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <Label className="text-xs flex items-center"><Highlighter className="h-4 w-4 mr-1" /> Highlight</Label>
+              <div className="flex flex-wrap items-center gap-2">
                   {highlightColors.map(color => (
                       <button
                           key={color}
@@ -418,7 +427,7 @@ export default function PublishPostPage() {
             </div>
         </div>
     );
-  };
+};
 
 
   return (
@@ -432,31 +441,28 @@ export default function PublishPostPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
-            <div className="grid gap-4">
-                <div 
-                    className="relative aspect-video w-full rounded-lg overflow-hidden flex items-center justify-center p-4 bg-muted bg-cover bg-center"
-                    style={{ backgroundImage: effectiveBackgroundUrl ? `url(${effectiveBackgroundUrl})` : 'none' }}
-                >
-                    <Textarea 
-                        placeholder="What's happening? Share your Framez here..." 
-                        className={cn(
-                            "h-full w-full border-none resize-none focus-visible:ring-0",
-                            effectiveBackgroundUrl ? "bg-black/30 text-white placeholder:text-gray-300" : "bg-transparent"
-                        )}
-                        value={postContent}
-                        onChange={(e) => setPostContent(e.target.value)}
-                        style={{
-                            ...contentStyle,
-                            fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
-                            fontSize: fontSizes[contentStyle.fontSize] || '1rem',
-                            textDecoration: contentStyle.textDecoration,
-                            // Override component style if a background is set
-                            backgroundColor: effectiveBackgroundUrl ? 'transparent' : contentStyle.backgroundColor,
-                            color: effectiveBackgroundUrl ? '#FFFFFF' : contentStyle.color,
-                        } as CSSProperties}
-                    />
-                </div>
-                <StyleToolbar styleType="content" label="Content Styling"/>
+            
+            <div 
+                className="relative aspect-video w-full rounded-lg overflow-hidden flex items-center justify-center p-4 bg-muted bg-cover bg-center"
+                style={{ backgroundImage: effectiveBackgroundUrl ? `url(${effectiveBackgroundUrl})` : 'none' }}
+            >
+                <Textarea 
+                    placeholder="What's happening? Share your Framez here..." 
+                    className={cn(
+                        "h-full w-full border-none resize-none focus-visible:ring-0",
+                        effectiveBackgroundUrl ? "bg-black/30 text-white placeholder:text-gray-300" : "bg-transparent"
+                    )}
+                    value={postContent}
+                    onChange={(e) => setPostContent(e.target.value)}
+                    style={{
+                        ...contentStyle,
+                        fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
+                        fontSize: fontSizes[contentStyle.fontSize] || '1rem',
+                        textDecoration: contentStyle.textDecoration,
+                        backgroundColor: effectiveBackgroundUrl ? 'transparent' : contentStyle.backgroundColor,
+                        color: effectiveBackgroundUrl ? '#FFFFFF' : contentStyle.color,
+                    } as CSSProperties}
+                />
             </div>
             
             <div className="space-y-4">
@@ -512,22 +518,19 @@ export default function PublishPostPage() {
                   </div>
 
                    {hasMedia && (
-                    <div className="space-y-4">
-                        <div className="grid gap-2">
-                          <Input
-                              placeholder="Write a caption..."
-                              value={caption}
-                              onChange={(e) => setCaption(e.target.value)}
-                              style={{
-                                ...captionStyle,
-                                fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
-                                fontSize: fontSizes[captionStyle.fontSize] || 'small',
-                                textDecoration: captionStyle.textDecoration,
-                                backgroundColor: captionStyle.backgroundColor,
-                              } as CSSProperties}
-                          />
-                           <StyleToolbar styleType="caption" label="Caption Styling" />
-                        </div>
+                    <div className="grid gap-2">
+                        <Input
+                            placeholder="Write a caption..."
+                            value={caption}
+                            onChange={(e) => setCaption(e.target.value)}
+                            style={{
+                            ...captionStyle,
+                            fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
+                            fontSize: fontSizes[captionStyle.fontSize] || 'small',
+                            textDecoration: captionStyle.textDecoration,
+                            backgroundColor: captionStyle.backgroundColor,
+                            } as CSSProperties}
+                        />
                     </div>
                    )}
 
@@ -568,6 +571,28 @@ export default function PublishPostPage() {
                   </div>
                 </div>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-xl font-headline flex items-center gap-2"><Wand2 className="h-5 w-5" /> Styling Tools</CardTitle>
+                    <CardDescription>Customize the look of your content and caption.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Tabs defaultValue="content" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="content"><Type className="mr-2" />Content</TabsTrigger>
+                            <TabsTrigger value="caption"><Pilcrow className="mr-2" />Caption</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="content" className="pt-6">
+                            {renderStyleControls('content')}
+                        </TabsContent>
+                        <TabsContent value="caption" className="pt-6">
+                            {renderStyleControls('caption')}
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
+
           </CardContent>
           <CardFooter>
             <Button className="w-full md:w-auto ml-auto" type="submit" disabled={isUploading || !user}>
