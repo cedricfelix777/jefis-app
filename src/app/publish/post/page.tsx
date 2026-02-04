@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X, File as FileIcon, FileArchive, FileSpreadsheet, FileText, FilePresentation, Download } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -26,16 +26,10 @@ import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
-import { useEditorStore } from "@/lib/store";
+import { useEditorStore, type MediaFile } from "@/lib/store";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-
-type MediaFile = {
-    file: Blob;
-    previewUrl: string;
-    type: 'image' | 'video';
-}
 
 const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1', '#FFC300', '#C70039'];
 const highlightColors = ['transparent', 'yellow', 'pink', 'lightblue', 'lightgreen'];
@@ -64,6 +58,34 @@ type Style = {
     fontFamily: string;
     fontSize: string;
 };
+
+const getFileIcon = (fileName?: string) => {
+    if (!fileName) return <FileIcon className="h-10 w-10 text-muted-foreground" />;
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    switch (extension) {
+        case 'pdf': return <FileText className="h-10 w-10 text-destructive" />;
+        case 'zip':
+        case 'rar': return <FileArchive className="h-10 w-10 text-primary" />;
+        case 'docx':
+        case 'doc': return <FileText className="h-10 w-10 text-blue-500" />;
+        case 'xlsx':
+        case 'xls':
+        case 'csv': return <FileSpreadsheet className="h-10 w-10 text-green-500" />;
+        case 'pptx':
+        case 'ppt': return <FilePresentation className="h-10 w-10 text-orange-500" />;
+        default: return <FileIcon className="h-10 w-10 text-muted-foreground" />;
+    }
+}
+
+const formatFileSize = (bytes?: number) => {
+    if (bytes === undefined) return '';
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
 
 export default function PublishPostPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState(true);
@@ -159,7 +181,7 @@ export default function PublishPostPage() {
         const blob = await imageCapture.takePhoto();
         
         const previewUrl = URL.createObjectURL(blob);
-        setMediaFile({ file: blob, previewUrl, type: 'image' });
+        setMediaFile({ file: blob, previewUrl, type: 'image', name: 'capture.jpg', size: blob.size });
         stopCurrentStream();
     }
 };
@@ -183,7 +205,7 @@ export default function PublishPostPage() {
     mediaRecorder.onstop = () => {
         const blob = new Blob(recordedChunks, { type: 'video/webm' });
         const url = URL.createObjectURL(blob);
-        setMediaFile({ file: blob, previewUrl: url, type: 'video' });
+        setMediaFile({ file: blob, previewUrl: url, type: 'video', name: 'recording.webm', size: blob.size });
         setIsRecording(false);
         stopCurrentStream();
     };
@@ -212,17 +234,20 @@ export default function PublishPostPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        if (file.size > 10 * 1024 * 1024) { // 10MB limit
             toast({
                 variant: "destructive",
-                title: "Invalid File Type",
-                description: "Please select an image or video file."
+                title: "File Too Large",
+                description: "Please select a file smaller than 10MB.",
             });
             return;
         }
         const url = URL.createObjectURL(file);
-        const type = file.type.startsWith('image/') ? 'image' : 'video';
-        setMediaFile({ file, previewUrl: url, type });
+        let type: 'image' | 'video' | 'file' = 'file';
+        if (file.type.startsWith('image/')) type = 'image';
+        if (file.type.startsWith('video/')) type = 'video';
+        
+        setMediaFile({ file, previewUrl: url, type, name: file.name, size: file.size });
         stopCurrentStream();
     }
   };
@@ -269,22 +294,26 @@ export default function PublishPostPage() {
     setIsUploading(true);
     let mediaUrl = "";
     let mediaType = "";
-    let contentBackgroundImageUrl = presetBackgroundUrl;
+    let mediaMetadata = {};
 
     try {
         if (backgroundFile) {
             const bgFileExtension = backgroundFile.file.type.split('/')[1];
-            const bgStorageRef = ref(storage, `social-posts/${user.uid}/backgrounds/${Date.now()}.${bgFileExtension}`);
+            const bgStorageRef = ref(storage, `social_posts/${user.uid}/backgrounds/${Date.now()}.${bgFileExtension}`);
             const bgUploadResult = await uploadBytes(bgStorageRef, backgroundFile.file);
             contentBackgroundImageUrl = await getDownloadURL(bgUploadResult.ref);
         }
 
         if (mediaFile) {
             mediaType = mediaFile.type;
-            const fileExtension = mediaFile.file.type.split('/')[1];
-            const storageRef = ref(storage, `social-posts/${user.uid}/${Date.now()}.${fileExtension}`);
+            const fileName = mediaFile.name || 'upload';
+            const storageRef = ref(storage, `social_posts/${user.uid}/${Date.now()}-${fileName}`);
             const uploadResult = await uploadBytes(storageRef, mediaFile.file);
             mediaUrl = await getDownloadURL(uploadResult.ref);
+            mediaMetadata = {
+                name: mediaFile.name,
+                size: mediaFile.size,
+            };
         }
 
         const newPost = {
@@ -293,11 +322,12 @@ export default function PublishPostPage() {
             userAvatar: user.photoURL,
             content: postContent,
             contentStyle,
-            contentBackgroundImageUrl,
+            contentBackgroundImageUrl: presetBackgroundUrl || (backgroundFile ? await getDownloadURL(ref(storage, `social_posts/${user.uid}/backgrounds/${Date.now()}`)) : ''),
             caption,
             captionStyle,
-            mediaUrl: mediaUrl,
-            mediaType: mediaType,
+            mediaUrl,
+            mediaType,
+            mediaMetadata: mediaFile ? { name: mediaFile.name, size: mediaFile.size } : null,
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
@@ -437,7 +467,7 @@ export default function PublishPostPage() {
           <CardHeader>
             <CardTitle className="text-2xl font-headline">Create a Post</CardTitle>
             <CardDescription>
-              Share a Framez (short text), a photo, or a video with your followers.
+              Share a Framez (short text), a photo, a video, or a document with your followers.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
@@ -505,14 +535,20 @@ export default function PublishPostPage() {
                         <Image src={mediaFile.previewUrl} alt="Captured preview" layout="fill" objectFit="cover" />
                       ) : mediaFile?.type === 'video' ? (
                         <video src={mediaFile.previewUrl} className="w-full h-full object-cover" controls autoPlay loop playsInline />
-                      ): (
+                      ): mediaFile?.type === 'file' ? (
+                        <div className="flex flex-col items-center gap-2 text-center p-4">
+                            {getFileIcon(mediaFile.name)}
+                            <p className="font-semibold text-sm truncate max-w-full">{mediaFile.name}</p>
+                            <p className="text-xs text-muted-foreground">{formatFileSize(mediaFile.size)}</p>
+                        </div>
+                      ) : (
                         <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                       )}
                        
                         {!hasMedia && (
                             <div className="absolute flex flex-col items-center text-muted-foreground">
                                 <ImageIcon className="h-10 w-10 mb-2"/>
-                                <p>Add a photo or video</p>
+                                <p>Add a photo, video, or file</p>
                             </div>
                         )}
                   </div>
@@ -546,8 +582,8 @@ export default function PublishPostPage() {
                       {hasMedia ? (
                         <>
                           <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
-                          <Button variant="secondary" type="button" asChild>
-                            <Link href="/publish/post/edit"><Edit className="mr-2 h-4 w-4" /> Edit</Link>
+                          <Button variant="secondary" type="button" disabled={!mediaFile || mediaFile.type === 'file'} onClick={() => router.push('/publish/post/edit')}>
+                              <Edit className="mr-2 h-4 w-4" /> Edit
                           </Button>
                         </>
                       ) : (
@@ -567,7 +603,13 @@ export default function PublishPostPage() {
                         </>
                       )}
                      <Button variant="outline" type="button" onClick={() => handleUploadClick(fileInputRef)}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
-                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
+                     <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        onChange={handleFileChange} 
+                        className="hidden" 
+                        accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv" 
+                     />
                   </div>
                 </div>
             </div>

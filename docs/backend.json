@@ -422,8 +422,16 @@
             "fontSize": { "type": "string" }
           }
         },
-        "mediaUrl": { "type": "string", "format": "uri", "description": "URL of the image or video attached to the post." },
-        "mediaType": { "type": "string", "enum": ["image", "video"], "description": "Type of media attached" },
+        "mediaUrl": { "type": "string", "format": "uri", "description": "URL of the image, video, or file attached to the post." },
+        "mediaType": { "type": "string", "enum": ["image", "video", "file"], "description": "Type of media attached" },
+        "mediaMetadata": {
+          "type": "object",
+          "description": "Metadata for an attached file.",
+          "properties": {
+            "name": { "type": "string", "description": "Original name of the file." },
+            "size": { "type": "number", "description": "Size of the file in bytes." }
+          }
+        },
         "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the post was created." },
         "likes": { "type": "number", "description": "The number of likes the post has received." },
         "views": { "type": "number", "description": "The number of times the post has been viewed." },

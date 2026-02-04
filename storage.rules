@@ -11,6 +11,27 @@ service firebase.storage {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Publicly readable social post uploads
+    // Users can only write their own posts, with size and type limits.
+    match /social_posts/{userId}/{allPaths=**} {
+        allow read;
+        allow write: if request.auth != null && request.auth.uid == userId
+                    && request.resource.size < 10 * 1024 * 1024 // 10MB limit
+                    && (request.resource.contentType.matches('image/.*') ||
+                        request.resource.contentType.matches('video/.*') ||
+                        request.resource.contentType == 'application/pdf' ||
+                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || // .docx
+                        request.resource.contentType == 'application/msword' || // .doc
+                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || // .xlsx
+                        request.resource.contentType == 'application/vnd.ms-excel' || // .xls
+                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation' || // .pptx
+                        request.resource.contentType == 'application/vnd.ms-powerpoint' || // .ppt
+                        request.resource.contentType == 'application/zip' ||
+                        request.resource.contentType == 'application/vnd.rar' ||
+                        request.resource.contentType == 'text/plain' ||
+                        request.resource.contentType == 'text/csv');
+    }
+
     // Secure chat media. Only participants can read/write.
     match /chat-media/{chatId}/{fileId} {
       allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
@@ -23,5 +44,3 @@ service firebase.storage {
     }
   }
 }
-
-    

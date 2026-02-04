@@ -6,7 +6,7 @@ import type { SocialPost } from '@/lib/social-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark } from 'lucide-react';
+import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, FilePresentation, Download } from 'lucide-react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
@@ -33,6 +33,33 @@ const fontSizes: Record<string, string> = {
     'normal': '1rem',
     'big': '1.5rem',
 };
+
+const getFileIcon = (fileName?: string) => {
+    if (!fileName) return <FileIcon className="h-10 w-10 text-muted-foreground" />;
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    switch (extension) {
+        case 'pdf': return <FileText className="h-10 w-10 text-destructive" />;
+        case 'zip':
+        case 'rar': return <FileArchive className="h-10 w-10 text-primary" />;
+        case 'docx':
+        case 'doc': return <FileText className="h-10 w-10 text-blue-500" />;
+        case 'xlsx':
+        case 'xls':
+        case 'csv': return <FileSpreadsheet className="h-10 w-10 text-green-500" />;
+        case 'pptx':
+        case 'ppt': return <FilePresentation className="h-10 w-10 text-orange-500" />;
+        default: return <FileIcon className="h-10 w-10 text-muted-foreground" />;
+    }
+}
+
+const formatFileSize = (bytes?: number) => {
+    if (bytes === undefined) return '';
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
 
 
 export function SocialPostCard({ post }: { post: SocialPost }) {
@@ -171,6 +198,21 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                         <video src={post.mediaUrl} className="w-full h-full object-contain" controls playsInline />
                     </div>
                 )}
+                {post.mediaType === 'file' && post.mediaUrl && post.mediaMetadata && (
+                    <div className="border rounded-lg p-4 flex items-center gap-4 bg-muted/50">
+                        {getFileIcon(post.mediaMetadata.name)}
+                        <div className="flex-1">
+                            <p className="font-semibold truncate">{post.mediaMetadata.name}</p>
+                            <p className="text-sm text-muted-foreground">{formatFileSize(post.mediaMetadata.size)}</p>
+                        </div>
+                        <Button asChild variant="outline" size="icon">
+                            <a href={post.mediaUrl} download={post.mediaMetadata.name}>
+                                <Download className="h-5 w-5" />
+                            </a>
+                        </Button>
+                    </div>
+                )}
+
                  {post.caption && <p className="mt-2 text-sm" style={captionStyle}>{post.caption}</p>}
             </CardContent>
             <CardFooter className="flex justify-between items-center border-t pt-4">

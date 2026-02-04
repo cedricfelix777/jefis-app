@@ -26,7 +26,11 @@ export type SocialPost = {
   caption?: string;
   captionStyle?: TextStyle;
   mediaUrl?: string;
-  mediaType?: 'image' | 'video';
+  mediaType?: 'image' | 'video' | 'file';
+  mediaMetadata?: {
+      name: string;
+      size: number;
+  };
   createdAt: string;
   likes: number;
   views: number;
@@ -95,7 +99,23 @@ export const socialPosts: SocialPost[] = [
         likes: 88,
         views: 1800,
         comments: [],
+    },
+    {
+        id: 'social-5',
+        userId: 'seller-1',
+        userName: 'Apple Resellers TZ',
+        userAvatar: findImage('user-1'),
+        userVerificationStatus: 'verified',
+        content: "Here is our updated product catalog for this month. Check out the new arrivals!",
+        mediaUrl: '#', // This is a placeholder URL
+        mediaType: 'file',
+        mediaMetadata: {
+            name: 'SimuZe2_Product_Catalog.pdf',
+            size: 2097152 // 2MB
+        },
+        createdAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+        likes: 45,
+        views: 950,
+        comments: [],
     }
 ];
-
-    

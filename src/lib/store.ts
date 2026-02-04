@@ -6,7 +6,9 @@ import { create } from 'zustand';
 type MediaFile = {
     file: Blob;
     previewUrl: string;
-    type: 'image' | 'video';
+    type: 'image' | 'video' | 'file';
+    name?: string;
+    size?: number;
 }
 
 type EditorState = {
