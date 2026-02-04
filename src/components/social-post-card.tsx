@@ -6,7 +6,7 @@ import type { SocialPost } from '@/lib/social-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, FilePresentation, Download } from 'lucide-react';
+import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download } from 'lucide-react';
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
@@ -47,7 +47,7 @@ const getFileIcon = (fileName?: string) => {
         case 'xls':
         case 'csv': return <FileSpreadsheet className="h-10 w-10 text-green-500" />;
         case 'pptx':
-        case 'ppt': return <FilePresentation className="h-10 w-10 text-orange-500" />;
+        case 'ppt': return <Presentation className="h-10 w-10 text-orange-500" />;
         default: return <FileIcon className="h-10 w-10 text-muted-foreground" />;
     }
 }

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X, File as FileIcon, FileArchive, FileSpreadsheet, FileText, FilePresentation, Download } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -72,7 +73,7 @@ const getFileIcon = (fileName?: string) => {
         case 'xls':
         case 'csv': return <FileSpreadsheet className="h-10 w-10 text-green-500" />;
         case 'pptx':
-        case 'ppt': return <FilePresentation className="h-10 w-10 text-orange-500" />;
+        case 'ppt': return <Presentation className="h-10 w-10 text-orange-500" />;
         default: return <FileIcon className="h-10 w-10 text-muted-foreground" />;
     }
 }
@@ -295,6 +296,7 @@ export default function PublishPostPage() {
     let mediaUrl = "";
     let mediaType = "";
     let mediaMetadata = {};
+    let contentBackgroundImageUrl = presetBackgroundUrl;
 
     try {
         if (backgroundFile) {
@@ -322,7 +324,7 @@ export default function PublishPostPage() {
             userAvatar: user.photoURL,
             content: postContent,
             contentStyle,
-            contentBackgroundImageUrl: presetBackgroundUrl || (backgroundFile ? await getDownloadURL(ref(storage, `social_posts/${user.uid}/backgrounds/${Date.now()}`)) : ''),
+            contentBackgroundImageUrl: contentBackgroundImageUrl,
             caption,
             captionStyle,
             mediaUrl,
