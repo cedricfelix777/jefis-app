@@ -19,10 +19,178 @@
       "imageHint": "pastel gradient"
     },
     {
-      "id": "bg-4",
-      "description": "Light paper texture background",
-      "imageUrl": "https://images.unsplash.com/photo-1526289034009-02403b684533?w=800&q=80",
-      "imageHint": "paper texture"
+      "id": "bg-5",
+      "description": "Modern architecture building",
+      "imageUrl": "https://images.unsplash.com/photo-1582265052281-b9b82c61d5b3?w=800&q=80",
+      "imageHint": "modern architecture"
+    },
+    {
+      "id": "bg-6",
+      "description": "Mountain lake landscape",
+      "imageUrl": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80",
+      "imageHint": "mountain landscape"
+    },
+    {
+      "id": "bg-7",
+      "description": "Monarch butterfly on a flower",
+      "imageUrl": "https://images.unsplash.com/photo-1526976378491-3253b2510257?w=800&q=80",
+      "imageHint": "monarch butterfly"
+    },
+    {
+      "id": "bg-8",
+      "description": "Red fox in the wild",
+      "imageUrl": "https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=800&q=80",
+      "imageHint": "red fox"
+    },
+    {
+      "id": "bg-9",
+      "description": "Field of colorful flowers",
+      "imageUrl": "https://images.unsplash.com/photo-1533616688484-95c615593c20?w=800&q=80",
+      "imageHint": "flower field"
+    },
+    {
+      "id": "bg-10",
+      "description": "Dramatic cloudy sky over a green field",
+      "imageUrl": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=80",
+      "imageHint": "dramatic sky"
+    },
+    {
+      "id": "bg-11",
+      "description": "Sand dunes in a desert",
+      "imageUrl": "https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?w=800&q=80",
+      "imageHint": "desert dunes"
+    },
+    {
+      "id": "bg-12",
+      "description": "Snowy mountain peak",
+      "imageUrl": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=800&q=80",
+      "imageHint": "snowy mountain"
+    },
+    {
+      "id": "bg-13",
+      "description": "Dolphins jumping out of the water",
+      "imageUrl": "https://images.unsplash.com/photo-1570481662139-2a83c165a297?w=800&q=80",
+      "imageHint": "dolphins jumping"
+    },
+    {
+      "id": "bg-14",
+      "description": "Futuristic city skyline at night",
+      "imageUrl": "https://images.unsplash.com/photo-1519996529640-368564115265?w=800&q=80",
+      "imageHint": "city skyline"
+    },
+    {
+      "id": "bg-15",
+      "description": "Sunlight through a lush green forest",
+      "imageUrl": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=800&q=80",
+      "imageHint": "forest path"
+    },
+    {
+      "id": "bg-16",
+      "description": "Blue ocean waves crashing",
+      "imageUrl": "https://images.unsplash.com/photo-1546198641-c12e54245607?w=800&q=80",
+      "imageHint": "ocean waves"
+    },
+    {
+      "id": "bg-17",
+      "description": "A colorful nebula in outer space",
+      "imageUrl": "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=800&q=80",
+      "imageHint": "galaxy nebula"
+    },
+    {
+      "id": "bg-18",
+      "description": "A powerful waterfall in a jungle",
+      "imageUrl": "https://images.unsplash.com/photo-1547743496-e04113115423?w=800&q=80",
+      "imageHint": "waterfall jungle"
+    },
+    {
+      "id": "bg-19",
+      "description": "Close-up portrait of a lion",
+      "imageUrl": "https://images.unsplash.com/photo-1614027164847-1b28acc1b11f?w=800&q=80",
+      "imageHint": "lion portrait"
+    },
+    {
+      "id": "bg-20",
+      "description": "An elephant in the savanna",
+      "imageUrl": "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=800&q=80",
+      "imageHint": "elephant savanna"
+    },
+    {
+      "id": "bg-21",
+      "description": "A single red rose",
+      "imageUrl": "https://images.unsplash.com/photo-1518621736915-f3b1c41bfd00?w=800&q=80",
+      "imageHint": "red rose"
+    },
+    {
+      "id": "bg-22",
+      "description": "Field of pink tulips",
+      "imageUrl": "https://images.unsplash.com/photo-1520763185298-1b434c919102?w=800&q=80",
+      "imageHint": "tulip field"
+    },
+    {
+      "id": "bg-23",
+      "description": "Aurora borealis in the night sky",
+      "imageUrl": "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=800&q=80",
+      "imageHint": "aurora borealis"
+    },
+    {
+      "id": "bg-24",
+      "description": "Sunset over a tropical beach",
+      "imageUrl": "https://images.unsplash.com/photo-1507525428034-b723a996f329?w=800&q=80",
+      "imageHint": "beach sunset"
+    },
+    {
+      "id": "bg-25",
+      "description": "A deep canyon landscape",
+      "imageUrl": "https://images.unsplash.com/photo-1577953235303-a175a2a97184?w=800&q=80",
+      "imageHint": "canyon landscape"
+    },
+    {
+      "id": "bg-26",
+      "description": "A modern, minimalist interior",
+      "imageUrl": "https://images.unsplash.com/photo-1618221195710-dd6b41fa2047?w=800&q=80",
+      "imageHint": "minimalist interior"
+    },
+    {
+      "id": "bg-27",
+      "description": "A cozy coffee shop setting",
+      "imageUrl": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=800&q=80",
+      "imageHint": "coffee shop"
+    },
+    {
+      "id": "bg-28",
+      "description": "A large, classic library",
+      "imageUrl": "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=800&q=80",
+      "imageHint": "library books"
+    },
+    {
+      "id": "bg-29",
+      "description": "A giraffe against a blue sky",
+      "imageUrl": "https://images.unsplash.com/photo-1547483829-aa5438856035?w=800&q=80",
+      "imageHint": "giraffe sky"
+    },
+    {
+      "id": "bg-30",
+      "description": "A colorful peacock displaying its feathers",
+      "imageUrl": "https://images.unsplash.com/photo-1534085434196-4190e2586a1a?w=800&q=80",
+      "imageHint": "peacock feathers"
+    },
+    {
+      "id": "bg-31",
+      "description": "Cherry blossom (sakura) trees in bloom",
+      "imageUrl": "https://images.unsplash.com/photo-1522383225653-ed11118ca5df?w=800&q=80",
+      "imageHint": "cherry blossom"
+    },
+    {
+      "id": "bg-32",
+      "description": "A field of lavender flowers",
+      "imageUrl": "https://images.unsplash.com/photo-1596706440398-63a233e79e62?w=800&q=80",
+      "imageHint": "lavender field"
+    },
+    {
+      "id": "bg-33",
+      "description": "A starry night sky with the milky way",
+      "imageUrl": "https://images.unsplash.com/photo-1506432135293-8631d163a6f4?w=800&q=80",
+      "imageHint": "starry night"
     },
     {
       "id": "phone-1-a",
