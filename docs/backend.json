@@ -455,6 +455,21 @@
       },
       "required": ["id", "title", "venue", "price", "time", "organizerId"]
     },
+    "Auction": {
+      "title": "Auction",
+      "type": "object",
+      "description": "Represents a live auction item in the Realtime Database.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the Auction." },
+        "title": { "type": "string", "description": "The title or name of the item being auctioned." },
+        "product_image": { "type": "string", "format": "uri", "description": "URL for the item's image." },
+        "current_bid": { "type": "number", "description": "The current highest bid amount." },
+        "highest_bidder_id": { "type": "string", "description": "The user ID of the current highest bidder." },
+        "created_by": { "type": "string", "description": "The user ID of the person who created the auction." },
+        "timer_end": { "type": "number", "description": "A Unix timestamp (milliseconds) indicating when the auction ends." }
+      },
+      "required": ["id", "title", "product_image", "current_bid", "timer_end", "created_by"]
+    },
     "Call": {
         "title": "Call",
         "type": "object",
