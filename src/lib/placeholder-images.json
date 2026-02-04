@@ -1,24 +1,6 @@
 {
   "placeholderImages": [
     {
-      "id": "bg-1",
-      "description": "Abstract gradient background",
-      "imageUrl": "https://images.unsplash.com/photo-1557683316-973673baf926?w=800&q=80",
-      "imageHint": "abstract gradient"
-    },
-    {
-      "id": "bg-2",
-      "description": "Dark textured background",
-      "imageUrl": "https://images.unsplash.com/photo-1533134486753-c833f0ed4866?w=800&q=80",
-      "imageHint": "dark texture"
-    },
-    {
-      "id": "bg-3",
-      "description": "Pastel colorful background",
-      "imageUrl": "https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=80",
-      "imageHint": "pastel gradient"
-    },
-    {
       "id": "bg-5",
       "description": "Modern architecture building",
       "imageUrl": "https://images.unsplash.com/photo-1582265052281-b9b82c61d5b3?w=800&q=80",
