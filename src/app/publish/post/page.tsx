@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -477,52 +476,49 @@ export default function PublishPostPage() {
               Share a Framez (short text), a photo, a video, or a document with your followers.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-6">
+          <CardContent className="grid gap-8">
             
-            <div 
-                className="relative aspect-video w-full rounded-lg overflow-hidden flex items-center justify-center p-4 bg-muted bg-cover bg-center"
-                style={{ backgroundImage: effectiveBackgroundUrl ? `url(${effectiveBackgroundUrl})` : 'none' }}
-            >
-                <Textarea 
-                    placeholder="What's happening? Share your Framez here..." 
-                    className={cn(
-                        "h-full w-full border-none resize-none focus-visible:ring-0",
-                        effectiveBackgroundUrl ? "bg-black/30 text-white placeholder:text-gray-300" : "bg-transparent"
-                    )}
-                    value={postContent}
-                    onChange={(e) => setPostContent(e.target.value)}
-                    style={{
-                        ...contentStyle,
-                        fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
-                        fontSize: fontSizes[contentStyle.fontSize] || '1rem',
-                        textDecoration: contentStyle.textDecoration,
-                        backgroundColor: effectiveBackgroundUrl ? 'transparent' : contentStyle.backgroundColor,
-                        color: effectiveBackgroundUrl ? '#FFFFFF' : contentStyle.color,
-                    } as CSSProperties}
-                />
+            <div className="grid gap-2">
+                <Label htmlFor="post-content" className="text-lg font-semibold">1. Write your Framez</Label>
+                <p className="text-sm text-muted-foreground">
+                    This is the main text of your post. It will be displayed prominently. You can optionally add a background to it.
+                </p>
+                <div 
+                    className="relative aspect-video w-full rounded-lg overflow-hidden flex items-center justify-center p-4 bg-muted bg-cover bg-center"
+                    style={{ backgroundImage: effectiveBackgroundUrl ? `url(${effectiveBackgroundUrl})` : 'none' }}
+                >
+                    <Textarea 
+                        id="post-content"
+                        placeholder="What's happening? Share your Framez here..." 
+                        className={cn(
+                            "h-full w-full border-none resize-none focus-visible:ring-0",
+                            effectiveBackgroundUrl ? "bg-black/30 text-white placeholder:text-gray-300" : "bg-transparent"
+                        )}
+                        value={postContent}
+                        onChange={(e) => setPostContent(e.target.value)}
+                        style={{
+                            ...contentStyle,
+                            fontFamily: fontFamilies[contentStyle.fontFamily] || 'sans-serif',
+                            fontSize: fontSizes[contentStyle.fontSize] || '1rem',
+                            textDecoration: contentStyle.textDecoration,
+                            backgroundColor: effectiveBackgroundUrl ? 'transparent' : contentStyle.backgroundColor,
+                            color: effectiveBackgroundUrl ? '#FFFFFF' : contentStyle.color,
+                        } as CSSProperties}
+                    />
+                </div>
             </div>
             
             <Collapsible>
               <CollapsibleTrigger asChild>
                 <Button variant="ghost" className="w-full justify-start text-sm font-medium gap-2 -ml-2">
                   <ImagePlus className="h-4 w-4"/>
-                  Content Background (Optional)
+                  2. Add a Background (Optional)
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="space-y-4 pt-4 border-t mt-2">
-                <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Select a preset</p>
-                    <div className="flex gap-2 flex-wrap">
-                        {presetBackgrounds.map(bg => (
-                            <button key={bg.id} type="button" onClick={() => handleSelectPresetBg(bg.imageUrl)} className={cn("h-14 w-14 rounded-md overflow-hidden border-2", presetBackgroundUrl === bg.imageUrl ? "border-primary" : "border-transparent")}>
-                                <Image src={bg.imageUrl} alt={bg.description} width={56} height={56} className="object-cover h-full w-full"/>
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <p className="text-sm text-muted-foreground">Make your post stand out by uploading a custom background image.</p>
                 <div className="flex items-center gap-4">
-                    <p className="text-sm text-muted-foreground">or upload your own</p>
-                    <Button type="button" variant="outline" onClick={() => handleUploadClick(backgroundFileInputRef)}><Upload className="mr-2"/> Upload</Button>
+                    <Button type="button" variant="outline" onClick={() => handleUploadClick(backgroundFileInputRef)}><Upload className="mr-2"/> Upload Image</Button>
                     <input type="file" ref={backgroundFileInputRef} onChange={handleBackgroundFileChange} className="hidden" accept="image/*" />
                 </div>
                 {backgroundFile && (
@@ -545,13 +541,13 @@ export default function PublishPostPage() {
 
             <div className="space-y-4">
                 <div className="space-y-1">
-                    <Label>Upload Files</Label>
+                    <Label className="text-lg font-semibold">3. Attach Media (Optional)</Label>
                     <p className="text-sm text-muted-foreground">
-                        Share photos, videos, or documents like PDF, DOCX, ZIP etc. (Max 10MB)
+                        Share a photo, video, or document (PDF, DOCX, etc.). Media appears below your Framez.
                     </p>
                 </div>
                 
-                <div className="grid gap-4">
+                <div className="grid gap-6">
                     <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all")}>
                         {mediaFile?.type === 'image' ? (
                             <Image src={mediaFile.previewUrl} alt="Captured preview" layout="fill" objectFit="cover" />
@@ -575,23 +571,6 @@ export default function PublishPostPage() {
                         )}
                     </div>
 
-                    {hasMedia && (
-                        <div className="grid gap-2">
-                            <Input
-                                placeholder="Write a caption..."
-                                value={caption}
-                                onChange={(e) => setCaption(e.target.value)}
-                                style={{
-                                ...captionStyle,
-                                fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
-                                fontSize: fontSizes[captionStyle.fontSize] || 'small',
-                                textDecoration: captionStyle.textDecoration,
-                                backgroundColor: captionStyle.backgroundColor,
-                                } as CSSProperties}
-                            />
-                        </div>
-                    )}
-
                     { !hasCameraPermission && (
                         <Alert variant="destructive">
                             <AlertTitle>Camera Access Required</AlertTitle>
@@ -600,31 +579,36 @@ export default function PublishPostPage() {
                             </AlertDescription>
                         </Alert>
                     )}
-                    <div className="flex items-center flex-wrap gap-4">
+                    <div className="grid gap-4">
                         {hasMedia ? (
-                            <>
-                            <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
-                            <Button variant="secondary" type="button" disabled={!mediaFile || mediaFile.type === 'file'} onClick={() => router.push('/publish/post/edit')}>
-                                <Edit className="mr-2 h-4 w-4" /> Edit
-                            </Button>
-                            </>
+                             <div className="flex items-center gap-4">
+                                <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Replace Media</Button>
+                                <Button variant="secondary" type="button" disabled={!mediaFile || mediaFile.type === 'file'} onClick={() => router.push('/publish/post/edit')}>
+                                    <Edit className="mr-2 h-4 w-4" /> Edit
+                                </Button>
+                             </div>
                         ) : (
-                            <>
-                            <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
-                                <Camera className="mr-2 h-4 w-4" /> Take Photo
-                            </Button>
-                            {isRecording ? (
-                                <Button onClick={handleStopRecording} type="button" variant="destructive">
-                                    <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                                <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
+                                    <Camera className="mr-2 h-4 w-4" /> Take Photo
                                 </Button>
-                            ) : (
-                                <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission}>
-                                    <Video className="mr-2 h-4 w-4" /> Record Video
-                                </Button>
-                            )}
-                            </>
+                                 <p className="text-sm text-muted-foreground sm:row-start-1 sm:col-start-2">Use your camera to snap a picture.</p>
+                                
+                                {isRecording ? (
+                                    <Button onClick={handleStopRecording} type="button" variant="destructive">
+                                        <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission}>
+                                        <Video className="mr-2 h-4 w-4" /> Record Video
+                                    </Button>
+                                )}
+                                <p className="text-sm text-muted-foreground">Record a short video clip.</p>
+                                
+                                <Button variant="outline" type="button" onClick={() => handleUploadClick(fileInputRef)}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                                <p className="text-sm text-muted-foreground">Choose any file from your device (Max 10MB).</p>
+                            </div>
                         )}
-                        <Button variant="outline" type="button" onClick={() => handleUploadClick(fileInputRef)}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
                         <input 
                             type="file" 
                             ref={fileInputRef} 
@@ -636,16 +620,38 @@ export default function PublishPostPage() {
                 </div>
             </div>
 
+            {hasMedia && (
+                <div className="grid gap-2">
+                    <Label htmlFor="caption" className="text-lg font-semibold">4. Add a Caption (Optional)</Label>
+                    <p className="text-sm text-muted-foreground">
+                        Add a description for your photo, video, or file.
+                    </p>
+                    <Input
+                        id="caption"
+                        placeholder="Write a caption..."
+                        value={caption}
+                        onChange={(e) => setCaption(e.target.value)}
+                        style={{
+                        ...captionStyle,
+                        fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
+                        fontSize: fontSizes[captionStyle.fontSize] || 'small',
+                        textDecoration: captionStyle.textDecoration,
+                        backgroundColor: captionStyle.backgroundColor,
+                        } as CSSProperties}
+                    />
+                </div>
+            )}
+
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-xl font-headline flex items-center gap-2"><Wand2 className="h-5 w-5" /> Styling Tools</CardTitle>
-                    <CardDescription>Customize the look of your content and caption.</CardDescription>
+                    <CardTitle className="text-xl font-headline flex items-center gap-2"><Wand2 className="h-5 w-5" /> 5. Styling Tools (Optional)</CardTitle>
+                    <CardDescription>Customize the look of your text content and caption.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Tabs defaultValue="content" className="w-full">
                         <TabsList className="grid w-full grid-cols-2">
                             <TabsTrigger value="content"><Type className="mr-2" />Content</TabsTrigger>
-                            <TabsTrigger value="caption"><Pilcrow className="mr-2" />Caption</TabsTrigger>
+                            <TabsTrigger value="caption" disabled={!hasMedia}><Pilcrow className="mr-2" />Caption</TabsTrigger>
                         </TabsList>
                         <TabsContent value="content" className="pt-6">
                             {renderStyleControls('content')}
