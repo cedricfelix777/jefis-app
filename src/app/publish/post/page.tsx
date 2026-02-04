@@ -543,89 +543,96 @@ export default function PublishPostPage() {
             </Collapsible>
 
 
-            <div className="grid gap-4">
-                <div className="mt-2 grid gap-4">
-                  <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all")}>
-                      {mediaFile?.type === 'image' ? (
-                        <Image src={mediaFile.previewUrl} alt="Captured preview" layout="fill" objectFit="cover" />
-                      ) : mediaFile?.type === 'video' ? (
-                        <video src={mediaFile.previewUrl} className="w-full h-full object-cover" controls autoPlay loop playsInline />
-                      ): mediaFile?.type === 'file' ? (
-                        <div className="flex flex-col items-center gap-2 text-center p-4">
-                            {getFileIcon(mediaFile.name)}
-                            <p className="font-semibold text-sm truncate max-w-full">{mediaFile.name}</p>
-                            <p className="text-xs text-muted-foreground">{formatFileSize(mediaFile.size)}</p>
-                        </div>
-                      ) : (
-                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                      )}
-                       
+            <div className="space-y-4">
+                <div className="space-y-1">
+                    <Label>Upload Files</Label>
+                    <p className="text-sm text-muted-foreground">
+                        Share photos, videos, or documents like PDF, DOCX, ZIP etc. (Max 10MB)
+                    </p>
+                </div>
+                
+                <div className="grid gap-4">
+                    <div className={cn("aspect-video w-full bg-muted rounded-md overflow-hidden flex items-center justify-center relative transition-all")}>
+                        {mediaFile?.type === 'image' ? (
+                            <Image src={mediaFile.previewUrl} alt="Captured preview" layout="fill" objectFit="cover" />
+                        ) : mediaFile?.type === 'video' ? (
+                            <video src={mediaFile.previewUrl} className="w-full h-full object-cover" controls autoPlay loop playsInline />
+                        ): mediaFile?.type === 'file' ? (
+                            <div className="flex flex-col items-center gap-2 text-center p-4">
+                                {getFileIcon(mediaFile.name)}
+                                <p className="font-semibold text-sm truncate max-w-full">{mediaFile.name}</p>
+                                <p className="text-xs text-muted-foreground">{formatFileSize(mediaFile.size)}</p>
+                            </div>
+                        ) : (
+                            <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                        )}
+                        
                         {!hasMedia && (
                             <div className="absolute flex flex-col items-center text-muted-foreground">
                                 <ImageIcon className="h-10 w-10 mb-2"/>
                                 <p>Add a photo, video, or file</p>
                             </div>
                         )}
-                  </div>
+                    </div>
 
-                   {hasMedia && (
-                    <div className="grid gap-2">
-                        <Input
-                            placeholder="Write a caption..."
-                            value={caption}
-                            onChange={(e) => setCaption(e.target.value)}
-                            style={{
-                            ...captionStyle,
-                            fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
-                            fontSize: fontSizes[captionStyle.fontSize] || 'small',
-                            textDecoration: captionStyle.textDecoration,
-                            backgroundColor: captionStyle.backgroundColor,
-                            } as CSSProperties}
+                    {hasMedia && (
+                        <div className="grid gap-2">
+                            <Input
+                                placeholder="Write a caption..."
+                                value={caption}
+                                onChange={(e) => setCaption(e.target.value)}
+                                style={{
+                                ...captionStyle,
+                                fontFamily: fontFamilies[captionStyle.fontFamily] || 'sans-serif',
+                                fontSize: fontSizes[captionStyle.fontSize] || 'small',
+                                textDecoration: captionStyle.textDecoration,
+                                backgroundColor: captionStyle.backgroundColor,
+                                } as CSSProperties}
+                            />
+                        </div>
+                    )}
+
+                    { !hasCameraPermission && (
+                        <Alert variant="destructive">
+                            <AlertTitle>Camera Access Required</AlertTitle>
+                            <AlertDescription>
+                            Please allow camera access to take photos or record videos.
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    <div className="flex items-center flex-wrap gap-4">
+                        {hasMedia ? (
+                            <>
+                            <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
+                            <Button variant="secondary" type="button" disabled={!mediaFile || mediaFile.type === 'file'} onClick={() => router.push('/publish/post/edit')}>
+                                <Edit className="mr-2 h-4 w-4" /> Edit
+                            </Button>
+                            </>
+                        ) : (
+                            <>
+                            <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
+                                <Camera className="mr-2 h-4 w-4" /> Take Photo
+                            </Button>
+                            {isRecording ? (
+                                <Button onClick={handleStopRecording} type="button" variant="destructive">
+                                    <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
+                                </Button>
+                            ) : (
+                                <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission}>
+                                    <Video className="mr-2 h-4 w-4" /> Record Video
+                                </Button>
+                            )}
+                            </>
+                        )}
+                        <Button variant="outline" type="button" onClick={() => handleUploadClick(fileInputRef)}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
+                        <input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            onChange={handleFileChange} 
+                            className="hidden" 
+                            accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv" 
                         />
                     </div>
-                   )}
-
-                  { !hasCameraPermission && (
-                    <Alert variant="destructive">
-                        <AlertTitle>Camera Access Required</AlertTitle>
-                        <AlertDescription>
-                          Please allow camera access to take photos or record videos.
-                        </AlertDescription>
-                    </Alert>
-                  )}
-                  <div className="flex items-center flex-wrap gap-4">
-                      {hasMedia ? (
-                        <>
-                          <Button variant="outline" type="button" onClick={handleRetake}><RefreshCcw className="mr-2 h-4 w-4" /> Retake</Button>
-                          <Button variant="secondary" type="button" disabled={!mediaFile || mediaFile.type === 'file'} onClick={() => router.push('/publish/post/edit')}>
-                              <Edit className="mr-2 h-4 w-4" /> Edit
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
-                            <Camera className="mr-2 h-4 w-4" /> Take Photo
-                          </Button>
-                           {isRecording ? (
-                              <Button onClick={handleStopRecording} type="button" variant="destructive">
-                                  <Mic className="mr-2 h-4 w-4 animate-pulse" /> Stop Recording
-                              </Button>
-                          ) : (
-                              <Button variant="outline" type="button" onClick={handleStartRecording} disabled={!hasCameraPermission}>
-                                  <Video className="mr-2 h-4 w-4" /> Record Video
-                              </Button>
-                          )}
-                        </>
-                      )}
-                     <Button variant="outline" type="button" onClick={() => handleUploadClick(fileInputRef)}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
-                     <input 
-                        type="file" 
-                        ref={fileInputRef} 
-                        onChange={handleFileChange} 
-                        className="hidden" 
-                        accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv" 
-                     />
-                  </div>
                 </div>
             </div>
 
