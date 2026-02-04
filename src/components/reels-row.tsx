@@ -10,7 +10,7 @@ import { useMemo } from "react";
 
 export function ReelsRow({ type }: { type: 'business' | 'social' }) {
     const reelsToShow = useMemo(() => {
-        return allReels.filter(reel => reel.type === type).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
+        return allReels.filter(reel => reel.type === type).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 3);
     }, [type]);
 
     if (reelsToShow.length === 0) {
