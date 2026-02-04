@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download } from "lucide-react";
+import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download, ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -30,6 +30,11 @@ import Link from "next/link";
 import { useEditorStore, type MediaFile } from "@/lib/store";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 
 const fontColors = ['#000000', '#FFFFFF', '#FF5733', '#33FF57', '#3357FF', '#FF33A1', '#FFC300', '#C70039'];
@@ -348,8 +353,8 @@ export default function PublishPostPage() {
         router.push('/socialize');
 
     } catch (error) {
-        console.error("Error publishing post:", error);
-        toast({
+      console.error("Error publishing post:", error);
+      toast({
             variant: "destructive",
             title: "Upload Failed",
             description: "There was an error publishing your post. Please try again."
@@ -497,8 +502,14 @@ export default function PublishPostPage() {
                 />
             </div>
             
-            <div className="space-y-4">
-                <Label>Content Background</Label>
+            <Collapsible>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" className="w-full justify-start text-sm font-medium gap-2 -ml-2">
+                  <ImagePlus className="h-4 w-4"/>
+                  Content Background (Optional)
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-4 pt-4 border-t mt-2">
                 <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">Select a preset</p>
                     <div className="flex gap-2 flex-wrap">
@@ -528,7 +539,9 @@ export default function PublishPostPage() {
                         </Button>
                      </div>
                 )}
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
+
 
             <div className="grid gap-4">
                 <div className="mt-2 grid gap-4">
