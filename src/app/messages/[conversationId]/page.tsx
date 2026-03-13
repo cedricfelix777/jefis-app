@@ -10,12 +10,18 @@ import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocki
 import { cn } from '@/lib/utils';
 import { collection, doc, orderBy, query, serverTimestamp, arrayUnion } from 'firebase/firestore';
 import { format, formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Send, Mic, Square, Loader2, Play, Pause, Paperclip, FileText, Download, Check, CheckCheck } from 'lucide-react';
+import { ArrowLeft, Send, Mic, Square, Loader2, Play, Pause, Paperclip, FileText, Download, Check, CheckCheck, Plus, Smile, Camera, Gavel, Users, MapPin, Image as ImageIcon, BarChart3, ListTodo, Music, X } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type Message = {
     id: string;
@@ -29,6 +35,7 @@ type Message = {
         size: number;
     },
     readBy?: string[];
+    location?: { lat: number; lon: number };
 };
 
 type UserProfile = {
@@ -103,8 +110,8 @@ export default function ConversationPage() {
         }, { merge: true });
     }
 
-    const handleSendMessage = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
+    const handleSendMessage = (e?: FormEvent<HTMLFormElement>) => {
+        e?.preventDefault();
         const trimmedMessage = messageText.trim();
         if (!trimmedMessage || !currentUser || !messagesCollectionRef) return;
         
@@ -169,10 +176,6 @@ export default function ConversationPage() {
         }
     };
 
-    const handleAttachmentClick = () => {
-        fileInputRef.current?.click();
-    };
-
     const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
@@ -209,6 +212,30 @@ export default function ConversationPage() {
         } finally {
             setIsUploading(false);
         }
+    };
+
+    const handleShareLocation = () => {
+        if (!navigator.geolocation) {
+            toast({ variant: 'destructive', title: 'Location not supported' });
+            return;
+        }
+        navigator.geolocation.getCurrentPosition((pos) => {
+            if (!currentUser || !messagesCollectionRef) return;
+            const text = `📍 My Location: https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+            addDocumentNonBlocking(messagesCollectionRef, {
+                text,
+                senderId: currentUser.uid,
+                timestamp: serverTimestamp(),
+                location: { lat: pos.coords.latitude, lon: pos.coords.longitude },
+                readBy: [currentUser.uid],
+            });
+            updateConversationMetadata('📍 Location Shared');
+            toast({ title: 'Location shared!' });
+        });
+    };
+
+    const handleMockAction = (feature: string) => {
+        toast({ title: `${feature} Coming Soon!`, description: "We're working hard to bring this feature to your chats." });
     };
 
     if (!currentUser) {
@@ -262,35 +289,81 @@ export default function ConversationPage() {
                         </div>
                     </div>
                 ) : (
-                    <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                        <Button type="button" variant="ghost" size="icon" onClick={handleAttachmentClick} disabled={isUploading}>
-                            <Paperclip className="h-5 w-5" />
-                        </Button>
-                        <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} />
-                        <Input 
-                            value={messageText}
-                            onChange={(e) => setMessageText(e.target.value)}
-                            placeholder="Type a message..."
-                            autoComplete="off"
-                            disabled={isUploading}
-                        />
-                        {messageText.trim() ? (
-                            <Button type="submit" size="icon" disabled={!messageText.trim() || isUploading}>
-                                {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4" />}
+                    <div className="flex flex-col gap-2">
+                        <div className="flex items-center gap-1">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full hover:bg-primary/10">
+                                        <Plus className="h-6 w-6 text-primary" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="start" className="w-56 p-2 rounded-xl">
+                                    <DropdownMenuItem onClick={() => handleMockAction('Contacts')} className="gap-3 py-2">
+                                        <Users className="h-5 w-5 text-blue-500" /> Contacts
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={handleShareLocation} className="gap-3 py-2">
+                                        <MapPin className="h-5 w-5 text-green-500" /> Location
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
+                                        <ImageIcon className="h-5 w-5 text-purple-500" /> Gallery
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleMockAction('Charts')} className="gap-3 py-2">
+                                        <BarChart3 className="h-5 w-5 text-orange-500" /> Charts
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleMockAction('Poll')} className="gap-3 py-2">
+                                        <ListTodo className="h-5 w-5 text-pink-500" /> Poll
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
+                                        <FileText className="h-5 w-5 text-gray-500" /> Documents
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
+                                        <Music className="h-5 w-5 text-red-500" /> Audio/Music
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" onClick={() => fileInputRef.current?.click()}>
+                                <Camera className="h-6 w-6 text-muted-foreground" />
                             </Button>
-                        ) : (
-                            <Button type="button" size="icon" onClick={startRecording} disabled={isUploading}>
-                                {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Mic className="h-4 w-4" />}
-                            </Button>
-                        )}
-                    </form>
+
+                            <div className="flex-1 relative flex items-center">
+                                <Input 
+                                    value={messageText}
+                                    onChange={(e) => setMessageText(e.target.value)}
+                                    placeholder="Type a message..."
+                                    autoComplete="off"
+                                    className="pr-10 rounded-full bg-muted/50 border-none focus-visible:ring-1"
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                                />
+                                <Button variant="ghost" size="icon" className="absolute right-1 h-8 w-8 rounded-full" onClick={() => handleMockAction('Emojis')}>
+                                    <Smile className="h-5 w-5 text-muted-foreground" />
+                                </Button>
+                            </div>
+
+                            {messageText.trim() ? (
+                                <Button size="icon" className="h-10 w-10 rounded-full shadow-md" onClick={() => handleSendMessage()}>
+                                    <Send className="h-5 w-5" />
+                                </Button>
+                            ) : (
+                                <div className="flex items-center gap-1">
+                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={startRecording}>
+                                        <Mic className="h-6 w-6 text-primary" />
+                                    </Button>
+                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleMockAction('Bid')}>
+                                        <Gavel className="h-6 w-6 text-amber-600" />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                        <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} multiple />
+                    </div>
                 )}
             </footer>
         </div>
     )
 }
 
-// Sub-components for better organization
+// Sub-components
 
 interface MessageBubbleProps {
     message: Message;
@@ -313,7 +386,7 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId }: Mes
                     updateDocumentNonBlocking(msgDocRef, {
                         readBy: arrayUnion(currentUser.uid)
                     });
-                    observer.disconnect(); // Mark as read only once
+                    observer.disconnect();
                 }
             },
             { threshold: 0.8 }
@@ -334,14 +407,14 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId }: Mes
                     <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
             )}
-            <div className="max-w-md">
-                <div className={cn("rounded-lg p-3 text-sm", isOwnMessage ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+            <div className="max-w-[80%]">
+                <div className={cn("rounded-2xl p-3 text-sm shadow-sm", isOwnMessage ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted rounded-bl-none')}>
                     <MediaDisplay message={message} />
-                    {message.text && <p>{message.text}</p>}
+                    {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
                 </div>
-                 <div className={cn("text-xs text-muted-foreground mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '')}>
+                 <div className={cn("text-[10px] text-muted-foreground mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '')}>
                     <span>{sentAt}</span>
-                    {isOwnMessage && (isRead ? <CheckCheck className="h-4 w-4 text-blue-500" /> : <Check className="h-4 w-4" />)}
+                    {isOwnMessage && (isRead ? <CheckCheck className="h-3 w-3 text-blue-500" /> : <Check className="h-3 w-3" />)}
                  </div>
             </div>
             {isOwnMessage && (
@@ -359,27 +432,28 @@ function MediaDisplay({ message }: { message: Message }) {
 
     if (message.mediaType.startsWith('image/')) {
         return (
-            <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer">
-                <Image src={message.mediaUrl} alt={message.mediaMetadata?.name || 'Sent image'} width={300} height={300} className="rounded-md object-cover" />
+            <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="block mb-1">
+                <Image src={message.mediaUrl} alt={message.mediaMetadata?.name || 'Sent image'} width={300} height={300} className="rounded-xl object-cover max-w-full" />
             </a>
         );
     }
     if (message.mediaType.startsWith('video/')) {
-        return <video src={message.mediaUrl} controls className="rounded-md w-full max-w-xs" />;
+        return <video src={message.mediaUrl} controls className="rounded-xl w-full max-w-xs mb-1" />;
     }
     if (message.mediaType.startsWith('audio/')) {
         return <AudioPlayer src={message.mediaUrl} />;
     }
     
-    // Fallback for other file types
     return (
-        <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 bg-background/20 p-3 rounded-md hover:bg-background/40">
-            <FileText className="h-8 w-8" />
-            <div className="flex-1">
-                <p className="font-semibold truncate">{message.mediaMetadata?.name || 'File'}</p>
-                {message.mediaMetadata?.size && <p className="text-xs opacity-80">{(message.mediaMetadata.size / 1024 / 1024).toFixed(2)} MB</p>}
+        <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 bg-black/10 p-3 rounded-xl hover:bg-black/20 mb-1 transition-colors">
+            <div className="bg-white/20 p-2 rounded-lg">
+                <FileText className="h-6 w-6" />
             </div>
-            <Download className="h-5 w-5" />
+            <div className="flex-1 min-w-0">
+                <p className="font-semibold text-xs truncate">{message.mediaMetadata?.name || 'File'}</p>
+                {message.mediaMetadata?.size && <p className="text-[10px] opacity-70">{(message.mediaMetadata.size / 1024 / 1024).toFixed(2)} MB</p>}
+            </div>
+            <Download className="h-4 w-4 shrink-0" />
         </a>
     );
 }
@@ -425,19 +499,17 @@ function AudioPlayer({ src }: { src: string }) {
     const formatTime = (time: number) => new Date(time * 1000).toISOString().substr(14, 5);
 
     return (
-        <div className="flex items-center gap-2 w-64">
+        <div className="flex items-center gap-2 w-64 max-w-full bg-white/10 p-2 rounded-xl">
             <audio ref={audioRef} src={src} preload="metadata"></audio>
-            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0 hover:bg-white/20">
+            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0 hover:bg-white/20 rounded-full">
                 {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </Button>
-            <div className="relative flex-1 h-1 bg-white/30 rounded-full">
-                 <div className="absolute h-1 bg-white rounded-full" style={{ width: `${progress}%` }}></div>
+            <div className="relative flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
+                 <div className="absolute h-full bg-white rounded-full transition-all" style={{ width: `${progress}%` }}></div>
             </div>
-            <span className="text-xs font-mono w-12 text-right">
+            <span className="text-[10px] font-mono w-10 text-right">
                 {duration > 0 ? formatTime(currentTime) : "00:00"}
             </span>
         </div>
     );
 }
-
-    
