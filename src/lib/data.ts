@@ -1,5 +1,3 @@
-
-
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -50,6 +48,10 @@ export type Comment = {
   datePublished?: any;
   parentCommentId?: string | null;
   likes?: number;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video';
+  linkUrl?: string;
+  isPinned?: boolean;
 };
 
 export type SubCategory = {
@@ -828,8 +830,3 @@ export const loggedInUser: User = {
     avatarUrl: findImage('user-1'),
     avatarHint: findImageHint('user-1'),
 };
-
-    
-
-    
-

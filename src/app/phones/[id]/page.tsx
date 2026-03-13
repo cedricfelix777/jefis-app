@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,10 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { type Comment as CommentType } from "@/lib/data";
-import { products } from "@/lib/data";
+import { type Comment as CommentType, products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video } from "lucide-react";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -38,6 +38,7 @@ import {
   } from "@/components/ui/alert-dialog"
 import { VerificationBadge } from '@/components/verification-badge';
 import { UserActionsMenu } from '@/components/user-actions-menu';
+import { Input } from '@/components/ui/input';
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -51,12 +52,18 @@ export default function ProductDetailPage() {
   const id = params.id as string;
   const product = products.find((p) => p.id === id);
   const router = useRouter();
-  const { firestore, user } = useFirebase();
+  const { firestore, user, storage } = useFirebase();
   const { toast } = useToast();
 
   const [message, setMessage] = useState("");
   const [liked, setLiked] = useState(false);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [commentFile, setCommentFile] = useState<File | null>(null);
+  const [commentFilePreview, setCommentFilePreview] = useState<string | null>(null);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentUserProfileRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -79,18 +86,38 @@ export default function ProductDetailPage() {
 
   const commentsQuery = useMemoFirebase(() => {
     if (!commentsCollectionRef) return null;
+    // We fetch normally and sort client-side to handle pinning without complex indexing
     return query(commentsCollectionRef, orderBy('datePublished', 'asc'));
   }, [commentsCollectionRef]);
 
-
   const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
 
-  const topLevelComments = React.useMemo(() => comments?.filter(c => !c.parentCommentId), [comments]);
+  const processedComments = React.useMemo(() => {
+    if (!comments) return [];
+    // Sort pinned comments to the top
+    const topLevel = comments.filter(c => !c.parentCommentId);
+    return topLevel.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+  }, [comments]);
+
   const replies = React.useMemo(() => comments?.filter(c => c.parentCommentId), [comments]);
 
   if (!product) {
     notFound();
   }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+        setCommentFile(file);
+        setCommentFilePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const clearFile = () => {
+    setCommentFile(null);
+    setCommentFilePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const showLoginToast = () => {
     toast({
@@ -113,35 +140,61 @@ export default function ProductDetailPage() {
     return true;
   }
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
-    if (!message.trim() || !commentsCollectionRef) return;
+    if ((!message.trim() && !commentFile && !linkUrl.trim()) || !commentsCollectionRef) return;
 
-    const newComment = {
-        text: message,
-        userId: user.uid,
-        userName: user.displayName || "Anonymous",
-        userAvatar: user.photoURL || "",
-        phoneListingId: product.id,
-        datePublished: serverTimestamp(),
-        parentCommentId: replyingTo,
-        likes: 0,
-    };
-    addDocumentNonBlocking(commentsCollectionRef, newComment);
+    setIsUploading(true);
+    let mediaUrl = "";
+    let mediaType: 'image' | 'video' | undefined;
 
-    if (user.uid !== product.seller.id) {
-        const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
-        addDocumentNonBlocking(sellerNotifRef, {
-            type: 'comment',
-            content: `${user.displayName || 'Someone'} commented on your post: "${product.brand} ${product.model}"`,
-            timestamp: serverTimestamp(),
-            isRead: false,
-        });
+    try {
+        if (commentFile) {
+            const fileRef = ref(storage, `comment-media/${product.id}/${Date.now()}-${commentFile.name}`);
+            const uploadResult = await uploadBytes(fileRef, commentFile);
+            mediaUrl = await getDownloadURL(uploadResult.ref);
+            mediaType = commentFile.type.startsWith('video/') ? 'video' : 'image';
+        }
+
+        const newComment = {
+            text: message,
+            userId: user.uid,
+            userName: user.displayName || "Anonymous",
+            userAvatar: user.photoURL || "",
+            phoneListingId: product.id,
+            datePublished: serverTimestamp(),
+            parentCommentId: replyingTo,
+            likes: 0,
+            mediaUrl,
+            mediaType,
+            linkUrl: linkUrl.trim() || undefined,
+            isPinned: false,
+        };
+        
+        addDocumentNonBlocking(commentsCollectionRef, newComment);
+
+        if (user.uid !== product.seller.id) {
+            const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
+            addDocumentNonBlocking(sellerNotifRef, {
+                type: 'comment',
+                content: `${user.displayName || 'Someone'} commented on your post: "${product.brand} ${product.model}"`,
+                timestamp: serverTimestamp(),
+                isRead: false,
+            });
+        }
+
+        setMessage("");
+        setReplyingTo(null);
+        clearFile();
+        setLinkUrl("");
+        setShowLinkInput(false);
+    } catch (e) {
+        console.error("Comment post error:", e);
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not post comment.' });
+    } finally {
+        setIsUploading(false);
     }
-
-    setMessage("");
-    setReplyingTo(null);
   }
   
   const handleLikeComment = (comment: CommentType) => {
@@ -161,6 +214,13 @@ export default function ProductDetailPage() {
             isRead: false,
         });
     }
+  };
+
+  const handleTogglePin = (comment: CommentType) => {
+    if (!user || user.uid !== product.seller.id || !commentsCollectionRef) return;
+    const commentRef = doc(commentsCollectionRef, comment.id);
+    updateDocumentNonBlocking(commentRef, { isPinned: !comment.isPinned });
+    toast({ title: comment.isPinned ? "Comment unpinned" : "Comment pinned" });
   };
 
   const handleStartCall = () => {
@@ -487,12 +547,14 @@ export default function ProductDetailPage() {
         <h2 className="text-2xl font-bold font-headline mb-6">Comments</h2>
         <div className="space-y-6">
           {commentsLoading && <p>Loading comments...</p>}
-          {topLevelComments && topLevelComments.map(comment => (
+          {processedComments.map(comment => (
             <div key={comment.id}>
               <CommentItem 
                 comment={comment}
                 onReply={setReplyingTo}
                 onLikeComment={() => handleLikeComment(comment)}
+                onTogglePin={() => handleTogglePin(comment)}
+                isSeller={user?.uid === product.seller.id}
               />
               <div className="ml-10 mt-4 space-y-4 border-l-2 pl-4">
                 {replies?.filter(r => r.parentCommentId === comment.id).map(reply => (
@@ -501,6 +563,8 @@ export default function ProductDetailPage() {
                     comment={reply}
                     onReply={setReplyingTo}
                     onLikeComment={() => handleLikeComment(reply)}
+                    onTogglePin={() => handleTogglePin(reply)}
+                    isSeller={user?.uid === product.seller.id}
                   />
                 ))}
               </div>
@@ -509,35 +573,79 @@ export default function ProductDetailPage() {
           {(!comments || comments.length === 0) && !commentsLoading && <p className="text-center text-muted-foreground py-8">No comments yet. Be the first to comment!</p>}
         </div>
 
-        <div className="mt-8 flex items-start gap-4">
-            <Avatar>
-                <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || ""} />
-                <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-            </Avatar>
-            <div className="relative flex-1">
-                 {replyingTo && (
-                    <div className="text-sm text-muted-foreground mb-2">
-                        Replying to {comments?.find(c => c.id === replyingTo)?.userName || 'a comment'}
-                        <Button variant="link" size="sm" onClick={() => setReplyingTo(null)}>Cancel</Button>
+        <div className="mt-8 flex flex-col gap-4">
+            <div className="flex items-start gap-4">
+                <Avatar>
+                    <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || ""} />
+                    <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 space-y-2">
+                    {replyingTo && (
+                        <div className="text-sm text-muted-foreground flex items-center gap-2">
+                            Replying to {comments?.find(c => c.id === replyingTo)?.userName || 'a comment'}
+                            <Button variant="ghost" size="sm" className="h-auto p-0" onClick={() => setReplyingTo(null)}><X className="h-3 w-3"/></Button>
+                        </div>
+                    )}
+                    <div className="relative">
+                        <Textarea 
+                            placeholder={user ? "Write a comment..." : "Please log in to write a comment..."}
+                            className="pr-12 min-h-[100px]"
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                            disabled={!user || isUploading}
+                        />
+                        <Button variant="ghost" size="icon" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSendMessage} disabled={!user || isUploading || (!message.trim() && !commentFile && !linkUrl.trim())}>
+                            {isUploading ? <Archive className="animate-spin h-4 w-4"/> : <Send className="h-4 w-4"/>}
+                        </Button>
                     </div>
-                )}
-                <Textarea 
-                    placeholder={user ? "Write a comment..." : "Please log in to write a comment..."}
-                    className="pr-12"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault();
-                            handleSendMessage();
-                        }
-                    }}
-                    disabled={!user}
-                />
-                <Button variant="ghost" size="icon" className="absolute right-2 top-2 h-8 w-8" onClick={handleSendMessage} disabled={!user || !message.trim()}>
-                    <Send className="h-4 w-4"/>
-                    <span className="sr-only">Send message</span>
-                </Button>
+                    
+                    {commentFilePreview && (
+                        <div className="relative w-24 h-24 rounded-md overflow-hidden group">
+                            {commentFile?.type.startsWith('video/') ? (
+                                <video src={commentFilePreview} className="w-full h-full object-cover" />
+                            ) : (
+                                <Image src={commentFilePreview} alt="Preview" fill className="object-cover" />
+                            )}
+                            <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={clearFile}>
+                                <X className="h-3 w-3" />
+                            </Button>
+                        </div>
+                    )}
+
+                    {showLinkInput && (
+                        <div className="flex items-center gap-2">
+                            <Input 
+                                placeholder="Paste a link here..." 
+                                value={linkUrl} 
+                                onChange={(e) => setLinkUrl(e.target.value)}
+                                className="h-8 text-xs"
+                            />
+                            <Button variant="ghost" size="sm" onClick={() => { setLinkUrl(""); setShowLinkInput(false); }}><X className="h-4 w-4"/></Button>
+                        </div>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" className="h-8" onClick={() => fileInputRef.current?.click()} disabled={!user || isUploading}>
+                            <ImageIcon className="h-4 w-4 mr-2" />
+                            Photo
+                        </Button>
+                        <Button variant="outline" size="sm" className="h-8" onClick={() => fileInputRef.current?.click()} disabled={!user || isUploading}>
+                            <Video className="h-4 w-4 mr-2" />
+                            Video
+                        </Button>
+                        <Button variant="outline" size="sm" className="h-8" onClick={() => setShowLinkInput(true)} disabled={!user || isUploading}>
+                            <LinkIcon className="h-4 w-4 mr-2" />
+                            Link
+                        </Button>
+                        <input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            className="hidden" 
+                            accept="image/*,video/*" 
+                            onChange={handleFileSelect} 
+                        />
+                    </div>
+                </div>
             </div>
         </div>
         {!user && <p className="text-sm text-muted-foreground mt-2">Please <Link href="/login" className="underline">log in</Link> to comment.</p>}
@@ -546,32 +654,73 @@ export default function ProductDetailPage() {
   );
 }
 
-function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType, onReply: (id: string) => void, onLikeComment: () => void }) {
+function CommentItem({ comment, onReply, onLikeComment, onTogglePin, isSeller }: { 
+    comment: CommentType, 
+    onReply: (id: string) => void, 
+    onLikeComment: () => void,
+    onTogglePin: () => void,
+    isSeller: boolean
+}) {
     return (
-        <div className="flex items-start gap-3">
+        <div className={cn("flex items-start gap-3 p-3 rounded-lg transition-colors", comment.isPinned ? "bg-primary/5 border border-primary/20" : "")}>
             <Link href={`/profile/${comment.userId}`}>
                 <Avatar className="h-8 w-8 border">
                     <AvatarImage src={comment.userAvatar} alt={comment.userName} />
                     <AvatarFallback>{comment.userName?.charAt(0) || 'A'}</AvatarFallback>
                 </Avatar>
             </Link>
-            <div className="flex-1">
-                <div className="flex items-center gap-2">
-                    <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
-                    <span className="text-xs text-muted-foreground">
-                        {comment.datePublished?.toDate ? <RelativeTime date={comment.datePublished.toDate()} /> : 'Just now'}
-                    </span>
+            <div className="flex-1 space-y-2">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
+                        {comment.isPinned && (
+                            <Badge variant="secondary" className="text-[10px] h-4 gap-1 px-1">
+                                <Pin className="h-2.5 w-2.5 fill-current" /> Pinned
+                            </Badge>
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                            {comment.datePublished?.toDate ? <RelativeTime date={comment.datePublished.toDate()} /> : 'Just now'}
+                        </span>
+                    </div>
+                    {isSeller && (
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onTogglePin}>
+                            <Pin className={cn("h-3 w-3", comment.isPinned ? "fill-primary text-primary" : "text-muted-foreground")} />
+                        </Button>
+                    )}
                 </div>
-                <p className="text-sm text-foreground/90">{comment.text}</p>
+                
+                <p className="text-sm text-foreground/90 whitespace-pre-wrap">{comment.text}</p>
+
+                {comment.mediaUrl && (
+                    <div className="max-w-xs rounded-md overflow-hidden bg-muted">
+                        {comment.mediaType === 'video' ? (
+                            <video src={comment.mediaUrl} controls className="w-full" />
+                        ) : (
+                            <div className="relative aspect-video">
+                                <Image src={comment.mediaUrl} alt="Comment media" fill className="object-cover" />
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {comment.linkUrl && (
+                    <a href={comment.linkUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs text-blue-500 hover:underline max-w-xs truncate">
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                        {comment.linkUrl}
+                    </a>
+                )}
+
                 <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
                     <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={onLikeComment}>
                         <ThumbsUp className="h-3 w-3 mr-1" />
                         {comment.likes || 0}
                     </Button>
-                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => onReply(comment.id)}>
-                        <MessageSquare className="h-3 w-3 mr-1" />
-                        Reply
-                    </Button>
+                    {!comment.parentCommentId && (
+                        <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => onReply(comment.id)}>
+                            <MessageSquare className="h-3 w-3 mr-1" />
+                            Reply
+                        </Button>
+                    )}
                 </div>
             </div>
         </div>

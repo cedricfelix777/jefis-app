@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -181,6 +180,21 @@
         "parentCommentId": {
           "type": "string",
           "description": "The ID of the parent comment if this is a reply."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "linkUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "isPinned": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -256,10 +270,10 @@
             },
             "lastMessage": { "type": "string" },
             "lastMessageSender": { "type": "string" },
-            "lastMessageTimestamp": { "type": "string", "format": "date-time" },
+            "lastMessageTimestamp": { "type": "string", format: "date-time" },
             "isGroup": { "type": "boolean" },
             "groupName": { "type": "string" },
-            "groupAvatar": { "type": "string", "format": "uri" }
+            "groupAvatar": { "type": "string", format: "uri" }
         },
         "required": ["id", "participants", "lastMessageTimestamp"]
     },

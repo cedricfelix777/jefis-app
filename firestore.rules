@@ -1,40 +1,9 @@
-
 /**
  * Core Philosophy: This ruleset enforces a strict user-ownership model. Data is
  * categorized into two main types: private user-specific data (like profiles and
  * notifications) and public, user-generated content (like phone listings and
  * comments). Access to private data is restricted to the owner, while public
  * content is readable by anyone but can only be modified by its original author.
- *
- * Data Structure: Private data is nested under a user-specific path, e.g.,
- * /users/{userId}/notifications/{notificationId}, which simplifies ownership
- * checks. Publicly shared data, such as /phoneListings/{phoneListingId}, is
- * stored in top-level collections to allow for public queries and browsing.
- *
- * Key Security Decisions:
- * - User enumeration is disabled; you cannot list all documents in the /users
- *   collection.
- * - Global message listing is disabled to protect user privacy. Clients must
- *   query for messages where the user is a sender or receiver.
- * - Writes to public collections (phoneListings, comments) are secured by a
- *   denormalized `userId` field on each document, ensuring only the original
- *   author can modify or delete their content.
- * - The user's root document (/users/{userId}) cannot be deleted through these
- *   rules to prevent accidental data loss. Deletion should be handled by a
- *   trusted backend process.
- *
- * Denormalization for Authorization: To ensure fast and secure access control,
- * ownership information (e.g., `userId`, `senderId`) is denormalized directly
- * onto the documents being secured. This avoids slow and costly `get()` calls in
- * rules, making authorization decisions self-contained and performant. For
- * example, a rule on a `/phoneListings/{id}` document can instantly check
- * `resource.data.userId` without needing to look up another document.
- *
- * Structural Segregation: The ruleset separates private user data from public
- * content by using different collection paths. Private data like notifications is
- * stored in a user subcollection (/users/{userId}/notifications), while public
- * data like listings is in a top-level collection (/phoneListings). This provides
- * a clear and secure boundary for list operations.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -44,42 +13,22 @@ service cloud.firestore {
     // Helper Functions
     //-------------------------------------------------------------------------
 
-    /**
-     * Checks if a user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently authenticated user's UID matches the given userId.
-     * This is the primary function for verifying document ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * Checks if the currently authenticated user is the owner of an existing document.
-     * CRITICAL: Used for all update and delete operations to prevent modifying
-     * documents that do not exist.
-     */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
 
-    /**
-     * Validates that the `userId` field in a new document matches the creator's auth UID.
-     * Ensures the ownership link is correctly established on create.
-     */
     function newDocHasCorrectOwner() {
       return request.resource.data.userId == request.auth.uid;
     }
 
-    /**
-     * Validates that the `userId` field cannot be changed after a document is created.
-     * Enforces immutability of the ownership link on update.
-     */
     function ownerIsImmutable() {
       return request.resource.data.userId == resource.data.userId;
     }
@@ -89,67 +38,26 @@ service cloud.firestore {
     // User Profiles (/users)
     //-------------------------------------------------------------------------
 
-    /**
-     * @description Controls access to user profile documents.
-     * @path /users/{userId}
-     * @allow (get) Any signed-in user can read any profile.
-     * @allow (create) A new user creates their own profile document.
-     * @deny (list) A user tries to list all other users.
-     * @deny (delete) A user tries to delete their own profile document.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
-     */
     match /users/{userId} {
       allow get: if isSignedIn();
-      allow list: if false; // Prevent user enumeration
+      allow list: if false; 
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if false; // Deletion should be handled by a trusted backend process.
+      allow delete: if false; 
 
-        //-------------------------------------------------------------------------
-        // Followers and Following Subcollections
-        //-------------------------------------------------------------------------
-
-        /**
-         * @description Secures the 'following' subcollection for a user.
-         * @path /users/{userId}/following/{followingId}
-         * @allow (read, write) A user can only modify their own 'following' list.
-         * @principle Path-based ownership for a user's social graph.
-         */
         match /following/{followingId} {
             allow read: if isSignedIn();
             allow write: if isOwner(userId);
         }
 
-        /**
-         * @description Secures the 'followers' subcollection for a user.
-         * @path /users/{userId}/followers/{followerId}
-         * @allow (read) Any signed-in user can see a user's followers.
-         * @allow (write) A user's followers list can only be modified by the corresponding follower.
-         * @principle Ensures that only the person initiating the follow can create/delete the relationship record.
-         */
         match /followers/{followerId} {
             allow read: if isSignedIn();
-            allow write: if isOwner(followerId); // Only the follower can add/remove themselves
+            allow write: if isOwner(followerId);
         }
         
-        //-------------------------------------------------------------------------
-        // User Notifications (/users/{userId}/notifications)
-        //-------------------------------------------------------------------------
-
-        /**
-         * @description Secures notifications, which are private to each user.
-         * @path /users/{userId}/notifications/{notificationId}
-         * @allow (read, write) A user can manage their own notifications.
-         * @deny Any user tries to access another user's notifications.
-         * @principle Enforces strict ownership for a private subcollection.
-         */
         match /notifications/{notificationId} {
           allow get, list, write: if isOwner(userId);
         }
-
-        //-------------------------------------------------------------------------
-        // Lifestyle Tools Subcollections
-        //-------------------------------------------------------------------------
 
         match /noteFolders/{folderId} {
             allow list, get, create, update, delete: if isOwner(userId);
@@ -164,9 +72,6 @@ service cloud.firestore {
             allow list, get, create, update, delete: if isOwner(userId);
         }
 
-        //-------------------------------------------------------------------------
-        // Blocked Users Subcollection
-        //-------------------------------------------------------------------------
         match /blocked/{blockedId} {
             allow read, write: if isOwner(userId);
         }
@@ -176,15 +81,6 @@ service cloud.firestore {
     // Phone Listings (/phoneListings)
     //-------------------------------------------------------------------------
 
-    /**
-     * @description Manages public phone listings. Anyone can view them, but only the creator can manage them.
-     * @path /phoneListings/{phoneListingId}
-     * @allow (list) Any user, signed-in or not, can browse all listings: `list /phoneListings`
-     * @allow (create) An authenticated user creates a new listing for themself: `create /phoneListings/listing_123` with data `{ "userId": "user_abc" }` (auth.uid: `user_abc`)
-     * @deny (update) A user tries to change the price on someone else's listing: `update /phoneListings/listing_xyz` (auth.uid: `user_abc`, listing owner: `user_xyz`)
-     * @deny (create) A user tries to create a listing on behalf of another user: `create /phoneListings/listing_123` with data `{ "userId": "user_xyz" }` (auth.uid: `user_abc`)
-     * @principle Implements a "Public Read, Owner-Only Write" access pattern.
-     */
     match /phoneListings/{phoneListingId} {
       allow get, list: if true;
       allow create: if isSignedIn() && newDocHasCorrectOwner();
@@ -197,23 +93,20 @@ service cloud.firestore {
     // Comments (/phoneListings/{phoneListingId}/comments)
     //-------------------------------------------------------------------------
 
-    /**
-     * @description Manages public comments on phone listings. Anyone can read, but only authors can edit their own.
-     * @path /phoneListings/{phoneListingId}/comments/{commentId}
-     * @allow (list) Any user can read comments on a listing: `list /phoneListings/listing_123/comments`
-     * @allow (create) An authenticated user posts a comment: `create /phoneListings/listing_123/comments/comment_456` with data `{ "userId": "user_abc" }` (auth.uid: `user_abc`)
-     * @deny (delete) A user tries to delete someone else's comment: `delete /phoneListings/listing_123/comments/comment_xyz` (auth.uid: `user_abc`, comment owner: `user_xyz`)
-     * @principle Implements a "Public Read, Owner-Only Write" pattern and validates relational integrity.
-     */
     match /phoneListings/{phoneListingId}/comments/{commentId} {
       allow get, list: if true;
       allow create: if isSignedIn() && newDocHasCorrectOwner() && request.resource.data.phoneListingId == phoneListingId;
-      // Allow owner to edit, or any signed-in user to increment likes.
+      
+      // Allow:
+      // 1. Author to edit their own comment text
+      // 2. Any signed-in user to increment likes (minimal check)
+      // 3. Product seller to toggle 'isPinned'
       allow update: if isSignedIn() && resource != null && (
                       (isOwner(resource.data.userId) && ownerIsImmutable() && request.resource.data.phoneListingId == resource.data.phoneListingId) || 
-                      (request.resource.data.likes == request.resource.data.likes + 1)
+                      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])) ||
+                      (request.auth.uid == get(/databases/$(database)/documents/phoneListings/$(phoneListingId)).data.userId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPinned']))
                     );
-      allow delete: if isSignedIn() && resource != null && isOwner(resource.data.userId);
+      allow delete: if isSignedIn() && resource != null && (isOwner(resource.data.userId) || request.auth.uid == get(/databases/$(database)/documents/phoneListings/$(phoneListingId)).data.userId);
     }
 
 
@@ -221,35 +114,19 @@ service cloud.firestore {
     // Chats (/chats)
     //-------------------------------------------------------------------------
 
-    /**
-     * @description Secures private messages between two users or within a group.
-     * @path /chats/{chatId}/messages/{messageId}
-     * @allow (read, list) A user can read messages in a conversation they are part of.
-     * @allow (create) A user can send a message in a conversation they are part of.
-     * @principle Enforces access for a closed set of collaborators. The user's UID must be in the `participants` array of the parent conversation document.
-     */
     match /chats/{chatId} {
       allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
       allow list: if isSignedIn() && request.query.where.participants.array_contains == request.auth.uid;
 
       match /messages/{messageId} {
         allow read, list, create: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        // Allow participants to update the readBy field to mark messages as read
         allow update: if isSignedIn() 
                       && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']);
-        allow delete: if false; // Messages are immutable
+        allow delete: if false; 
       }
     }
     
-    //-------------------------------------------------------------------------
-    // Social Posts (/socialPosts)
-    //-------------------------------------------------------------------------
-    /**
-     * @description Manages public social posts. Anyone can view them, but only
-     *              the creator can manage their own posts.
-     * @path /socialPosts/{postId}
-     */
     match /socialPosts/{postId} {
       allow get, list: if true;
       allow create: if isSignedIn() && newDocHasCorrectOwner();
@@ -257,14 +134,6 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isExistingOwner(resource.data.userId);
     }
 
-    //-------------------------------------------------------------------------
-    // WebRTC Calls (/calls)
-    //-------------------------------------------------------------------------
-    /**
-     * @description Secures WebRTC signaling documents for video/audio calls.
-     * @path /calls/{callId}
-     * @principle Only call participants can read/write to a call document.
-     */
     match /calls/{callId} {
         function isParticipant() {
             return request.auth.uid in resource.data.participants;
@@ -280,12 +149,9 @@ service cloud.firestore {
         }
     }
 
-    //-------------------------------------------------------------------------
-    // Reports (/reports)
-    //-------------------------------------------------------------------------
     match /reports/{reportId} {
         allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;
-        allow read, list, update, delete: if false; // Admin only
+        allow read, list, update, delete: if false; 
     }
   }
 }

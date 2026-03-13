@@ -1,45 +1,46 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
 
     // Publicly readable user uploads (avatars, product images)
-    // Users can only write to their own folder.
     match /uploads/{userId}/{allPaths=**} {
       allow read;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
     // Publicly readable social post uploads
-    // Users can only write their own posts, with size and type limits.
     match /social_posts/{userId}/{allPaths=**} {
         allow read;
         allow write: if request.auth != null && request.auth.uid == userId
-                    && request.resource.size < 10 * 1024 * 1024 // 10MB limit
+                    && request.resource.size < 10 * 1024 * 1024 
                     && (request.resource.contentType.matches('image/.*') ||
                         request.resource.contentType.matches('video/.*') ||
                         request.resource.contentType == 'application/pdf' ||
-                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || // .docx
-                        request.resource.contentType == 'application/msword' || // .doc
-                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || // .xlsx
-                        request.resource.contentType == 'application/vnd.ms-excel' || // .xls
-                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation' || // .pptx
-                        request.resource.contentType == 'application/vnd.ms-powerpoint' || // .ppt
+                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || 
+                        request.resource.contentType == 'application/msword' || 
+                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
+                        request.resource.contentType == 'application/vnd.ms-excel' || 
+                        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation' || 
+                        request.resource.contentType == 'application/vnd.ms-powerpoint' || 
                         request.resource.contentType == 'application/zip' ||
                         request.resource.contentType == 'application/vnd.rar' ||
                         request.resource.contentType == 'text/plain' ||
                         request.resource.contentType == 'text/csv');
     }
 
+    // Media for comments
+    match /comment-media/{listingId}/{allPaths=**} {
+      allow read;
+      allow write: if request.auth != null && request.resource.size < 10 * 1024 * 1024;
+    }
+
     // Secure chat media. Only participants can read/write.
     match /chat-media/{chatId}/{fileId} {
       allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-      
-      // Also validate file size and type on write
       allow write: if request.auth != null 
                    && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
-                   && request.resource.size < 25 * 1024 * 1024 // 25MB limit
+                   && request.resource.size < 25 * 1024 * 1024 
                    && request.resource.contentType.matches('image/.*|video/.*|audio/.*|application/pdf|application/zip|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.ms-excel|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
   }
