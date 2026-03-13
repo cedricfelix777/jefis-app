@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import { useAuction } from '@/firebase/rtdb/use-auction';
 import { useFirebase } from '@/firebase';
@@ -8,7 +8,7 @@ import { set, ref } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gavel, Loader2, Timer } from 'lucide-react';
+import { Gavel, Loader2, Timer, Rocket } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -18,7 +18,7 @@ import { doc } from 'firebase/firestore';
 function CountdownTimer({ endTime }: { endTime: number }) {
     const [timeLeft, setTimeLeft] = useState(endTime - Date.now());
 
-    useState(() => {
+    useEffect(() => {
         const timer = setInterval(() => {
             const newTimeLeft = endTime - Date.now();
             if (newTimeLeft <= 0) {
@@ -30,7 +30,7 @@ function CountdownTimer({ endTime }: { endTime: number }) {
         }, 1000);
 
         return () => clearInterval(timer);
-    });
+    }, [endTime]);
     
     if (timeLeft <= 0) {
         return <span className="text-destructive font-bold">Auction Ended</span>;
@@ -62,6 +62,10 @@ export default function AuctionPage() {
     const { auction, isLoading, error } = useAuction(auctionId);
     const [bidAmount, setBidAmount] = useState<number>(0);
     const [isBidding, setIsBidding] = useState(false);
+    
+    // Sync Animation State
+    const [showSyncAlert, setShowSyncAlert] = useState(false);
+    const prevBid = useRef<number | undefined>(undefined);
 
     const highestBidderRef = useMemoFirebase(() => {
         if (!firestore || !auction?.highest_bidder_id) return null;
@@ -69,6 +73,19 @@ export default function AuctionPage() {
     }, [firestore, auction?.highest_bidder_id]);
 
     const { data: highestBidder } = useDoc(highestBidderRef);
+
+    // Effect to trigger synchronized animation when current_bid updates
+    useEffect(() => {
+        if (auction?.current_bid !== undefined) {
+            // Only trigger if the bid has actually increased (not on first load)
+            if (prevBid.current !== undefined && auction.current_bid > prevBid.current) {
+                setShowSyncAlert(true);
+                const timer = setTimeout(() => setShowSyncAlert(false), 3000);
+                return () => clearTimeout(timer);
+            }
+            prevBid.current = auction.current_bid;
+        }
+    }, [auction?.current_bid]);
 
     const handlePlaceBid = async () => {
         if (!user) {
@@ -86,7 +103,6 @@ export default function AuctionPage() {
         const auctionRef = ref(database, 'auctions/' + auctionId);
         
         try {
-            // We set the whole object to trigger the .validate rule
             await set(auctionRef, {
                 ...auction,
                 current_bid: bidAmount,
@@ -109,9 +125,27 @@ export default function AuctionPage() {
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
              <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-                <Card className="overflow-hidden">
+                <Card className="overflow-hidden relative">
                     <div className="relative aspect-square">
                          <Image src={auction.product_image} alt={auction.title} fill className="object-cover" />
+                         
+                         {/* Synchronized Overlay Animation */}
+                         {showSyncAlert && (
+                             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-primary/30 backdrop-blur-[2px] animate-in fade-in zoom-in duration-300">
+                                 <div className="bg-primary text-primary-foreground px-8 py-4 rounded-2xl shadow-2xl border-4 border-white/20 flex flex-col items-center gap-2 animate-bounce">
+                                     <div className="flex items-center gap-3">
+                                        <Rocket className="h-8 w-8 text-yellow-400" />
+                                        <h2 className="text-3xl font-black italic uppercase tracking-tighter">NEW HIGHEST BID!</h2>
+                                     </div>
+                                     <p className="text-2xl font-mono font-bold">
+                                         TZS {auction.current_bid.toLocaleString()}
+                                     </p>
+                                 </div>
+                                 <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
+                                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-white/10 rounded-full animate-ping" />
+                                 </div>
+                             </div>
+                         )}
                     </div>
                 </Card>
 

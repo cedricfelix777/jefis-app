@@ -17,9 +17,10 @@ export function SiteHeader() {
         </div>
         <div className="flex flex-none items-center justify-end space-x-2">
           <nav className="flex items-center space-x-1">
-            <Button variant="ghost" size="icon" className="relative" asChild>
+            <Button variant="ghost" size="icon" className="relative group" asChild>
                 <Link href="/auctions">
                     <Gavel className="h-5 w-5" />
+                    <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse border-2 border-background" />
                     <span className="sr-only">Auctions</span>
                 </Link>
             </Button>
