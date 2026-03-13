@@ -11,15 +11,18 @@ import {
 } from "@/components/ui/card";
 import { Gavel, Timer } from "lucide-react";
 import type { Auction } from "@/lib/auction-data";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function Countdown({ endTime }: { endTime: number }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState<number | null>(null);
   
-  useState(() => {
+  useEffect(() => {
+    setNow(Date.now());
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
-  });
+  }, []);
+
+  if (now === null) return <span>...</span>;
 
   const diff = endTime - now;
 

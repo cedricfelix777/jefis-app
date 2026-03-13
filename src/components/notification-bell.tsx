@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Bell, PhoneMissed, MessageSquare, ThumbsUp } from 'lucide-react';
@@ -16,6 +15,14 @@ import {
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { collection, orderBy, query } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
+import { useState, useEffect } from 'react';
+
+function RelativeTime({ date }: { date: string | Date }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!mounted) return null;
+    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
+}
 
 type Notification = {
     id: string;
@@ -93,7 +100,7 @@ export function NotificationBell() {
                                         <div className="flex-1">
                                             <p className="text-sm">{notif.content}</p>
                                             <p className="text-xs text-muted-foreground mt-1">
-                                                {notif.timestamp?.toDate ? formatDistanceToNow(notif.timestamp.toDate(), { addSuffix: true }) : 'Just now'}
+                                                {notif.timestamp?.toDate ? <RelativeTime date={notif.timestamp.toDate()} /> : 'Just now'}
                                             </p>
                                         </div>
                                     </div>

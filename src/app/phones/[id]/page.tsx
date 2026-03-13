@@ -1,12 +1,11 @@
-
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -17,7 +16,6 @@ import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Shar
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
-import { useState } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
@@ -41,6 +39,12 @@ import {
 import { VerificationBadge } from '@/components/verification-badge';
 import { UserActionsMenu } from '@/components/user-actions-menu';
 
+function RelativeTime({ date }: { date: string | Date }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!mounted) return <span>...</span>;
+    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
+}
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -365,7 +369,7 @@ export default function ProductDetailPage() {
                 {getCategoryIcon()}
                 <span>{product.category}</span>
                 <span className="mx-2">•</span>
-                <time dateTime={product.postedAt}>{formatDistanceToNow(new Date(product.postedAt), { addSuffix: true })}</time>
+                <RelativeTime date={product.postedAt} />
             </div>
             <h1 className="text-3xl lg:text-4xl font-bold font-headline">{product.brand} {product.model}</h1>
             <p className="text-2xl font-bold text-primary mt-2">
@@ -555,7 +559,7 @@ function CommentItem({ comment, onReply, onLikeComment }: { comment: CommentType
                 <div className="flex items-center gap-2">
                     <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
                     <span className="text-xs text-muted-foreground">
-                        {comment.datePublished?.toDate ? formatDistanceToNow(comment.datePublished.toDate(), { addSuffix: true }) : 'Just now'}
+                        {comment.datePublished?.toDate ? <RelativeTime date={comment.datePublished.toDate()} /> : 'Just now'}
                     </span>
                 </div>
                 <p className="text-sm text-foreground/90">{comment.text}</p>

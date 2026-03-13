@@ -16,11 +16,14 @@ import { useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 function CountdownTimer({ endTime }: { endTime: number }) {
-    const [timeLeft, setTimeLeft] = useState(endTime - Date.now());
+    const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
     useEffect(() => {
+        const calculateTimeLeft = () => endTime - Date.now();
+        setTimeLeft(calculateTimeLeft());
+
         const timer = setInterval(() => {
-            const newTimeLeft = endTime - Date.now();
+            const newTimeLeft = calculateTimeLeft();
             if (newTimeLeft <= 0) {
                 clearInterval(timer);
                 setTimeLeft(0);
@@ -32,6 +35,10 @@ function CountdownTimer({ endTime }: { endTime: number }) {
         return () => clearInterval(timer);
     }, [endTime]);
     
+    if (timeLeft === null) {
+        return <span>...</span>;
+    }
+
     if (timeLeft <= 0) {
         return <span className="text-destructive font-bold">Auction Ended</span>;
     }

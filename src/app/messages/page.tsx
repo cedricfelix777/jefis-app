@@ -1,19 +1,23 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy } from "firebase/firestore";
-import { Bot, MessagesSquare, User as UserIcon, Phone, Users, Shield } from "lucide-react";
+import { MessagesSquare, User as UserIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CallHistory } from "@/components/call-history";
 
+function RelativeTime({ date }: { date: string | Date }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!mounted) return null;
+    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
+}
 
 type Conversation = {
     id: string;
@@ -91,7 +95,7 @@ export default function MessagesPage() {
                                                     <div className="flex justify-between">
                                                         <h3 className="font-semibold">{otherUserDetails.displayName || 'Chat User'}</h3>
                                                         <span className="text-xs text-muted-foreground">
-                                                            {convo.lastMessageTimestamp?.toDate ? formatDistanceToNow(convo.lastMessageTimestamp.toDate(), { addSuffix: true }) : ''}
+                                                            {convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : ''}
                                                         </span>
                                                     </div>
                                                     <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
@@ -117,7 +121,7 @@ export default function MessagesPage() {
                 <TabsContent value="groups">
                      <Card className="mt-4">
                         <CardContent className="text-center py-20 text-muted-foreground">
-                            <Users className="mx-auto h-12 w-12" />
+                            <MessagesSquare className="mx-auto h-12 w-12" />
                             <h3 className="mt-4 text-lg font-semibold">No Groups Joined</h3>
                             <p className="mt-2 text-sm">
                                 You can create or join groups. This feature is coming soon!
@@ -135,7 +139,7 @@ export default function MessagesPage() {
                 <TabsContent value="communities">
                      <Card className="mt-4">
                         <CardContent className="text-center py-20 text-muted-foreground">
-                            <Shield className="mx-auto h-12 w-12" />
+                            <MessagesSquare className="mx-auto h-12 w-12" />
                             <h3 className="mt-4 text-lg font-semibold">No Communities Joined</h3>
                             <p className="mt-2 text-sm">
                                 You can create or join communities. This feature is coming soon!
@@ -160,5 +164,3 @@ function ConversationSkeleton() {
         </div>
     )
 }
-
-    

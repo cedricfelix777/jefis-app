@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -38,12 +37,15 @@ type Transaction = TransactionFormValues & {
 
 export default function BudgetingPage() {
   const searchParams = useSearchParams();
-  const initialDateStr = searchParams.get('date');
-  const initialDate = initialDateStr ? new Date(`${initialDateStr}T00:00:00`) : new Date();
-
-  const [date, setDate] = useState<Date | undefined>(initialDate);
+  const [date, setDate] = useState<Date | undefined>(undefined);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { user, firestore } = useFirebase();
+
+  useEffect(() => {
+    const initialDateStr = searchParams.get('date');
+    const initialDate = initialDateStr ? new Date(`${initialDateStr}T00:00:00`) : new Date();
+    setDate(initialDate);
+  }, [searchParams]);
 
   const transactionsCollectionRef = useMemoFirebase(() => {
     if (!user) return null;

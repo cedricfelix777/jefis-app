@@ -1,15 +1,21 @@
-
 'use client';
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { collection, query, where, orderBy, or } from "firebase/firestore";
+import { collection, query, where, orderBy, or, serverTimestamp } from "firebase/firestore";
 import { Phone, PhoneMissed, ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Skeleton } from "./ui/skeleton";
+
+function RelativeTime({ date }: { date: string | Date }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!mounted) return <span>...</span>;
+    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
+}
 
 type Call = {
     id: string;
@@ -122,7 +128,7 @@ export function CallHistory() {
                             <h3 className="font-semibold">{otherUser.name}</h3>
                             <div className="flex items-center text-sm text-muted-foreground gap-2">
                                 {getCallIcon(call)}
-                                <span>{call.createdAt?.toDate ? formatDistanceToNow(call.createdAt.toDate(), { addSuffix: true }) : '...'}</span>
+                                <span>{call.createdAt?.toDate ? <RelativeTime date={call.createdAt.toDate()} /> : '...'}</span>
                             </div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => startCall(otherUser.id, otherUser.name, otherUser.avatar, 'video')}>

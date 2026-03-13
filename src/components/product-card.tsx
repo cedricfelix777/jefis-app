@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from "next/image";
@@ -18,6 +17,14 @@ import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useState, useEffect } from "react";
+
+function RelativeTime({ date }: { date: string | Date }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!mounted) return null;
+    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
+}
 
 interface ProductCardProps {
   product: Product;
@@ -120,7 +127,7 @@ export function ProductCard({ product }: ProductCardProps) {
               {getCategoryIcon()}
               <span>{product.subCategory ? `${product.category} / ${product.subCategory}` : product.category}</span>
             </div>
-            <time dateTime={product.postedAt}>{formatDistanceToNow(new Date(product.postedAt), { addSuffix: true })}</time>
+            <RelativeTime date={product.postedAt} />
           </div>
           <CardTitle className="text-lg font-headline mb-2 truncate">
             {product.brand} {product.model}
