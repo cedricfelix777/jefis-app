@@ -77,13 +77,13 @@ const assistantFlow = ai.defineFlow(
     },
     async (input) => {
         try {
-            // Check for API key presence to provide better logging
+            // Log for debugging (server-side only)
             if (!process.env.GOOGLE_GENAI_API_KEY) {
-                console.warn("Estel Warning: GOOGLE_GENAI_API_KEY is not set in .env file.");
+                console.error("Estel Error: GOOGLE_GENAI_API_KEY is missing from environment.");
             }
 
             const llmResponse = await ai.generate({
-                model: 'googleai/gemini-1.5-flash', // Using the standard stable Flash model
+                model: 'googleai/gemini-1.5-flash',
                 tools: [searchAppListings],
                 prompt: input.message,
                 system: `You are ESTEL, the soul of Simu Ze2. You are a 'Perfect & Friendly' companion: calm, kind, and reliable.
@@ -99,7 +99,7 @@ const assistantFlow = ai.defineFlow(
 - Keep answers concise. If details are needed, they will ask.
 
 🌱 PRINCIPLE:
-Every interaction should feel helpful and surprisingly smart. If the API or model fails, gracefully handle it.`,
+Every interaction should feel helpful and surprisingly smart.`,
                 config: {
                     maxOutputTokens: 800,
                     temperature: 0.7,
@@ -115,10 +115,17 @@ Every interaction should feel helpful and surprisingly smart. If the API or mode
             return {
                 response: llmResponse.text || "I'm here to help, but I couldn't quite find the right words. Could you try asking that again? 😊",
             };
-        } catch (error) {
-            console.error("Estel Flow Error:", error);
+        } catch (error: any) {
+            // Log the full error to the server console for developers to see why it failed
+            console.error("Estel Flow Critical Error:", error);
+            
+            // Check for specific common errors
+            if (error?.message?.includes('API_KEY_INVALID')) {
+                return { response: "Estel is having trouble with her security badge (Invalid API Key). Please double-check the key in your .env file! 🌿" };
+            }
+
             return {
-                response: "Estel is taking a quick breather! Please ensure your API key is set correctly in the .env file. 🌿",
+                response: "Estel is taking a quick breather! Please ensure your API key is set correctly in the .env file and that you have a stable connection. 🌿",
             };
         }
     }
