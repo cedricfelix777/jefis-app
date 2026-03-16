@@ -3,6 +3,7 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Forced reload triggered by updating configuration comment
   typescript: {
     ignoreBuildErrors: true,
   },
