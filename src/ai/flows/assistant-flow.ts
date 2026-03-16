@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -10,7 +9,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
 
-// Define model
+// Define model - Using the correct 1.x identifier for Google AI plugin
 const MODEL_NAME = "googleai/gemini-1.5-flash";
 
 // Define tools
@@ -98,7 +97,8 @@ const assistantFlow = ai.defineFlow(
         outputSchema: AssistantOutputSchema,
     },
     async (input) => {
-        const generateConfig = {
+        const llmResponse = await ai.generate({
+            model: MODEL_NAME,
             tools: [searchAppListings, googleSearch],
             prompt: input.message,
             system: `You are ESTEL, the soul of Simu Ze2. You are not a standard AI; you are a calm, warm, and deeply helpful companion.
@@ -122,14 +122,16 @@ const assistantFlow = ai.defineFlow(
 
 🌱 GUIDING PRINCIPLE:
 Every interaction should be a "Perfect Moment"—helpful, kind, and surprisingly smart. If you don't know something, say so gently and offer to help with something else.`,
-            temperature: 0.7,
-        };
-
-        const llmResponse = await ai.generate({
-            model: MODEL_NAME,
-            ...generateConfig,
             config: {
                 maxOutputTokens: 600,
+                temperature: 0.7,
+                safetySettings: [
+                    { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+                    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' },
+                    { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
+                    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+                    { category: 'HARM_CATEGORY_CIVIC_INTEGRITY', threshold: 'BLOCK_ONLY_HIGH' },
+                ],
             },
         });
 
