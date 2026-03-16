@@ -52,7 +52,16 @@ import {
     Zap,
     MessageCircle,
     Info,
-    MoreHorizontal
+    MoreHorizontal,
+    Briefcase,
+    ClipboardList,
+    Target,
+    FileSpreadsheet,
+    LineChart,
+    Calendar,
+    AlarmClock,
+    DollarSign,
+    CheckCircle2
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
@@ -84,6 +93,10 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type Message = {
     id: string;
@@ -118,6 +131,7 @@ type ConversationData = {
     groupType?: 'socializing' | 'professional';
     mode?: 'discussion' | 'meeting';
     meetingStartedAt?: any;
+    adminId?: string;
 };
 
 export default function ConversationPage() {
@@ -137,6 +151,7 @@ export default function ConversationPage() {
     const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
     const [isMediaDocsOpen, setIsMediaDocsOpen] = useState(false);
     const [isClearChatOpen, setIsClearChatOpen] = useState(false);
+    const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -157,6 +172,10 @@ export default function ConversationPage() {
     }, [firestore, conversationId]);
 
     const { data: convo } = useDoc<ConversationData>(convoDocRef);
+
+    const isAdmin = useMemo(() => {
+        return currentUser && convo?.adminId === currentUser.uid;
+    }, [currentUser, convo?.adminId]);
 
     const otherUserId = useMemo(() => {
         if (!currentUser || convo?.isGroup) return null;
@@ -451,7 +470,12 @@ export default function ConversationPage() {
                             </p>
                         </div>
                         
-                        <div className="flex items-center">
+                        <div className="flex items-center gap-1">
+                            {convo?.groupType === 'professional' && (
+                                <Button variant="ghost" size="icon" onClick={() => setIsToolboxOpen(true)} className={isMeeting ? "text-white hover:bg-white/10" : "text-primary"}>
+                                    <Briefcase className="h-5 w-5" />
+                                </Button>
+                            )}
                             <Button variant="ghost" size="icon" onClick={() => setIsSearching(true)} className={isMeeting ? "text-white hover:bg-white/10" : ""}>
                                 <Search className="h-5 w-5" />
                             </Button>
@@ -651,6 +675,14 @@ export default function ConversationPage() {
                 )}
             </footer>
 
+            {/* toolbox Sheet for Professional Groups */}
+            <ProfessionalToolbox 
+                isOpen={isToolboxOpen}
+                onOpenChange={setIsToolboxOpen}
+                convo={convo}
+                isAdmin={isAdmin}
+            />
+
             {/* Interaction Components */}
             {(otherUserId || convo?.isGroup) && (
                 <ReportDialog 
@@ -697,6 +729,257 @@ export default function ConversationPage() {
 
 // Sub-components
 
+function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen: boolean, onOpenChange: (open: boolean) => void, convo?: ConversationData, isAdmin: boolean }) {
+    if (!convo || convo.groupType !== 'professional') return null;
+
+    return (
+        <Sheet open={isOpen} onOpenChange={onOpenChange}>
+            <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col bg-slate-50 dark:bg-slate-950">
+                <SheetHeader className="p-6 border-b bg-white dark:bg-slate-900 shadow-sm">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-primary/10 rounded-lg">
+                            <Briefcase className="h-6 w-6 text-primary" />
+                        </div>
+                        <div>
+                            <SheetTitle className="text-xl font-bold">Professional Toolbox</SheetTitle>
+                            <p className="text-xs text-muted-foreground">{convo.groupName} Management</p>
+                        </div>
+                    </div>
+                </SheetHeader>
+
+                <Tabs defaultValue="overview" className="flex-1 flex flex-col overflow-hidden">
+                    <div className="px-6 border-b bg-white dark:bg-slate-900">
+                        <TabsList className="w-full justify-start overflow-x-auto h-12 bg-transparent gap-4">
+                            <TabsTrigger value="overview" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Overview</TabsTrigger>
+                            <TabsTrigger value="planning" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Planning</TabsTrigger>
+                            <TabsTrigger value="meetings" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Meetings</TabsTrigger>
+                            <TabsTrigger value="finance" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Finance</TabsTrigger>
+                        </TabsList>
+                    </div>
+
+                    <ScrollArea className="flex-1">
+                        <div className="p-6 space-y-8">
+                            <TabsContent value="overview" className="space-y-6 mt-0">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <Card>
+                                        <CardHeader className="pb-2">
+                                            <CardTitle className="text-sm font-medium flex items-center gap-2">
+                                                <Target className="h-4 w-4 text-primary" />
+                                                Main Objective
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <p className="text-sm leading-relaxed">Establish a leading tech retail presence in the Arusha region by Q4 2025.</p>
+                                            {isAdmin && <Button variant="link" className="p-0 h-auto text-xs mt-2">Edit Objective</Button>}
+                                        </CardContent>
+                                    </Card>
+                                    <Card>
+                                        <CardHeader className="pb-2">
+                                            <CardTitle className="text-sm font-medium flex items-center gap-2">
+                                                <ClipboardList className="h-4 w-4 text-primary" />
+                                                Next Milestone
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <p className="text-sm font-bold">Wholesale Logistics Audit</p>
+                                            <div className="flex items-center gap-2 mt-2">
+                                                <Progress value={65} className="h-1.5" />
+                                                <span className="text-[10px] text-muted-foreground">65%</span>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                </div>
+
+                                <section>
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
+                                        <LineChart className="h-4 w-4" /> Performance Metrics
+                                    </h3>
+                                    <div className="space-y-4">
+                                        {[
+                                            { label: 'Market Reach', value: 78, color: 'bg-blue-500' },
+                                            { label: 'Inventory Turnover', value: 42, color: 'bg-green-500' },
+                                            { label: 'Customer Acquisition', value: 91, color: 'bg-primary' }
+                                        ].map((stat, i) => (
+                                            <div key={i} className="space-y-1.5">
+                                                <div className="flex justify-between text-xs">
+                                                    <span>{stat.label}</span>
+                                                    <span className="font-bold">{stat.value}%</span>
+                                                </div>
+                                                <Progress value={stat.value} className="h-1" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            </TabsContent>
+
+                            <TabsContent value="planning" className="space-y-6 mt-0">
+                                <section>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-sm font-bold flex items-center gap-2">
+                                            <Calendar className="h-4 w-4 text-primary" /> Schedules & Timetable
+                                        </h3>
+                                        {isAdmin && <Button size="sm" variant="outline" className="h-7 text-xs">Add Task</Button>}
+                                    </div>
+                                    <div className="space-y-3">
+                                        {[
+                                            { time: '09:00 AM', event: 'Daily Sync', status: 'done' },
+                                            { time: '11:30 AM', event: 'Vendor Negotiation', status: 'pending' },
+                                            { time: '03:00 PM', event: 'Strategic Review', status: 'pending' },
+                                        ].map((item, i) => (
+                                            <div key={i} className="flex items-center gap-4 p-3 rounded-lg border bg-white dark:bg-slate-900 shadow-sm">
+                                                <div className="text-[10px] font-mono text-muted-foreground w-16">{item.time}</div>
+                                                <div className="flex-1 text-sm font-medium">{item.event}</div>
+                                                {item.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Clock className="h-4 w-4 text-amber-500" />}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+
+                                <section>
+                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
+                                        <Target className="h-4 w-4 text-primary" /> Core Strategies
+                                    </h3>
+                                    <ul className="space-y-2 text-sm">
+                                        <li className="flex gap-2">
+                                            <div className="h-5 w-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center shrink-0 mt-0.5 font-bold">1</div>
+                                            <span>Implement multi-channel sales pipeline via Simu Ze2.</span>
+                                        </li>
+                                        <li className="flex gap-2">
+                                            <div className="h-5 w-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center shrink-0 mt-0.5 font-bold">2</div>
+                                            <span>Onboard top 10 local phone distributors in Arusha.</span>
+                                        </li>
+                                    </ul>
+                                </section>
+                            </TabsContent>
+
+                            <TabsContent value="meetings" className="space-y-6 mt-0">
+                                <Card className="bg-indigo-50 dark:bg-indigo-950/20 border-indigo-200">
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className="text-sm font-bold flex items-center gap-2">
+                                            <Info className="h-4 w-4 text-indigo-600" /> Current Agenda
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        <ul className="list-disc list-inside text-sm text-indigo-900 dark:text-indigo-200 space-y-1">
+                                            <li>Review last week's sales figures</li>
+                                            <li>Discuss new Import Tax regulations</li>
+                                            <li>Assign logistics lead for Mbeya expansion</li>
+                                        </ul>
+                                        {isAdmin && <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8">Update Agenda</Button>}
+                                    </CardContent>
+                                </Card>
+
+                                <section>
+                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
+                                        <FileText className="h-4 w-4 text-primary" /> Meeting Minutes
+                                    </h3>
+                                    <div className="grid gap-3">
+                                        {[
+                                            { date: 'July 25, 2024', title: 'Expansion Kickoff' },
+                                            { date: 'July 18, 2024', title: 'Q2 Performance Review' },
+                                        ].map((record, i) => (
+                                            <div key={i} className="flex items-center justify-between p-3 border rounded-lg hover:bg-white dark:hover:bg-slate-900 cursor-pointer transition-colors">
+                                                <div className="min-w-0">
+                                                    <p className="text-[10px] text-muted-foreground">{record.date}</p>
+                                                    <p className="text-sm font-semibold truncate">{record.title}</p>
+                                                </div>
+                                                <Button size="icon" variant="ghost" className="h-8 w-8"><Download className="h-4 w-4" /></Button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+
+                                <section>
+                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
+                                        <Users className="h-4 w-4 text-primary" /> Attendance History
+                                    </h3>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="text-[10px] h-8">Member</TableHead>
+                                                <TableHead className="text-[10px] h-8 text-center">Avg %</TableHead>
+                                                <TableHead className="text-[10px] h-8 text-right">Status</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            <TableRow>
+                                                <TableCell className="text-xs py-2">Jane D.</TableCell>
+                                                <TableCell className="text-xs py-2 text-center">95%</TableCell>
+                                                <TableCell className="text-xs py-2 text-right text-green-500 font-bold">Active</TableCell>
+                                            </TableRow>
+                                            <TableRow>
+                                                <TableCell className="text-xs py-2">John S.</TableCell>
+                                                <TableCell className="text-xs py-2 text-center">88%</TableCell>
+                                                <TableCell className="text-xs py-2 text-right text-green-500 font-bold">Active</TableCell>
+                                            </TableRow>
+                                        </TableBody>
+                                    </Table>
+                                </section>
+                            </TabsContent>
+
+                            <TabsContent value="finance" className="space-y-6 mt-0">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-green-50 dark:bg-green-950/20 border border-green-100 rounded-xl">
+                                        <p className="text-[10px] text-green-600 font-bold uppercase">Income</p>
+                                        <p className="text-lg font-black text-green-700 dark:text-green-400">TZS 12.4M</p>
+                                    </div>
+                                    <div className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-100 rounded-xl">
+                                        <p className="text-[10px] text-red-600 font-bold uppercase">Expenses</p>
+                                        <p className="text-lg font-black text-red-700 dark:text-red-400">TZS 4.2M</p>
+                                    </div>
+                                </div>
+
+                                <section>
+                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
+                                        <DollarSign className="h-4 w-4 text-primary" /> Budget Breakdown
+                                    </h3>
+                                    <div className="space-y-4">
+                                        {[
+                                            { category: 'Marketing', spent: 1200000, budget: 2000000 },
+                                            { category: 'Logistics', spent: 2500000, budget: 3000000 },
+                                            { category: 'Events', spent: 500000, budget: 5000000 },
+                                        ].map((b, i) => (
+                                            <div key={i} className="space-y-1.5">
+                                                <div className="flex justify-between text-[10px]">
+                                                    <span className="font-bold">{b.category}</span>
+                                                    <span>TZS {b.spent.toLocaleString()} / {b.budget.toLocaleString()}</span>
+                                                </div>
+                                                <Progress value={(b.spent / b.budget) * 100} className="h-1.5" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+
+                                <Card className="border-dashed">
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className="text-sm font-medium flex items-center gap-2">
+                                            <LineChart className="h-4 w-4" /> Growth Outlook
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <p className="text-xs text-muted-foreground italic">"Group profitability has increased by 12% compared to last month due to lower logistics overheads."</p>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                        </div>
+                    </ScrollArea>
+
+                    {isAdmin && (
+                        <div className="p-4 border-t bg-white dark:bg-slate-900 flex items-center gap-2">
+                            <Button className="flex-1 gap-2">
+                                <Plus className="h-4 w-4" /> Post Update to Group
+                            </Button>
+                            <Button variant="outline" size="icon" onClick={() => handleFeatureAction('Reminders')}>
+                                <AlarmClock className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    )}
+                </Tabs>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
 function GroupMembersDialog({ isOpen, onOpenChange, convo }: { isOpen: boolean, onOpenChange: (open: boolean) => void, convo?: ConversationData }) {
     if (!convo) return null;
     return (
@@ -710,15 +993,26 @@ function GroupMembersDialog({ isOpen, onOpenChange, convo }: { isOpen: boolean, 
                     <div className="space-y-4 py-2">
                         {convo.participants.map((uid) => {
                             const details = convo.participantDetails?.[uid];
+                            const isMemberAdmin = convo.adminId === uid;
                             return (
                                 <div key={uid} className="flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <Avatar className="h-10 w-10">
-                                            <AvatarImage src={details?.profilePictureUrl} />
-                                            <AvatarFallback>{details?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                                        </Avatar>
+                                        <div className="relative">
+                                            <Avatar className="h-10 w-10">
+                                                <AvatarImage src={details?.profilePictureUrl} />
+                                                <AvatarFallback>{details?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                            </Avatar>
+                                            {isMemberAdmin && (
+                                                <div className="absolute -top-1 -right-1 bg-yellow-500 rounded-full p-0.5 border-2 border-white">
+                                                    <Star className="h-2 w-2 text-white fill-current" />
+                                                </div>
+                                            )}
+                                        </div>
                                         <div>
-                                            <p className="font-medium text-sm">{details?.displayName || 'Unknown User'}</p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-medium text-sm">{details?.displayName || 'Unknown User'}</p>
+                                                {isMemberAdmin && <Badge variant="secondary" className="text-[8px] h-3 px-1">Admin</Badge>}
+                                            </div>
                                             <p className="text-[10px] text-muted-foreground capitalize">{convo.groupType === 'professional' ? 'Professional Partner' : 'Community Member'}</p>
                                         </div>
                                     </div>
