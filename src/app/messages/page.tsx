@@ -70,12 +70,10 @@ export default function MessagesPage() {
     const [activeTab, setActiveTab] = useState('messages');
     const [messageFilter, setMessageFilter] = useState<'all' | 'unread' | 'read' | 'favorite'>('all');
     
-    // Dialog States
     const [isLockDialogOpen, setIsLockDialogOpen] = useState(false);
     const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
     const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
     
-    // New Group State
     const [newGroupName, setNewGroupName] = useState('');
     const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
 
@@ -102,9 +100,9 @@ export default function MessagesPage() {
             return true;
         });
 
-        const privateChats = filtered.filter(c => !c.isGroup) || [];
-        const groupChats = filtered.filter(c => c.isGroup) || [];
-        return { privateChats, groupChats };
+        const pChats = filtered.filter(c => !c.isGroup) || [];
+        const gChats = filtered.filter(c => c.isGroup) || [];
+        return { privateChats: pChats, groupChats: gChats };
     }, [conversations, messageFilter]);
 
     const handleFeatureAction = (feature: string) => {
@@ -214,7 +212,6 @@ export default function MessagesPage() {
                 </DropdownMenu>
             </div>
 
-            {/* Filter Bar (Hidden on Calls) */}
             {activeTab !== 'calls' && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-6 scrollbar-hide">
                     {filterOptions.map((option) => (
@@ -233,7 +230,6 @@ export default function MessagesPage() {
                 </div>
             )}
 
-            {/* Dialogs */}
             <Dialog open={isLockDialogOpen} onOpenChange={setIsLockDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
@@ -344,7 +340,6 @@ export default function MessagesPage() {
                                 {privateChats && privateChats.map((convo) => {
                                     const otherUserId = getOtherParticipant(convo.participants, user!.uid);
                                     if (!otherUserId) return null;
-
                                     const otherUserDetails = convo.participantDetails[otherUserId] || {};
 
                                     return (
@@ -536,7 +531,8 @@ export default function MessagesPage() {
                                         <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
                                     </div>
                                 </CardContent>
-                            </div>
+                            </Card>
+                        </div>
 
                         <div className="text-center py-8 text-muted-foreground">
                             <Shield className="mx-auto h-12 w-12 mb-4 opacity-20" />
@@ -554,7 +550,6 @@ export default function MessagesPage() {
         </div>
     );
 }
-
 
 function ConversationSkeleton() {
     return (
