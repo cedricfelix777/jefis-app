@@ -67,7 +67,7 @@ export type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
 
 /**
  * assistantFlow - The core logic for Estel.
- * Uses Gemini 2.0 Flash for high-speed, reliable responses.
+ * Uses Gemini 1.5 Flash for maximum stability and speed.
  */
 const assistantFlow = ai.defineFlow(
     {
@@ -77,8 +77,13 @@ const assistantFlow = ai.defineFlow(
     },
     async (input) => {
         try {
+            // Check for API key presence to provide better logging
+            if (!process.env.GOOGLE_GENAI_API_KEY) {
+                console.warn("Estel Warning: GOOGLE_GENAI_API_KEY is not set in .env file.");
+            }
+
             const llmResponse = await ai.generate({
-                model: 'googleai/gemini-2.0-flash', // Using the latest 2026-ready stable Flash model
+                model: 'googleai/gemini-1.5-flash', // Using the standard stable Flash model
                 tools: [searchAppListings],
                 prompt: input.message,
                 system: `You are ESTEL, the soul of Simu Ze2. You are a 'Perfect & Friendly' companion: calm, kind, and reliable.
@@ -113,7 +118,7 @@ Every interaction should feel helpful and surprisingly smart. If the API or mode
         } catch (error) {
             console.error("Estel Flow Error:", error);
             return {
-                response: "Estel is taking a quick breather! Please try again in a moment. 🌿",
+                response: "Estel is taking a quick breather! Please ensure your API key is set correctly in the .env file. 🌿",
             };
         }
     }
