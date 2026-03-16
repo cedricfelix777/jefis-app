@@ -4,7 +4,7 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Info, Search, Star, Circle } from "lucide-react";
+import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Search, Star, Circle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,6 +55,7 @@ type Conversation = {
     lastMessageTimestamp: any;
     participantDetails: { [key: string]: { displayName: string, profilePictureUrl?: string } };
     isGroup?: boolean;
+    groupName?: string;
     groupType?: 'socializing' | 'professional';
     unreadCount?: number;
     isFavorite?: boolean;
@@ -69,6 +70,7 @@ export default function MessagesPage() {
     const { toast } = useToast();
     const [activeTab, setActiveTab] = useState('messages');
     const [messageFilter, setMessageFilter] = useState<'all' | 'unread' | 'read' | 'favorite'>('all');
+    const [searchQuery, setSearchQuery] = useState('');
     
     const [isLockDialogOpen, setIsLockDialogOpen] = useState(false);
     const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
@@ -94,16 +96,33 @@ export default function MessagesPage() {
         }
 
         const filtered = conversations.filter(convo => {
+            // Apply status filter (unread, read, favorite)
             if (messageFilter === 'unread') return (convo.unreadCount || 0) > 0;
             if (messageFilter === 'read') return (convo.unreadCount || 0) === 0;
             if (messageFilter === 'favorite') return !!convo.isFavorite;
             return true;
+        }).filter(convo => {
+            // Apply search query filter
+            if (!searchQuery.trim()) return true;
+            const term = searchQuery.toLowerCase();
+            
+            if (convo.isGroup) {
+                const gName = (convo.groupName || 'Team Discussion').toLowerCase();
+                const lastMsg = convo.lastMessage.toLowerCase();
+                return gName.includes(term) || lastMsg.includes(term);
+            } else {
+                const otherUserId = getOtherParticipant(convo.participants, user!.uid);
+                const otherUserDetails = convo.participantDetails[otherUserId!] || {};
+                const name = (otherUserDetails.displayName || 'Chat User').toLowerCase();
+                const lastMsg = convo.lastMessage.toLowerCase();
+                return name.includes(term) || lastMsg.includes(term);
+            }
         });
 
         const pChats = filtered.filter(c => !c.isGroup) || [];
         const gChats = filtered.filter(c => c.isGroup) || [];
         return { privateChats: pChats, groupChats: gChats };
-    }, [conversations, messageFilter]);
+    }, [conversations, messageFilter, searchQuery, user]);
 
     const handleFeatureAction = (feature: string) => {
         toast({ title: feature, description: "This setting has been updated." });
@@ -327,7 +346,16 @@ export default function MessagesPage() {
                     <TabsTrigger value="communities">Communities</TabsTrigger>
                 </TabsList>
                 <TabsContent value="messages">
-                    <Card className="mt-4">
+                    <div className="relative mt-4 mb-2">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Search names or messages..." 
+                            className="pl-10 rounded-full bg-muted/50 border-none"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <Card>
                         <CardContent className="p-0">
                             <div className="divide-y">
                                 {areConversationsLoading && (
@@ -382,16 +410,18 @@ export default function MessagesPage() {
                                     <div className="text-center py-20 text-muted-foreground">
                                         <MessagesSquare className="mx-auto h-12 w-12" />
                                         <h3 className="mt-4 text-lg font-semibold">
-                                            {messageFilter === 'all' ? 'No messages yet' : `No ${messageFilter} messages`}
+                                            {searchQuery ? 'No results found' : (messageFilter === 'all' ? 'No messages yet' : `No ${messageFilter} messages`)}
                                         </h3>
                                         <p className="mt-2 text-sm px-10">
-                                            {messageFilter === 'all' 
-                                                ? 'When you start a conversation with a seller, it will appear here.'
-                                                : `You don't have any conversations that match the "${messageFilter}" filter.`}
+                                            {searchQuery 
+                                                ? `We couldn't find any matches for "${searchQuery}" in your messages.`
+                                                : (messageFilter === 'all' 
+                                                    ? 'When you start a conversation with a seller, it will appear here.'
+                                                    : `You don't have any conversations that match the "${messageFilter}" filter.`)}
                                         </p>
-                                        {messageFilter !== 'all' && (
-                                            <Button variant="link" onClick={() => setMessageFilter('all')} className="mt-2">
-                                                Clear filter
+                                        {(messageFilter !== 'all' || searchQuery) && (
+                                            <Button variant="link" onClick={() => { setMessageFilter('all'); setSearchQuery(''); }} className="mt-2">
+                                                Clear search and filters
                                             </Button>
                                         )}
                                     </div>
@@ -401,7 +431,16 @@ export default function MessagesPage() {
                     </Card>
                 </TabsContent>
                 <TabsContent value="groups">
-                     <Card className="mt-4">
+                    <div className="relative mt-4 mb-2">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Search groups or group messages..." 
+                            className="pl-10 rounded-full bg-muted/50 border-none"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <Card>
                         <CardContent className="p-0">
                             <div className="divide-y">
                                 {groupChats.length > 0 ? (
@@ -422,7 +461,7 @@ export default function MessagesPage() {
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-center">
                                                         <div className="flex items-center gap-2">
-                                                            <h3 className="font-semibold">Team Discussion</h3>
+                                                            <h3 className="font-semibold">{convo.groupName || 'Team Discussion'}</h3>
                                                             {convo.isFavorite && <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />}
                                                         </div>
                                                         <Badge variant="outline" className="text-[10px] capitalize">
@@ -446,20 +485,22 @@ export default function MessagesPage() {
                                             <div className="p-3 bg-muted rounded-xl"><Briefcase className="h-8 w-8 text-blue-500" /></div>
                                         </div>
                                         <h3 className="text-lg font-semibold">
-                                            {messageFilter === 'all' ? 'No Groups Joined' : `No ${messageFilter} groups`}
+                                            {searchQuery ? 'No groups found' : (messageFilter === 'all' ? 'No Groups Joined' : `No ${messageFilter} groups`)}
                                         </h3>
                                         <p className="mt-2 text-sm max-w-xs mx-auto">
-                                            {messageFilter === 'all' 
-                                                ? 'Create a group for socializing with friends or professional networking.'
-                                                : `No groups found matching your filter.`}
+                                            {searchQuery 
+                                                ? `No groups match your search for "${searchQuery}".`
+                                                : (messageFilter === 'all' 
+                                                    ? 'Create a group for socializing with friends or professional networking.'
+                                                    : `No groups found matching your filter.`)}
                                         </p>
-                                        {messageFilter === 'all' ? (
+                                        {(messageFilter === 'all' && !searchQuery) ? (
                                             <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
                                                 <Plus className="mr-2 h-4 w-4" /> Create Group
                                             </Button>
                                         ) : (
-                                            <Button variant="link" onClick={() => setMessageFilter('all')} className="mt-2">
-                                                Clear filter
+                                            <Button variant="link" onClick={() => { setMessageFilter('all'); setSearchQuery(''); }} className="mt-2">
+                                                Clear search and filters
                                             </Button>
                                         )}
                                     </div>
