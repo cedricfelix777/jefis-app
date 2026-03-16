@@ -77,9 +77,9 @@ const assistantFlow = ai.defineFlow(
     },
     async (input) => {
         try {
-            // Log for debugging (server-side only)
+            // Check for API key existence before attempting generation
             if (!process.env.GOOGLE_GENAI_API_KEY) {
-                console.error("Estel Error: GOOGLE_GENAI_API_KEY is missing from environment.");
+                return { response: "Estel can't find her security badge (API Key is missing from the server environment). Please check the .env file! 🌿" };
             }
 
             const llmResponse = await ai.generate({
@@ -116,16 +116,20 @@ Every interaction should feel helpful and surprisingly smart.`,
                 response: llmResponse.text || "I'm here to help, but I couldn't quite find the right words. Could you try asking that again? 😊",
             };
         } catch (error: any) {
-            // Log the full error to the server console for developers to see why it failed
+            // Log the full error to the server console
             console.error("Estel Flow Critical Error:", error);
             
-            // Check for specific common errors
-            if (error?.message?.includes('API_KEY_INVALID')) {
+            // Check for common error types
+            const errorMsg = error?.message || "";
+            if (errorMsg.includes('API_KEY_INVALID') || errorMsg.includes('invalid API key')) {
                 return { response: "Estel is having trouble with her security badge (Invalid API Key). Please double-check the key in your .env file! 🌿" };
+            }
+            if (errorMsg.includes('quota') || errorMsg.includes('429')) {
+                return { response: "Estel is a bit busy with other friends right now (Quota exceeded). Could you try again in a minute? 🌿" };
             }
 
             return {
-                response: "Estel is taking a quick breather! Please ensure your API key is set correctly in the .env file and that you have a stable connection. 🌿",
+                response: "Estel is taking a quick breather! 🌿 This usually means there's a connection hiccup or an issue with the AI service. Please try again in a moment.",
             };
         }
     }

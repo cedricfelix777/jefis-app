@@ -3,8 +3,7 @@ import { googleAI } from '@genkit-ai/google-genai';
 
 /**
  * Genkit instance initialization.
- * The googleAI plugin is explicitly configured with the API key from environment variables
- * to satisfy Google Cloud and Firebase permit requirements.
+ * The googleAI plugin is explicitly configured with the API key from environment variables.
  */
 export const ai = genkit({
   plugins: [
