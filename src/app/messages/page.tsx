@@ -3,8 +3,8 @@
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, orderBy } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Search, Star, Circle, Check } from "lucide-react";
+import { collection, query, where, orderBy, doc } from "firebase/firestore";
+import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Search, Star, Circle, Check, Zap, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +42,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -62,6 +63,7 @@ type Conversation = {
     groupType?: 'socializing' | 'professional';
     unreadCount?: number;
     isFavorite?: boolean;
+    mode?: 'discussion' | 'meeting';
 };
 
 const getOtherParticipant = (participants: string[], currentUserId: string) => {
@@ -139,17 +141,36 @@ export default function MessagesPage() {
         });
     };
 
-    const handleCreateGroup = () => {
-        if (!newGroupName.trim()) {
+    const handleCreateGroup = async () => {
+        if (!newGroupName.trim() || !user || !firestore) {
             toast({ variant: 'destructive', title: 'Group name required' });
             return;
         }
-        toast({ 
-            title: "Group Created", 
-            description: `Your ${newGroupType} group "${newGroupName}" is ready!` 
-        });
-        setIsCreateGroupOpen(false);
-        setNewGroupName('');
+
+        const chatsCol = collection(firestore, 'chats');
+        const newGroup = {
+            groupName: newGroupName,
+            groupType: newGroupType,
+            isGroup: true,
+            participants: [user.uid],
+            lastMessage: `Group created for ${newGroupType}`,
+            lastMessageSender: user.uid,
+            lastMessageTimestamp: serverTimestamp(),
+            mode: 'discussion', // Initial mode
+            participantDetails: {
+                [user.uid]: { displayName: user.displayName, profilePictureUrl: user.photoURL }
+            }
+        };
+
+        const docRef = await addDocumentNonBlocking(chatsCol, newGroup);
+        if (docRef) {
+            toast({ 
+                title: "Group Created", 
+                description: `Your ${newGroupType} group "${newGroupName}" is ready!` 
+            });
+            setIsCreateGroupOpen(false);
+            setNewGroupName('');
+        }
     };
 
     const filterOptions = [
@@ -529,8 +550,11 @@ export default function MessagesPage() {
                                     groupChats.map(convo => (
                                         <Link key={convo.id} href={`/messages/${convo.id}`} className="block hover:bg-muted/50 transition-colors">
                                             <div className="flex items-center gap-4 p-4">
-                                                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center relative">
-                                                    <Shield className="h-6 w-6 text-primary" />
+                                                <div className={cn(
+                                                    "h-12 w-12 rounded-full flex items-center justify-center relative",
+                                                    convo.mode === 'meeting' ? "bg-indigo-600 text-white" : "bg-primary/10 text-primary"
+                                                )}>
+                                                    {convo.mode === 'meeting' ? <Zap className="h-6 w-6 animate-pulse" /> : <Shield className="h-6 w-6" />}
                                                     {convo.groupType === 'professional' && (
                                                         <Briefcase className="absolute -bottom-1 -right-1 h-4 w-4 bg-background rounded-full p-0.5 text-blue-500 border" />
                                                     )}
@@ -544,6 +568,7 @@ export default function MessagesPage() {
                                                     <div className="flex justify-between items-center">
                                                         <div className="flex items-center gap-2">
                                                             <h3 className="font-semibold">{convo.groupName || 'Team Discussion'}</h3>
+                                                            {convo.mode === 'meeting' && <Badge variant="destructive" className="text-[8px] h-4 py-0 px-1 animate-pulse">Meeting Live</Badge>}
                                                             {convo.isFavorite && <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />}
                                                         </div>
                                                         <Badge variant="outline" className="text-[10px] capitalize">

@@ -7,8 +7,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, arrayUnion } from 'firebase/firestore';
-import { format } from 'date-fns';
+import { collection, doc, orderBy, query, serverTimestamp, arrayUnion, Timestamp } from 'firebase/firestore';
+import { format, differenceInSeconds } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
@@ -45,7 +45,11 @@ import {
     Play,
     Pause,
     LogOut,
-    Shield
+    Shield,
+    Video,
+    Clock,
+    Zap,
+    MessageCircle
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
@@ -58,8 +62,10 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     DropdownMenuSeparator,
+    DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { ReportDialog } from '@/components/report-dialog';
+import { Badge } from '@/components/ui/badge';
 
 type Message = {
     id: string;
@@ -90,6 +96,9 @@ type ConversationData = {
     groupName?: string;
     groupAvatar?: string;
     participants: string[];
+    groupType?: 'socializing' | 'professional';
+    mode?: 'discussion' | 'meeting';
+    meetingStartedAt?: any;
 };
 
 export default function ConversationPage() {
@@ -112,6 +121,9 @@ export default function ConversationPage() {
     const [isUploading, setIsUploading] = useState(false);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Meeting Timer State
+    const [meetingDuration, setMeetingDuration] = useState('00:00:00');
     
     // Fetch conversation metadata
     const convoDocRef = useMemoFirebase(() => {
@@ -162,6 +174,23 @@ export default function ConversationPage() {
         }
     }, [filteredMessages, isSearching]);
 
+    // Meeting Timer Logic
+    useEffect(() => {
+        if (convo?.mode === 'meeting' && convo.meetingStartedAt) {
+            const interval = setInterval(() => {
+                const start = convo.meetingStartedAt instanceof Timestamp ? convo.meetingStartedAt.toDate() : new Date(convo.meetingStartedAt);
+                const diff = differenceInSeconds(new Date(), start);
+                const hours = Math.floor(diff / 3600);
+                const minutes = Math.floor((diff % 3600) / 60);
+                const seconds = diff % 60;
+                setMeetingDuration(
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+                );
+            }, 1000);
+            return () => clearInterval(interval);
+        }
+    }, [convo?.mode, convo?.meetingStartedAt]);
+
     const updateConversationMetadata = (lastMessageText: string) => {
         if (!currentUser || !firestore) return;
         const conversationDocRef = doc(firestore, 'chats', conversationId);
@@ -201,7 +230,7 @@ export default function ConversationPage() {
     };
 
     const sendNotification = (messageContent: string) => {
-        if (convo?.isGroup) return; // Group notifications logic can be added later
+        if (convo?.isGroup) return; 
         if (!otherUserId || !currentUser?.displayName) return;
         fetch('/api/send-notification', {
             method: 'POST',
@@ -266,7 +295,7 @@ export default function ConversationPage() {
         try {
             const storageRef = ref(storage, `chat-media/${conversationId}/${Date.now()}-${file.name}`);
             const uploadResult = await uploadBytes(storageRef, file);
-            const downloadUrl = await getDownloadURL(uploadResult.ref);
+            downloadUrl = await getDownloadURL(uploadResult.ref);
 
             addDocumentNonBlocking(messagesCollectionRef, {
                 senderId: currentUser.uid,
@@ -312,6 +341,19 @@ export default function ConversationPage() {
         toast({ title: `${feature}`, description: "This feature is coming soon!" });
     };
 
+    const toggleMode = (mode: 'discussion' | 'meeting') => {
+        if (!firestore || !conversationId) return;
+        const chatRef = doc(firestore, 'chats', conversationId);
+        const updates: any = { mode };
+        if (mode === 'meeting') {
+            updates.meetingStartedAt = serverTimestamp();
+        } else {
+            updates.meetingStartedAt = null;
+        }
+        updateDocumentNonBlocking(chatRef, updates);
+        toast({ title: `${mode.charAt(0).toUpperCase() + mode.slice(1)} Mode Activated` });
+    }
+
     if (!currentUser) {
         router.push('/login');
         return null;
@@ -319,13 +361,34 @@ export default function ConversationPage() {
 
     const headerTitle = convo?.isGroup ? (convo.groupName || 'Group Chat') : (otherUser?.displayName || 'Chat');
     const headerAvatar = convo?.isGroup ? convo.groupAvatar : otherUser?.profilePictureUrl;
+    const isMeeting = convo?.mode === 'meeting';
 
     return (
-        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background">
-            <header className="flex items-center gap-4 py-4 border-b bg-background sticky top-0 z-10 px-4">
+        <div className={cn(
+            "container max-w-2xl mx-auto p-0 flex flex-col h-full transition-colors duration-500",
+            isMeeting ? "bg-indigo-950/10" : "bg-background"
+        )}>
+            {/* Mode Banner for Professional Groups */}
+            {convo?.isGroup && convo.groupType === 'professional' && isMeeting && (
+                <div className="bg-indigo-600 text-white px-4 py-1.5 flex items-center justify-between animate-in slide-in-from-top duration-300">
+                    <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 bg-red-500 rounded-full animate-pulse" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest">Live Meeting</span>
+                    </div>
+                    <div className="flex items-center gap-2 font-mono text-xs">
+                        <Clock className="h-3 w-3" />
+                        {meetingDuration}
+                    </div>
+                </div>
+            )}
+
+            <header className={cn(
+                "flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 transition-colors",
+                isMeeting ? "bg-indigo-900 text-white border-indigo-800" : "bg-background border-border"
+            )}>
                 {isSearching ? (
                     <div className="flex items-center gap-2 w-full animate-in slide-in-from-top-2 duration-200">
-                        <Button variant="ghost" size="icon" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
+                        <Button variant="ghost" size="icon" onClick={() => { setIsSearching(false); setSearchQuery(''); }} className={isMeeting ? "text-white hover:bg-white/10" : ""}>
                             <ArrowLeft />
                         </Button>
                         <div className="relative flex-1">
@@ -334,40 +397,62 @@ export default function ConversationPage() {
                                 placeholder="Search messages..." 
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-10 rounded-full bg-muted/50 border-none h-10 focus-visible:ring-1"
+                                className={cn(
+                                    "pl-10 rounded-full border-none h-10 focus-visible:ring-1",
+                                    isMeeting ? "bg-indigo-800/50 text-white placeholder:text-indigo-300" : "bg-muted/50"
+                                )}
                                 autoFocus
                             />
                         </div>
                     </div>
                 ) : (
                     <>
-                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                        <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white hover:bg-white/10" : ""}>
                             <ArrowLeft />
                         </Button>
                         <Avatar className="cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && router.push(`/profile/${otherUserId}`)}>
                             <AvatarImage src={headerAvatar} />
-                            <AvatarFallback>
+                            <AvatarFallback className={isMeeting ? "bg-indigo-800 text-white" : ""}>
                                 {convo?.isGroup ? <Shield className="h-5 w-5" /> : (headerTitle?.charAt(0) || 'U')}
                             </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && router.push(`/profile/${otherUserId}`)}>
-                            <h2 className="font-semibold text-lg line-clamp-1">{headerTitle}</h2>
-                            <p className="text-[10px] text-green-500 font-medium">
+                            <div className="flex items-center gap-2">
+                                <h2 className="font-semibold text-lg line-clamp-1">{headerTitle}</h2>
+                                {convo?.groupType === 'professional' && <Badge variant="secondary" className={isMeeting ? "bg-white/20 text-white border-none" : "bg-primary/10 text-primary border-none"}>Pro</Badge>}
+                            </div>
+                            <p className={cn("text-[10px] font-medium", isMeeting ? "text-indigo-300" : "text-green-500")}>
                                 {convo?.isGroup ? `${convo.participants.length} members` : 'Online'}
                             </p>
                         </div>
                         
                         <div className="flex items-center">
-                            <Button variant="ghost" size="icon" onClick={() => setIsSearching(true)}>
+                            <Button variant="ghost" size="icon" onClick={() => setIsSearching(true)} className={isMeeting ? "text-white hover:bg-white/10" : ""}>
                                 <Search className="h-5 w-5" />
                             </Button>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon">
+                                    <Button variant="ghost" size="icon" className={isMeeting ? "text-white hover:bg-white/10" : ""}>
                                         <MoreVertical className="h-5 w-5" />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-64">
+                                    <DropdownMenuLabel>Conversation</DropdownMenuLabel>
+                                    
+                                    {convo?.groupType === 'professional' && (
+                                        <>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">Professional Modes</DropdownMenuLabel>
+                                            <DropdownMenuItem onClick={() => toggleMode('meeting')} className={isMeeting ? "bg-indigo-50 font-bold text-indigo-600" : ""}>
+                                                <Zap className="mr-2 h-4 w-4" /> Meeting Mode {isMeeting && " (Active)"}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => toggleMode('discussion')} className={!isMeeting ? "bg-primary/5 font-bold text-primary" : ""}>
+                                                <MessageCircle className="mr-2 h-4 w-4" /> Discussion Mode {!isMeeting && " (Active)"}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                        </>
+                                    )}
+
                                     <DropdownMenuItem onClick={() => setIsSearching(true)}>
                                         <Search className="mr-2 h-4 w-4" /> Search Messages
                                     </DropdownMenuItem>
@@ -444,20 +529,24 @@ export default function ConversationPage() {
                             isOwnMessage={msg.senderId === currentUser.uid}
                             otherUser={otherUser}
                             conversationId={conversationId}
+                            isMeeting={isMeeting}
                         />
                     ))}
                 </div>
             </ScrollArea>
             
-            <footer className="py-4 sticky bottom-0 bg-background px-4 border-t">
+            <footer className={cn(
+                "py-4 sticky bottom-0 px-4 border-t transition-colors",
+                isMeeting ? "bg-indigo-900 border-indigo-800" : "bg-background border-border"
+            )}>
                 {isRecording ? (
                      <div className="flex items-center gap-2">
                         <Button variant="destructive" size="icon" onClick={stopRecording}>
                             <Square />
                         </Button>
-                        <div className="flex-1 bg-muted rounded-full h-10 flex items-center px-4">
+                        <div className={cn("flex-1 rounded-full h-10 flex items-center px-4", isMeeting ? "bg-indigo-800" : "bg-muted")}>
                             <div className="w-2 h-2 bg-destructive rounded-full animate-pulse mr-2"></div>
-                            <p className="text-sm text-muted-foreground font-mono">
+                            <p className={cn("text-sm font-mono", isMeeting ? "text-indigo-200" : "text-muted-foreground")}>
                                 {new Date(recordingTime * 1000).toISOString().substr(14, 5)}
                             </p>
                         </div>
@@ -467,8 +556,8 @@ export default function ConversationPage() {
                         <div className="flex items-center gap-1">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full hover:bg-primary/10">
-                                        <Plus className="h-6 w-6 text-primary" />
+                                    <Button variant="ghost" size="icon" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-white hover:bg-white/10" : "hover:bg-primary/10")}>
+                                        <Plus className={cn("h-6 w-6", isMeeting ? "text-indigo-300" : "text-primary")} />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="start" className="w-56 p-2 rounded-xl">
@@ -496,35 +585,38 @@ export default function ConversationPage() {
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
-                            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" onClick={() => fileInputRef.current?.click()}>
-                                <Camera className="h-6 w-6 text-muted-foreground" />
+                            <Button variant="ghost" size="icon" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-indigo-300 hover:bg-white/10" : "text-muted-foreground")} onClick={() => fileInputRef.current?.click()}>
+                                <Camera className="h-6 w-6" />
                             </Button>
 
                             <div className="flex-1 relative flex items-center">
                                 <Input 
                                     value={messageText}
                                     onChange={(e) => setMessageText(e.target.value)}
-                                    placeholder="Type a message..."
+                                    placeholder={isMeeting ? "Share meeting notes..." : "Type a message..."}
                                     autoComplete="off"
-                                    className="pr-10 rounded-full bg-muted/50 border-none focus-visible:ring-1"
+                                    className={cn(
+                                        "pr-10 rounded-full border-none focus-visible:ring-1",
+                                        isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-400" : "bg-muted/50"
+                                    )}
                                     onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                                 />
-                                <Button variant="ghost" size="icon" className="absolute right-1 h-8 w-8 rounded-full" onClick={() => handleFeatureAction('Emojis')}>
-                                    <Smile className="h-5 w-5 text-muted-foreground" />
+                                <Button variant="ghost" size="icon" className={cn("absolute right-1 h-8 w-8 rounded-full", isMeeting ? "text-indigo-300" : "text-muted-foreground")} onClick={() => handleFeatureAction('Emojis')}>
+                                    <Smile className="h-5 w-5" />
                                 </Button>
                             </div>
 
                             {messageText.trim() ? (
-                                <Button size="icon" className="h-10 w-10 rounded-full shadow-md" onClick={() => handleSendMessage()}>
+                                <Button size="icon" className={cn("h-10 w-10 rounded-full shadow-md", isMeeting ? "bg-white text-indigo-900 hover:bg-indigo-50" : "bg-primary text-primary-foreground")} onClick={() => handleSendMessage()}>
                                     <Send className="h-5 w-5" />
                                 </Button>
                             ) : (
                                 <div className="flex items-center gap-1">
-                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={startRecording}>
-                                        <Mic className="h-6 w-6 text-primary" />
+                                    <Button size="icon" variant="ghost" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-indigo-300" : "text-primary")} onClick={startRecording}>
+                                        <Mic className="h-6 w-6" />
                                     </Button>
                                     <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleFeatureAction('Auction Bid Triggered')}>
-                                        <Gavel className="h-6 w-6 text-amber-600" />
+                                        <Gavel className={cn("h-6 w-6", isMeeting ? "text-indigo-400" : "text-amber-600")} />
                                     </Button>
                                 </div>
                             )}
@@ -553,9 +645,10 @@ interface MessageBubbleProps {
     isOwnMessage: boolean;
     otherUser: UserProfile | null;
     conversationId: string;
+    isMeeting: boolean;
 }
 
-function MessageBubble({ message, isOwnMessage, otherUser, conversationId }: MessageBubbleProps) {
+function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting }: MessageBubbleProps) {
     const { firestore, user: currentUser } = useFirebase();
     const messageRef = useRef<HTMLDivElement>(null);
 
@@ -587,23 +680,32 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId }: Mes
             {!isOwnMessage && (
                 <Avatar className="h-8 w-8 self-end">
                     <AvatarImage src={otherUser?.profilePictureUrl} />
-                    <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                    <AvatarFallback className={isMeeting ? "bg-indigo-800 text-white" : ""}>
+                        {otherUser?.displayName?.charAt(0) || 'U'}
+                    </AvatarFallback>
                 </Avatar>
             )}
             <div className="max-w-[80%]">
-                <div className={cn("rounded-2xl p-3 text-sm shadow-sm", isOwnMessage ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-muted rounded-bl-none')}>
+                <div className={cn(
+                    "rounded-2xl p-3 text-sm shadow-sm", 
+                    isOwnMessage 
+                        ? (isMeeting ? 'bg-white text-indigo-900 rounded-br-none' : 'bg-primary text-primary-foreground rounded-br-none') 
+                        : (isMeeting ? 'bg-indigo-800 text-white rounded-bl-none' : 'bg-muted rounded-bl-none')
+                )}>
                     <MediaDisplay message={message} />
                     {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
                 </div>
-                 <div className={cn("text-[10px] text-muted-foreground mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '')}>
+                 <div className={cn("text-[10px] mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '', isMeeting ? 'text-indigo-300' : 'text-muted-foreground')}>
                     <span>{sentAt}</span>
-                    {isOwnMessage && (isRead ? <CheckCheck className="h-3 w-3 text-blue-500" /> : <Check className="h-3 w-3" />)}
+                    {isOwnMessage && (isRead ? <CheckCheck className={cn("h-3 w-3", isMeeting ? "text-white" : "text-blue-500")} /> : <Check className="h-3 w-3" />)}
                  </div>
             </div>
             {isOwnMessage && (
                 <Avatar className="h-8 w-8 self-end">
                     <AvatarImage src={currentUser?.photoURL || undefined} />
-                    <AvatarFallback>{currentUser?.displayName?.charAt(0) || 'Me'}</AvatarFallback>
+                    <AvatarFallback className={isMeeting ? "bg-indigo-800 text-white" : ""}>
+                        {currentUser?.displayName?.charAt(0) || 'Me'}
+                    </AvatarFallback>
                 </Avatar>
             )}
         </div>
@@ -684,13 +786,13 @@ function AudioPlayer({ src }: { src: string }) {
     return (
         <div className="flex items-center gap-2 w-64 max-w-full bg-white/10 p-2 rounded-xl">
             <audio ref={audioRef} src={src} preload="metadata"></audio>
-            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0 hover:bg-white/20 rounded-full">
+            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0 hover:bg-white/20 rounded-full text-current">
                 {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </Button>
             <div className="relative flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
                  <div className="absolute h-full bg-white rounded-full transition-all" style={{ width: `${progress}%` }}></div>
             </div>
-            <span className="text-[10px] font-mono w-10 text-right">
+            <span className="text-[10px] font-mono w-10 text-right opacity-70">
                 {duration > 0 ? formatTime(currentTime) : "00:00"}
             </span>
         </div>
