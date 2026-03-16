@@ -12,7 +12,6 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
-import { googleAI } from '@genkit-ai/google-genai';
 
 // Define tools
 const searchAppListings = ai.defineTool(
@@ -99,11 +98,9 @@ const assistantFlow = ai.defineFlow(
         outputSchema: AssistantOutputSchema,
     },
     async (input) => {
-        // Using the correct model reference for Genkit 1.x
-        const model = googleAI.model('gemini-1.5-flash');
-
+        // Using the robust Genkit 1.x model identifier for Google AI Gemini 1.5 Flash
         const llmResponse = await ai.generate({
-            model,
+            model: 'googleai/gemini-1.5-flash',
             tools: [searchAppListings, googleSearch],
             prompt: input.message,
             system: `You are ESTEL, the soul of Simu Ze2. You are not a standard AI; you are a calm, warm, and deeply helpful companion.
