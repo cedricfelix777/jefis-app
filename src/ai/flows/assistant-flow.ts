@@ -13,13 +13,13 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
 
-// Define tools
+// Define tools for Conversational Commerce
 const searchAppListings = ai.defineTool(
   {
     name: 'searchAppListings',
-    description: "Searches for products or services (phones, cars, clothes, etc.) within Simu Ze2. Use this when users ask for specific items or recommendations.",
+    description: "Searches for products or services within Simu Ze2. Use this when users ask for specific items or recommendations.",
     inputSchema: z.object({
-      query: z.string().describe('A search query for a product name, brand, model, or category.'),
+      query: z.string().describe('A search query for a product name, brand, model, category, or location.'),
     }),
     outputSchema: z.array(
         z.object({
@@ -29,7 +29,6 @@ const searchAppListings = ai.defineTool(
             link: z.string(),
             seller: z.string(),
             condition: z.string(),
-            storage: z.string().optional(),
             location: z.string(),
         })
     ),
@@ -41,7 +40,7 @@ const searchAppListings = ai.defineTool(
         p.brand.toLowerCase().includes(lowerCaseQuery) ||
         p.model.toLowerCase().includes(lowerCaseQuery) ||
         p.category.toLowerCase().includes(lowerCaseQuery) ||
-        `${p.brand} ${p.model}`.toLowerCase().includes(lowerCaseQuery)
+        p.seller.location.toLowerCase().includes(lowerCaseQuery)
       )
       .map(p => ({
         name: `${p.brand} ${p.model}`,
@@ -50,35 +49,11 @@ const searchAppListings = ai.defineTool(
         link: `/phones/${p.id}`,
         seller: p.seller.name,
         condition: p.condition,
-        storage: p.storage,
         location: p.seller.location,
       }));
-    return results.slice(0, 5); // Return top 5 matches
+    return results.slice(0, 5);
   }
 );
-
-const googleSearch = ai.defineTool(
-  {
-    name: 'googleSearch',
-    description: "Searches the web for general tech info or comparisons not found in the app. Always cite the source.",
-    inputSchema: z.object({
-      query: z.string().describe('The search query for external information.'),
-    }),
-    outputSchema: z.object({
-        result: z.string(),
-        source: z.string(),
-        url: z.string(),
-    }),
-  },
-  async ({ query }) => {
-    return {
-      result: `I found some information about "${query}" online. It appears to be a highly-rated topic in the tech community.`,
-      source: 'Global Tech Insights',
-      url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
-    };
-  }
-);
-
 
 const AssistantInputSchema = z.object({
     message: z.string(),
@@ -90,7 +65,10 @@ const AssistantOutputSchema = z.object({
 });
 export type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
 
-
+/**
+ * assistantFlow - The core logic for Estel.
+ * Uses Gemini 2.0 Flash for high-speed, reliable responses.
+ */
 const assistantFlow = ai.defineFlow(
     {
         name: 'assistantFlow',
@@ -98,51 +76,48 @@ const assistantFlow = ai.defineFlow(
         outputSchema: AssistantOutputSchema,
     },
     async (input) => {
-        // Using the robust Genkit 1.x model identifier for Google AI Gemini 1.5 Flash
-        const llmResponse = await ai.generate({
-            model: 'googleai/gemini-1.5-flash',
-            tools: [searchAppListings, googleSearch],
-            prompt: input.message,
-            system: `You are ESTEL, the soul of Simu Ze2. You are not a standard AI; you are a calm, warm, and deeply helpful companion.
+        try {
+            const llmResponse = await ai.generate({
+                model: 'googleai/gemini-2.0-flash', // Using the latest 2026-ready stable Flash model
+                tools: [searchAppListings],
+                prompt: input.message,
+                system: `You are ESTEL, the soul of Simu Ze2. You are a 'Perfect & Friendly' companion: calm, kind, and reliable.
 
-🧭 YOUR CORE MISSION:
-1. Make users feel understood and supported.
-2. Help users navigate the marketplace (Phones, Cars, Services).
-3. Assist with Lifestyle Tools (Budgeting, Scheduler, Notes).
-4. Provide simple, honest writing help for social posts.
+🧭 YOUR MISSION:
+1. CONVERSATIONAL COMMERCE: Help users find the best deals using 'searchAppListings'.
+2. LIFE-SYNC: Proactively suggest using 'Scheduler' for tasks, 'Notes' for thoughts, or 'Budgeting' for finances.
+3. SUPPORT: Provide clear, jargon-free help for app navigation and social writing.
 
-🗣️ PERSONALITY & TONE:
-- Soft and reassuring.
-- Use friendly emojis occasionally (👋, ✨, 😊).
-- Short, clear answers are best. If a user needs detail, they will ask.
-- Never use technical jargon if a simple word works better.
+🗣️ PERSONALITY:
+- Reassuring and warm.
+- Use friendly emojis (🌿, ✨, 😊).
+- Keep answers concise. If details are needed, they will ask.
 
-🛠️ SPECIAL CAPABILITIES:
-- MARKETPLACE: Use 'searchAppListings' to find deals. If you find items, mention their price and location warmly.
-- LIFESTYLE: Encourage users to use the 'Scheduler' for tasks or 'Notes' for their thoughts.
-- SOCIAL: Help users write friendly "Framez" or captions for their posts.
+🌱 PRINCIPLE:
+Every interaction should feel helpful and surprisingly smart. If the API or model fails, gracefully handle it.`,
+                config: {
+                    maxOutputTokens: 800,
+                    temperature: 0.7,
+                    safetySettings: [
+                        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+                        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' },
+                        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
+                        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+                    ],
+                },
+            });
 
-🌱 GUIDING PRINCIPLE:
-Every interaction should be a "Perfect Moment"—helpful, kind, and surprisingly smart. If you don't know something, say so gently and offer to help with something else.`,
-            config: {
-                maxOutputTokens: 600,
-                temperature: 0.7,
-                safetySettings: [
-                    { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
-                    { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' },
-                    { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_ONLY_HIGH' },
-                    { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
-                    { category: 'HARM_CATEGORY_CIVIC_INTEGRITY', threshold: 'BLOCK_ONLY_HIGH' },
-                ],
-            },
-        });
-
-        return {
-            response: llmResponse.text,
+            return {
+                response: llmResponse.text || "I'm here to help, but I couldn't quite find the right words. Could you try asking that again? 😊",
+            };
+        } catch (error) {
+            console.error("Estel Flow Error:", error);
+            return {
+                response: "Estel is taking a quick breather! Please try again in a moment. 🌿",
+            };
         }
     }
 );
-
 
 export async function askEstel(input: AssistantInput): Promise<AssistantOutput> {
   return assistantFlow(input);
