@@ -3,14 +3,16 @@
 /**
  * @fileOverview The primary AI assistant flow for Estel.
  * Optimized for warmth, interactivity, and deep integration with app features.
+ * 
+ * - askEstel - The main entry point for conversational interaction.
+ * - AssistantInput - User message schema.
+ * - AssistantOutput - AI response schema.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
-
-// Define model - Using the correct 1.x identifier for Google AI plugin
-const MODEL_NAME = "googleai/gemini-1.5-flash";
+import { googleAI } from '@genkit-ai/google-genai';
 
 // Define tools
 const searchAppListings = ai.defineTool(
@@ -82,12 +84,12 @@ const googleSearch = ai.defineTool(
 const AssistantInputSchema = z.object({
     message: z.string(),
 });
-type AssistantInput = z.infer<typeof AssistantInputSchema>;
+export type AssistantInput = z.infer<typeof AssistantInputSchema>;
 
 const AssistantOutputSchema = z.object({
     response: z.string(),
 });
-type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
+export type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
 
 
 const assistantFlow = ai.defineFlow(
@@ -97,8 +99,11 @@ const assistantFlow = ai.defineFlow(
         outputSchema: AssistantOutputSchema,
     },
     async (input) => {
+        // Using the correct model reference for Genkit 1.x
+        const model = googleAI.model('gemini-1.5-flash');
+
         const llmResponse = await ai.generate({
-            model: MODEL_NAME,
+            model,
             tools: [searchAppListings, googleSearch],
             prompt: input.message,
             system: `You are ESTEL, the soul of Simu Ze2. You are not a standard AI; you are a calm, warm, and deeply helpful companion.
