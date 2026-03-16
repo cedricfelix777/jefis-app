@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,8 +8,43 @@ import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase'
 import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import { collection, doc, orderBy, query, serverTimestamp, arrayUnion } from 'firebase/firestore';
-import { format, formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Send, Mic, Square, Loader2, Play, Pause, Paperclip, FileText, Download, Check, CheckCheck, Plus, Smile, Camera, Gavel, Users, MapPin, Image as ImageIcon, BarChart3, ListTodo, Music, X, MoreVertical, Lock, ShieldAlert, PhoneOff, Trash2 } from 'lucide-react';
+import { format } from 'date-fns';
+import { 
+    ArrowLeft, 
+    Send, 
+    Mic, 
+    Square, 
+    Paperclip, 
+    FileText, 
+    Download, 
+    Check, 
+    CheckCheck, 
+    Plus, 
+    Smile, 
+    Camera, 
+    Gavel, 
+    Users, 
+    MapPin, 
+    Image as ImageIcon, 
+    BarChart3, 
+    ListTodo, 
+    Music, 
+    X, 
+    MoreVertical, 
+    Lock, 
+    ShieldAlert, 
+    Trash2, 
+    Search, 
+    User, 
+    BookUser, 
+    Flag, 
+    Ban, 
+    Palette, 
+    BellOff, 
+    FolderOpen,
+    Play,
+    Pause
+} from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -23,6 +57,7 @@ import {
     DropdownMenuTrigger,
     DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { ReportDialog } from '@/components/report-dialog';
 
 type Message = {
     id: string;
@@ -43,6 +78,8 @@ type UserProfile = {
     id: string;
     displayName: string;
     profilePictureUrl?: string;
+    phoneNumber?: string;
+    email?: string;
 };
 
 export default function ConversationPage() {
@@ -53,6 +90,10 @@ export default function ConversationPage() {
 
     const { firestore, user: currentUser, storage } = useFirebase();
     const [messageText, setMessageText] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
+    const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
+    
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -85,16 +126,23 @@ export default function ConversationPage() {
         return query(messagesCollectionRef, orderBy('timestamp', 'asc'));
     }, [messagesCollectionRef]);
 
-    const { data: messages, isLoading } = useCollection<Message>(messagesQuery);
+    const { data: allMessages, isLoading } = useCollection<Message>(messagesQuery);
+
+    const filteredMessages = useMemo(() => {
+        if (!allMessages) return [];
+        if (!searchQuery.trim()) return allMessages;
+        const term = searchQuery.toLowerCase();
+        return allMessages.filter(msg => msg.text?.toLowerCase().includes(term));
+    }, [allMessages, searchQuery]);
 
      useEffect(() => {
-        if (scrollAreaRef.current) {
+        if (scrollAreaRef.current && !isSearching) {
             scrollAreaRef.current.scrollTo({
                 top: scrollAreaRef.current.scrollHeight,
                 behavior: 'auto'
             });
         }
-    }, [messages]);
+    }, [filteredMessages, isSearching]);
 
     const updateConversationMetadata = (lastMessageText: string) => {
         if (!currentUser || !firestore || !otherUserId) return;
@@ -235,8 +283,8 @@ export default function ConversationPage() {
         });
     };
 
-    const handleMockAction = (feature: string) => {
-        toast({ title: `${feature}`, description: "Action performed successfully." });
+    const handleFeatureAction = (feature: string) => {
+        toast({ title: `${feature}`, description: "This feature is coming soon!" });
     };
 
     if (!currentUser) {
@@ -249,48 +297,102 @@ export default function ConversationPage() {
     }
 
     return (
-        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full">
+        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background">
             <header className="flex items-center gap-4 py-4 border-b bg-background sticky top-0 z-10 px-4">
-                <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                    <ArrowLeft />
-                </Button>
-                <Avatar>
-                    <AvatarImage src={otherUser?.profilePictureUrl} />
-                    <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                    <h2 className="font-semibold text-lg">{otherUser?.displayName || 'Chat'}</h2>
-                    <p className="text-[10px] text-green-500 font-medium">Online</p>
-                </div>
-                
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-5 w-5" />
+                {isSearching ? (
+                    <div className="flex items-center gap-2 w-full animate-in slide-in-from-top-2 duration-200">
+                        <Button variant="ghost" size="icon" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
+                            <ArrowLeft />
                         </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleMockAction('Chat Locked')}>
-                            <Lock className="mr-2 h-4 w-4" /> Lock Chat
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleMockAction('Notifications Muted')}>
-                            <ShieldAlert className="mr-2 h-4 w-4" /> Mute Notifications
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleMockAction('Chat Cleared')}>
-                            <Trash2 className="mr-2 h-4 w-4" /> Clear Chat
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleMockAction('Contact Shared')}>
-                            <Share2 className="mr-2 h-4 w-4" /> Share Contact
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Search messages..." 
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-10 rounded-full bg-muted/50 border-none h-10 focus-visible:ring-1"
+                                autoFocus
+                            />
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                            <ArrowLeft />
+                        </Button>
+                        <Avatar className="cursor-pointer" onClick={() => router.push(`/profile/${otherUserId}`)}>
+                            <AvatarImage src={otherUser?.profilePictureUrl} />
+                            <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 cursor-pointer" onClick={() => router.push(`/profile/${otherUserId}`)}>
+                            <h2 className="font-semibold text-lg line-clamp-1">{otherUser?.displayName || 'Chat'}</h2>
+                            <p className="text-[10px] text-green-500 font-medium">Online</p>
+                        </div>
+                        
+                        <div className="flex items-center">
+                            <Button variant="ghost" size="icon" onClick={() => setIsSearching(true)}>
+                                <Search className="h-5 w-5" />
+                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon">
+                                        <MoreVertical className="h-5 w-5" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-64">
+                                    <DropdownMenuItem onClick={() => setIsSearching(true)}>
+                                        <Search className="mr-2 h-4 w-4" /> Search Messages
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Contact Details')}>
+                                        <BookUser className="mr-2 h-4 w-4" /> Contact Details
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => router.push(`/profile/${otherUserId}`)}>
+                                        <User className="mr-2 h-4 w-4" /> View Profile
+                                    </DropdownMenuItem>
+                                    
+                                    <DropdownMenuSeparator />
+                                    
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Themes')}>
+                                        <Palette className="mr-2 h-4 w-4" /> Chat Themes
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Media & Docs')}>
+                                        <FolderOpen className="mr-2 h-4 w-4" /> Media & Documents
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Muted')}>
+                                        <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
+                                    </DropdownMenuItem>
+                                    
+                                    <DropdownMenuSeparator />
+                                    
+                                    <DropdownMenuItem onClick={() => setIsReportDialogOpen(true)}>
+                                        <Flag className="mr-2 h-4 w-4" /> Report Misconduct
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Blocked')} className="text-destructive">
+                                        <Ban className="mr-2 h-4 w-4" /> Block User
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Chat Cleared')} className="text-destructive">
+                                        <Trash2 className="mr-2 h-4 w-4" /> Clear Chat
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </>
+                )}
             </header>
 
             <ScrollArea className="flex-1 my-4" ref={scrollAreaRef}>
-                <div className="space-y-4 px-4">
-                    {isLoading && <p>Loading messages...</p>}
-                    {messages?.map(msg => (
+                <div className="space-y-4 px-4 pb-4">
+                    {isLoading && <p className="text-center text-muted-foreground text-xs py-10">Loading conversation history...</p>}
+                    {filteredMessages.length === 0 && !isLoading && (
+                        <div className="text-center py-20 text-muted-foreground">
+                            {searchQuery ? (
+                                <p className="text-sm">No messages match "{searchQuery}"</p>
+                            ) : (
+                                <p className="text-sm italic">Starting a new conversation. Say hi!</p>
+                            )}
+                        </div>
+                    )}
+                    {filteredMessages.map(msg => (
                         <MessageBubble 
                             key={msg.id} 
                             message={msg} 
@@ -325,7 +427,7 @@ export default function ConversationPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="start" className="w-56 p-2 rounded-xl">
-                                    <DropdownMenuItem onClick={() => handleMockAction('Contacts')} className="gap-3 py-2">
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Contacts')} className="gap-3 py-2">
                                         <Users className="h-5 w-5 text-blue-500" /> Contacts
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={handleShareLocation} className="gap-3 py-2">
@@ -334,10 +436,10 @@ export default function ConversationPage() {
                                     <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
                                         <ImageIcon className="h-5 w-5 text-purple-500" /> Gallery
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleMockAction('Charts')} className="gap-3 py-2">
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Charts')} className="gap-3 py-2">
                                         <BarChart3 className="h-5 w-5 text-orange-500" /> Charts
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleMockAction('Poll')} className="gap-3 py-2">
+                                    <DropdownMenuItem onClick={() => handleFeatureAction('Poll')} className="gap-3 py-2">
                                         <ListTodo className="h-5 w-5 text-pink-500" /> Poll
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
@@ -362,7 +464,7 @@ export default function ConversationPage() {
                                     className="pr-10 rounded-full bg-muted/50 border-none focus-visible:ring-1"
                                     onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                                 />
-                                <Button variant="ghost" size="icon" className="absolute right-1 h-8 w-8 rounded-full" onClick={() => handleMockAction('Emojis')}>
+                                <Button variant="ghost" size="icon" className="absolute right-1 h-8 w-8 rounded-full" onClick={() => handleFeatureAction('Emojis')}>
                                     <Smile className="h-5 w-5 text-muted-foreground" />
                                 </Button>
                             </div>
@@ -376,7 +478,7 @@ export default function ConversationPage() {
                                     <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={startRecording}>
                                         <Mic className="h-6 w-6 text-primary" />
                                     </Button>
-                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleMockAction('Auction Bid Triggered')}>
+                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleFeatureAction('Auction Bid Triggered')}>
                                         <Gavel className="h-6 w-6 text-amber-600" />
                                     </Button>
                                 </div>
@@ -386,6 +488,15 @@ export default function ConversationPage() {
                     </div>
                 )}
             </footer>
+
+            {otherUserId && (
+                <ReportDialog 
+                    isOpen={isReportDialogOpen} 
+                    onOpenChange={setIsReportDialogOpen} 
+                    reportedUserId={otherUserId}
+                    reportedContentType="profile"
+                />
+            )}
         </div>
     )
 }
