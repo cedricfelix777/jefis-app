@@ -4,7 +4,7 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Search, Star, Circle } from "lucide-react";
+import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Search, Star, Circle, Check } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +21,9 @@ import {
     DropdownMenuSub,
     DropdownMenuSubTrigger,
     DropdownMenuSubContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 import {
     Dialog,
@@ -79,6 +82,13 @@ export default function MessagesPage() {
     const [newGroupName, setNewGroupName] = useState('');
     const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
 
+    // Functional State for Messaging Settings
+    const [fontSize, setFontSize] = useState('medium');
+    const [chatTheme, setChatTheme] = useState('blue');
+    const [notifTone, setNotifTone] = useState('default');
+    const [ringtone, setRingtone] = useState('classic');
+    const [uploadQuality, setUploadQuality] = useState('auto');
+
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
@@ -96,13 +106,11 @@ export default function MessagesPage() {
         }
 
         const filtered = conversations.filter(convo => {
-            // Apply status filter (unread, read, favorite)
             if (messageFilter === 'unread') return (convo.unreadCount || 0) > 0;
             if (messageFilter === 'read') return (convo.unreadCount || 0) === 0;
             if (messageFilter === 'favorite') return !!convo.isFavorite;
             return true;
         }).filter(convo => {
-            // Apply search query filter
             if (!searchQuery.trim()) return true;
             const term = searchQuery.toLowerCase();
             
@@ -124,8 +132,11 @@ export default function MessagesPage() {
         return { privateChats: pChats, groupChats: gChats };
     }, [conversations, messageFilter, searchQuery, user]);
 
-    const handleFeatureAction = (feature: string) => {
-        toast({ title: feature, description: "This setting has been updated." });
+    const handleFeatureAction = (feature: string, value?: string) => {
+        toast({ 
+            title: feature, 
+            description: value ? `Set to: ${value}` : "Setting updated successfully." 
+        });
     };
 
     const handleCreateGroup = () => {
@@ -159,7 +170,8 @@ export default function MessagesPage() {
                             <MoreVertical className="h-6 w-6" />
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-64">
+                    <DropdownMenuContent align="end" className="w-72">
+                        <DropdownMenuLabel>Messaging Options</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => setIsLockDialogOpen(true)}>
                             <Lock className="mr-2 h-4 w-4" /> Locked Chats
                         </DropdownMenuItem>
@@ -176,9 +188,34 @@ export default function MessagesPage() {
                             <DropdownMenuSubTrigger>
                                 <Settings className="mr-2 h-4 w-4" /> Settings
                             </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Theme')}>Chat Themes</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Font')}>Font Size</DropdownMenuItem>
+                            <DropdownMenuSubContent className="w-56">
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>Chat Themes</DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuRadioGroup value={chatTheme} onValueChange={(v) => { setChatTheme(v); handleFeatureAction('Theme', v); }}>
+                                            <DropdownMenuRadioItem value="blue">Blue Mint (Default)</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="dark">Pitch Black</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="pink">Light Pink</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="violet">Violet Accent</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="classic">Classic Gray</DropdownMenuRadioItem>
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>Font Size</DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuRadioGroup value={fontSize} onValueChange={(v) => { setFontSize(v); handleFeatureAction('Font Size', v); }}>
+                                            <DropdownMenuRadioItem value="v-small">Very Small</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="small">Small</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="medium">Medium</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="large">Large</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="v-large">Very Large</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="system">As per phone setting</DropdownMenuRadioItem>
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+
                                 <DropdownMenuItem onClick={() => handleFeatureAction('Background')}>Chat Background</DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleFeatureAction('Listing Format')}>Listing Format</DropdownMenuItem>
                             </DropdownMenuSubContent>
@@ -195,15 +232,45 @@ export default function MessagesPage() {
                             <DropdownMenuSubTrigger>
                                 <Bell className="mr-2 h-4 w-4" /> Notifications
                             </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Tone')}>Tone</DropdownMenuItem>
+                            <DropdownMenuSubContent className="w-56">
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>Notification Tone</DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuRadioGroup value={notifTone} onValueChange={(v) => { setNotifTone(v); handleFeatureAction('Tone', v); }}>
+                                            <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="chime">Chime</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="bloop">Bloop</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="sparkle">Sparkle</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="silent">Silent</DropdownMenuRadioItem>
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+
                                 <DropdownMenuItem className="flex justify-between items-center w-full">
                                     Vibrate <Switch onCheckedChange={() => handleFeatureAction('Vibrate')} />
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Reactions')}>Reactions</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Pop up')}>Pop up</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Ringtone')}>Ringtone</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Reminders')}>Reminders</DropdownMenuItem>
+                                
+                                <DropdownMenuCheckboxItem checked onCheckedChange={() => handleFeatureAction('Reactions')}>
+                                    Reactions
+                                </DropdownMenuCheckboxItem>
+                                
+                                <DropdownMenuCheckboxItem checked onCheckedChange={() => handleFeatureAction('Pop up')}>
+                                    Pop up Notification
+                                </DropdownMenuCheckboxItem>
+
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>Ringtone</DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuRadioGroup value={ringtone} onValueChange={(v) => { setRingtone(v); handleFeatureAction('Ringtone', v); }}>
+                                            <DropdownMenuRadioItem value="classic">Classic Ring</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="digital">Digital Wave</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="marimba">Marimba</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="retro">8-Bit Retro</DropdownMenuRadioItem>
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+
+                                <DropdownMenuItem onClick={() => handleFeatureAction('Reminders')}>Call/Message Reminders</DropdownMenuItem>
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
 
@@ -211,14 +278,29 @@ export default function MessagesPage() {
                             <DropdownMenuSubTrigger>
                                 <Database className="mr-2 h-4 w-4" /> Storage
                             </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent>
+                            <DropdownMenuSubContent className="w-64">
                                 <DropdownMenuItem onClick={() => handleFeatureAction('Manage Storage')}>Manage Storage</DropdownMenuItem>
                                 <DropdownMenuItem className="flex justify-between items-center w-full">
                                     Data Saver <Switch onCheckedChange={() => handleFeatureAction('Data Saver')} />
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleFeatureAction('Usage')}>Network Usage</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Quality')}>Upload Quality</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleFeatureAction('Auto Download')}>Auto Download</DropdownMenuItem>
+                                
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground px-2 py-1">Media Quality</DropdownMenuLabel>
+                                <DropdownMenuRadioGroup value={uploadQuality} onValueChange={setUploadQuality}>
+                                    <DropdownMenuRadioItem value="auto">Auto (Recommended)</DropdownMenuRadioItem>
+                                    <DropdownMenuRadioItem value="best">Best Quality</DropdownMenuRadioItem>
+                                    <DropdownMenuRadioItem value="saver">Data Saver</DropdownMenuRadioItem>
+                                </DropdownMenuRadioGroup>
+
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground px-2 py-1">Auto Download</DropdownMenuLabel>
+                                <DropdownMenuItem className="flex justify-between items-center w-full">
+                                    On Mobile Data <Badge variant="outline" className="text-[10px]">None</Badge>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="flex justify-between items-center w-full">
+                                    On WiFi <Badge variant="outline" className="text-[10px]">All Media</Badge>
+                                </DropdownMenuItem>
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
 
@@ -279,7 +361,7 @@ export default function MessagesPage() {
                         </div>
                         <p className="text-sm font-medium">Your Personal QR Code</p>
                         <div className="flex w-full gap-2">
-                            <Input value="https://simuze2.app/invite/u123" readOnly />
+                            <Input value={`https://simuze2.app/invite/${user?.uid || 'u123'}`} readOnly />
                             <Button size="icon" onClick={() => handleFeatureAction('Link Copied')}>
                                 <Share2 className="h-4 w-4" />
                             </Button>
@@ -572,7 +654,7 @@ export default function MessagesPage() {
                                         <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
                                     </div>
                                 </CardContent>
-                            </Card>
+                            </div>
                         </div>
 
                         <div className="text-center py-8 text-muted-foreground">
