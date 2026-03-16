@@ -43,7 +43,9 @@ import {
     BellOff, 
     FolderOpen,
     Play,
-    Pause
+    Pause,
+    LogOut,
+    Shield
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
@@ -82,6 +84,14 @@ type UserProfile = {
     email?: string;
 };
 
+type ConversationData = {
+    id: string;
+    isGroup?: boolean;
+    groupName?: string;
+    groupAvatar?: string;
+    participants: string[];
+};
+
 export default function ConversationPage() {
     const params = useParams();
     const conversationId = params.conversationId as string;
@@ -103,11 +113,19 @@ export default function ConversationPage() {
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
     
+    // Fetch conversation metadata
+    const convoDocRef = useMemoFirebase(() => {
+        if (!firestore || !conversationId) return null;
+        return doc(firestore, 'chats', conversationId);
+    }, [firestore, conversationId]);
+
+    const { data: convo } = useDoc<ConversationData>(convoDocRef);
+
     const otherUserId = useMemo(() => {
-        if (!currentUser) return null;
+        if (!currentUser || convo?.isGroup) return null;
         const participants = conversationId.split('_');
         return participants.find(p => p !== currentUser.uid);
-    }, [conversationId, currentUser]);
+    }, [conversationId, currentUser, convo?.isGroup]);
 
     const otherUserDocRef = useMemoFirebase(() => {
         if (!firestore || !otherUserId) return null;
@@ -145,18 +163,24 @@ export default function ConversationPage() {
     }, [filteredMessages, isSearching]);
 
     const updateConversationMetadata = (lastMessageText: string) => {
-        if (!currentUser || !firestore || !otherUserId) return;
+        if (!currentUser || !firestore) return;
         const conversationDocRef = doc(firestore, 'chats', conversationId);
-        setDocumentNonBlocking(conversationDocRef, {
-            participants: [currentUser.uid, otherUserId],
-            participantDetails: {
-                [currentUser.uid]: { displayName: currentUser.displayName, profilePictureUrl: currentUser.photoURL },
-                [otherUserId!]: { displayName: otherUser?.displayName, profilePictureUrl: otherUser?.profilePictureUrl }
-            },
+        
+        const metadata: any = {
             lastMessage: lastMessageText,
             lastMessageSender: currentUser.uid,
             lastMessageTimestamp: serverTimestamp(),
-        }, { merge: true });
+        };
+
+        if (!convo?.isGroup && otherUserId) {
+            metadata.participants = [currentUser.uid, otherUserId];
+            metadata.participantDetails = {
+                [currentUser.uid]: { displayName: currentUser.displayName, profilePictureUrl: currentUser.photoURL },
+                [otherUserId]: { displayName: otherUser?.displayName, profilePictureUrl: otherUser?.profilePictureUrl }
+            };
+        }
+
+        setDocumentNonBlocking(conversationDocRef, metadata, { merge: true });
     }
 
     const handleSendMessage = (e?: FormEvent<HTMLFormElement>) => {
@@ -177,6 +201,7 @@ export default function ConversationPage() {
     };
 
     const sendNotification = (messageContent: string) => {
+        if (convo?.isGroup) return; // Group notifications logic can be added later
         if (!otherUserId || !currentUser?.displayName) return;
         fetch('/api/send-notification', {
             method: 'POST',
@@ -291,10 +316,9 @@ export default function ConversationPage() {
         router.push('/login');
         return null;
     }
-    
-    if (!otherUserId) {
-        notFound();
-    }
+
+    const headerTitle = convo?.isGroup ? (convo.groupName || 'Group Chat') : (otherUser?.displayName || 'Chat');
+    const headerAvatar = convo?.isGroup ? convo.groupAvatar : otherUser?.profilePictureUrl;
 
     return (
         <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background">
@@ -320,13 +344,17 @@ export default function ConversationPage() {
                         <Button variant="ghost" size="icon" onClick={() => router.back()}>
                             <ArrowLeft />
                         </Button>
-                        <Avatar className="cursor-pointer" onClick={() => router.push(`/profile/${otherUserId}`)}>
-                            <AvatarImage src={otherUser?.profilePictureUrl} />
-                            <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                        <Avatar className="cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && router.push(`/profile/${otherUserId}`)}>
+                            <AvatarImage src={headerAvatar} />
+                            <AvatarFallback>
+                                {convo?.isGroup ? <Shield className="h-5 w-5" /> : (headerTitle?.charAt(0) || 'U')}
+                            </AvatarFallback>
                         </Avatar>
-                        <div className="flex-1 cursor-pointer" onClick={() => router.push(`/profile/${otherUserId}`)}>
-                            <h2 className="font-semibold text-lg line-clamp-1">{otherUser?.displayName || 'Chat'}</h2>
-                            <p className="text-[10px] text-green-500 font-medium">Online</p>
+                        <div className="flex-1 cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && router.push(`/profile/${otherUserId}`)}>
+                            <h2 className="font-semibold text-lg line-clamp-1">{headerTitle}</h2>
+                            <p className="text-[10px] text-green-500 font-medium">
+                                {convo?.isGroup ? `${convo.participants.length} members` : 'Online'}
+                            </p>
                         </div>
                         
                         <div className="flex items-center">
@@ -343,12 +371,21 @@ export default function ConversationPage() {
                                     <DropdownMenuItem onClick={() => setIsSearching(true)}>
                                         <Search className="mr-2 h-4 w-4" /> Search Messages
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Contact Details')}>
-                                        <BookUser className="mr-2 h-4 w-4" /> Contact Details
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => router.push(`/profile/${otherUserId}`)}>
-                                        <User className="mr-2 h-4 w-4" /> View Profile
-                                    </DropdownMenuItem>
+                                    
+                                    {convo?.isGroup ? (
+                                        <DropdownMenuItem onClick={() => handleFeatureAction('Group Members')}>
+                                            <Users className="mr-2 h-4 w-4" /> View Group Members
+                                        </DropdownMenuItem>
+                                    ) : (
+                                        <>
+                                            <DropdownMenuItem onClick={() => handleFeatureAction('Contact Details')}>
+                                                <BookUser className="mr-2 h-4 w-4" /> Contact Details
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => otherUserId && router.push(`/profile/${otherUserId}`)}>
+                                                <User className="mr-2 h-4 w-4" /> View Profile
+                                            </DropdownMenuItem>
+                                        </>
+                                    )}
                                     
                                     <DropdownMenuSeparator />
                                     
@@ -356,7 +393,7 @@ export default function ConversationPage() {
                                         <Palette className="mr-2 h-4 w-4" /> Chat Themes
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleFeatureAction('Media & Docs')}>
-                                        <FolderOpen className="mr-2 h-4 w-4" /> Media & Documents
+                                        <FolderOpen className="mr-2 h-4 w-4" /> Medias & Documents
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleFeatureAction('Muted')}>
                                         <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
@@ -367,9 +404,17 @@ export default function ConversationPage() {
                                     <DropdownMenuItem onClick={() => setIsReportDialogOpen(true)}>
                                         <Flag className="mr-2 h-4 w-4" /> Report Misconduct
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Blocked')} className="text-destructive">
-                                        <Ban className="mr-2 h-4 w-4" /> Block User
-                                    </DropdownMenuItem>
+                                    
+                                    {convo?.isGroup ? (
+                                        <DropdownMenuItem onClick={() => handleFeatureAction('Leave Group')} className="text-destructive">
+                                            <LogOut className="mr-2 h-4 w-4" /> Leave/Exit Group
+                                        </DropdownMenuItem>
+                                    ) : (
+                                        <DropdownMenuItem onClick={() => handleFeatureAction('Blocked')} className="text-destructive">
+                                            <Ban className="mr-2 h-4 w-4" /> Block User
+                                        </DropdownMenuItem>
+                                    )}
+                                    
                                     <DropdownMenuItem onClick={() => handleFeatureAction('Chat Cleared')} className="text-destructive">
                                         <Trash2 className="mr-2 h-4 w-4" /> Clear Chat
                                     </DropdownMenuItem>
@@ -489,12 +534,12 @@ export default function ConversationPage() {
                 )}
             </footer>
 
-            {otherUserId && (
+            {(otherUserId || convo?.isGroup) && (
                 <ReportDialog 
                     isOpen={isReportDialogOpen} 
                     onOpenChange={setIsReportDialogOpen} 
-                    reportedUserId={otherUserId}
-                    reportedContentType="profile"
+                    reportedUserId={otherUserId || conversationId}
+                    reportedContentType={convo?.isGroup ? 'post' : 'profile'}
                 />
             )}
         </div>
