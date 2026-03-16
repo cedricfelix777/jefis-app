@@ -11,7 +11,7 @@ import { z } from 'genkit';
 import { products } from '@/lib/data';
 
 // Define model
-const MODEL_NAME = "googleai/gemini-1.5-flash-latest";
+const MODEL_NAME = "googleai/gemini-1.5-flash";
 
 // Define tools
 const searchAppListings = ai.defineTool(
