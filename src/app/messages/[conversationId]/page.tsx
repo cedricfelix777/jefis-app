@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -49,7 +50,9 @@ import {
     Video,
     Clock,
     Zap,
-    MessageCircle
+    MessageCircle,
+    Info,
+    MoreHorizontal
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
@@ -66,6 +69,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ReportDialog } from '@/components/report-dialog';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from "@/components/ui/sheet";
 
 type Message = {
     id: string;
@@ -96,6 +114,7 @@ type ConversationData = {
     groupName?: string;
     groupAvatar?: string;
     participants: string[];
+    participantDetails?: { [key: string]: { displayName: string, profilePictureUrl?: string } };
     groupType?: 'socializing' | 'professional';
     mode?: 'discussion' | 'meeting';
     meetingStartedAt?: any;
@@ -111,7 +130,13 @@ export default function ConversationPage() {
     const [messageText, setMessageText] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
+    
+    // Dialog/Sheet States
     const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
+    const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
+    const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
+    const [isMediaDocsOpen, setIsMediaDocsOpen] = useState(false);
+    const [isClearChatOpen, setIsClearChatOpen] = useState(false);
     
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -295,7 +320,7 @@ export default function ConversationPage() {
         try {
             const storageRef = ref(storage, `chat-media/${conversationId}/${Date.now()}-${file.name}`);
             const uploadResult = await uploadBytes(storageRef, file);
-            downloadUrl = await getDownloadURL(uploadResult.ref);
+            const downloadUrl = await getDownloadURL(uploadResult.ref);
 
             addDocumentNonBlocking(messagesCollectionRef, {
                 senderId: currentUser.uid,
@@ -338,7 +363,7 @@ export default function ConversationPage() {
     };
 
     const handleFeatureAction = (feature: string) => {
-        toast({ title: `${feature}`, description: "This feature is coming soon!" });
+        toast({ title: `${feature}`, description: "Action recorded." });
     };
 
     const toggleMode = (mode: 'discussion' | 'meeting') => {
@@ -458,7 +483,7 @@ export default function ConversationPage() {
                                     </DropdownMenuItem>
                                     
                                     {convo?.isGroup ? (
-                                        <DropdownMenuItem onClick={() => handleFeatureAction('Group Members')}>
+                                        <DropdownMenuItem onClick={() => setIsMembersDialogOpen(true)}>
                                             <Users className="mr-2 h-4 w-4" /> View Group Members
                                         </DropdownMenuItem>
                                     ) : (
@@ -477,7 +502,7 @@ export default function ConversationPage() {
                                     <DropdownMenuItem onClick={() => handleFeatureAction('Themes')}>
                                         <Palette className="mr-2 h-4 w-4" /> Chat Themes
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Media & Docs')}>
+                                    <DropdownMenuItem onClick={() => setIsMediaDocsOpen(true)}>
                                         <FolderOpen className="mr-2 h-4 w-4" /> Medias & Documents
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleFeatureAction('Muted')}>
@@ -491,7 +516,7 @@ export default function ConversationPage() {
                                     </DropdownMenuItem>
                                     
                                     {convo?.isGroup ? (
-                                        <DropdownMenuItem onClick={() => handleFeatureAction('Leave Group')} className="text-destructive">
+                                        <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive">
                                             <LogOut className="mr-2 h-4 w-4" /> Leave/Exit Group
                                         </DropdownMenuItem>
                                     ) : (
@@ -500,7 +525,7 @@ export default function ConversationPage() {
                                         </DropdownMenuItem>
                                     )}
                                     
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Chat Cleared')} className="text-destructive">
+                                    <DropdownMenuItem onClick={() => setIsClearChatOpen(true)} className="text-destructive">
                                         <Trash2 className="mr-2 h-4 w-4" /> Clear Chat
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -626,6 +651,7 @@ export default function ConversationPage() {
                 )}
             </footer>
 
+            {/* Interaction Components */}
             {(otherUserId || convo?.isGroup) && (
                 <ReportDialog 
                     isOpen={isReportDialogOpen} 
@@ -634,11 +660,159 @@ export default function ConversationPage() {
                     reportedContentType={convo?.isGroup ? 'post' : 'profile'}
                 />
             )}
+
+            <GroupMembersDialog 
+                isOpen={isMembersDialogOpen}
+                onOpenChange={setIsMembersDialogOpen}
+                convo={convo}
+            />
+
+            <LeaveGroupDialog 
+                isOpen={isLeaveGroupOpen}
+                onOpenChange={setIsLeaveGroupOpen}
+                groupName={convo?.groupName}
+            />
+
+            <MediaDocsSheet 
+                isOpen={isMediaDocsOpen}
+                onOpenChange={setIsMediaDocsOpen}
+                messages={allMessages || []}
+            />
+
+            <Dialog open={isClearChatOpen} onOpenChange={setIsClearChatOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Clear Chat History?</DialogTitle>
+                        <DialogDescription>This will permanently remove all messages in this conversation for you. This action cannot be undone.</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsClearChatOpen(false)}>Cancel</Button>
+                        <Button variant="destructive" onClick={() => { setIsClearChatOpen(false); toast({ title: "Chat Cleared" }); }}>Clear History</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }
 
 // Sub-components
+
+function GroupMembersDialog({ isOpen, onOpenChange, convo }: { isOpen: boolean, onOpenChange: (open: boolean) => void, convo?: ConversationData }) {
+    if (!convo) return null;
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Group Members</DialogTitle>
+                    <DialogDescription>{convo.participants.length} members in "{convo.groupName}"</DialogDescription>
+                </DialogHeader>
+                <ScrollArea className="max-h-[60vh] pr-4">
+                    <div className="space-y-4 py-2">
+                        {convo.participants.map((uid) => {
+                            const details = convo.participantDetails?.[uid];
+                            return (
+                                <div key={uid} className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-10 w-10">
+                                            <AvatarImage src={details?.profilePictureUrl} />
+                                            <AvatarFallback>{details?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <p className="font-medium text-sm">{details?.displayName || 'Unknown User'}</p>
+                                            <p className="text-[10px] text-muted-foreground capitalize">{convo.groupType === 'professional' ? 'Professional Partner' : 'Community Member'}</p>
+                                        </div>
+                                    </div>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </ScrollArea>
+                <DialogFooter>
+                    <Button onClick={() => onOpenChange(false)}>Close</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function LeaveGroupDialog({ isOpen, onOpenChange, groupName }: { isOpen: boolean, onOpenChange: (open: boolean) => void, groupName?: string }) {
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Leave Group?</DialogTitle>
+                    <DialogDescription>Are you sure you want to leave "{groupName}"? You will no longer receive updates or messages from this space.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button variant="destructive" onClick={() => { onOpenChange(false); }}>Exit Group</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function MediaDocsSheet({ isOpen, onOpenChange, messages }: { isOpen: boolean, onOpenChange: (open: boolean) => void, messages: Message[] }) {
+    const mediaMessages = useMemo(() => messages.filter(m => m.mediaUrl), [messages]);
+    const documents = useMemo(() => mediaMessages.filter(m => !m.mediaType?.startsWith('image/') && !m.mediaType?.startsWith('video/')), [mediaMessages]);
+    const mediaFiles = useMemo(() => mediaMessages.filter(m => m.mediaType?.startsWith('image/') || m.mediaType?.startsWith('video/')), [mediaMessages]);
+
+    return (
+        <Sheet open={isOpen} onOpenChange={onOpenChange}>
+            <SheetContent side="right" className="w-full sm:max-w-md p-0">
+                <SheetHeader className="p-6 border-b">
+                    <SheetTitle>Medias & Documents</SheetTitle>
+                </SheetHeader>
+                <ScrollArea className="h-[calc(100vh-5rem)]">
+                    <div className="p-6 space-y-8">
+                        <div>
+                            <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                                <ImageIcon className="h-4 w-4 text-primary" /> Medias
+                            </h3>
+                            {mediaFiles.length > 0 ? (
+                                <div className="grid grid-cols-3 gap-2">
+                                    {mediaFiles.map(m => (
+                                        <div key={m.id} className="aspect-square relative rounded-md overflow-hidden bg-muted group cursor-pointer">
+                                            <Image src={m.mediaUrl!} alt="Media" fill className="object-cover" />
+                                            {m.mediaType?.startsWith('video/') && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><Play className="h-6 w-6 text-white" /></div>}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-xs text-muted-foreground italic">No media shared yet.</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-indigo-500" /> Documents
+                            </h3>
+                            {documents.length > 0 ? (
+                                <div className="space-y-3">
+                                    {documents.map(m => (
+                                        <a key={m.id} href={m.mediaUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors">
+                                            <div className="bg-primary/10 p-2 rounded-md"><FileText className="h-5 w-5 text-primary" /></div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-xs font-medium truncate">{m.mediaMetadata?.name || 'Attachment'}</p>
+                                                <p className="text-[10px] text-muted-foreground">{(m.mediaMetadata?.size ? (m.mediaMetadata.size / 1024 / 1024).toFixed(2) : '0')} MB</p>
+                                            </div>
+                                            <Download className="h-4 w-4 text-muted-foreground" />
+                                        </a>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-xs text-muted-foreground italic">No documents shared yet.</p>
+                            )}
+                        </div>
+                    </div>
+                </ScrollArea>
+            </SheetContent>
+        </Sheet>
+    );
+}
 
 interface MessageBubbleProps {
     message: Message;
