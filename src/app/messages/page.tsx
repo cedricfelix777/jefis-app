@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield } from "lucide-react";
+import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Info, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +35,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -52,6 +54,7 @@ type Conversation = {
     lastMessageTimestamp: any;
     participantDetails: { [key: string]: { displayName: string, profilePictureUrl?: string } };
     isGroup?: boolean;
+    groupType?: 'socializing' | 'professional';
 };
 
 const getOtherParticipant = (participants: string[], currentUserId: string) => {
@@ -67,6 +70,10 @@ export default function MessagesPage() {
     const [isLockDialogOpen, setIsLockDialogOpen] = useState(false);
     const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
     const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+    
+    // New Group State
+    const [newGroupName, setNewGroupName] = useState('');
+    const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
 
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -90,6 +97,20 @@ export default function MessagesPage() {
 
     const handleFeatureAction = (feature: string) => {
         toast({ title: feature, description: "This setting has been updated." });
+    };
+
+    const handleCreateGroup = () => {
+        if (!newGroupName.trim()) {
+            toast({ variant: 'destructive', title: 'Group name required' });
+            return;
+        }
+        // In a real app, logic to create group in Firestore would go here
+        toast({ 
+            title: "Group Created", 
+            description: `Your ${newGroupType} group "${newGroupName}" is ready!` 
+        });
+        setIsCreateGroupOpen(false);
+        setNewGroupName('');
     };
 
     return (
@@ -218,6 +239,56 @@ export default function MessagesPage() {
                 </DialogContent>
             </Dialog>
 
+            <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Create New {activeTab === 'groups' ? 'Group' : 'Community'}</DialogTitle>
+                        <DialogDescription>Set up a space for connection or business.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="g-name">Name</Label>
+                            <Input id="g-name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="e.g., Tech Enthusiasts TZ" />
+                        </div>
+                        <div className="space-y-3">
+                            <Label>Category Type</Label>
+                            <RadioGroup value={newGroupType} onValueChange={(v) => setNewGroupType(v as any)} className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <RadioGroupItem value="socializing" id="type-social" className="peer sr-only" />
+                                    <Label
+                                        htmlFor="type-social"
+                                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                                    >
+                                        <Users className="mb-3 h-6 w-6" />
+                                        <span className="font-semibold">Socializing</span>
+                                        <span className="text-[10px] text-muted-foreground text-center mt-1">Friends, Hobbies & Fun</span>
+                                    </Label>
+                                </div>
+                                <div>
+                                    <RadioGroupItem value="professional" id="type-prof" className="peer sr-only" />
+                                    <Label
+                                        htmlFor="type-prof"
+                                        className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                                    >
+                                        <Briefcase className="mb-3 h-6 w-6" />
+                                        <span className="font-semibold">Professional</span>
+                                        <span className="text-[10px] text-muted-foreground text-center mt-1">Business, Jobs & Networking</span>
+                                    </Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="g-desc">Description (Optional)</Label>
+                            <Textarea id="g-desc" placeholder="What is this space about?" rows={3} />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsCreateGroupOpen(false)}>Cancel</Button>
+                        <Button onClick={handleCreateGroup}>Create Space</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <Tabs defaultValue="messages" className="w-full" onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="messages">Messages</TabsTrigger>
@@ -284,22 +355,33 @@ export default function MessagesPage() {
                                     groupChats.map(convo => (
                                         <Link key={convo.id} href={`/messages/${convo.id}`} className="block hover:bg-muted/50 transition-colors">
                                             <div className="flex items-center gap-4 p-4">
-                                                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                                                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center relative">
                                                     <Shield className="h-6 w-6 text-primary" />
+                                                    {convo.groupType === 'professional' && (
+                                                        <Briefcase className="absolute -bottom-1 -right-1 h-4 w-4 bg-background rounded-full p-0.5 text-blue-500 border" />
+                                                    )}
                                                 </div>
                                                 <div className="flex-1">
-                                                    <h3 className="font-semibold">Team Discussion</h3>
+                                                    <div className="flex justify-between items-center">
+                                                        <h3 className="font-semibold">Team Discussion</h3>
+                                                        <Badge variant="outline" className="text-[10px] capitalize">
+                                                            {convo.groupType || 'Socializing'}
+                                                        </Badge>
+                                                    </div>
                                                     <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
                                                 </div>
                                             </div>
                                         </Link>
                                     ))
                                 ) : (
-                                    <div className="text-center py-20 text-muted-foreground">
-                                        <MessagesSquare className="mx-auto h-12 w-12" />
-                                        <h3 className="mt-4 text-lg font-semibold">No Groups Joined</h3>
-                                        <p className="mt-2 text-sm">Create a group to start chatting professionally.</p>
-                                        <Button className="mt-4" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
+                                    <div className="text-center py-20 text-muted-foreground px-6">
+                                        <div className="flex justify-center gap-4 mb-4">
+                                            <div className="p-3 bg-muted rounded-xl"><Users className="h-8 w-8 text-primary" /></div>
+                                            <div className="p-3 bg-muted rounded-xl"><Briefcase className="h-8 w-8 text-blue-500" /></div>
+                                        </div>
+                                        <h3 className="text-lg font-semibold">No Groups Joined</h3>
+                                        <p className="mt-2 text-sm max-w-xs mx-auto">Create a group for socializing with friends or professional networking.</p>
+                                        <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
                                             <Plus className="mr-2 h-4 w-4" /> Create Group
                                         </Button>
                                     </div>
@@ -316,16 +398,75 @@ export default function MessagesPage() {
                     </Card>
                 </TabsContent>
                 <TabsContent value="communities">
-                     <Card className="mt-4">
-                        <CardContent className="text-center py-20 text-muted-foreground">
-                            <Shield className="mx-auto h-12 w-12" />
-                            <h3 className="mt-4 text-lg font-semibold">Communities</h3>
-                            <p className="mt-2 text-sm">Join social or professional communities here.</p>
-                            <Button className="mt-4" variant="outline" onClick={() => handleFeatureAction('Community Creation Coming Soon')}>
-                                Explore Communities
+                     <div className="space-y-6 mt-4">
+                        <Card className="bg-primary/5 border-primary/20">
+                            <CardContent className="p-6">
+                                <div className="flex flex-col md:flex-row items-center gap-6">
+                                    <div className="flex-1 text-center md:text-left">
+                                        <h2 className="text-2xl font-bold font-headline text-primary">Discover Communities</h2>
+                                        <p className="text-muted-foreground mt-2">
+                                            Find your tribe. Join specialized spaces for hobbies or professional growth.
+                                        </p>
+                                        <div className="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
+                                            <Button size="sm" variant="secondary" className="gap-2">
+                                                <Users className="h-4 w-4" /> Socializing
+                                            </Button>
+                                            <Button size="sm" variant="secondary" className="gap-2">
+                                                <Briefcase className="h-4 w-4" /> Professional
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    <div className="w-full md:w-1/3 relative">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input className="pl-10" placeholder="Search categories..." />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Card className="hover:shadow-md transition-shadow cursor-pointer border-l-4 border-l-primary">
+                                <CardContent className="p-4 flex items-start gap-4">
+                                    <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                                        <Users className="h-6 w-6 text-primary" />
+                                    </div>
+                                    <div className="flex-1 overflow-hidden">
+                                        <h3 className="font-bold">Socializing Hubs</h3>
+                                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                                            Music, Festivals, Lifestyle, and Personal growth communities.
+                                        </p>
+                                        <p className="text-[10px] text-primary font-bold mt-2 uppercase tracking-wider">12 Active Spaces</p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            <Card className="hover:shadow-md transition-shadow cursor-pointer border-l-4 border-l-blue-500">
+                                <CardContent className="p-4 flex items-start gap-4">
+                                    <div className="h-12 w-12 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+                                        <Briefcase className="h-6 w-6 text-blue-500" />
+                                    </div>
+                                    <div className="flex-1 overflow-hidden">
+                                        <h3 className="font-bold">Professional Networks</h3>
+                                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                                            B2B, Wholesalers, Real Estate, and Tech networking spaces.
+                                        </p>
+                                        <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        <div className="text-center py-8 text-muted-foreground">
+                            <Shield className="mx-auto h-12 w-12 mb-4 opacity-20" />
+                            <h3 className="text-lg font-semibold">Protected Spaces</h3>
+                            <p className="text-sm max-w-sm mx-auto mt-2">
+                                All communities are moderated to ensure high-quality interactions and security.
+                            </p>
+                            <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
+                                <Plus className="mr-2 h-4 w-4" /> Launch Community
                             </Button>
-                        </CardContent>
-                    </Card>
+                        </div>
+                     </div>
                 </TabsContent>
             </Tabs>
         </div>
