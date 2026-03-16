@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CallHistory } from "@/components/call-history";
 import {
     DropdownMenu,
@@ -536,8 +536,7 @@ export default function MessagesPage() {
                                         <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
                                     </div>
                                 </CardContent>
-                            </Card>
-                        </div>
+                            </div>
 
                         <div className="text-center py-8 text-muted-foreground">
                             <Shield className="mx-auto h-12 w-12 mb-4 opacity-20" />
