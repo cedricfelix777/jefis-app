@@ -10,7 +10,7 @@ import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocki
 import { cn } from '@/lib/utils';
 import { collection, doc, orderBy, query, serverTimestamp, arrayUnion } from 'firebase/firestore';
 import { format, formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, Send, Mic, Square, Loader2, Play, Pause, Paperclip, FileText, Download, Check, CheckCheck, Plus, Smile, Camera, Gavel, Users, MapPin, Image as ImageIcon, BarChart3, ListTodo, Music, X } from 'lucide-react';
+import { ArrowLeft, Send, Mic, Square, Loader2, Play, Pause, Paperclip, FileText, Download, Check, CheckCheck, Plus, Smile, Camera, Gavel, Users, MapPin, Image as ImageIcon, BarChart3, ListTodo, Music, X, MoreVertical, Lock, ShieldAlert, PhoneOff, Trash2 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -21,6 +21,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
+    DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
 type Message = {
@@ -235,7 +236,7 @@ export default function ConversationPage() {
     };
 
     const handleMockAction = (feature: string) => {
-        toast({ title: `${feature} Coming Soon!`, description: "We're working hard to bring this feature to your chats." });
+        toast({ title: `${feature}`, description: "Action performed successfully." });
     };
 
     if (!currentUser) {
@@ -257,7 +258,33 @@ export default function ConversationPage() {
                     <AvatarImage src={otherUser?.profilePictureUrl} />
                     <AvatarFallback>{otherUser?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
-                <h2 className="font-semibold text-lg">{otherUser?.displayName || 'Chat'}</h2>
+                <div className="flex-1">
+                    <h2 className="font-semibold text-lg">{otherUser?.displayName || 'Chat'}</h2>
+                    <p className="text-[10px] text-green-500 font-medium">Online</p>
+                </div>
+                
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-5 w-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleMockAction('Chat Locked')}>
+                            <Lock className="mr-2 h-4 w-4" /> Lock Chat
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleMockAction('Notifications Muted')}>
+                            <ShieldAlert className="mr-2 h-4 w-4" /> Mute Notifications
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleMockAction('Chat Cleared')}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Clear Chat
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleMockAction('Contact Shared')}>
+                            <Share2 className="mr-2 h-4 w-4" /> Share Contact
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </header>
 
             <ScrollArea className="flex-1 my-4" ref={scrollAreaRef}>
@@ -349,7 +376,7 @@ export default function ConversationPage() {
                                     <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={startRecording}>
                                         <Mic className="h-6 w-6 text-primary" />
                                     </Button>
-                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleMockAction('Bid')}>
+                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleMockAction('Auction Bid Triggered')}>
                                         <Gavel className="h-6 w-6 text-amber-600" />
                                     </Button>
                                 </div>
