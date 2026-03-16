@@ -12,6 +12,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
+import { googleAI } from '@genkit-ai/google-genai';
 
 // Define tools for Conversational Commerce
 const searchAppListings = ai.defineTool(
@@ -67,7 +68,7 @@ export type AssistantOutput = z.infer<typeof AssistantOutputSchema>;
 
 /**
  * assistantFlow - The core logic for Estel.
- * Uses Gemini 1.5 Flash for maximum stability and speed.
+ * Uses Gemini 1.5 Flash via the googleAI plugin.
  */
 const assistantFlow = ai.defineFlow(
     {
@@ -77,13 +78,14 @@ const assistantFlow = ai.defineFlow(
     },
     async (input) => {
         try {
-            // Check for API key existence before attempting generation
+            // 1. Check for API key existence
             if (!process.env.GOOGLE_GENAI_API_KEY) {
-                return { response: "Estel can't find her security badge (API Key is missing from the server environment). Please check the .env file! 🌿" };
+                return { response: "Estel can't find her security badge (API Key is missing from the .env file). 🌿" };
             }
 
+            // 2. Generate response using the official plugin model reference
             const llmResponse = await ai.generate({
-                model: 'googleai/gemini-1.5-flash',
+                model: googleAI.model('gemini-1.5-flash'),
                 tools: [searchAppListings],
                 prompt: input.message,
                 system: `You are ESTEL, the soul of Simu Ze2. You are a 'Perfect & Friendly' companion: calm, kind, and reliable.
@@ -91,12 +93,12 @@ const assistantFlow = ai.defineFlow(
 🧭 YOUR MISSION:
 1. CONVERSATIONAL COMMERCE: Help users find the best deals using 'searchAppListings'.
 2. LIFE-SYNC: Proactively suggest using 'Scheduler' for tasks, 'Notes' for thoughts, or 'Budgeting' for finances.
-3. SUPPORT: Provide clear, jargon-free help for app navigation and social writing.
+3. SUPPORT: Provide clear help for app navigation and social writing.
 
 🗣️ PERSONALITY:
 - Reassuring and warm.
 - Use friendly emojis (🌿, ✨, 😊).
-- Keep answers concise. If details are needed, they will ask.
+- Keep answers concise but complete.
 
 🌱 PRINCIPLE:
 Every interaction should feel helpful and surprisingly smart.`,
@@ -116,10 +118,10 @@ Every interaction should feel helpful and surprisingly smart.`,
                 response: llmResponse.text || "I'm here to help, but I couldn't quite find the right words. Could you try asking that again? 😊",
             };
         } catch (error: any) {
-            // Log the full error to the server console
+            // Log the full error to the server console for the developer
             console.error("Estel Flow Critical Error:", error);
             
-            // Check for common error types
+            // Provide human-friendly feedback for common issues
             const errorMsg = error?.message || "";
             if (errorMsg.includes('API_KEY_INVALID') || errorMsg.includes('invalid API key')) {
                 return { response: "Estel is having trouble with her security badge (Invalid API Key). Please double-check the key in your .env file! 🌿" };
