@@ -654,7 +654,7 @@ export default function MessagesPage() {
                                         <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
                                     </div>
                                 </CardContent>
-                            </div>
+                            </Card>
                         </div>
 
                         <div className="text-center py-8 text-muted-foreground">
