@@ -4,12 +4,12 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Info, Search } from "lucide-react";
+import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Info, Search, Star, Circle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs";
 import { CallHistory } from "@/components/call-history";
 import {
     DropdownMenu,
@@ -38,6 +38,7 @@ import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -55,6 +56,8 @@ type Conversation = {
     participantDetails: { [key: string]: { displayName: string, profilePictureUrl?: string } };
     isGroup?: boolean;
     groupType?: 'socializing' | 'professional';
+    unreadCount?: number;
+    isFavorite?: boolean;
 };
 
 const getOtherParticipant = (participants: string[], currentUserId: string) => {
@@ -65,6 +68,7 @@ export default function MessagesPage() {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
     const [activeTab, setActiveTab] = useState('messages');
+    const [messageFilter, setMessageFilter] = useState<'all' | 'unread' | 'read' | 'favorite'>('all');
     
     // Dialog States
     const [isLockDialogOpen, setIsLockDialogOpen] = useState(false);
@@ -90,10 +94,18 @@ export default function MessagesPage() {
         if (!conversations) {
             return { privateChats: [], groupChats: [] };
         }
-        const privateChats = conversations?.filter(c => !c.isGroup) || [];
-        const groupChats = conversations?.filter(c => c.isGroup) || [];
+
+        const filtered = conversations.filter(convo => {
+            if (messageFilter === 'unread') return (convo.unreadCount || 0) > 0;
+            if (messageFilter === 'read') return (convo.unreadCount || 0) === 0;
+            if (messageFilter === 'favorite') return !!convo.isFavorite;
+            return true;
+        });
+
+        const privateChats = filtered.filter(c => !c.isGroup) || [];
+        const groupChats = filtered.filter(c => c.isGroup) || [];
         return { privateChats, groupChats };
-    }, [conversations]);
+    }, [conversations, messageFilter]);
 
     const handleFeatureAction = (feature: string) => {
         toast({ title: feature, description: "This setting has been updated." });
@@ -104,7 +116,6 @@ export default function MessagesPage() {
             toast({ variant: 'destructive', title: 'Group name required' });
             return;
         }
-        // In a real app, logic to create group in Firestore would go here
         toast({ 
             title: "Group Created", 
             description: `Your ${newGroupType} group "${newGroupName}" is ready!` 
@@ -112,6 +123,13 @@ export default function MessagesPage() {
         setIsCreateGroupOpen(false);
         setNewGroupName('');
     };
+
+    const filterOptions = [
+        { id: 'all', label: 'All' },
+        { id: 'unread', label: 'Unread' },
+        { id: 'read', label: 'Read' },
+        { id: 'favorite', label: 'Favorites' },
+    ] as const;
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
@@ -137,7 +155,6 @@ export default function MessagesPage() {
 
                         <DropdownMenuSeparator />
                         
-                        {/* Settings Submenu */}
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
                                 <Settings className="mr-2 h-4 w-4" /> Settings
@@ -157,7 +174,6 @@ export default function MessagesPage() {
                             <Switch onCheckedChange={() => handleFeatureAction('Media Visibility')} />
                         </DropdownMenuItem>
 
-                        {/* Notifications Submenu */}
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
                                 <Bell className="mr-2 h-4 w-4" /> Notifications
@@ -174,7 +190,6 @@ export default function MessagesPage() {
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
 
-                        {/* Storage Submenu */}
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger>
                                 <Database className="mr-2 h-4 w-4" /> Storage
@@ -198,6 +213,25 @@ export default function MessagesPage() {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+
+            {/* Filter Bar (Hidden on Calls) */}
+            {activeTab !== 'calls' && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-6 scrollbar-hide">
+                    {filterOptions.map((option) => (
+                        <Button
+                            key={option.id}
+                            variant={messageFilter === option.id ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => setMessageFilter(option.id as any)}
+                            className="rounded-full px-4 h-8 text-xs whitespace-nowrap"
+                        >
+                            {option.id === 'favorite' && <Star className={cn("mr-1.5 h-3 w-3", messageFilter === 'favorite' && "fill-current")} />}
+                            {option.id === 'unread' && <Circle className={cn("mr-1.5 h-2 w-2 fill-current", messageFilter === 'unread' ? "text-primary-foreground" : "text-primary")} />}
+                            {option.label}
+                        </Button>
+                    ))}
+                </div>
+            )}
 
             {/* Dialogs */}
             <Dialog open={isLockDialogOpen} onOpenChange={setIsLockDialogOpen}>
@@ -316,18 +350,33 @@ export default function MessagesPage() {
                                     return (
                                         <Link key={convo.id} href={`/messages/${convo.id}`} className="block hover:bg-muted/50 transition-colors">
                                             <div className="flex items-center gap-4 p-4">
-                                                <Avatar className="h-12 w-12">
-                                                    <AvatarImage src={otherUserDetails.profilePictureUrl} />
-                                                    <AvatarFallback><UserIcon /></AvatarFallback>
-                                                </Avatar>
+                                                <div className="relative">
+                                                    <Avatar className="h-12 w-12">
+                                                        <AvatarImage src={otherUserDetails.profilePictureUrl} />
+                                                        <AvatarFallback><UserIcon /></AvatarFallback>
+                                                    </Avatar>
+                                                    {convo.unreadCount && convo.unreadCount > 0 && (
+                                                        <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
+                                                            {convo.unreadCount}
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <div className="flex-1">
                                                     <div className="flex justify-between">
-                                                        <h3 className="font-semibold">{otherUserDetails.displayName || 'Chat User'}</h3>
+                                                        <div className="flex items-center gap-2">
+                                                            <h3 className="font-semibold">{otherUserDetails.displayName || 'Chat User'}</h3>
+                                                            {convo.isFavorite && <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />}
+                                                        </div>
                                                         <span className="text-xs text-muted-foreground">
                                                             {convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : ''}
                                                         </span>
                                                     </div>
-                                                    <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
+                                                    <p className={cn(
+                                                        "text-sm truncate",
+                                                        convo.unreadCount && convo.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground"
+                                                    )}>
+                                                        {convo.lastMessage}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </Link>
@@ -337,10 +386,19 @@ export default function MessagesPage() {
                                 {!areConversationsLoading && (!privateChats || privateChats.length === 0) && (
                                     <div className="text-center py-20 text-muted-foreground">
                                         <MessagesSquare className="mx-auto h-12 w-12" />
-                                        <h3 className="mt-4 text-lg font-semibold">No messages yet</h3>
-                                        <p className="mt-2 text-sm">
-                                            When you start a conversation with a seller, it will appear here.
+                                        <h3 className="mt-4 text-lg font-semibold">
+                                            {messageFilter === 'all' ? 'No messages yet' : `No ${messageFilter} messages`}
+                                        </h3>
+                                        <p className="mt-2 text-sm px-10">
+                                            {messageFilter === 'all' 
+                                                ? 'When you start a conversation with a seller, it will appear here.'
+                                                : `You don't have any conversations that match the "${messageFilter}" filter.`}
                                         </p>
+                                        {messageFilter !== 'all' && (
+                                            <Button variant="link" onClick={() => setMessageFilter('all')} className="mt-2">
+                                                Clear filter
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -360,15 +418,28 @@ export default function MessagesPage() {
                                                     {convo.groupType === 'professional' && (
                                                         <Briefcase className="absolute -bottom-1 -right-1 h-4 w-4 bg-background rounded-full p-0.5 text-blue-500 border" />
                                                     )}
+                                                    {convo.unreadCount && convo.unreadCount > 0 && (
+                                                        <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground border-2 border-background">
+                                                            {convo.unreadCount}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-center">
-                                                        <h3 className="font-semibold">Team Discussion</h3>
+                                                        <div className="flex items-center gap-2">
+                                                            <h3 className="font-semibold">Team Discussion</h3>
+                                                            {convo.isFavorite && <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />}
+                                                        </div>
                                                         <Badge variant="outline" className="text-[10px] capitalize">
                                                             {convo.groupType || 'Socializing'}
                                                         </Badge>
                                                     </div>
-                                                    <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
+                                                    <p className={cn(
+                                                        "text-sm truncate",
+                                                        convo.unreadCount && convo.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground"
+                                                    )}>
+                                                        {convo.lastMessage}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </Link>
@@ -379,11 +450,23 @@ export default function MessagesPage() {
                                             <div className="p-3 bg-muted rounded-xl"><Users className="h-8 w-8 text-primary" /></div>
                                             <div className="p-3 bg-muted rounded-xl"><Briefcase className="h-8 w-8 text-blue-500" /></div>
                                         </div>
-                                        <h3 className="text-lg font-semibold">No Groups Joined</h3>
-                                        <p className="mt-2 text-sm max-w-xs mx-auto">Create a group for socializing with friends or professional networking.</p>
-                                        <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
-                                            <Plus className="mr-2 h-4 w-4" /> Create Group
-                                        </Button>
+                                        <h3 className="text-lg font-semibold">
+                                            {messageFilter === 'all' ? 'No Groups Joined' : `No ${messageFilter} groups`}
+                                        </h3>
+                                        <p className="mt-2 text-sm max-w-xs mx-auto">
+                                            {messageFilter === 'all' 
+                                                ? 'Create a group for socializing with friends or professional networking.'
+                                                : `No groups found matching your filter.`}
+                                        </p>
+                                        {messageFilter === 'all' ? (
+                                            <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
+                                                <Plus className="mr-2 h-4 w-4" /> Create Group
+                                            </Button>
+                                        ) : (
+                                            <Button variant="link" onClick={() => setMessageFilter('all')} className="mt-2">
+                                                Clear filter
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                             </div>
