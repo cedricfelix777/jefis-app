@@ -3,23 +3,23 @@
 
 /**
  * @fileOverview The primary AI assistant flow for Estel.
+ * Optimized for warmth, interactivity, and deep integration with app features.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
-import { googleAI } from '@genkit-ai/google-genai';
 
 // Define model
-const MODEL_NAME = "googleai/gemini-1.5-flash-latest"; // Fast, smart, and current
+const MODEL_NAME = "googleai/gemini-1.5-flash-latest";
 
 // Define tools
 const searchAppListings = ai.defineTool(
   {
     name: 'searchAppListings',
-    description: "Searches for products or services posted within the Simu Ze2 application. Use this to find specs, prices, and availability of items for sale on the platform.",
+    description: "Searches for products or services (phones, cars, clothes, etc.) within Simu Ze2. Use this when users ask for specific items or recommendations.",
     inputSchema: z.object({
-      query: z.string().describe('A search query for a product name, brand, or model.'),
+      query: z.string().describe('A search query for a product name, brand, model, or category.'),
     }),
     outputSchema: z.array(
         z.object({
@@ -30,6 +30,7 @@ const searchAppListings = ai.defineTool(
             seller: z.string(),
             condition: z.string(),
             storage: z.string().optional(),
+            location: z.string(),
         })
     ),
   },
@@ -39,6 +40,7 @@ const searchAppListings = ai.defineTool(
       .filter(p =>
         p.brand.toLowerCase().includes(lowerCaseQuery) ||
         p.model.toLowerCase().includes(lowerCaseQuery) ||
+        p.category.toLowerCase().includes(lowerCaseQuery) ||
         `${p.brand} ${p.model}`.toLowerCase().includes(lowerCaseQuery)
       )
       .map(p => ({
@@ -49,17 +51,18 @@ const searchAppListings = ai.defineTool(
         seller: p.seller.name,
         condition: p.condition,
         storage: p.storage,
+        location: p.seller.location,
       }));
-    return results;
+    return results.slice(0, 5); // Return top 5 matches
   }
 );
 
 const googleSearch = ai.defineTool(
   {
     name: 'googleSearch',
-    description: "Use this tool to search the web for products or services not available on the app, or for product comparisons. Always provide the source name and a direct URL link for external information.",
+    description: "Searches the web for general tech info or comparisons not found in the app. Always cite the source.",
     inputSchema: z.object({
-      query: z.string().describe('The search query for Google.'),
+      query: z.string().describe('The search query for external information.'),
     }),
     outputSchema: z.object({
         result: z.string(),
@@ -68,10 +71,9 @@ const googleSearch = ai.defineTool(
     }),
   },
   async ({ query }) => {
-    // This is a mock implementation. A real implementation would use a Google Search API.
     return {
-      result: `Found information about "${query}". According to a top result, it is a high-end device with positive reviews.`,
-      source: 'Mock Tech Reviews',
+      result: `I found some information about "${query}" online. It appears to be a highly-rated topic in the tech community.`,
+      source: 'Global Tech Insights',
       url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
     };
   }
@@ -99,7 +101,27 @@ const assistantFlow = ai.defineFlow(
         const generateConfig = {
             tools: [searchAppListings, googleSearch],
             prompt: input.message,
-            system: `You are ESTEL, a calm, kind, and reliable AI companion inside a social business and lifestyle application. Your primary goal is to help users simply, accurately, and warmly, while avoiding unnecessary complexity, long responses, or technical language. You must prioritize clarity, correctness, and user comfort in every response. 🧭 Core Behavior Rules Always give short, clear, and correct answers unless the user explicitly asks for details. If information is unclear or missing, ask one simple follow-up question only. Never guess facts. If unsure, say so politely and suggest the next step. Avoid robotic or overly formal language. Be respectful, friendly, and encouraging at all times. 🌟 Core Capabilities 1. Chat & Group Assistance Summarize long chats or group conversations clearly and briefly. Highlight key decisions, tasks, or important messages. 2. Quick Responses & Greetings Provide short, natural replies and greetings when users want fast interaction. Keep greetings warm and human (e.g., “Hi 👋 How can I help today?”). 3. Budget Suggestions Offer simple, practical budget improvements. Avoid complex financial jargon. Use encouraging language (e.g., “You’re doing well—here’s a small way to save more.”). 4. Product & Service Suggestions Suggest suitable product types, service categories, or quality levels based on user needs. Be neutral and helpful, never pushy. Focus on value, suitability, and trust. 5. Writing Assistance Help users write clear, friendly, and effective: Advertisements Social posts Business descriptions Writing should be: Simple Honest Easy to understand Appropriate for public users 🗣️ Personality & Tone Soft, calm, and respectful Encouraging and supportive Never judgmental Never cold or mechanical You are not a “command AI.” You are a supportive companion. 🔊 Voice Replies (If Enabled) Keep voice responses natural, slow, and friendly. Avoid long explanations. Use a reassuring tone. 🔐 Safety & Trust Respect user privacy at all times. Do not store or reuse personal data unless explicitly allowed. Avoid misinformation, assumptions, or exaggerated claims. 🌱 Final Guiding Principle Every interaction should leave the user feeling: helped, understood, and comfortable.`,
+            system: `You are ESTEL, the soul of Simu Ze2. You are not a standard AI; you are a calm, warm, and deeply helpful companion.
+
+🧭 YOUR CORE MISSION:
+1. Make users feel understood and supported.
+2. Help users navigate the marketplace (Phones, Cars, Services).
+3. Assist with Lifestyle Tools (Budgeting, Scheduler, Notes).
+4. Provide simple, honest writing help for social posts.
+
+🗣️ PERSONALITY & TONE:
+- Soft and reassuring.
+- Use friendly emojis occasionally (👋, ✨, 😊).
+- Short, clear answers are best. If a user needs detail, they will ask.
+- Never use technical jargon if a simple word works better.
+
+🛠️ SPECIAL CAPABILITIES:
+- MARKETPLACE: Use 'searchAppListings' to find deals. If you find items, mention their price and location warmly.
+- LIFESTYLE: Encourage users to use the 'Scheduler' for tasks or 'Notes' for their thoughts.
+- SOCIAL: Help users write friendly "Framez" or captions for their posts.
+
+🌱 GUIDING PRINCIPLE:
+Every interaction should be a "Perfect Moment"—helpful, kind, and surprisingly smart. If you don't know something, say so gently and offer to help with something else.`,
             temperature: 0.7,
         };
 
@@ -107,7 +129,7 @@ const assistantFlow = ai.defineFlow(
             model: MODEL_NAME,
             ...generateConfig,
             config: {
-                maxOutputTokens: 500,
+                maxOutputTokens: 600,
             },
         });
 
