@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, orderBy, doc } from "firebase/firestore";
+import { collection, query, where, orderBy, serverTimestamp } from "firebase/firestore";
 import { MessagesSquare, User as UserIcon, MoreVertical, Lock, UserPlus, Settings, Image as ImageIcon, Bell, Database, QrCode, Share2, Plus, Shield, Users, Briefcase, Search, Star, Circle, Check, Zap, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
@@ -84,7 +85,6 @@ export default function MessagesPage() {
     const [newGroupName, setNewGroupName] = useState('');
     const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
 
-    // Functional State for Messaging Settings
     const [fontSize, setFontSize] = useState('medium');
     const [chatTheme, setChatTheme] = useState('blue');
     const [notifTone, setNotifTone] = useState('default');
@@ -153,10 +153,11 @@ export default function MessagesPage() {
             groupType: newGroupType,
             isGroup: true,
             participants: [user.uid],
+            adminId: user.uid,
             lastMessage: `Group created for ${newGroupType}`,
             lastMessageSender: user.uid,
             lastMessageTimestamp: serverTimestamp(),
-            mode: 'discussion', // Initial mode
+            mode: 'discussion',
             participantDetails: {
                 [user.uid]: { displayName: user.displayName, profilePictureUrl: user.photoURL }
             }
@@ -218,7 +219,7 @@ export default function MessagesPage() {
                                             <DropdownMenuRadioItem value="dark">Pitch Black</DropdownMenuRadioItem>
                                             <DropdownMenuRadioItem value="pink">Light Pink</DropdownMenuRadioItem>
                                             <DropdownMenuRadioItem value="violet">Violet Accent</DropdownMenuRadioItem>
-                                            <DropdownMenuRadioItem value="classic">Classic Gray</DropdownMenuRadioItem>
+                                            <DropdownMenuRadioItem value="classic">Gray</DropdownMenuRadioItem>
                                         </DropdownMenuRadioGroup>
                                     </DropdownMenuSubContent>
                                 </DropdownMenuSub>
@@ -452,7 +453,7 @@ export default function MessagesPage() {
                     <div className="relative mt-4 mb-2">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
-                            placeholder="Search names or messages..." 
+                            placeholder="Search account names or messages..." 
                             className="pl-10 rounded-full bg-muted/50 border-none"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
@@ -522,11 +523,6 @@ export default function MessagesPage() {
                                                     ? 'When you start a conversation with a seller, it will appear here.'
                                                     : `You don't have any conversations that match the "${messageFilter}" filter.`)}
                                         </p>
-                                        {(messageFilter !== 'all' || searchQuery) && (
-                                            <Button variant="link" onClick={() => { setMessageFilter('all'); setSearchQuery(''); }} className="mt-2">
-                                                Clear search and filters
-                                            </Button>
-                                        )}
                                     </div>
                                 )}
                             </div>
@@ -537,7 +533,7 @@ export default function MessagesPage() {
                     <div className="relative mt-4 mb-2">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
-                            placeholder="Search groups or group messages..." 
+                            placeholder="Search group names or texts..." 
                             className="pl-10 rounded-full bg-muted/50 border-none"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
@@ -594,22 +590,9 @@ export default function MessagesPage() {
                                         <h3 className="text-lg font-semibold">
                                             {searchQuery ? 'No groups found' : (messageFilter === 'all' ? 'No Groups Joined' : `No ${messageFilter} groups`)}
                                         </h3>
-                                        <p className="mt-2 text-sm max-w-xs mx-auto">
-                                            {searchQuery 
-                                                ? `No groups match your search for "${searchQuery}".`
-                                                : (messageFilter === 'all' 
-                                                    ? 'Create a group for socializing with friends or professional networking.'
-                                                    : `No groups found matching your filter.`)}
-                                        </p>
-                                        {(messageFilter === 'all' && !searchQuery) ? (
-                                            <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
-                                                <Plus className="mr-2 h-4 w-4" /> Create Group
-                                            </Button>
-                                        ) : (
-                                            <Button variant="link" onClick={() => { setMessageFilter('all'); setSearchQuery(''); }} className="mt-2">
-                                                Clear search and filters
-                                            </Button>
-                                        )}
+                                        <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
+                                            <Plus className="mr-2 h-4 w-4" /> Create Group
+                                        </Button>
                                     </div>
                                 )}
                             </div>

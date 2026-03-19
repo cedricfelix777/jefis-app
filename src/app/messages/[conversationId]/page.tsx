@@ -61,7 +61,8 @@ import {
     Calendar,
     AlarmClock,
     DollarSign,
-    CheckCircle2
+    CheckCircle2,
+    Star
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
@@ -145,7 +146,6 @@ export default function ConversationPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     
-    // Dialog/Sheet States
     const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
     const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
     const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
@@ -162,10 +162,8 @@ export default function ConversationPage() {
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-    // Meeting Timer State
     const [meetingDuration, setMeetingDuration] = useState('00:00:00');
     
-    // Fetch conversation metadata
     const convoDocRef = useMemoFirebase(() => {
         if (!firestore || !conversationId) return null;
         return doc(firestore, 'chats', conversationId);
@@ -218,7 +216,6 @@ export default function ConversationPage() {
         }
     }, [filteredMessages, isSearching]);
 
-    // Meeting Timer Logic
     useEffect(() => {
         if (convo?.mode === 'meeting' && convo.meetingStartedAt) {
             const interval = setInterval(() => {
@@ -412,7 +409,6 @@ export default function ConversationPage() {
             "container max-w-2xl mx-auto p-0 flex flex-col h-full transition-colors duration-500",
             isMeeting ? "bg-indigo-950/10" : "bg-background"
         )}>
-            {/* Mode Banner for Professional Groups */}
             {convo?.isGroup && convo.groupType === 'professional' && isMeeting && (
                 <div className="bg-indigo-600 text-white px-4 py-1.5 flex items-center justify-between animate-in slide-in-from-top duration-300">
                     <div className="flex items-center gap-2">
@@ -675,7 +671,6 @@ export default function ConversationPage() {
                 )}
             </footer>
 
-            {/* toolbox Sheet for Professional Groups */}
             <ProfessionalToolbox 
                 isOpen={isToolboxOpen}
                 onOpenChange={setIsToolboxOpen}
@@ -683,7 +678,6 @@ export default function ConversationPage() {
                 isAdmin={isAdmin}
             />
 
-            {/* Interaction Components */}
             {(otherUserId || convo?.isGroup) && (
                 <ReportDialog 
                     isOpen={isReportDialogOpen} 
@@ -727,9 +721,7 @@ export default function ConversationPage() {
     )
 }
 
-// Sub-components
-
-function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen: boolean, onOpenChange: (open: boolean) => void, convo?: ConversationData, isAdmin: boolean }) {
+function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen: boolean, onOpenChange: (open: boolean) => void, convo?: ConversationData, isAdmin: boolean | null }) {
     if (!convo || convo.groupType !== 'professional') return null;
 
     return (
@@ -770,7 +762,7 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
                                         </CardHeader>
                                         <CardContent>
                                             <p className="text-sm leading-relaxed">Establish a leading tech retail presence in the Arusha region by Q4 2025.</p>
-                                            {isAdmin && <Button variant="link" className="p-0 h-auto text-xs mt-2">Edit Objective</Button>}
+                                            {isAdmin && <Button variant="link" className="p-0 h-auto text-xs mt-2 text-primary hover:text-primary/80">Edit Objective</Button>}
                                         </CardContent>
                                     </Card>
                                     <Card>
@@ -966,10 +958,10 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
 
                     {isAdmin && (
                         <div className="p-4 border-t bg-white dark:bg-slate-900 flex items-center gap-2">
-                            <Button className="flex-1 gap-2">
-                                <Plus className="h-4 w-4" /> Post Update to Group
+                            <Button className="flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
+                                <Plus className="h-4 w-4" /> Update Group Hub
                             </Button>
-                            <Button variant="outline" size="icon" onClick={() => handleFeatureAction('Reminders')}>
+                            <Button variant="outline" size="icon" className="border-primary text-primary hover:bg-primary/10">
                                 <AlarmClock className="h-4 w-4" />
                             </Button>
                         </div>
@@ -1165,7 +1157,7 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
                 </div>
                  <div className={cn("text-[10px] mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '', isMeeting ? 'text-indigo-300' : 'text-muted-foreground')}>
                     <span>{sentAt}</span>
-                    {isOwnMessage && (isRead ? <CheckCheck className={cn("h-3 w-3", isMeeting ? "text-white" : "text-blue-500")} /> : <Check className="h-3 w-3" />)}
+                    {isOwnMessage && (isRead ? <CheckCheck className={cn("h-3 w-3", isMeeting ? "text-indigo-600" : "text-blue-500")} /> : <Check className="h-3 w-3" />)}
                  </div>
             </div>
             {isOwnMessage && (
