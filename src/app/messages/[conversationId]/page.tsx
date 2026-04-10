@@ -276,8 +276,12 @@ export default function ConversationPage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 receiverId: otherUserId,
-                senderName: currentUser.displayName,
-                messageText: messageContent,
+                title: `New message from ${currentUser.displayName}`,
+                body: messageContent,
+                data: {
+                    conversationId: conversationId,
+                    type: 'chat'
+                }
             }),
         }).catch(err => console.error("Notification trigger failed:", err));
     }

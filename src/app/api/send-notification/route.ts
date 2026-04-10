@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as admin from 'firebase-admin';
 
 // Initialize Firebase Admin SDK
-// This should auto-initialize on App Hosting.
-// For local dev, you'd need to set GOOGLE_APPLICATION_CREDENTIALS
 if (!admin.apps.length) {
   try {
     admin.initializeApp();
@@ -12,14 +10,13 @@ if (!admin.apps.length) {
   }
 }
 
-
 const firestore = admin.firestore();
 const messaging = admin.messaging();
 
 export async function POST(request: NextRequest) {
-  const { receiverId, senderName, messageText } = await request.json();
+  const { receiverId, title, body, icon, data } = await request.json();
 
-  if (!receiverId || !senderName || !messageText) {
+  if (!receiverId || !title || !body) {
     return NextResponse.json({ success: false, error: 'Missing parameters' }, { status: 400 });
   }
 
@@ -35,17 +32,17 @@ export async function POST(request: NextRequest) {
 
     if (!fcmToken) {
         console.log(`User ${receiverId} does not have an FCM token.`);
-        // Still return success as the message was sent, just no notification
         return NextResponse.json({ success: true, message: 'User has no FCM token' });
     }
 
     // Construct the notification message
     const payload = {
       notification: {
-        title: `New message from ${senderName}`,
-        body: messageText,
-        icon: '/logo.png',
+        title: title,
+        body: body,
+        icon: icon || '/logo.png',
       },
+      data: data || {},
       token: fcmToken,
     };
 

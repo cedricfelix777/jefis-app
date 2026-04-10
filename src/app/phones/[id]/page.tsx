@@ -86,7 +86,6 @@ export default function ProductDetailPage() {
 
   const commentsQuery = useMemoFirebase(() => {
     if (!commentsCollectionRef) return null;
-    // We fetch normally and sort client-side to handle pinning without complex indexing
     return query(commentsCollectionRef, orderBy('datePublished', 'asc'));
   }, [commentsCollectionRef]);
 
@@ -94,7 +93,6 @@ export default function ProductDetailPage() {
 
   const processedComments = React.useMemo(() => {
     if (!comments) return [];
-    // Sort pinned comments to the top
     const topLevel = comments.filter(c => !c.parentCommentId);
     return topLevel.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
   }, [comments]);
@@ -140,6 +138,18 @@ export default function ProductDetailPage() {
     return true;
   }
 
+  const sendPushNotification = async (receiverId: string, title: string, body: string, data?: any) => {
+    try {
+        await fetch('/api/send-notification', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ receiverId, title, body, data }),
+        });
+    } catch (err) {
+        console.error("Push notification failed:", err);
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!user) return showLoginToast();
     if (!checkBio()) return;
@@ -182,6 +192,13 @@ export default function ProductDetailPage() {
                 timestamp: serverTimestamp(),
                 isRead: false,
             });
+            
+            sendPushNotification(
+                product.seller.id,
+                "New Comment",
+                `${user.displayName || 'Someone'} commented on your ${product.brand} ${product.model}`,
+                { productId: product.id, type: 'comment' }
+            );
         }
 
         setMessage("");
@@ -213,6 +230,13 @@ export default function ProductDetailPage() {
             timestamp: serverTimestamp(),
             isRead: false,
         });
+        
+        sendPushNotification(
+            comment.userId,
+            "Comment Liked",
+            `${user.displayName || 'Someone'} liked your comment.`,
+            { productId: product.id, type: 'like' }
+        );
     }
   };
 
@@ -291,6 +315,13 @@ export default function ProductDetailPage() {
             timestamp: serverTimestamp(),
             isRead: false,
         });
+        
+        sendPushNotification(
+            product.seller.id,
+            "New Like",
+            `${user.displayName || 'Someone'} liked your ${product.brand} ${product.model}`,
+            { productId: product.id, type: 'like' }
+        );
     }
   }
 
@@ -315,6 +346,13 @@ export default function ProductDetailPage() {
             title: "Followed",
             description: `You are now following ${product.seller.name}.`,
         });
+        
+        sendPushNotification(
+            product.seller.id,
+            "New Follower",
+            `${user.displayName || 'Someone'} started following you!`,
+            { followerId: user?.uid, type: 'follow' }
+        );
     }
   }
 

@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import type { SocialPost } from '@/lib/social-data';
@@ -97,11 +95,32 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
         return true;
     };
 
+    const sendPushNotification = async (receiverId: string, title: string, body: string, data?: any) => {
+        try {
+            await fetch('/api/send-notification', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ receiverId, title, body, data }),
+            });
+        } catch (err) {
+            console.error("Push notification failed:", err);
+        }
+    };
+
     const handleLike = () => {
         if (!checkAuth()) return;
-        setLiked(!liked);
-        setLikeCount(liked ? likeCount - 1 : likeCount + 1);
-        // In a real app, this would also trigger a non-blocking update to Firestore
+        const newLiked = !liked;
+        setLiked(newLiked);
+        setLikeCount(newLiked ? likeCount + 1 : likeCount - 1);
+        
+        if (newLiked && post.userId !== user?.uid) {
+            sendPushNotification(
+                post.userId,
+                "New Like",
+                `${user?.displayName || 'Someone'} liked your post.`,
+                { postId: post.id, type: 'post_like' }
+            );
+        }
     };
     
     const handleShare = async () => {
