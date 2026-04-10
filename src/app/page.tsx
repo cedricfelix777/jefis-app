@@ -1,10 +1,11 @@
-
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { ReelsRow } from "@/components/reels-row";
+import { Compass, Sparkles, TrendingUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 export default function Home({
   searchParams,
@@ -26,7 +27,7 @@ export default function Home({
     // Primary category filter
     let categoryMatches = false;
     if (!mainCategoryQuery) {
-      categoryMatches = true; // Show all if no main category is selected
+      categoryMatches = true; 
     } else if (mainCategoryQuery === 'pc') {
       categoryMatches = product.category.toLowerCase() === 'pc' || product.category.toLowerCase() === 'laptop';
     } else if (mainCategoryQuery === 'gadget') {
@@ -35,32 +36,34 @@ export default function Home({
       categoryMatches = product.category.toLowerCase().includes(mainCategoryQuery);
     }
     
-    // Sub-category filter (only applies if a sub-category is selected)
     const subCategoryMatches = !subCategoryQuery || (product.subCategory?.toLowerCase() === subCategoryQuery.toLowerCase());
     
-    // Search term filter for general text search
     const textSearchMatches = 
-      !mainCategoryQuery || // if no search query, everything text-matches
+      !mainCategoryQuery || 
       product.brand.toLowerCase().includes(mainCategoryQuery) ||
       product.model.toLowerCase().includes(mainCategoryQuery) ||
       product.seller.location.toLowerCase().includes(mainCategoryQuery) ||
       product.category.toLowerCase().includes(mainCategoryQuery) ||
       (product.subCategory && product.subCategory.toLowerCase().includes(mainCategoryQuery));
 
-    // If a subCategory is selected, we must match BOTH the main category and the subcategory
     if (subCategoryQuery) {
-        if (mainCategoryQuery === 'services' || mainCategoryQuery === 'phone' || mainCategoryQuery === 'pc' || mainCategoryQuery === 'gadget' || mainCategoryQuery === 'clothes') {
+        if (['services', 'phone', 'pc', 'gadget', 'clothes'].includes(mainCategoryQuery)) {
              return categoryMatches && subCategoryMatches;
         }
     }
     
-    // If no subcategory, just filter by main category or search term
     if (mainCategoryQuery) {
         return categoryMatches || textSearchMatches;
     }
 
-    return true; // Show all products if no filters
+    return true;
   }) : [];
+
+  // Logic for Suggested/Recommended Products
+  const recommendedProducts = products
+    .filter(p => p.likes > 30) // Suggest highly liked items
+    .sort(() => 0.5 - Math.random())
+    .slice(0, 4);
 
   const firstProducts = filteredProducts.slice(0, 6);
   const remainingProducts = filteredProducts.slice(6);
@@ -70,7 +73,10 @@ export default function Home({
     <div className="container py-8 space-y-12">
       {showEvents && (
         <div>
-          <h2 className="text-2xl font-headline font-bold mb-4">Popular Events</h2>
+          <h2 className="text-2xl font-headline font-bold mb-4 flex items-center gap-2">
+            <TrendingUp className="text-primary h-6 w-6" />
+            Popular Events
+          </h2>
           {searchQuery === "events" ? (
              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {events.map((event) => (
@@ -94,7 +100,16 @@ export default function Home({
 
       {showProducts && (
         <div>
-          {searchQuery === "" && <h2 className="text-2xl font-headline font-bold mb-4">Latest Products</h2>}
+          {searchQuery === "" && (
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                <Sparkles className="text-primary h-6 w-6" />
+                Latest Products
+              </h2>
+              <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">Updated Just Now</Badge>
+            </div>
+          )}
+          
           {filteredProducts.length > 0 ? (
             <div className="space-y-12">
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -104,6 +119,28 @@ export default function Home({
               </div>
 
               {showReels && <ReelsRow type="business" />}
+
+              {/* Suggestions Row */}
+              {searchQuery === "" && (
+                <div className="bg-muted/30 -mx-4 px-4 py-12 rounded-3xl border border-dashed border-muted-foreground/20">
+                  <div className="max-w-7xl mx-auto">
+                    <div className="flex items-center justify-between mb-8">
+                      <div>
+                        <h3 className="text-xl font-bold flex items-center gap-2">
+                          <Compass className="h-5 w-5 text-primary" />
+                          Recommended for You
+                        </h3>
+                        <p className="text-sm text-muted-foreground">Fresh finds from sellers you might like.</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                      {recommendedProducts.map(product => (
+                        <ProductCard key={`rec-${product.id}`} product={product} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {remainingProducts.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -126,4 +163,3 @@ export default function Home({
     </div>
   );
 }
-    
