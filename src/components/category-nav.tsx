@@ -4,9 +4,11 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Sparkles } from "lucide-react";
 
 export const mainCategories = [
   { name: "All", query: "" },
+  { name: "For You", query: "for-you", icon: Sparkles },
   { name: "Events", query: "events" },
   { name: "Phones", query: "phone" },
   { name: "Cars & Motors", query: "car" },
@@ -35,12 +37,14 @@ export function CategoryNav() {
           {mainCategories.map((category) => (
             <Link
               key={category.name}
-              href={category.query ? `/?query=${category.query}` : '/'}
+              href={category.query === 'for-you' ? '/feeds' : (category.query ? `/?query=${category.query}` : '/')}
               className={cn(
-                "px-3 py-1.5 rounded-full transition-colors whitespace-nowrap",
-                currentCategoryQuery === category.query ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                "px-3 py-1.5 rounded-full transition-colors whitespace-nowrap flex items-center gap-1.5",
+                currentCategoryQuery === category.query ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+                category.query === 'for-you' && "border-2 border-primary/20 text-primary font-bold hover:bg-primary/10"
               )}
             >
+              {category.icon && <category.icon className="h-3.5 w-3.5" />}
               {category.name}
             </Link>
           ))}

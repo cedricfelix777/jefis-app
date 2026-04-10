@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
@@ -8,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Camera, Edit, Grid, UserPlus, Check, Video, MessageCircle, User as UserIcon, Building, Store } from 'lucide-react';
+import { Camera, Edit, Grid, UserPlus, Check, Video, MessageCircle, User as UserIcon, Building, Store, Bookmark } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -60,7 +59,7 @@ export default function ProfilePage() {
 
     const listingsQuery = useMemoFirebase(() => {
         if (!listingsCollectionRef) return null;
-        return query(listingsCollectionRef, where('seller.id', '==', userId));
+        return query(listingsCollectionRef, where('userId', '==', userId));
     }, [listingsCollectionRef, userId]);
 
     const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(listingsQuery);
@@ -77,6 +76,18 @@ export default function ProfilePage() {
     if (!isProfileLoading && !profile) {
         notFound();
     }
+
+    const sendPushNotification = async (receiverId: string, title: string, body: string, data?: any) => {
+        try {
+            await fetch('/api/send-notification', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ receiverId, title, body, data }),
+            });
+        } catch (err) {
+            console.error("Push notification failed:", err);
+        }
+    };
 
     const handleFollowToggle = async () => {
         if (!currentUser?.uid) {
@@ -102,6 +113,15 @@ export default function ProfilePage() {
                 followerId: currentUser?.uid,
                 timestamp: serverTimestamp()
             }, {});
+            
+            // Trigger push notification for new follower
+            sendPushNotification(
+                userId,
+                "New Follower!",
+                `${currentUser.displayName || 'Someone'} started following you. Check their profile!`,
+                { followerId: currentUser.uid, type: 'follow' }
+            );
+
             toast({
                 title: "Followed",
                 description: `You are now following ${profile?.displayName}.`,
@@ -144,7 +164,7 @@ export default function ProfilePage() {
                                         <VerificationBadge status={profile?.verificationStatus} />
                                     </CardTitle>
                                     <p className="text-sm text-muted-foreground">
-                                        Joined {new Date(profile?.createdAt).toLocaleDateString()}
+                                        Joined {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString() : 'Recently'}
                                     </p>
                                 </div>
                             </div>

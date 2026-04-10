@@ -1,15 +1,16 @@
-
 'use client';
 
 import { useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProductCard } from '@/components/product-card';
 import { SocialPostCard } from '@/components/social-post-card';
+import { ReelCard } from '@/components/reel-card';
 import { products } from '@/lib/data';
 import { socialPosts } from '@/lib/social-data';
+import { allReels } from '@/lib/reels-data';
 import { useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
-import { User, Flame, Users, Rss } from 'lucide-react';
+import { Flame, Users, Rss, Sparkles } from 'lucide-react';
 
 export default function FeedsPage() {
   const { user, firestore } = useUser();
@@ -26,25 +27,27 @@ export default function FeedsPage() {
     return following.map(f => f.id);
   }, [following]);
 
-  // For "For You" feed, mix products and social posts and sort by date
+  // Combined feed logic: Products, Social Posts, and Reels
   const forYouFeed = useMemo(() => {
     const combined = [
       ...products.map(p => ({ ...p, type: 'product', date: new Date(p.postedAt) })),
-      ...socialPosts.map(p => ({ ...p, type: 'social', date: new Date(p.createdAt) }))
+      ...socialPosts.map(p => ({ ...p, type: 'social', date: new Date(p.createdAt) })),
+      ...allReels.map(r => ({ ...r, type: 'reel', date: new Date(r.createdAt) }))
     ];
     return combined.sort((a, b) => b.date.getTime() - a.date.getTime());
   }, []);
 
-  // For "Following" feed, filter products and posts by followed user IDs
   const followingFeed = useMemo(() => {
     if (isFollowingLoading || !followingIds.length) return [];
     
     const followedProducts = products.filter(p => followingIds.includes(p.seller.id));
     const followedSocialPosts = socialPosts.filter(p => followingIds.includes(p.userId));
+    const followedReels = allReels.filter(r => followingIds.includes(r.user.id));
 
     const combined = [
       ...followedProducts.map(p => ({ ...p, type: 'product', date: new Date(p.postedAt) })),
-      ...followedSocialPosts.map(p => ({ ...p, type: 'social', date: new Date(p.createdAt) }))
+      ...followedSocialPosts.map(p => ({ ...p, type: 'social', date: new Date(p.createdAt) })),
+      ...followedReels.map(r => ({ ...r, type: 'reel', date: new Date(r.createdAt) }))
     ];
     return combined.sort((a, b) => b.date.getTime() - a.date.getTime());
   }, [followingIds, isFollowingLoading]);
@@ -52,9 +55,12 @@ export default function FeedsPage() {
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-headline font-bold text-primary">Feeds</h1>
+        <h1 className="text-4xl font-headline font-bold text-primary flex items-center justify-center gap-3">
+          <Sparkles className="h-8 w-8" />
+          Personalized Feeds
+        </h1>
         <p className="text-lg text-muted-foreground mt-2">
-          Discover what's new and what's happening in the community.
+          Your unique mix of products, reels, and stories.
         </p>
       </div>
 
@@ -68,34 +74,26 @@ export default function FeedsPage() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="for-you">
-          <div className="space-y-6 mt-6">
-            {forYouFeed.map((item) => (
-              item.type === 'product' ? (
-                <ProductCard key={`product-${item.id}`} product={item} />
-              ) : (
-                <SocialPostCard key={`social-${item.id}`} post={item} />
-              )
+          <div className="space-y-8 mt-6">
+            {forYouFeed.map((item: any) => (
+              <FeedItem key={`${item.type}-${item.id}`} item={item} />
             ))}
           </div>
         </TabsContent>
         <TabsContent value="following">
-           <div className="space-y-6 mt-6">
+           <div className="space-y-8 mt-6">
             {isFollowingLoading ? (
-                <p className="text-muted-foreground text-center">Loading feed...</p>
+                <p className="text-muted-foreground text-center">Loading your personalized circle...</p>
             ) : followingFeed.length > 0 ? (
-                followingFeed.map((item) => (
-                    item.type === 'product' ? (
-                        <ProductCard key={`follow-product-${item.id}`} product={item} />
-                    ) : (
-                        <SocialPostCard key={`follow-social-${item.id}`} post={item} />
-                    )
+                followingFeed.map((item: any) => (
+                    <FeedItem key={`follow-${item.type}-${item.id}`} item={item} />
                 ))
             ) : (
                 <div className="text-center py-20 text-muted-foreground">
                     <Rss className="mx-auto h-12 w-12" />
-                    <h3 className="mt-4 text-lg font-semibold">Your Feed is Quiet</h3>
+                    <h3 className="mt-4 text-lg font-semibold">Your Circle is Quiet</h3>
                     <p className="mt-2 text-sm">
-                        Follow people to see their posts and listings here.
+                        Follow sellers and creators to see their business listings and reels here.
                     </p>
                 </div>
             )}
@@ -104,4 +102,15 @@ export default function FeedsPage() {
       </Tabs>
     </div>
   );
+}
+
+function FeedItem({ item }: { item: any }) {
+    if (item.type === 'product') return <ProductCard product={item} />;
+    if (item.type === 'social') return <SocialPostCard post={item} />;
+    if (item.type === 'reel') return (
+        <div className="border rounded-xl overflow-hidden bg-black aspect-[9/16] max-h-[600px] mx-auto">
+            <ReelCard reel={item} />
+        </div>
+    );
+    return null;
 }

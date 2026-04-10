@@ -63,6 +63,7 @@ const formatFileSize = (bytes?: number) => {
 export function SocialPostCard({ post }: { post: SocialPost }) {
     const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(post.likes);
+    const [commentText, setCommentText] = useState("");
     const { user } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
@@ -122,6 +123,25 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
             );
         }
     };
+
+    const handleCommentSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!checkAuth()) return;
+        if (!commentText.trim()) return;
+
+        // In a real app, save to Firestore here. For now, trigger notification.
+        if (post.userId !== user?.uid) {
+            sendPushNotification(
+                post.userId,
+                "New Comment",
+                `${user?.displayName || 'Someone'} commented on your post: "${commentText.substring(0, 30)}..."`,
+                { postId: post.id, type: 'post_comment' }
+            );
+        }
+
+        toast({ title: "Comment posted!" });
+        setCommentText("");
+    }
     
     const handleShare = async () => {
         const shareData = {
@@ -282,13 +302,19 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                                 </div>
                             </ScrollArea>
                             <div className="mt-auto border-t -mx-6 px-4 pt-4 bg-background">
-                                <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if(checkAuth()) toast({title: "Comment posted!"}); }}>
+                                <form className="flex items-center gap-2" onSubmit={handleCommentSubmit}>
                                     <Avatar className="h-8 w-8">
                                         <AvatarImage src={user?.photoURL || undefined} />
                                         <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                                     </Avatar>
-                                    <Input name="comment-input" placeholder="Add a comment..." className="flex-1" disabled={!user} />
-                                    <Button type="submit" size="icon" disabled={!user}>
+                                    <Input 
+                                        value={commentText}
+                                        onChange={(e) => setCommentText(e.target.value)}
+                                        placeholder="Add a comment..." 
+                                        className="flex-1" 
+                                        disabled={!user} 
+                                    />
+                                    <Button type="submit" size="icon" disabled={!user || !commentText.trim()}>
                                         <Send className="h-4 w-4" />
                                     </Button>
                                 </form>
