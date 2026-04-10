@@ -1,18 +1,6 @@
 {
   "rules": {
-    "auctions": {
-      "$auctionId": {
-        ".read": "true",
-        ".write": "auth != null",
-        ".validate":
-          "(!data.exists() && newData.child('created_by').val() === auth.uid && newData.hasChildren(['title', 'product_image', 'timer_end', 'current_bid', 'created_by'])) || " +
-          "(data.exists() && " +
-            "newData.child('current_bid').val() > data.child('current_bid').val() && " +
-            "newData.child('highest_bidder_id').val() === auth.uid && " +
-            "data.child('timer_end').val() > now && " +
-            "newData.child('created_by').val() === data.child('created_by').val() && " +
-            "newData.child('title').val() === data.child('title').val())"
-      }
-    }
+    ".read": "false",
+    ".write": "false"
   }
 }
