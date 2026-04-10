@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -23,7 +22,6 @@ import {
     Plus, 
     Smile, 
     Camera, 
-    Gavel, 
     Users, 
     MapPin, 
     Image as ImageIcon, 
@@ -659,9 +657,6 @@ export default function ConversationPage() {
                                 <div className="flex items-center gap-1">
                                     <Button size="icon" variant="ghost" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-indigo-300" : "text-primary")} onClick={startRecording}>
                                         <Mic className="h-6 w-6" />
-                                    </Button>
-                                    <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full" onClick={() => handleFeatureAction('Auction Bid Triggered')}>
-                                        <Gavel className={cn("h-6 w-6", isMeeting ? "text-indigo-400" : "text-amber-600")} />
                                     </Button>
                                 </div>
                             )}
