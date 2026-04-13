@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SearchForm } from "./search-form";
 import { NotificationBell } from "./notification-bell";
 import { Button } from "./ui/button";
-import { Star } from "lucide-react";
+import { Star, Gamepad2 } from "lucide-react";
 
 export function SiteHeader() {
   return (
@@ -21,6 +21,12 @@ export function SiteHeader() {
                 <Link href="/?query=events">
                     <Star className="h-5 w-5" />
                     <span className="sr-only">Events</span>
+                </Link>
+            </Button>
+            <Button variant="ghost" size="icon" asChild>
+                <Link href="/gaming">
+                    <Gamepad2 className="h-5 w-5" />
+                    <span className="sr-only">Gaming Zone</span>
                 </Link>
             </Button>
             <NotificationBell />
