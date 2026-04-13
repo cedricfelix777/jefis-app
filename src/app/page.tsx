@@ -1,3 +1,4 @@
+
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 import { events } from "@/lib/events-data";
@@ -6,6 +7,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { ReelsRow } from "@/components/reels-row";
 import { Compass, Sparkles, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { TickerTape } from "@/components/ticker-tape";
 
 export default function Home({
   searchParams,
@@ -69,8 +71,22 @@ export default function Home({
   const remainingProducts = filteredProducts.slice(6);
   const showReels = searchQuery === "" && filteredProducts.length > 6;
 
+  const newsItems = [
+    "Flash Sale: 20% off all Apple accessories in Dar es Salaam stores! ✨",
+    "Upcoming Event: Nyama Choma Festival tickets now available on Simu Ze2. 🎫",
+    "Top Seller: Gadget World just hit 1,000 verified sales! 🏆",
+    "New Feature: You can now join Professional Communities for B2B networking. 💼",
+    "Trending: Demand for Solar Appliances is rising in Arusha region. ☀️",
+  ];
+
   return (
     <div className="container py-8 space-y-12">
+      {searchQuery === "" && (
+        <div className="-mx-4 -mt-8 mb-8">
+          <TickerTape items={newsItems} variant="primary" />
+        </div>
+      )}
+
       {showEvents && (
         <div>
           <h2 className="text-2xl font-headline font-bold mb-4 flex items-center gap-2">

@@ -6,7 +6,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Bell, Trash2, AlarmClock } from 'lucide-react';
+import { PlusCircle, Bell, Trash2, AlarmClock, CalendarDays } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -18,6 +18,7 @@ import { collection, query, where, Timestamp, doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { ToastAction } from '@/components/ui/toast';
 import { useLifeSyncStore } from '@/lib/store';
+import { TickerTape } from '@/components/ticker-tape';
 
 type ReminderType = 'notification' | 'alarm';
 
@@ -77,6 +78,11 @@ export default function SchedulerPage() {
         const selectedDateStr = format(date, 'yyyy-MM-dd');
         return tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr).sort((a,b) => a.time.localeCompare(b.time));
     }, [tasks, date]);
+
+    const tickerItems = useMemo(() => {
+        if (!dailyTasks || dailyTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
+        return dailyTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
+    }, [dailyTasks]);
 
     const scheduleNotificationsForTask = (task: Task) => {
         // Clear any existing timeouts for this task to prevent duplicates
@@ -239,8 +245,13 @@ export default function SchedulerPage() {
     }
 
   return (
-    <div className="container max-w-6xl mx-auto py-12 px-4 pb-24">
-        <h1 className="text-4xl font-headline font-bold text-primary mb-8">
+    <div className="container max-w-6xl mx-auto py-8 px-4 pb-24 space-y-8">
+        <div className="-mx-4">
+            <TickerTape items={tickerItems} variant="accent" />
+        </div>
+
+        <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
+          <CalendarDays className="h-10 w-10" />
           Scheduler
         </h1>
 
@@ -381,7 +392,7 @@ export default function SchedulerPage() {
                     mode="single"
                     selected={date}
                     onSelect={setDate}
-                    className="rounded-md border"
+                    className="rounded-md border shadow-lg bg-card"
                     weekStartsOn={1}
                 />
             </div>
