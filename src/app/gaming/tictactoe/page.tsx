@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Hash, Plus, Users, User, Loader2, ArrowLeft, Shield } from 'lucide-react';
+import { Hash, Plus, Users, User, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -181,9 +181,10 @@ export default function TicTacToeLobbyPage() {
                                     Join Game
                                 </Button>
                             </CardContent>
-                        </div>
-                    </TabsContent>
-                </Tabs>
-            </div>
+                        </Card>
+                    </div>
+                </TabsContent>
+            </Tabs>
+        </div>
     );
 }
