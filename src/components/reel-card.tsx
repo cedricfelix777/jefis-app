@@ -16,6 +16,7 @@ import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from 'date-fns';
+import { cn } from "@/lib/utils";
 
 interface ReelCardProps {
     reel: Reel;
@@ -63,15 +64,23 @@ export function ReelCard({ reel }: ReelCardProps) {
           ([entry]) => {
             if (entry.isIntersecting) {
               video.muted = isMuted;
-              const playPromise = video.play();
-              if (playPromise !== undefined) {
-                playPromise
-                  .then(() => setIsPlaying(true))
-                  .catch(error => {
-                    if (error.name !== 'AbortError') {
-                      console.error("Autoplay prevented:", error);
-                    }
-                  });
+              // Only attempt play if we have a source
+              if (video.src) {
+                const playPromise = video.play();
+                if (playPromise !== undefined) {
+                  playPromise
+                    .then(() => setIsPlaying(true))
+                    .catch(error => {
+                      // Silently ignore transient playback errors common during scrolling
+                      if (
+                        error.name === 'AbortError' || 
+                        error.name === 'NotSupportedError'
+                      ) {
+                        return;
+                      }
+                      console.error("Video autoplay error:", error);
+                    });
+                }
               }
             } else {
               video.pause();
@@ -164,6 +173,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                 src={reel.videoUrl}
                 loop
                 playsInline
+                preload="metadata"
                 muted={isMuted}
                 className="h-full w-full object-cover cursor-pointer"
                 onClick={togglePlay}
