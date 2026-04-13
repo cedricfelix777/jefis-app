@@ -9,16 +9,19 @@ import { Compass, Sparkles, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { TickerTape } from "@/components/ticker-tape";
 
-export default function Home({
+/**
+ * @fileOverview The Home page of Simu Ze2.
+ * Next.js 15: searchParams is now a Promise and must be awaited.
+ */
+
+export default async function Home({
   searchParams,
 }: {
-  searchParams?: {
-    query?: string;
-    subCategory?: string;
-  };
+  searchParams: Promise<{ query?: string; subCategory?: string }>;
 }) {
-  const searchQuery = searchParams?.query || "";
-  const subCategoryQuery = searchParams?.subCategory || "";
+  const resolvedParams = await searchParams;
+  const searchQuery = resolvedParams.query || "";
+  const subCategoryQuery = resolvedParams.subCategory || "";
 
   const showEvents = searchQuery === "" || searchQuery === "events";
   const showProducts = searchQuery !== "events";
