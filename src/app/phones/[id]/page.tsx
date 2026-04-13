@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, type TouchEvent } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { type Comment as CommentType, products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink, Reply } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
@@ -39,6 +39,7 @@ import {
 import { VerificationBadge } from '@/components/verification-badge';
 import { UserActionsMenu } from '@/components/user-actions-menu';
 import { Input } from '@/components/ui/input';
+import { cn } from "@/lib/utils";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -619,15 +620,15 @@ export default function ProductDetailPage() {
                 </Avatar>
                 <div className="flex-1 space-y-2">
                     {replyingTo && (
-                        <div className="text-sm text-muted-foreground flex items-center gap-2">
-                            Replying to {comments?.find(c => c.id === replyingTo)?.userName || 'a comment'}
+                        <div className="text-sm text-muted-foreground flex items-center justify-between bg-muted p-2 rounded-t-lg">
+                            <span>Replying to {comments?.find(c => c.id === replyingTo)?.userName || 'a comment'}</span>
                             <Button variant="ghost" size="sm" className="h-auto p-0" onClick={() => setReplyingTo(null)}><X className="h-3 w-3"/></Button>
                         </div>
                     )}
                     <div className="relative">
                         <Textarea 
                             placeholder={user ? "Write a comment..." : "Please log in to write a comment..."}
-                            className="pr-12 min-h-[100px]"
+                            className={cn("pr-12 min-h-[100px]", replyingTo && "rounded-t-none")}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             disabled={!user || isUploading}
@@ -699,8 +700,53 @@ function CommentItem({ comment, onReply, onLikeComment, onTogglePin, isSeller }:
     onTogglePin: () => void,
     isSeller: boolean
 }) {
+    const touchStart = useRef<number | null>(null);
+    const [swipeOffset, setSwipeOffset] = useState(0);
+    const [hasTriggeredHaptic, setHasTriggeredHaptic] = useState(false);
+
+    const handleTouchStart = (e: TouchEvent) => {
+        touchStart.current = e.targetTouches[0].clientX;
+        setHasTriggeredHaptic(false);
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+        if (touchStart.current === null) return;
+        const currentX = e.targetTouches[0].clientX;
+        const diff = currentX - touchStart.current;
+        
+        if (diff > 0) {
+            const offset = Math.min(diff, 100);
+            setSwipeOffset(offset);
+            
+            if (offset >= 60 && !hasTriggeredHaptic) {
+                if (window.navigator.vibrate) window.navigator.vibrate(10);
+                setHasTriggeredHaptic(true);
+            }
+        }
+    };
+
+    const handleTouchEnd = () => {
+        if (swipeOffset >= 60) {
+            onReply(comment.id);
+        }
+        setSwipeOffset(0);
+        touchStart.current = null;
+    };
+
     return (
-        <div className={cn("flex items-start gap-3 p-3 rounded-lg transition-colors", comment.isPinned ? "bg-primary/5 border border-primary/20" : "")}>
+        <div 
+            className={cn("flex items-start gap-3 p-3 rounded-lg transition-all relative", comment.isPinned ? "bg-primary/5 border border-primary/20" : "")}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            style={{ transform: `translateX(${swipeOffset}px)`, transition: touchStart.current ? 'none' : 'transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28)' }}
+        >
+            {swipeOffset > 20 && (
+                <div className="absolute -left-10 top-1/2 -translate-y-1/2 opacity-50">
+                    <Reply className={cn("h-5 w-5", swipeOffset >= 60 ? "text-primary opacity-100 scale-110" : "text-muted-foreground")} />
+                </div>
+            )}
+
             <Link href={`/profile/${comment.userId}`}>
                 <Avatar className="h-8 w-8 border">
                     <AvatarImage src={comment.userAvatar} alt={comment.userName} />
@@ -712,8 +758,8 @@ function CommentItem({ comment, onReply, onLikeComment, onTogglePin, isSeller }:
                     <div className="flex items-center gap-2">
                         <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
                         {comment.isPinned && (
-                            <Badge variant="secondary" className="text-[10px] h-4 gap-1 px-1">
-                                <Pin className="h-2.5 w-2.5 fill-current" /> Pinned
+                            <Badge variant="secondary" className="text-[8px] h-4 gap-1 px-1">
+                                <Pin className="h-2 w-2 fill-current" /> Pinned
                             </Badge>
                         )}
                         <span className="text-xs text-muted-foreground">

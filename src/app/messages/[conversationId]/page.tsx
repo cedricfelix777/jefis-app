@@ -60,10 +60,11 @@ import {
     AlarmClock,
     DollarSign,
     CheckCircle2,
-    Star
+    Star,
+    Reply
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, useMemo } from 'react';
+import { useEffect, useRef, useState, type FormEvent, useMemo, type TouchEvent } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
@@ -110,6 +111,7 @@ type Message = {
     },
     readBy?: string[];
     location?: { lat: number; lon: number };
+    replyToId?: string;
 };
 
 type UserProfile = {
@@ -150,6 +152,8 @@ export default function ConversationPage() {
     const [isMediaDocsOpen, setIsMediaDocsOpen] = useState(false);
     const [isClearChatOpen, setIsClearChatOpen] = useState(false);
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
+    
+    const [replyingTo, setReplyingTo] = useState<Message | null>(null);
     
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -256,16 +260,23 @@ export default function ConversationPage() {
         const trimmedMessage = messageText.trim();
         if (!trimmedMessage || !currentUser || !messagesCollectionRef) return;
         
-        addDocumentNonBlocking(messagesCollectionRef, {
+        const msgData: any = {
             text: trimmedMessage,
             senderId: currentUser.uid,
             timestamp: serverTimestamp(),
             readBy: [currentUser.uid],
-        });
+        };
+
+        if (replyingTo) {
+            msgData.replyToId = replyingTo.id;
+        }
+
+        addDocumentNonBlocking(messagesCollectionRef, msgData);
         
         updateConversationMetadata(trimmedMessage);
         sendNotification(trimmedMessage);
         setMessageText('');
+        setReplyingTo(null);
     };
 
     const sendNotification = (messageContent: string) => {
@@ -577,6 +588,8 @@ export default function ConversationPage() {
                             otherUser={otherUser}
                             conversationId={conversationId}
                             isMeeting={isMeeting}
+                            onReply={setReplyingTo}
+                            allMessages={allMessages || []}
                         />
                     ))}
                 </div>
@@ -586,6 +599,21 @@ export default function ConversationPage() {
                 "py-4 sticky bottom-0 px-4 border-t transition-colors",
                 isMeeting ? "bg-indigo-900 border-indigo-800" : "bg-background border-border"
             )}>
+                {replyingTo && (
+                    <div className="bg-muted/50 p-2 px-4 flex items-center justify-between rounded-t-xl mb-2 animate-in slide-in-from-bottom-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-1 h-full bg-primary rounded-full min-h-[20px]" />
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold text-primary uppercase">Replying to {replyingTo.senderId === currentUser.uid ? "You" : (convo?.participantDetails?.[replyingTo.senderId]?.displayName || "User")}</p>
+                                <p className="text-xs text-muted-foreground truncate">{replyingTo.text || "Media message"}</p>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReplyingTo(null)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )}
+
                 {isRecording ? (
                      <div className="flex items-center gap-2">
                         <Button variant="destructive" size="icon" onClick={stopRecording}>
@@ -916,7 +944,7 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
                                     </div>
                                     <div className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-100 rounded-xl">
                                         <p className="text-[10px] text-red-600 font-bold uppercase">Expenses</p>
-                                        <p className="text-lg font-black text-red-700 dark:text-red-400">TZS 4.2M</p>
+                                        <p className="text-lg font-black text-red-700 dark:text-green-400">TZS 4.2M</p>
                                     </div>
                                 </div>
 
@@ -1105,11 +1133,16 @@ interface MessageBubbleProps {
     otherUser: UserProfile | null;
     conversationId: string;
     isMeeting: boolean;
+    onReply: (msg: Message) => void;
+    allMessages: Message[];
 }
 
-function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting }: MessageBubbleProps) {
+function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting, onReply, allMessages }: MessageBubbleProps) {
     const { firestore, user: currentUser } = useFirebase();
     const messageRef = useRef<HTMLDivElement>(null);
+    const touchStart = useRef<number | null>(null);
+    const [swipeOffset, setSwipeOffset] = useState(0);
+    const [hasTriggeredHaptic, setHasTriggeredHaptic] = useState(false);
 
     useEffect(() => {
         if (!messageRef.current || !firestore || !currentUser || isOwnMessage) return;
@@ -1131,11 +1164,58 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
         return () => observer.disconnect();
     }, [message, firestore, currentUser, isOwnMessage, conversationId]);
 
+    const handleTouchStart = (e: TouchEvent) => {
+        touchStart.current = e.targetTouches[0].clientX;
+        setHasTriggeredHaptic(false);
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+        if (touchStart.current === null) return;
+        const currentX = e.targetTouches[0].clientX;
+        const diff = currentX - touchStart.current;
+        
+        if (diff > 0) {
+            const offset = Math.min(diff, 100);
+            setSwipeOffset(offset);
+            
+            if (offset >= 60 && !hasTriggeredHaptic) {
+                if (window.navigator.vibrate) window.navigator.vibrate(10);
+                setHasTriggeredHaptic(true);
+            }
+        }
+    };
+
+    const handleTouchEnd = () => {
+        if (swipeOffset >= 60) {
+            onReply(message);
+        }
+        setSwipeOffset(0);
+        touchStart.current = null;
+    };
+
+    const repliedMessage = useMemo(() => {
+        if (!message.replyToId) return null;
+        return allMessages.find(m => m.id === message.replyToId);
+    }, [message.replyToId, allMessages]);
+
     const isRead = isOwnMessage && otherUser && message.readBy?.includes(otherUser.id);
     const sentAt = message.timestamp?.toDate ? format(message.timestamp.toDate(), 'p') : '';
 
     return (
-        <div ref={messageRef} className={cn("flex items-end gap-2", isOwnMessage ? 'justify-end' : '')}>
+        <div 
+            ref={messageRef} 
+            className={cn("flex items-end gap-2 relative group", isOwnMessage ? 'justify-end' : '')}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            style={{ transform: `translateX(${swipeOffset}px)`, transition: touchStart.current ? 'none' : 'transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28)' }}
+        >
+            {swipeOffset > 20 && (
+                <div className="absolute -left-10 top-1/2 -translate-y-1/2 opacity-50 animate-in fade-in zoom-in duration-200">
+                    <Reply className={cn("h-5 w-5", swipeOffset >= 60 ? "text-primary opacity-100 scale-110" : "text-muted-foreground")} />
+                </div>
+            )}
+
             {!isOwnMessage && (
                 <Avatar className="h-8 w-8 self-end">
                     <AvatarImage src={otherUser?.profilePictureUrl} />
@@ -1146,11 +1226,20 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
             )}
             <div className="max-w-[80%]">
                 <div className={cn(
-                    "rounded-2xl p-3 text-sm shadow-sm", 
+                    "rounded-2xl p-3 text-sm shadow-sm relative", 
                     isOwnMessage 
                         ? (isMeeting ? 'bg-white text-indigo-900 rounded-br-none' : 'bg-primary text-primary-foreground rounded-br-none') 
                         : (isMeeting ? 'bg-indigo-800 text-white rounded-bl-none' : 'bg-muted rounded-bl-none')
                 )}>
+                    {repliedMessage && (
+                        <div className={cn(
+                            "mb-2 p-2 rounded-lg text-[10px] border-l-4 opacity-80 min-w-[100px]",
+                            isOwnMessage ? "bg-black/10 border-white/50" : "bg-white/10 border-primary"
+                        )}>
+                            <p className="font-bold uppercase mb-0.5">Reference</p>
+                            <p className="truncate italic">{repliedMessage.text || "Media message"}</p>
+                        </div>
+                    )}
                     <MediaDisplay message={message} />
                     {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
                 </div>

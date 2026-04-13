@@ -83,8 +83,15 @@ export default function HowToUsePage() {
                     <div className="flex gap-3">
                         <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
                         <div>
-                            <p className="font-bold">Horizontal Swipe</p>
-                            <p className="text-muted-foreground">Swipe left or right anywhere on main feeds to quickly switch between tabs.</p>
+                            <p className="font-bold">Swipe-to-Reply</p>
+                            <p className="text-muted-foreground">Swipe any message or comment to the right until you feel a "click" to instantly start a reply.</p>
+                        </div>
+                    </div>
+                    <div className="flex gap-3">
+                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
+                        <div>
+                            <p className="font-bold">Two-Finger Tap to Save</p>
+                            <p className="text-muted-foreground">Tap any business ad with two fingers to add it to your Saved list with a cool animation.</p>
                         </div>
                     </div>
                     <div className="flex gap-3">
@@ -97,8 +104,8 @@ export default function HowToUsePage() {
                     <div className="flex gap-3">
                         <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
                         <div>
-                            <p className="font-bold">Swipe Up/Down</p>
-                            <p className="text-muted-foreground">In the Reels tab, swipe vertically to discover the next viral video.</p>
+                            <p className="font-bold">Swipe Left/Right</p>
+                            <p className="text-muted-foreground">Swipe anywhere on main feeds to switch sections (Home, Reels, etc.).</p>
                         </div>
                     </div>
                 </CardContent>

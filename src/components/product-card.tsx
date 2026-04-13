@@ -11,13 +11,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle, Bookmark } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle, Bookmark, FolderHeart } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type TouchEvent } from "react";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -35,10 +35,13 @@ export function ProductCard({ product }: ProductCardProps) {
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   const isSaved = savedItems.includes(product.id);
   const lastTap = useRef<number>(0);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSaveToggle = (e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent navigating to product page
-    e.stopPropagation(); // Stop event bubbling
+  const handleSaveToggle = (e?: React.MouseEvent) => {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
 
     let newSavedItems;
     if (isSaved) {
@@ -46,10 +49,24 @@ export function ProductCard({ product }: ProductCardProps) {
         toast({ title: "Unsaved", description: "Product removed from your saved items." });
     } else {
         newSavedItems = [...savedItems, product.id];
+        setIsSaving(true);
+        setTimeout(() => setIsSaving(false), 800);
         toast({ title: "Saved!", description: "Product added to your saved items." });
     }
     setSavedItems(newSavedItems);
   }
+
+  const handleTouchStart = (e: TouchEvent) => {
+    // Detect two-finger tap
+    if (e.touches.length === 2) {
+        e.preventDefault();
+        if (!isSaved) {
+            handleSaveToggle();
+        } else {
+            toast({ title: "Already Saved", description: "This item is in your list." });
+        }
+    }
+  };
 
   const handleDoubleTap = (e: React.MouseEvent | React.TouchEvent) => {
     const now = Date.now();
@@ -94,76 +111,88 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link href={`/phones/${product.id}`} className="group" onClick={handleDoubleTap}>
-      <Card className={cn(
-          "h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1",
-          product.status === 'sold-out' && 'opacity-60'
-        )}>
-        <CardHeader className="p-0">
-          <div className="relative h-64 w-full">
-            <Image
-              src={product.imageUrls[0]}
-              alt={`${product.brand} ${product.model}`}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className={cn(
-                "object-cover transition-transform duration-300 ease-in-out group-hover:scale-105",
-                product.status === 'sold-out' && 'grayscale'
-                )}
-              data-ai-hint={product.imageHints[0]}
-            />
-            <div className="absolute top-2 right-2 flex flex-col gap-2">
-                 <Button
-                    variant="secondary"
-                    size="icon"
-                    className="h-8 w-8 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
-                    onClick={handleSaveToggle}
-                  >
-                    <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />
-                  </Button>
-                  {product.status === 'sold-out' ? (
-                      <Badge className="bg-destructive text-destructive-foreground" variant="destructive">
-                          <XCircle className="mr-2 h-4 w-4" />
-                          Sold Out
-                      </Badge>
-                  ) : (
-                      <Badge variant={product.condition === 'New' ? 'default' : 'secondary'}>
-                          {product.condition}
-                      </Badge>
-                  )}
+    <div className="relative">
+        <Link href={`/phones/${product.id}`} className="group" onClick={handleDoubleTap} onTouchStart={handleTouchStart}>
+        <Card className={cn(
+            "h-full flex flex-col overflow-hidden transition-all duration-500 ease-in-out hover:shadow-xl hover:-translate-y-1",
+            product.status === 'sold-out' && 'opacity-60',
+            isSaving && "scale-90 translate-y-20 opacity-50 blur-sm pointer-events-none"
+            )}>
+            <CardHeader className="p-0">
+            <div className="relative h-64 w-full">
+                <Image
+                src={product.imageUrls[0]}
+                alt={`${product.brand} ${product.model}`}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                className={cn(
+                    "object-cover transition-transform duration-300 ease-in-out group-hover:scale-105",
+                    product.status === 'sold-out' && 'grayscale'
+                    )}
+                data-ai-hint={product.imageHints[0]}
+                />
+                <div className="absolute top-2 right-2 flex flex-col gap-2">
+                    <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+                        onClick={handleSaveToggle}
+                    >
+                        <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />
+                    </Button>
+                    {product.status === 'sold-out' ? (
+                        <Badge className="bg-destructive text-destructive-foreground" variant="destructive">
+                            <XCircle className="mr-2 h-4 w-4" />
+                            Sold Out
+                        </Badge>
+                    ) : (
+                        <Badge variant={product.condition === 'New' ? 'default' : 'secondary'}>
+                            {product.condition}
+                        </Badge>
+                    )}
+                </div>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="flex-grow p-4">
-          <div className="flex justify-between items-center text-sm text-muted-foreground mb-2">
-            <div className="flex items-center">
-              {getCategoryIcon()}
-              <span>{product.subCategory ? `${product.category} / ${product.subCategory}` : product.category}</span>
+            </CardHeader>
+            <CardContent className="flex-grow p-4">
+            <div className="flex justify-between items-center text-sm text-muted-foreground mb-2">
+                <div className="flex items-center">
+                {getCategoryIcon()}
+                <span>{product.subCategory ? `${product.category} / ${product.subCategory}` : product.category}</span>
+                </div>
+                <RelativeTime date={product.postedAt} />
             </div>
-            <RelativeTime date={product.postedAt} />
-          </div>
-          <CardTitle className="text-lg font-headline mb-2 truncate">
-            {product.brand} {product.model}
-          </CardTitle>
-          <div className="flex items-center text-sm text-muted-foreground mb-2">
-            <MapPin className="mr-1 h-4 w-4" />
-            <span>{product.seller.location}</span>
-          </div>
-           <div className="flex items-center text-sm text-muted-foreground">
-              <Heart className="mr-1 h-4 w-4 text-destructive" />
-              <span>{product.likes} likes</span>
+            <CardTitle className="text-lg font-headline mb-2 truncate">
+                {product.brand} {product.model}
+            </CardTitle>
+            <div className="flex items-center text-sm text-muted-foreground mb-2">
+                <MapPin className="mr-1 h-4 w-4" />
+                <span>{product.seller.location}</span>
             </div>
-        </CardContent>
-        <CardFooter className="p-4 pt-2 flex-col items-start gap-2">
-          <p className="text-xl font-bold text-primary">
-            {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
-          </p>
-          <div className="flex-wrap gap-2 flex">
-            {product.storage && <Badge variant="outline">{product.storage}</Badge>}
-            {product.color && <Badge variant="outline">{product.color}</Badge>}
-          </div>
-        </CardFooter>
-      </Card>
-    </Link>
+            <div className="flex items-center text-sm text-muted-foreground">
+                <Heart className="mr-1 h-4 w-4 text-destructive" />
+                <span>{product.likes} likes</span>
+                </div>
+            </CardContent>
+            <CardFooter className="p-4 pt-2 flex-col items-start gap-2">
+            <p className="text-xl font-bold text-primary">
+                {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
+            </p>
+            <div className="flex-wrap gap-2 flex">
+                {product.storage && <Badge variant="outline">{product.storage}</Badge>}
+                {product.color && <Badge variant="outline">{product.color}</Badge>}
+            </div>
+            </CardFooter>
+        </Card>
+        </Link>
+
+        {isSaving && (
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-50">
+                <div className="animate-out fade-out zoom-out-50 duration-700 fill-mode-forwards flex flex-col items-center">
+                    <FolderHeart className="h-16 w-16 text-primary animate-bounce" />
+                    <span className="text-primary font-bold text-xs uppercase tracking-tighter">Saving...</span>
+                </div>
+            </div>
+        )}
+    </div>
   );
 }
