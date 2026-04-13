@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Hash, Plus, Users, User, Loader2, ArrowLeft, Shield } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 const levels = [
     { id: '1', name: 'Kariakoo', difficulty: 'Easy', color: 'bg-green-500' },
@@ -181,10 +181,9 @@ export default function TicTacToeLobbyPage() {
                                     Join Game
                                 </Button>
                             </CardContent>
-                        </Card>
-                    </div>
-                </TabsContent>
-            </Tabs>
-        </div>
+                        </div>
+                    </TabsContent>
+                </Tabs>
+            </div>
     );
 }
