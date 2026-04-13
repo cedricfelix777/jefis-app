@@ -1,148 +1,64 @@
+
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useFirebase } from '@/firebase';
-import { ref, set, get } from 'firebase/database';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Gamepad2, Plus, Users, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Gamepad2, ArrowRight, Scissors, Hash } from 'lucide-react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
-export default function GamingZonePage() {
-    const [joinCode, setJoinCode] = useState('');
-    const [isCreating, setIsCreating] = useState(false);
-    const [isJoining, setIsJoining] = useState(false);
-    const { database, user } = useFirebase();
-    const router = useRouter();
-    const { toast } = useToast();
-
-    const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
-
-    const handleCreateRoom = async () => {
-        if (!user || !database) {
-            toast({ variant: 'destructive', title: 'Please login to play' });
-            return;
+export default function GamingZoneHub() {
+    const games = [
+        {
+            id: 'rps',
+            title: 'Rock Paper Scissors',
+            description: 'The classic battle of wits. Play against a friend in real-time.',
+            icon: Scissors,
+            href: '/gaming/rps',
+            color: 'text-primary',
+            bg: 'bg-primary/5',
+            border: 'border-primary/20'
+        },
+        {
+            id: 'tictactoe',
+            title: 'X and O (Tic-Tac-Toe)',
+            description: 'Conquer the city levels against AI or challenge a friend to a match.',
+            icon: Hash,
+            href: '/gaming/tictactoe',
+            color: 'text-blue-500',
+            bg: 'bg-blue-500/5',
+            border: 'border-blue-500/20'
         }
-
-        setIsCreating(true);
-        const code = generateCode();
-        const gameRef = ref(database, `games/${code}`);
-
-        try {
-            await set(gameRef, {
-                code,
-                createdAt: Date.now(),
-                status: 'waiting',
-                players: {
-                    [user.uid]: {
-                        id: user.uid,
-                        name: user.displayName || 'Player 1',
-                        choice: null,
-                        ready: false
-                    }
-                }
-            });
-            router.push(`/gaming/${code}`);
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'Failed to create room' });
-        } finally {
-            setIsCreating(false);
-        }
-    };
-
-    const handleJoinRoom = async () => {
-        if (!user || !database || !joinCode) return;
-
-        setIsJoining(true);
-        const gameRef = ref(database, `games/${joinCode}`);
-
-        try {
-            const snapshot = await get(gameRef);
-            if (!snapshot.exists()) {
-                toast({ variant: 'destructive', title: 'Room not found' });
-                return;
-            }
-
-            const gameData = snapshot.val();
-            const players = gameData.players || {};
-            const playerIds = Object.keys(players);
-
-            if (playerIds.length >= 2 && !playerIds.includes(user.uid)) {
-                toast({ variant: 'destructive', title: 'Room is full' });
-                return;
-            }
-
-            // Join the room
-            await set(ref(database, `games/${joinCode}/players/${user.uid}`), {
-                id: user.uid,
-                name: user.displayName || 'Player 2',
-                choice: null,
-                ready: false
-            });
-
-            router.push(`/gaming/${joinCode}`);
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'Failed to join room' });
-        } finally {
-            setIsJoining(false);
-        }
-    };
+    ];
 
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 h-full flex flex-col items-center justify-center">
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
             <div className="text-center mb-12">
                 <div className="bg-primary/10 p-4 rounded-full inline-block mb-4">
                     <Gamepad2 className="h-12 w-12 text-primary" />
                 </div>
                 <h1 className="text-4xl font-headline font-bold text-primary mb-2">Gaming Zone</h1>
-                <p className="text-muted-foreground">Challenge your friends to a quick battle!</p>
+                <p className="text-muted-foreground">Choose a game and start the fun!</p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6 w-full">
-                <Card className="hover:shadow-md transition-shadow border-primary/20">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Plus className="h-5 w-5 text-primary" />
-                            Create Room
-                        </CardTitle>
-                        <CardDescription>Start a new game and invite a friend</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Button className="w-full" onClick={handleCreateRoom} disabled={isCreating}>
-                            {isCreating ? <Loader2 className="animate-spin mr-2" /> : null}
-                            Generate Code
-                        </Button>
-                    </CardContent>
-                </Card>
-
-                <Card className="hover:shadow-md transition-shadow">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Users className="h-5 w-5 text-primary" />
-                            Join Room
-                        </CardTitle>
-                        <CardDescription>Enter a 6-digit code to join a game</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="code">Room Code</Label>
-                            <Input 
-                                id="code" 
-                                placeholder="e.g. 123456" 
-                                value={joinCode} 
-                                onChange={(e) => setJoinCode(e.target.value)}
-                                maxLength={6}
-                            />
-                        </div>
-                        <Button variant="outline" className="w-full" onClick={handleJoinRoom} disabled={isJoining || joinCode.length < 6}>
-                            {isJoining ? <Loader2 className="animate-spin mr-2" /> : null}
-                            Join Game
-                        </Button>
-                    </CardContent>
-                </Card>
+            <div className="grid md:grid-cols-2 gap-8">
+                {games.map((game) => (
+                    <Link key={game.id} href={game.href}>
+                        <Card className={cn("h-full hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer group", game.border)}>
+                            <CardHeader>
+                                <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", game.bg, game.color)}>
+                                    <game.icon className="h-6 w-6" />
+                                </div>
+                                <CardTitle className="text-2xl">{game.title}</CardTitle>
+                                <CardDescription>{game.description}</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className={cn("flex items-center font-bold text-sm uppercase tracking-wider", game.color)}>
+                                    Play Now <ArrowRight className="ml-2 h-4 w-4" />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </Link>
+                ))}
             </div>
         </div>
     );
