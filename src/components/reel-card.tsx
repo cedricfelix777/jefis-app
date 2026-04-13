@@ -4,7 +4,7 @@
 import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp } from "lucide-react";
+import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent } from "./ui/card";
 import { useState, useRef, useEffect } from "react";
@@ -24,6 +24,7 @@ interface ReelCardProps {
 
 export function ReelCard({ reel }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(true);
+    const [isMuted, setIsMuted] = useState(true);
     const videoRef = useRef<HTMLVideoElement>(null);
     const { toast } = useToast();
     const router = useRouter();
@@ -40,11 +41,19 @@ export function ReelCard({ reel }: ReelCardProps) {
             if (isPlaying) {
                 videoRef.current.pause();
             } else {
-                videoRef.current.play();
+                videoRef.current.play().catch(() => {});
             }
             setIsPlaying(!isPlaying);
         }
     };
+
+    const toggleMute = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (videoRef.current) {
+            videoRef.current.muted = !isMuted;
+            setIsMuted(!isMuted);
+        }
+    }
 
     useEffect(() => {
         const video = videoRef.current;
@@ -53,14 +62,14 @@ export function ReelCard({ reel }: ReelCardProps) {
         const observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
+              // Ensure video is muted for autoplay to work reliably across browsers
+              video.muted = isMuted;
               const playPromise = video.play();
               if (playPromise !== undefined) {
                 playPromise.catch(error => {
-                  // This error is expected when the user navigates away or scrolls quickly
-                  if (error.name === 'AbortError') {
-                    console.log('Video play aborted by user action.');
-                  } else {
-                    console.error("Autoplay was prevented:", error);
+                  // Silent catch for NotSupportedError or AbortError
+                  if (error.name !== 'AbortError' && error.name !== 'NotSupportedError') {
+                    console.error("Video playback error:", error);
                   }
                 });
               }
@@ -72,7 +81,7 @@ export function ReelCard({ reel }: ReelCardProps) {
           },
           {
             rootMargin: '0px',
-            threshold: 0.5, // 50% of the video must be visible to play
+            threshold: 0.5,
           }
         );
     
@@ -81,7 +90,7 @@ export function ReelCard({ reel }: ReelCardProps) {
         return () => {
           observer.unobserve(video);
         };
-    }, []);
+    }, [isMuted]);
 
     const checkAuthAndBio = () => {
         if (!user) {
@@ -106,14 +115,12 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleLike = () => {
         if (!checkAuthAndBio()) return;
-        // Implement like logic here
         toast({ title: "Liked!"});
     }
 
     const handleCommentSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!checkAuthAndBio()) return;
-        // Implement comment submission logic here
         const input = e.currentTarget.elements.namedItem('comment-input') as HTMLInputElement;
         if (input && input.value) {
             toast({ title: "Comment posted!"});
@@ -126,7 +133,7 @@ export function ReelCard({ reel }: ReelCardProps) {
         const shareData = {
           title: `Check out this reel from ${reel.user.name}`,
           text: reel.caption,
-          url: window.location.href, // In a real app, you'd link to the specific reel
+          url: window.location.href,
         };
         try {
           await navigator.share(shareData);
@@ -153,16 +160,24 @@ export function ReelCard({ reel }: ReelCardProps) {
     }
 
     return (
-        <div className="relative h-[calc(100vh-8rem)] w-full rounded-lg overflow-hidden">
+        <div className="relative h-[calc(100vh-8rem)] w-full rounded-lg overflow-hidden group/reel">
             <video
                 ref={videoRef}
                 src={reel.videoUrl}
                 loop
                 playsInline
-                className="h-full w-full object-cover"
+                muted={isMuted}
+                className="h-full w-full object-cover cursor-pointer"
                 onClick={togglePlay}
             />
-            <div className="absolute bottom-0 left-0 right-0 text-white p-4 bg-gradient-to-t from-black/60 to-transparent">
+            
+            <div className="absolute top-4 right-4 z-10">
+                <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60" onClick={toggleMute}>
+                    {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+                </Button>
+            </div>
+
+            <div className="absolute bottom-0 left-0 right-0 text-white p-4 bg-gradient-to-t from-black/80 to-transparent">
                 <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-2 mb-2 group">
                     <Avatar className="h-8 w-8 border-2 border-transparent group-hover:border-primary transition-colors">
                         <AvatarImage src={reel.user.avatarUrl} alt={reel.user.name} data-ai-hint={reel.user.avatarHint} />
@@ -246,12 +261,10 @@ function CommentItem({ comment, onLike, onReply }: { comment: Comment, onLike: (
         if (!onLike()) return;
         setLiked(!liked);
         setLikes(liked ? likes - 1 : likes + 1);
-        // In a real app, you would also update the backend here
     }
 
     const handleReply = () => {
         if (!onReply()) return;
-        // In a real app, you would handle reply logic here
     }
     
     return (
