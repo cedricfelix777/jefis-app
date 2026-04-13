@@ -1,7 +1,8 @@
-
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Keyboard, Zap, MousePointer2 } from 'lucide-react';
 
 const instructions = [
     {
@@ -44,22 +45,79 @@ const instructions = [
 
 export default function HowToUsePage() {
     return (
-      <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-        <h1 className="text-4xl font-headline font-bold mb-8 text-primary">How to Use Simu Ze2</h1>
-        <p className="text-lg text-muted-foreground mb-8">
-            Welcome! Here's a quick guide to help you get the most out of the app.
-        </p>
+      <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-12">
+        <div>
+            <h1 className="text-4xl font-headline font-bold mb-4 text-primary">How to Use Simu Ze2</h1>
+            <p className="text-lg text-muted-foreground">
+                Welcome! Here's a quick guide to help you get the most out of the app with ease and speed.
+            </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+            <Card className="bg-primary/5 border-primary/20">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Keyboard className="h-5 w-5 text-primary" />
+                        Power Shortcuts
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                    <div className="flex justify-between border-b pb-1"><span>Go Home</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">H</kbd></div>
+                    <div className="flex justify-between border-b pb-1"><span>Watch Reels</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">R</kbd></div>
+                    <div className="flex justify-between border-b pb-1"><span>Publish Content</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">P</kbd></div>
+                    <div className="flex justify-between border-b pb-1"><span>Social Feed</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">S</kbd></div>
+                    <div className="flex justify-between border-b pb-1"><span>Messages</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">M</kbd></div>
+                    <div className="flex justify-between border-b pb-1"><span>Ask Estel (AI)</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">A</kbd></div>
+                    <div className="flex justify-between border-b pb-1"><span>Focus Search</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">/</kbd></div>
+                </CardContent>
+            </Card>
+
+            <Card className="bg-accent/5 border-accent/20">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Zap className="h-5 w-5 text-accent" />
+                        Master the Gestures
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 text-sm">
+                    <div className="flex gap-3">
+                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
+                        <div>
+                            <p className="font-bold">Horizontal Swipe</p>
+                            <p className="text-muted-foreground">Swipe left or right anywhere on main feeds to quickly switch between tabs.</p>
+                        </div>
+                    </div>
+                    <div className="flex gap-3">
+                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
+                        <div>
+                            <p className="font-bold">Double-Tap to Like</p>
+                            <p className="text-muted-foreground">Quickly double-tap any product or post card to add a like.</p>
+                        </div>
+                    </div>
+                    <div className="flex gap-3">
+                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
+                        <div>
+                            <p className="font-bold">Swipe Up/Down</p>
+                            <p className="text-muted-foreground">In the Reels tab, swipe vertically to discover the next viral video.</p>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
         
-        <Accordion type="single" collapsible defaultValue="item-0" className="w-full">
-            {instructions.map((item, index) => (
-                <AccordionItem value={`item-${index}`} key={index}>
-                    <AccordionTrigger className="text-xl font-semibold">{item.title}</AccordionTrigger>
-                    <AccordionContent className="space-y-4 pt-2">
-                        <p className="text-base text-foreground/80 leading-relaxed whitespace-pre-line">{item.content}</p>
-                    </AccordionContent>
-                </AccordionItem>
-            ))}
-        </Accordion>
+        <div>
+            <h2 className="text-2xl font-bold mb-6">General Instructions</h2>
+            <Accordion type="single" collapsible defaultValue="item-0" className="w-full">
+                {instructions.map((item, index) => (
+                    <AccordionItem value={`item-${index}`} key={index}>
+                        <AccordionTrigger className="text-xl font-semibold">{item.title}</AccordionTrigger>
+                        <AccordionContent className="space-y-4 pt-2">
+                            <p className="text-base text-foreground/80 leading-relaxed whitespace-pre-line">{item.content}</p>
+                        </AccordionContent>
+                    </AccordionItem>
+                ))}
+            </Accordion>
+        </div>
       </div>
     );
   }

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -34,6 +34,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const { toast } = useToast();
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   const isSaved = savedItems.includes(product.id);
+  const lastTap = useRef<number>(0);
 
   const handleSaveToggle = (e: React.MouseEvent) => {
     e.preventDefault(); // Prevent navigating to product page
@@ -49,6 +50,20 @@ export function ProductCard({ product }: ProductCardProps) {
     }
     setSavedItems(newSavedItems);
   }
+
+  const handleDoubleTap = (e: React.MouseEvent | React.TouchEvent) => {
+    const now = Date.now();
+    const DOUBLE_TAP_DELAY = 300;
+    if (now - lastTap.current < DOUBLE_TAP_DELAY) {
+        e.preventDefault();
+        e.stopPropagation();
+        toast({
+            title: "Liked!",
+            description: `You double-tapped to like ${product.brand} ${product.model}`,
+        });
+    }
+    lastTap.current = now;
+  };
 
   const getCategoryIcon = () => {
     switch (product.category) {
@@ -68,9 +83,7 @@ export function ProductCard({ product }: ProductCardProps) {
           return <Car className="mr-1 h-4 w-4" />;
       case 'Services':
           return <Briefcase className="mr-1 h-4 w-4" />;
-      // Using HardDrive for "Hardware" as there's no direct "Shoes" icon, we can use a generic one or decide on a better fit
       case 'Shoes':
-          // Using a generic icon, you might want to replace it if a better one is available
           return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 h-4 w-4"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 0 1-2 2h-1.5"/></svg>;
       case 'Hardware':
           return <Wrench className="mr-1 h-4 w-4" />;
@@ -81,7 +94,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link href={`/phones/${product.id}`} className="group">
+    <Link href={`/phones/${product.id}`} className="group" onClick={handleDoubleTap}>
       <Card className={cn(
           "h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1",
           product.status === 'sold-out' && 'opacity-60'

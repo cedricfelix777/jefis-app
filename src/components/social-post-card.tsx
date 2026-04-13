@@ -8,7 +8,7 @@ import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as Fi
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
-import { useState, CSSProperties } from 'react';
+import { useState, CSSProperties, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
@@ -68,6 +68,7 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
     const { toast } = useToast();
     const router = useRouter();
     const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-social-posts', []);
+    const lastTap = useRef<number>(0);
 
     const isSaved = savedItems.includes(post.id);
 
@@ -94,6 +95,21 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
             return false;
         }
         return true;
+    };
+
+    const handleDoubleTap = (e: React.MouseEvent | React.TouchEvent) => {
+        const now = Date.now();
+        const DOUBLE_TAP_DELAY = 300;
+        if (now - lastTap.current < DOUBLE_TAP_DELAY) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!liked) handleLike();
+            toast({
+                title: "Liked!",
+                description: `You double-tapped to like ${post.userName}'s post.`,
+            });
+        }
+        lastTap.current = now;
     };
 
     const sendPushNotification = async (receiverId: string, title: string, body: string, data?: any) => {
@@ -181,7 +197,7 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
       };
 
     return (
-        <Card>
+        <Card onClick={handleDoubleTap}>
             <CardHeader className="flex-row items-center gap-4">
                 <Link href={`/profile/${post.userId}`}>
                     <Avatar>
