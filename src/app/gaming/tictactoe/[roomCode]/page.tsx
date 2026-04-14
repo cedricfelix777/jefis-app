@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -7,16 +6,19 @@ import { useFirebase } from '@/firebase';
 import { ref, onValue, set, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, ShieldCheck, MapPin } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, ShieldCheck, MapPin, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type Symbol = 'X' | 'O' | null;
 
-const cityLevels: Record<string, { name: string; difficulty: string; color: string; bg: string }> = {
-    '1': { name: 'Kariakoo', difficulty: 'Easy', color: 'text-green-500', bg: 'bg-green-500/5' },
-    '2': { name: 'Upanga', difficulty: 'Medium', color: 'text-yellow-500', bg: 'bg-yellow-500/5' },
-    '3': { name: 'Posta', difficulty: 'Expert', color: 'text-red-500', bg: 'bg-red-500/5' },
+const cityLevels: Record<string, { name: string; difficulty: string; color: string; bg: string; points: number }> = {
+    '1': { name: 'Kariakoo', difficulty: 'Easy', color: 'text-green-500', bg: 'bg-green-500/5', points: 10 },
+    '2': { name: 'Upanga', difficulty: 'Medium', color: 'text-yellow-500', bg: 'bg-yellow-500/5', points: 25 },
+    '3': { name: 'Posta', difficulty: 'Expert', color: 'text-red-500', bg: 'bg-red-500/5', points: 50 },
+    '4': { name: 'Mbezi', difficulty: 'Master', color: 'text-purple-500', bg: 'bg-purple-500/5', points: 100 },
+    '5': { name: 'Masaki', difficulty: 'Legend', color: 'text-blue-600', bg: 'bg-blue-600/5', points: 250 },
 };
 
 export default function TicTacToeRoomPage() {
@@ -36,6 +38,9 @@ export default function TicTacToeRoomPage() {
     const [winner, setWinner] = useState<Symbol | 'draw' | null>(null);
     const [multiplayerState, setMultiplayerState] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
+    
+    const [totalXP, setTotalXP] = useLocalStorage<number>('tictactoe-xp', 0);
+    const [pointsAwarded, setPointsAwarded] = useState(false);
 
     // Winning Logic
     const calculateWinner = (squares: Symbol[]) => {
@@ -66,10 +71,9 @@ export default function TicTacToeRoomPage() {
             moveIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
         } else if (levelId === '2') {
             // Upanga: Try to win, then block, then random
-            // Logic simplified for brevity: try to block player if 2 in a row
             moveIndex = findBestMove(currentBoard, 'O') || findBestMove(currentBoard, 'X') || emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
         } else {
-            // Posta: Minimax
+            // Posta, Mbezi, Masaki: Minimax (Optimal)
             moveIndex = getBestMoveMinimax(currentBoard);
         }
 
@@ -80,6 +84,15 @@ export default function TicTacToeRoomPage() {
         const win = calculateWinner(newBoard);
         if (win) setWinner(win);
     }, [levelId, winner]);
+
+    // Points awarding logic
+    useEffect(() => {
+        if (isSolo && winner === 'X' && !pointsAwarded) {
+            const reward = city?.points || 0;
+            setTotalXP(prev => prev + reward);
+            setPointsAwarded(true);
+        }
+    }, [winner, isSolo, city, pointsAwarded, setTotalXP]);
 
     // Helpers for Medium AI
     function findBestMove(squares: Symbol[], symbol: Symbol) {
@@ -202,6 +215,7 @@ export default function TicTacToeRoomPage() {
     };
 
     const resetGame = () => {
+        setPointsAwarded(false);
         if (isSolo) {
             setBoard(Array(9).fill(null));
             setIsXNext(true);
@@ -216,7 +230,6 @@ export default function TicTacToeRoomPage() {
         }
     };
 
-    const mySymbol = multiplayerState?.players?.[user?.uid!]?.symbol;
     const isMyTurn = isSolo ? isXNext : multiplayerState?.turn === user?.uid;
 
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-blue-500" /></div>;
@@ -259,7 +272,7 @@ export default function TicTacToeRoomPage() {
                             key={i}
                             onClick={() => handleClick(i)}
                             className={cn(
-                                "h-full w-full rounded-2xl border-4 flex items-center justify-center text-5xl font-black transition-all",
+                                "h-full w-full rounded-2xl border-4 flex items-center justify-center text-5xl font-black transition-all shadow-sm",
                                 !symbol && !winner && isMyTurn ? "bg-background hover:border-blue-500 hover:scale-105" : "bg-muted/50 cursor-default",
                                 symbol === 'X' ? "text-primary border-primary/20" : symbol === 'O' ? "text-blue-500 border-blue-500/20" : "border-transparent"
                             )}
@@ -286,7 +299,17 @@ export default function TicTacToeRoomPage() {
             {winner && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-500">
                     <div className="bg-background p-12 rounded-3xl shadow-2xl text-center border-4 border-blue-500/20 animate-in zoom-in duration-300 scale-110 max-w-sm mx-4">
-                        <Trophy className="h-20 w-20 text-yellow-500 mx-auto mb-6 animate-bounce" />
+                        {winner === 'X' && isSolo ? (
+                            <div className="relative mb-6">
+                                <Trophy className="h-20 w-20 text-yellow-500 mx-auto animate-bounce" />
+                                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary text-white px-3 py-1 rounded-full font-bold text-sm">
+                                    +{city?.points} XP
+                                </div>
+                            </div>
+                        ) : (
+                            <Trophy className="h-20 w-20 text-yellow-500 mx-auto mb-6 animate-bounce" />
+                        )}
+                        
                         <h2 className="text-4xl font-black italic uppercase tracking-tighter mb-2 text-primary">
                             {winner === 'draw' ? "STALEMATE!" : (isSolo ? (winner === 'X' ? `VICTORY IN ${city?.name?.toUpperCase()}!` : "AI WINS!") : `PLAYER ${winner} WINS!`)}
                         </h2>
