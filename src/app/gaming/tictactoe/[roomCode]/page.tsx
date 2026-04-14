@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { ref, onValue, set, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, ShieldCheck, MapPin, Star } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, ShieldCheck, MapPin, Star, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
@@ -38,6 +38,7 @@ export default function TicTacToeRoomPage() {
     const [winner, setWinner] = useState<Symbol | 'draw' | null>(null);
     const [multiplayerState, setMultiplayerState] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [copied, setCopied] = useState(false);
     
     const [totalXP, setTotalXP] = useLocalStorage<number>('tictactoe-xp', 0);
     const [pointsAwarded, setPointsAwarded] = useState(false);
@@ -179,6 +180,13 @@ export default function TicTacToeRoomPage() {
         return () => off(gameRef, 'value', unsubscribe);
     }, [database, roomCode, isSolo, router, toast]);
 
+    const handleCopyCode = () => {
+        navigator.clipboard.writeText(roomCode);
+        setCopied(true);
+        toast({ title: "Code Copied!", description: "Share it with your friend." });
+        setTimeout(() => setCopied(false), 2000);
+    }
+
     // Handle Clicks
     const handleClick = (i: number) => {
         if (board[i] || winner) return;
@@ -284,14 +292,23 @@ export default function TicTacToeRoomPage() {
                 </div>
 
                 {!isSolo && multiplayerState?.status === 'waiting' && (
-                    <Card className="mt-8 border-dashed border-2 border-blue-500/30">
-                        <CardHeader className="text-center">
+                    <Card className="mt-8 border-dashed border-2 border-blue-500/30 overflow-hidden">
+                        <CardHeader className="text-center bg-blue-500/5">
                             <CardTitle className="text-blue-500 flex items-center justify-center gap-2">
                                 <Loader2 className="h-5 w-5 animate-spin" />
                                 Waiting for Opponent
                             </CardTitle>
-                            <CardDescription>Share code {roomCode} with a friend to start.</CardDescription>
+                            <CardDescription>Share code with a friend to start.</CardDescription>
                         </CardHeader>
+                        <CardContent className="p-6 flex flex-col items-center gap-4">
+                            <div className="flex items-center gap-3 bg-muted/50 px-6 py-3 rounded-xl border font-mono text-2xl font-black tracking-widest text-primary">
+                                {roomCode}
+                                <Button size="icon" variant="ghost" className="h-10 w-10 text-muted-foreground" onClick={handleCopyCode}>
+                                    {copied ? <Check className="h-5 w-5 text-green-500" /> : <Copy className="h-5 w-5" />}
+                                </Button>
+                            </div>
+                            <p className="text-xs text-muted-foreground italic">Tap the icon to copy room code</p>
+                        </CardContent>
                     </Card>
                 )}
             </div>
