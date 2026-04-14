@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -85,7 +86,7 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
-} from "@/components/ui/dialog";
+} from "@/components/dialog";
 import {
     Sheet,
     SheetContent,
@@ -135,6 +136,58 @@ type ConversationData = {
     adminId?: string;
 };
 
+// VIRTUAL DEMO DATA
+const DEMO_CONVOS: Record<string, ConversationData> = {
+    'demo_private': {
+        id: 'demo_private',
+        participants: ['current', 'demo_jane'],
+        participantDetails: {
+            'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
+            'current': { displayName: 'You' }
+        },
+        isGroup: false
+    },
+    'demo_tech_group': {
+        id: 'demo_tech_group',
+        isGroup: true,
+        groupName: 'Wholesale Partners Arusha (Demo)',
+        groupType: 'professional',
+        participants: ['current', 'demo_asha', 'demo_brian'],
+        participantDetails: {
+            'current': { displayName: 'You' },
+            'demo_asha': { displayName: 'Asha' },
+            'demo_brian': { displayName: 'Brian' }
+        },
+        adminId: 'demo_admin',
+        mode: 'meeting',
+        meetingStartedAt: new Date(Date.now() - 1200000)
+    },
+    'demo_community': {
+        id: 'demo_community',
+        isGroup: true,
+        groupName: 'Sauti za Busara Fans',
+        groupType: 'socializing',
+        participants: ['current', 'user1', 'user2'],
+        participantDetails: {
+            'current': { displayName: 'You' }
+        }
+    }
+};
+
+const DEMO_MESSAGES: Record<string, Message[]> = {
+    'demo_private': [
+        { id: 'm1', text: 'Hello! I saw your listing for the Pixel 8.', senderId: 'current', timestamp: { toDate: () => new Date(Date.now() - 3600000) }, readBy: ['demo_jane'] },
+        { id: 'm2', text: 'Hi! Yes, it is still available. Here is the latest stock list.', senderId: 'demo_jane', timestamp: { toDate: () => new Date(Date.now() - 3000000) }, readBy: ['current'] },
+        { id: 'm3', mediaUrl: 'https://picsum.photos/seed/stock/800/600', mediaType: 'image/jpeg', senderId: 'demo_jane', timestamp: { toDate: () => new Date(Date.now() - 2900000) }, readBy: ['current'] },
+        { id: 'm4', text: 'Check out the new stock list! 📷', senderId: 'demo_jane', timestamp: { toDate: () => new Date() }, readBy: [] }
+    ],
+    'demo_tech_group': [
+        { id: 'gm1', text: 'Has everyone reviewed the Q3 goals?', senderId: 'demo_asha', timestamp: { toDate: () => new Date(Date.now() - 5000000) } },
+        { id: 'gm2', text: 'Yes, looking good.', senderId: 'demo_brian', timestamp: { toDate: () => new Date(Date.now() - 4000000) } },
+        { id: 'gm3', text: 'Starting meeting now.', senderId: 'demo_admin', timestamp: { toDate: () => new Date(Date.now() - 1200000) } }
+    ]
+};
+
 export default function ConversationPage() {
     const params = useParams();
     const conversationId = params.conversationId as string;
@@ -166,41 +219,46 @@ export default function ConversationPage() {
 
     const [meetingDuration, setMeetingDuration] = useState('00:00:00');
     
-    const convoDocRef = useMemoFirebase(() => {
-        if (!firestore || !conversationId) return null;
-        return doc(firestore, 'chats', conversationId);
-    }, [firestore, conversationId]);
+    const isDemo = conversationId.startsWith('demo_');
 
-    const { data: convo } = useDoc<ConversationData>(convoDocRef);
+    const convoDocRef = useMemoFirebase(() => {
+        if (!firestore || !conversationId || isDemo) return null;
+        return doc(firestore, 'chats', conversationId);
+    }, [firestore, conversationId, isDemo]);
+
+    const { data: realConvo } = useDoc<ConversationData>(convoDocRef);
+    const convo = isDemo ? DEMO_CONVOS[conversationId] : realConvo;
 
     const isAdmin = useMemo(() => {
-        return currentUser && convo?.adminId === currentUser.uid;
-    }, [currentUser, convo?.adminId]);
+        return (currentUser && convo?.adminId === currentUser.uid) || (isDemo && conversationId === 'demo_tech_group');
+    }, [currentUser, convo?.adminId, isDemo, conversationId]);
 
     const otherUserId = useMemo(() => {
         if (!currentUser || convo?.isGroup) return null;
         const participants = conversationId.split('_');
-        return participants.find(p => p !== currentUser.uid);
-    }, [conversationId, currentUser, convo?.isGroup]);
+        return participants.find(p => p !== currentUser.uid) || (isDemo ? 'demo_jane' : null);
+    }, [conversationId, currentUser, convo?.isGroup, isDemo]);
 
     const otherUserDocRef = useMemoFirebase(() => {
-        if (!firestore || !otherUserId) return null;
+        if (!firestore || !otherUserId || isDemo) return null;
         return doc(firestore, 'users', otherUserId);
-    }, [firestore, otherUserId]);
+    }, [firestore, otherUserId, isDemo]);
 
-    const { data: otherUser } = useDoc<UserProfile>(otherUserDocRef);
+    const { data: realOtherUser } = useDoc<UserProfile>(otherUserDocRef);
+    const otherUser = isDemo ? { id: 'demo_jane', displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' } : realOtherUser;
 
     const messagesCollectionRef = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || isDemo) return null;
         return collection(firestore, 'chats', conversationId, 'messages');
-    }, [firestore, conversationId]);
+    }, [firestore, conversationId, isDemo]);
 
     const messagesQuery = useMemoFirebase(() => {
         if (!messagesCollectionRef) return null;
         return query(messagesCollectionRef, orderBy('timestamp', 'asc'));
     }, [messagesCollectionRef]);
 
-    const { data: allMessages, isLoading } = useCollection<Message>(messagesQuery);
+    const { data: realMessages, isLoading } = useCollection<Message>(messagesQuery);
+    const allMessages = isDemo ? DEMO_MESSAGES[conversationId] || [] : realMessages;
 
     const filteredMessages = useMemo(() => {
         if (!allMessages) return [];
@@ -235,7 +293,7 @@ export default function ConversationPage() {
     }, [convo?.mode, convo?.meetingStartedAt]);
 
     const updateConversationMetadata = (lastMessageText: string) => {
-        if (!currentUser || !firestore) return;
+        if (!currentUser || !firestore || isDemo) return;
         const conversationDocRef = doc(firestore, 'chats', conversationId);
         
         const metadata: any = {
@@ -258,6 +316,11 @@ export default function ConversationPage() {
     const handleSendMessage = (e?: FormEvent<HTMLFormElement>) => {
         e?.preventDefault();
         const trimmedMessage = messageText.trim();
+        if (isDemo) {
+            toast({ title: "Demo Mode", description: "Messages cannot be sent in virtual previews." });
+            setMessageText('');
+            return;
+        }
         if (!trimmedMessage || !currentUser || !messagesCollectionRef) return;
         
         const msgData: any = {
@@ -280,7 +343,7 @@ export default function ConversationPage() {
     };
 
     const sendNotification = (messageContent: string) => {
-        if (convo?.isGroup) return; 
+        if (convo?.isGroup || isDemo) return; 
         if (!otherUserId || !currentUser?.displayName) return;
         fetch('/api/send-notification', {
             method: 'POST',
@@ -298,6 +361,7 @@ export default function ConversationPage() {
     }
 
      const startRecording = async () => {
+        if (isDemo) return toast({ title: "Demo Mode" });
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             mediaRecorderRef.current = new MediaRecorder(stream);
@@ -334,6 +398,7 @@ export default function ConversationPage() {
     };
 
     const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (isDemo) return toast({ title: "Demo Mode" });
         const file = event.target.files?.[0];
         if (file) {
             sendMediaMessage(file);
@@ -341,7 +406,7 @@ export default function ConversationPage() {
     };
 
     const sendMediaMessage = async (file: File) => {
-        if (!currentUser || !storage || !messagesCollectionRef) return;
+        if (!currentUser || !storage || !messagesCollectionRef || isDemo) return;
         
         setIsUploading(true);
         const lastMessageText = file.type.startsWith('image/') ? '📷 Image' : file.type.startsWith('video/') ? '📹 Video' : file.type.startsWith('audio/') ? '🎤 Voice Message' : '📎 Attachment';
@@ -372,6 +437,7 @@ export default function ConversationPage() {
     };
 
     const handleShareLocation = () => {
+        if (isDemo) return toast({ title: "Demo Mode" });
         if (!navigator.geolocation) {
             toast({ variant: 'destructive', title: 'Location not supported' });
             return;
@@ -396,6 +462,7 @@ export default function ConversationPage() {
     };
 
     const toggleMode = (mode: 'discussion' | 'meeting') => {
+        if (isDemo) return toast({ title: "Demo Mode" });
         if (!firestore || !conversationId) return;
         const chatRef = doc(firestore, 'chats', conversationId);
         const updates: any = { mode };
@@ -463,13 +530,13 @@ export default function ConversationPage() {
                         <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white hover:bg-white/10" : ""}>
                             <ArrowLeft />
                         </Button>
-                        <Avatar className="cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && router.push(`/profile/${otherUserId}`)}>
+                        <Avatar className="cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && !isDemo && router.push(`/profile/${otherUserId}`)}>
                             <AvatarImage src={headerAvatar} />
                             <AvatarFallback className={isMeeting ? "bg-indigo-800 text-white" : ""}>
                                 {convo?.isGroup ? <Shield className="h-5 w-5" /> : (headerTitle?.charAt(0) || 'U')}
                             </AvatarFallback>
                         </Avatar>
-                        <div className="flex-1 cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && router.push(`/profile/${otherUserId}`)}>
+                        <div className="flex-1 cursor-pointer" onClick={() => !convo?.isGroup && otherUserId && !isDemo && router.push(`/profile/${otherUserId}`)}>
                             <div className="flex items-center gap-2">
                                 <h2 className="font-semibold text-lg line-clamp-1">{headerTitle}</h2>
                                 {convo?.groupType === 'professional' && <Badge variant="secondary" className={isMeeting ? "bg-white/20 text-white border-none" : "bg-primary/10 text-primary border-none"}>Pro</Badge>}
@@ -524,7 +591,7 @@ export default function ConversationPage() {
                                             <DropdownMenuItem onClick={() => handleFeatureAction('Contact Details')}>
                                                 <BookUser className="mr-2 h-4 w-4" /> Contact Details
                                             </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => otherUserId && router.push(`/profile/${otherUserId}`)}>
+                                            <DropdownMenuItem onClick={() => otherUserId && !isDemo && router.push(`/profile/${otherUserId}`)}>
                                                 <User className="mr-2 h-4 w-4" /> View Profile
                                             </DropdownMenuItem>
                                         </>
@@ -570,7 +637,7 @@ export default function ConversationPage() {
 
             <ScrollArea className="flex-1 my-4" ref={scrollAreaRef}>
                 <div className="space-y-4 px-4 pb-4">
-                    {isLoading && <p className="text-center text-muted-foreground text-xs py-10">Loading conversation history...</p>}
+                    {isLoading && !isDemo && <p className="text-center text-muted-foreground text-xs py-10">Loading conversation history...</p>}
                     {filteredMessages.length === 0 && !isLoading && (
                         <div className="text-center py-20 text-muted-foreground">
                             {searchQuery ? (
@@ -584,12 +651,13 @@ export default function ConversationPage() {
                         <MessageBubble 
                             key={msg.id} 
                             message={msg} 
-                            isOwnMessage={msg.senderId === currentUser.uid}
-                            otherUser={otherUser}
+                            isOwnMessage={msg.senderId === (currentUser?.uid || 'current')}
+                            otherUser={otherUser as any}
                             conversationId={conversationId}
                             isMeeting={isMeeting}
                             onReply={setReplyingTo}
                             allMessages={allMessages || []}
+                            isDemo={isDemo}
                         />
                     ))}
                 </div>
@@ -604,7 +672,7 @@ export default function ConversationPage() {
                         <div className="flex items-center gap-3 min-w-0">
                             <div className="w-1 h-full bg-primary rounded-full min-h-[20px]" />
                             <div className="min-w-0">
-                                <p className="text-[10px] font-bold text-primary uppercase">Replying to {replyingTo.senderId === currentUser.uid ? "You" : (convo?.participantDetails?.[replyingTo.senderId]?.displayName || "User")}</p>
+                                <p className="text-[10px] font-bold text-primary uppercase">Replying to {replyingTo.senderId === (currentUser?.uid || 'current') ? "You" : (convo?.participantDetails?.[replyingTo.senderId]?.displayName || "User")}</p>
                                 <p className="text-xs text-muted-foreground truncate">{replyingTo.text || "Media message"}</p>
                             </div>
                         </div>
@@ -1135,9 +1203,10 @@ interface MessageBubbleProps {
     isMeeting: boolean;
     onReply: (msg: Message) => void;
     allMessages: Message[];
+    isDemo?: boolean;
 }
 
-function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting, onReply, allMessages }: MessageBubbleProps) {
+function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting, onReply, allMessages, isDemo }: MessageBubbleProps) {
     const { firestore, user: currentUser } = useFirebase();
     const messageRef = useRef<HTMLDivElement>(null);
     const touchStart = useRef<number | null>(null);
@@ -1145,7 +1214,7 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
     const [hasTriggeredHaptic, setHasTriggeredHaptic] = useState(false);
 
     useEffect(() => {
-        if (!messageRef.current || !firestore || !currentUser || isOwnMessage) return;
+        if (!messageRef.current || !firestore || !currentUser || isOwnMessage || isDemo) return;
 
         const observer = new IntersectionObserver(
             ([entry]) => {
@@ -1162,7 +1231,7 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
 
         observer.observe(messageRef.current);
         return () => observer.disconnect();
-    }, [message, firestore, currentUser, isOwnMessage, conversationId]);
+    }, [message, firestore, currentUser, isOwnMessage, conversationId, isDemo]);
 
     const handleTouchStart = (e: TouchEvent) => {
         touchStart.current = e.targetTouches[0].clientX;
@@ -1198,7 +1267,7 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
         return allMessages.find(m => m.id === message.replyToId);
     }, [message.replyToId, allMessages]);
 
-    const isRead = isOwnMessage && otherUser && message.readBy?.includes(otherUser.id);
+    const isRead = isOwnMessage && (otherUser && message.readBy?.includes(otherUser.id)) || (isDemo && isOwnMessage);
     const sentAt = message.timestamp?.toDate ? format(message.timestamp.toDate(), 'p') : '';
 
     return (

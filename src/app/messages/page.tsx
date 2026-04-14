@@ -73,6 +73,37 @@ const getOtherParticipant = (participants: string[], currentUserId: string) => {
     return participants.find(p => p !== currentUserId);
 }
 
+// VIRTUAL DEMO DATA
+const DEMO_CONVERSATIONS: Conversation[] = [
+    {
+        id: 'demo_private',
+        participants: ['current', 'demo_jane'],
+        lastMessage: 'Check out the new stock list! 📷',
+        lastMessageSender: 'demo_jane',
+        lastMessageTimestamp: { toDate: () => new Date() },
+        participantDetails: {
+            'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
+            'current': { displayName: 'You', profilePictureUrl: '' }
+        },
+        unreadCount: 1,
+        isFavorite: true
+    },
+    {
+        id: 'demo_tech_group',
+        isGroup: true,
+        groupName: 'Wholesale Partners Arusha (Demo)',
+        groupType: 'professional',
+        lastMessage: 'Meeting Mode is now active for our sync.',
+        lastMessageSender: 'demo_admin',
+        lastMessageTimestamp: { toDate: () => new Date() },
+        participantDetails: {
+            'current': { displayName: 'You' }
+        },
+        mode: 'meeting',
+        unreadCount: 0
+    }
+];
+
 export default function MessagesPage() {
     const { firestore, user, storage } = useFirebase();
     const { toast } = useToast();
@@ -107,8 +138,12 @@ export default function MessagesPage() {
         );
     }, [firestore, user]);
 
-    const { data: conversations, isLoading: areConversationsLoading } = useCollection<Conversation>(conversationsQuery);
+    const { data: realConversations, isLoading: areConversationsLoading } = useCollection<Conversation>(conversationsQuery);
     
+    const conversations = useMemo(() => {
+        return [...(realConversations || []), ...DEMO_CONVERSATIONS];
+    }, [realConversations]);
+
     const { privateChats, groupChats } = useMemo(() => {
         if (!conversations) {
             return { privateChats: [], groupChats: [] };
@@ -128,7 +163,7 @@ export default function MessagesPage() {
                 const lastMsg = convo.lastMessage.toLowerCase();
                 return gName.includes(term) || lastMsg.includes(term);
             } else {
-                const otherUserId = getOtherParticipant(convo.participants, user!.uid);
+                const otherUserId = getOtherParticipant(convo.participants, user?.uid || 'current');
                 const otherUserDetails = convo.participantDetails[otherUserId!] || {};
                 const name = (otherUserDetails.displayName || 'Chat User').toLowerCase();
                 const lastMsg = convo.lastMessage.toLowerCase();
@@ -559,7 +594,7 @@ export default function MessagesPage() {
                                 )}
 
                                 {privateChats && privateChats.map((convo) => {
-                                    const otherUserId = getOtherParticipant(convo.participants, user!.uid);
+                                    const otherUserId = getOtherParticipant(convo.participants, user?.uid || 'current');
                                     if (!otherUserId) return null;
                                     const otherUserDetails = convo.participantDetails[otherUserId] || {};
 
@@ -722,6 +757,26 @@ export default function MessagesPage() {
                             </CardContent>
                         </Card>
 
+                        {/* VIRTUAL JOINED COMMUNITY */}
+                        <div className="mb-8">
+                            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4 px-2">Your Communities (Demo)</h3>
+                            <Link href="/messages/demo_community" className="block">
+                                <Card className="hover:bg-primary/5 transition-colors border-l-4 border-l-primary">
+                                    <CardContent className="p-4 flex items-center gap-4">
+                                        <Avatar className="h-12 w-12 rounded-xl">
+                                            <AvatarImage src="https://picsum.photos/seed/busara/200" />
+                                            <AvatarFallback>S</AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-bold truncate">Sauti za Busara Fans</h4>
+                                            <p className="text-xs text-muted-foreground truncate">Official Hub for Festival Lovers</p>
+                                        </div>
+                                        <div className="bg-primary text-primary-foreground text-[10px] font-bold px-2 py-1 rounded-full animate-pulse">12 NEW</div>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        </div>
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Card className="hover:shadow-md transition-shadow cursor-pointer border-l-4 border-l-primary">
                                 <CardContent className="p-4 flex items-start gap-4">
@@ -751,8 +806,7 @@ export default function MessagesPage() {
                                         <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
                                     </div>
                                 </CardContent>
-                            </Card>
-                        </div>
+                            </div>
 
                         <div className="text-center py-8 text-muted-foreground">
                             <Shield className="mx-auto h-12 w-12 mb-4 opacity-20" />
