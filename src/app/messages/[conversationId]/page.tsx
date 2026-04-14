@@ -86,7 +86,7 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
-} from "@/components/dialog";
+} from "@/components/ui/dialog";
 import {
     Sheet,
     SheetContent,
