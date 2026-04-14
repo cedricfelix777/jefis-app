@@ -73,7 +73,7 @@ const getOtherParticipant = (participants: string[], currentUserId: string) => {
     return participants.find(p => p !== currentUserId);
 }
 
-// VIRTUAL DEMO DATA
+// VIRTUAL DEMO DATA (Design Stage)
 const DEMO_CONVERSATIONS: Conversation[] = [
     {
         id: 'demo_private',
@@ -757,7 +757,7 @@ export default function MessagesPage() {
                             </CardContent>
                         </Card>
 
-                        {/* VIRTUAL JOINED COMMUNITY */}
+                        {/* VIRTUAL JOINED COMMUNITY (Design Stage) */}
                         <div className="mb-8">
                             <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4 px-2">Your Communities (Demo)</h3>
                             <Link href="/messages/demo_community" className="block">
@@ -806,7 +806,8 @@ export default function MessagesPage() {
                                         <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
                                     </div>
                                 </CardContent>
-                            </div>
+                            </Card>
+                        </div>
 
                         <div className="text-center py-8 text-muted-foreground">
                             <Shield className="mx-auto h-12 w-12 mb-4 opacity-20" />
