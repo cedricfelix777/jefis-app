@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -13,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { products } from '@/lib/data';
 
 const levels = [
     { id: '1', name: 'Kariakoo', difficulty: 'Easy', color: 'bg-green-500', points: 10 },
@@ -27,7 +29,7 @@ export default function TicTacToeLobbyPage() {
     const [isCreating, setIsCreating] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
-    const { database, user } = useFirebase();
+    const { database, user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     
@@ -61,6 +63,33 @@ export default function TicTacToeLobbyPage() {
                     }
                 }
             });
+
+            // If it's a public room (Matchmaking), notify others to join
+            if (isPublic) {
+                const othersToNotify = products
+                    .map(p => p.seller.id)
+                    .filter(id => id !== user.uid)
+                    .filter((v, i, a) => a.indexOf(v) === i) // Unique IDs
+                    .slice(0, 3); // Notify up to 3 people for the prototype
+
+                othersToNotify.forEach(receiverId => {
+                    fetch('/api/send-notification', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            receiverId,
+                            title: "Game Invitation! 🎮",
+                            body: `${user.displayName || 'Someone'} is looking for a match in X and O. Join room ${code}!`,
+                            data: {
+                                type: 'game_invite',
+                                game: 'tictactoe',
+                                roomCode: code
+                            }
+                        }),
+                    }).catch(err => console.error("Game invite notification failed:", err));
+                });
+            }
+
             router.push(`/gaming/tictactoe/${code}`);
         } catch (error) {
             toast({ variant: 'destructive', title: 'Failed to create room' });
@@ -91,8 +120,8 @@ export default function TicTacToeLobbyPage() {
                 }
             }
 
-            // No rooms found, create one
-            toast({ title: "No matches found", description: "Creating a public room for someone to join you..." });
+            // No rooms found, create one and notify
+            toast({ title: "Searching...", description: "Inviting others to join a new match with you." });
             await handleCreateRoom(true);
         } catch (error) {
             console.error(error);
