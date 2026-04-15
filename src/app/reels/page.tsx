@@ -9,6 +9,7 @@ import { collection } from "firebase/firestore";
 /**
  * @fileOverview The unified Reels feed.
  * Automatically combines content from followed users and popular recommendations.
+ * Optimized for full-screen immersive scrolling.
  */
 
 export default function ReelsPage() {
@@ -41,12 +42,16 @@ export default function ReelsPage() {
     }, [followingIds]);
 
     return (
-        <div className="h-[calc(100vh-10rem)] w-full max-w-md mx-auto flex flex-col overflow-hidden bg-black">
-            {/* The feed is now a single, unified scroll area with snap-scrolling */}
+        /* 
+           Height calculation:
+           100vh - Header (4rem/64px) - BottomNav (4rem/64px) - Layout pt-40 (10rem) + layout padding adjustment
+           Since layout.tsx has pt-40 and pb-24, we want to fill that exactly.
+        */
+        <div className="h-[calc(100vh-16rem)] w-full max-w-md mx-auto flex flex-col overflow-hidden bg-black rounded-xl shadow-2xl relative">
             <div className="flex-1 m-0 overflow-y-scroll snap-y snap-mandatory scrollbar-hide">
                 {combinedReels.length > 0 ? (
                     combinedReels.map(reel => (
-                        <div key={`reel-${reel.id}`} className="h-full snap-start snap-always">
+                        <div key={`reel-${reel.id}`} className="h-full w-full snap-start snap-always overflow-hidden">
                             <ReelCard reel={reel} />
                         </div>
                     ))

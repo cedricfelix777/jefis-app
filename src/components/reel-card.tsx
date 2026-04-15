@@ -3,7 +3,7 @@
 import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp, Volume2, VolumeX } from "lucide-react";
+import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp, Volume2, VolumeX, Play } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent } from "./ui/card";
 import { useState, useRef, useEffect } from "react";
@@ -64,21 +64,16 @@ export function ReelCard({ reel }: ReelCardProps) {
           ([entry]) => {
             if (entry.isIntersecting) {
               video.muted = isMuted;
-              // Only attempt play if we have a source
               if (video.src) {
                 const playPromise = video.play();
                 if (playPromise !== undefined) {
                   playPromise
                     .then(() => setIsPlaying(true))
                     .catch(error => {
-                      // Silently ignore transient playback errors common during scrolling
-                      if (
-                        error.name === 'AbortError' || 
-                        error.name === 'NotSupportedError'
-                      ) {
+                      if (error.name === 'AbortError' || error.name === 'NotSupportedError') {
                         return;
                       }
-                      console.error("Video autoplay error:", error);
+                      console.error("Autoplay prevented:", error);
                     });
                 }
               }
@@ -87,9 +82,7 @@ export function ReelCard({ reel }: ReelCardProps) {
               setIsPlaying(false);
             }
           },
-          {
-            threshold: 0.6,
-          }
+          { threshold: 0.6 }
         );
     
         observer.observe(video);
@@ -179,102 +172,113 @@ export function ReelCard({ reel }: ReelCardProps) {
                 onClick={togglePlay}
             />
             
-            <div className="absolute top-4 right-4 z-10">
-                <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60" onClick={toggleMute}>
+            {/* Control Overlays */}
+            <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+                <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60 border-white/10" onClick={toggleMute}>
                     {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                 </Button>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 text-white p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-                <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-2 mb-2 group">
-                    <div className="relative">
-                        <Avatar className="h-10 w-10 border-2 border-primary">
-                            <AvatarImage src={reel.user.avatarUrl} alt={reel.user.name} data-ai-hint={reel.user.avatarHint} />
-                            <AvatarFallback>{reel.user.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                    </div>
-                    <span className="font-bold text-sm drop-shadow-md group-hover:text-primary transition-colors">{reel.user.name}</span>
-                </Link>
-                <p className="text-sm mb-4 drop-shadow-sm line-clamp-2">{reel.caption}</p>
-                {reel.product && (
-                     <Link href={`/phones/${reel.product.id}`}>
-                        <Card className="bg-white/10 backdrop-blur-md border-white/20 mb-4 hover:bg-white/20 transition-colors">
-                            <CardContent className="p-2 flex items-center gap-3">
-                                <div className="bg-primary p-2 rounded-lg">
-                                    <Send className="h-4 w-4 text-white" />
-                                </div>
-                                <div className="text-white min-w-0">
-                                    <p className="text-xs font-black truncate">{reel.product.name}</p>
-                                    <p className="text-[10px] opacity-80 font-bold uppercase tracking-wider">Tap to View Deal</p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                     </Link>
-                )}
+            {/* Bottom Info Section */}
+            <div className="absolute bottom-0 left-0 right-0 text-white p-6 pb-8 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+                <div className="flex flex-col gap-3 max-w-[85%]">
+                    <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-3 group">
+                        <div className="relative">
+                            <Avatar className="h-11 w-11 border-2 border-primary shadow-lg">
+                                <AvatarImage src={reel.user.avatarUrl} alt={reel.user.name} data-ai-hint={reel.user.avatarHint} />
+                                <AvatarFallback>{reel.user.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="font-bold text-sm drop-shadow-md group-hover:text-primary transition-colors">{reel.user.name}</span>
+                            <span className="text-[10px] text-white/70 drop-shadow-md">Original Audio</span>
+                        </div>
+                    </Link>
+                    <p className="text-sm line-clamp-2 drop-shadow-md leading-snug">
+                        {reel.caption}
+                    </p>
+                    {reel.product && (
+                         <Link href={`/phones/${reel.product.id}`}>
+                            <Card className="bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/20 transition-all active:scale-95">
+                                <CardContent className="p-2 flex items-center gap-3">
+                                    <div className="bg-primary p-2 rounded-lg shrink-0">
+                                        <Send className="h-4 w-4 text-white" />
+                                    </div>
+                                    <div className="text-white min-w-0">
+                                        <p className="text-xs font-black truncate">{reel.product.name}</p>
+                                        <p className="text-[10px] opacity-80 font-bold uppercase tracking-widest">Tap to View Deal</p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                         </Link>
+                    )}
+                </div>
             </div>
 
-            <div className="absolute right-2 bottom-20 flex flex-col items-center gap-6 text-white z-10">
+            {/* Side Action Buttons */}
+            <div className="absolute right-3 bottom-24 flex flex-col items-center gap-6 text-white z-10">
                 <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 hover:bg-white/10 transition-transform active:scale-90" onClick={handleLike}>
-                    <div className="p-2 rounded-full bg-black/20 backdrop-blur-sm">
+                    <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 shadow-xl">
                         <Heart className="h-7 w-7" />
                     </div>
-                    <span className="text-xs font-bold drop-shadow-md">{reel.likes}</span>
+                    <span className="text-xs font-black drop-shadow-lg">{reel.likes}</span>
                 </Button>
                  <Sheet>
                     <SheetTrigger asChild>
                         <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 hover:bg-white/10">
-                            <div className="p-2 rounded-full bg-black/20 backdrop-blur-sm">
+                            <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 shadow-xl">
                                 <MessageCircle className="h-7 w-7" />
                             </div>
-                            <span className="text-xs font-bold drop-shadow-md">{reel.commentsCount}</span>
+                            <span className="text-xs font-black drop-shadow-lg">{reel.commentsCount}</span>
                         </Button>
                     </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[70vh] flex flex-col rounded-t-3xl">
-                        <SheetHeader className="text-left border-b pb-4">
-                            <SheetTitle>Comments ({reel.commentsCount})</SheetTitle>
+                    <SheetContent side="bottom" className="h-[70vh] flex flex-col rounded-t-3xl border-t-0 p-0 overflow-hidden">
+                        <SheetHeader className="text-left border-b p-4 pb-4">
+                            <SheetTitle className="text-lg font-bold">Comments ({reel.commentsCount})</SheetTitle>
                         </SheetHeader>
-                        <ScrollArea className="flex-1 -mx-6 px-6">
+                        <ScrollArea className="flex-1 px-4">
                             <div className="space-y-6 py-6">
                                 {reel.comments.length > 0 ? reel.comments.map(comment => (
                                     <CommentItem key={comment.id} comment={comment} onLike={checkAuthAndBio} onReply={checkAuthAndBio} />
                                 )) : (
                                     <div className="py-20 text-center text-muted-foreground">
                                         <MessageCircle className="h-12 w-12 mx-auto mb-2 opacity-20" />
-                                        <p>No comments yet. Start the conversation!</p>
+                                        <p className="text-sm font-medium">No comments yet. Start the conversation!</p>
                                     </div>
                                 )}
                             </div>
                         </ScrollArea>
-                        <div className="mt-auto border-t -mx-6 px-4 pt-4 bg-background pb-8">
+                        <div className="border-t p-4 bg-background pb-10">
                             <form className="flex items-center gap-3" onSubmit={handleCommentSubmit}>
                                 <Avatar className="h-9 w-9 border">
                                     <AvatarImage src={user?.photoURL || undefined} />
                                     <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
                                 </Avatar>
-                                <Input name="comment-input" placeholder="Add a comment..." className="flex-1 rounded-full bg-muted border-none" disabled={!user} />
-                                <Button type="submit" size="icon" className="rounded-full h-9 w-9" disabled={!user}>
+                                <Input name="comment-input" placeholder="Add a comment..." className="flex-1 rounded-full bg-muted border-none h-10 px-4 focus-visible:ring-1" disabled={!user} />
+                                <Button type="submit" size="icon" className="rounded-full h-10 w-10 shrink-0" disabled={!user}>
                                     <Send className="h-4 w-4" />
                                 </Button>
                             </form>
                         </div>
                     </SheetContent>
                 </Sheet>
-                <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" onClick={handleShare}>
-                    <div className="p-2 rounded-full bg-black/20 backdrop-blur-sm">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 transition-transform active:scale-90" onClick={handleShare}>
+                    <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 shadow-xl">
                         <Share2 className="h-7 w-7" />
                     </div>
                 </Button>
-                <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" onClick={handleDownload}>
-                    <div className="p-2 rounded-full bg-black/20 backdrop-blur-sm">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 transition-transform active:scale-90" onClick={handleDownload}>
+                    <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 shadow-xl">
                         <Download className="h-7 w-7" />
                     </div>
                 </Button>
             </div>
 
+            {/* Play/Volume Indicators */}
             {!isPlaying && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center animate-pulse">
-                        <Volume2 className="h-10 w-10 text-white/50" />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                    <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center animate-in zoom-in-50 duration-200">
+                        <Play className="h-10 w-10 text-white/80 fill-white/80" />
                     </div>
                 </div>
             )}
@@ -300,20 +304,20 @@ function CommentItem({ comment, onLike, onReply }: { comment: Comment, onLike: (
     return (
         <div className="flex items-start gap-3">
              <Link href={`/profile/${comment.userId}`}>
-                <Avatar className="h-8 w-8 border">
+                <Avatar className="h-9 w-9 border shadow-sm">
                     <AvatarImage src={comment.userAvatar} alt={comment.userName} />
                     <AvatarFallback>{comment.userName?.charAt(0)}</AvatarFallback>
                 </Avatar>
             </Link>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                    <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
-                    <span className="text-[10px] text-muted-foreground uppercase font-bold">
+                    <Link href={`/profile/${comment.userId}`} className="font-bold text-sm hover:underline truncate">{comment.userName}</Link>
+                    <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
                         {comment.datePublished ? formatDistanceToNow(new Date(comment.datePublished), { addSuffix: true }) : ''}
                     </span>
                 </div>
-                <p className="text-sm mt-1 text-foreground/90">{comment.text}</p>
-                <div className="flex items-center gap-4 mt-2 text-[10px] text-muted-foreground font-bold">
+                <p className="text-sm mt-1 text-foreground/90 leading-normal break-words">{comment.text}</p>
+                <div className="flex items-center gap-4 mt-2 text-[10px] text-muted-foreground font-bold tracking-wider">
                     <button className={cn("flex items-center gap-1 hover:text-primary transition-colors", liked && "text-primary")} onClick={handleLike}>
                         <ThumbsUp className={cn("h-3 w-3", liked && "fill-current")} />
                         {likes} LIKES
