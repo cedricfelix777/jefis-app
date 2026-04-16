@@ -1,4 +1,5 @@
 
+'use server';
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -73,7 +74,6 @@ export default function BudgetingPage() {
   
   const { data: rawTransactions, isLoading } = useCollection<Transaction>(transactionsCollectionRef);
   
-  // Defensive initialization to prevent TypeError: Cannot read properties of null (reading 'filter')
   const transactions = useMemo(() => rawTransactions || [], [rawTransactions]);
 
   const form = useForm<TransactionFormValues>({
@@ -95,7 +95,6 @@ export default function BudgetingPage() {
   }, [quantity, unitPrice, setValue]);
 
   const getPeriodStats = (start: Date, end: Date) => {
-    // Robust filtering with date check
     const periodTransactions = transactions.filter(t => {
       if (!t.date) return false;
       const tDate = t.date.toDate ? t.date.toDate() : new Date(t.date);
@@ -189,7 +188,6 @@ export default function BudgetingPage() {
 
   return (
     <div className="container max-w-7xl mx-auto py-8 px-4 pb-24 space-y-10">
-      {/* Top Section: Action & Identification */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
@@ -268,7 +266,6 @@ export default function BudgetingPage() {
         </Dialog>
       </div>
 
-      {/* 1. Summary Section (Top) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <Card className="lg:col-span-2 bg-primary/5 border-primary/20 overflow-hidden relative">
           <div className="absolute top-0 right-0 p-4 opacity-5"><TrendingUp className="h-32 w-32" /></div>
@@ -301,7 +298,6 @@ export default function BudgetingPage() {
           </div>
         </Card>
 
-        {/* Daily Tracker List */}
         <Card className="h-full">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -332,7 +328,6 @@ export default function BudgetingPage() {
         </Card>
       </div>
 
-      {/* 2. Illustration Bar (Middle) */}
       <section className="space-y-6">
         <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
           <TrendingUp className="h-6 w-6 text-primary" />
@@ -347,7 +342,6 @@ export default function BudgetingPage() {
           {['week', 'month', 'year'].map((period) => (
             <TabsContent key={period} value={period} className="mt-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Trend Chart */}
                 <Card>
                   <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Cashflow Trend</CardTitle></CardHeader>
                   <CardContent className="h-[300px]">
@@ -367,7 +361,6 @@ export default function BudgetingPage() {
                     </ResponsiveContainer>
                   </CardContent>
                 </Card>
-                {/* Distribution Chart */}
                 <Card>
                   <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Expense Categories</CardTitle></CardHeader>
                   <CardContent className="h-[300px]">
@@ -390,7 +383,6 @@ export default function BudgetingPage() {
         </Tabs>
       </section>
 
-      {/* 3. Detailed Transactions (Bottom) */}
       <Card className="shadow-xl border-2">
         <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
           <CardTitle>Detailed Transactions</CardTitle>
@@ -414,7 +406,6 @@ export default function BudgetingPage() {
         </CardContent>
       </Card>
       
-      {/* Settings & Backup */}
       <div className="grid md:grid-cols-2 gap-8">
         <Card><CardHeader><CardTitle className="text-sm">Filter Calendar</CardTitle></CardHeader><CardContent><Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border bg-card w-full" weekStartsOn={1} /></CardContent></Card>
         <Card className="bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent></Card>

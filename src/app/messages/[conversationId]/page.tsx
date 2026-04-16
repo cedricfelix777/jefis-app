@@ -353,7 +353,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all", isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-300" : "bg-muted/50")} 
                     />
                     
-                    <Button type="button" variant="ghost" size="icon" className={isMeeting ? "text-white" : ""} onClick={() => (document.activeElement as HTMLElement)?.blur()}>
+                    <Button type="button" variant="ghost" size="icon" className={isMeeting ? "text-white" : ""} onClick={() => (document.activeElement as HTMLElement)?.focus()}>
                         <Smile className="h-5 w-5"/>
                     </Button>
 
