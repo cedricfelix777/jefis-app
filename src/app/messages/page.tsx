@@ -67,6 +67,8 @@ type Conversation = {
     unreadCount?: number;
     isFavorite?: boolean;
     mode?: 'discussion' | 'meeting';
+    adminId?: string;
+    admins?: string[];
 };
 
 const getOtherParticipant = (participants: string[], currentUserId: string) => {
@@ -100,7 +102,9 @@ const DEMO_CONVERSATIONS: Conversation[] = [
             'current': { displayName: 'You' }
         },
         mode: 'meeting',
-        unreadCount: 0
+        unreadCount: 0,
+        adminId: 'current',
+        admins: ['current']
     }
 ];
 
@@ -215,6 +219,7 @@ export default function MessagesPage() {
             isGroup: true,
             participants: [user.uid],
             adminId: user.uid,
+            admins: [user.uid],
             lastMessage: `Group created for ${newGroupType}`,
             lastMessageSender: user.uid,
             lastMessageTimestamp: serverTimestamp(),
@@ -312,9 +317,9 @@ export default function MessagesPage() {
                                         <Lock className="mr-2 h-4 w-4" /> Locked Chats
                                     </DropdownMenuItem>
                                     
-                                    {(activeTab === 'groups' || activeTab === 'communities') && (
+                                    {(activeTab === 'groups') && (
                                         <DropdownMenuItem onClick={() => setIsCreateGroupOpen(true)}>
-                                            <Plus className="mr-2 h-4 w-4" /> Create {activeTab === 'groups' ? 'Group' : 'Community'}
+                                            <Plus className="mr-2 h-4 w-4" /> Create Group
                                         </DropdownMenuItem>
                                     )}
 
@@ -519,7 +524,7 @@ export default function MessagesPage() {
             <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Create New {activeTab === 'groups' ? 'Group' : 'Community'}</DialogTitle>
+                        <DialogTitle>Create New Group</DialogTitle>
                         <DialogDescription>Set up a space for connection or business.</DialogDescription>
                     </DialogHeader>
                     <div className="py-4 space-y-6">
@@ -567,11 +572,10 @@ export default function MessagesPage() {
             </Dialog>
 
             <Tabs defaultValue="messages" className="w-full" onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="messages">Messages</TabsTrigger>
                     <TabsTrigger value="groups">Groups</TabsTrigger>
                     <TabsTrigger value="calls">Calls</TabsTrigger>
-                    <TabsTrigger value="communities">Communities</TabsTrigger>
                 </TabsList>
                 <TabsContent value="messages">
                     <div className="relative mt-4 mb-2">
@@ -729,97 +733,6 @@ export default function MessagesPage() {
                            <CallHistory />
                         </CardContent>
                     </Card>
-                </TabsContent>
-                <TabsContent value="communities">
-                     <div className="space-y-6 mt-4">
-                        <Card className="bg-primary/5 border-primary/20">
-                            <CardContent className="p-6">
-                                <div className="flex flex-col md:flex-row items-center gap-6">
-                                    <div className="flex-1 text-center md:text-left">
-                                        <h2 className="text-2xl font-bold font-headline text-primary">Discover Communities</h2>
-                                        <p className="text-muted-foreground mt-2">
-                                            Find your tribe. Join specialized spaces for hobbies or professional growth.
-                                        </p>
-                                        <div className="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
-                                            <Button size="sm" variant="secondary" className="gap-2">
-                                                <Users className="h-4 w-4" /> Socializing
-                                            </Button>
-                                            <Button size="sm" variant="secondary" className="gap-2">
-                                                <Briefcase className="h-4 w-4" /> Professional
-                                            </Button>
-                                        </div>
-                                    </div>
-                                    <div className="w-full md:w-1/3 relative">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                        <Input className="pl-10" placeholder="Search categories..." />
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* VIRTUAL JOINED COMMUNITY (Design Stage) */}
-                        <div className="mb-8">
-                            <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4 px-2">Your Communities (Demo)</h3>
-                            <Link href="/messages/demo_community" className="block">
-                                <Card className="hover:bg-primary/5 transition-colors border-l-4 border-l-primary">
-                                    <CardContent className="p-4 flex items-center gap-4">
-                                        <Avatar className="h-12 w-12 rounded-xl">
-                                            <AvatarImage src="https://picsum.photos/seed/busara/200" />
-                                            <AvatarFallback>S</AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1 min-w-0">
-                                            <h4 className="font-bold truncate">Sauti za Busara Fans</h4>
-                                            <p className="text-xs text-muted-foreground truncate">Official Hub for Festival Lovers</p>
-                                        </div>
-                                        <div className="bg-primary text-primary-foreground text-[10px] font-bold px-2 py-1 rounded-full animate-pulse">12 NEW</div>
-                                    </CardContent>
-                                </Card>
-                            </Link>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <Card className="hover:shadow-md transition-shadow cursor-pointer border-l-4 border-l-primary">
-                                <CardContent className="p-4 flex items-start gap-4">
-                                    <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                                        <Users className="h-6 w-6 text-primary" />
-                                    </div>
-                                    <div className="flex-1 overflow-hidden">
-                                        <h3 className="font-bold">Socializing Hubs</h3>
-                                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                                            Music, Festivals, Lifestyle, and Personal growth communities.
-                                        </p>
-                                        <p className="text-[10px] text-primary font-bold mt-2 uppercase tracking-wider">12 Active Spaces</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="hover:shadow-md transition-shadow cursor-pointer border-l-4 border-l-blue-500">
-                                <CardContent className="p-4 flex items-start gap-4">
-                                    <div className="h-12 w-12 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-                                        <Briefcase className="h-6 w-6 text-blue-500" />
-                                    </div>
-                                    <div className="flex-1 overflow-hidden">
-                                        <h3 className="font-bold">Professional Networks</h3>
-                                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                                            B2B, Wholesalers, Real Estate, and Tech networking spaces.
-                                        </p>
-                                        <p className="text-[10px] text-blue-500 font-bold mt-2 uppercase tracking-wider">8 Business Spaces</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-
-                        <div className="text-center py-8 text-muted-foreground">
-                            <Shield className="mx-auto h-12 w-12 mb-4 opacity-20" />
-                            <h3 className="text-lg font-semibold">Protected Spaces</h3>
-                            <p className="text-sm max-w-sm mx-auto mt-2">
-                                All communities are moderated to ensure high-quality interactions and security.
-                            </p>
-                            <Button className="mt-6" variant="outline" onClick={() => setIsCreateGroupOpen(true)}>
-                                <Plus className="mr-2 h-4 w-4" /> Launch Community
-                            </Button>
-                        </div>
-                     </div>
                 </TabsContent>
             </Tabs>
         </div>
