@@ -62,7 +62,10 @@ import {
     DollarSign,
     CheckCircle2,
     Star,
-    Reply
+    Reply,
+    Gamepad2,
+    Hash,
+    Scissors
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo, type TouchEvent } from 'react';
@@ -441,6 +444,40 @@ export default function ConversationPage() {
         });
     };
 
+    const sendGameInvite = (gameType: 'rps' | 'tictactoe') => {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const gameName = gameType === 'rps' ? 'Rock Paper Scissors' : 'X and O';
+        const gamePath = gameType === 'rps' ? 'rps' : 'tictactoe';
+        const inviteLink = `${window.location.origin}/gaming/${gamePath}/${code}`;
+        const inviteMsg = `🎮 Let's play ${gameName}! Join here: ${inviteLink}`;
+
+        if (isDemo) {
+            toast({ 
+                title: "Game Invite (Demo Mode)", 
+                description: `Invite for ${gameName} would be sent.`,
+                action: <Button variant="outline" size="sm" onClick={() => router.push(`/gaming/${gamePath}/${code}`)}>Join Now</Button>
+            });
+            return;
+        }
+
+        if (!currentUser || !messagesCollectionRef) {
+            toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to send invites.' });
+            return;
+        }
+
+        addDocumentNonBlocking(messagesCollectionRef, {
+            text: inviteMsg,
+            senderId: currentUser.uid,
+            timestamp: serverTimestamp(),
+            readBy: [currentUser.uid],
+        });
+
+        updateConversationMetadata(`🎮 Game Invite: ${gameName}`);
+        toast({ title: "Invite Sent!", description: `Link for ${gameName} sent to chat.` });
+        
+        router.push(`/gaming/${gamePath}/${code}`);
+    };
+
     const toggleMode = (mode: 'discussion' | 'meeting') => {
         if (isDemo) return toast({ title: "Demo Mode" });
         if (!firestore || !conversationId) return;
@@ -522,6 +559,24 @@ export default function ConversationPage() {
                         </div>
                         
                         <div className="flex items-center gap-1">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className={isMeeting ? "text-white hover:bg-white/10" : "text-primary"}>
+                                        <Gamepad2 className="h-5 w-5" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56">
+                                    <DropdownMenuLabel>Duo Games</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => sendGameInvite('rps')}>
+                                        <Scissors className="mr-2 h-4 w-4" /> Rock Paper Scissors
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => sendGameInvite('tictactoe')}>
+                                        <Hash className="mr-2 h-4 w-4" /> X and O (Tic-Tac-Toe)
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
                             {convo?.groupType === 'professional' && (
                                 <Button variant="ghost" size="icon" onClick={() => setIsToolboxOpen(true)} className={isMeeting ? "text-white hover:bg-white/10" : "text-primary"}>
                                     <Briefcase className="h-5 w-5" />
