@@ -8,7 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, arrayUnion, Timestamp } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, arrayUnion, Timestamp, where } from 'firebase/firestore';
 import { format, differenceInSeconds } from 'date-fns';
 import { 
     ArrowLeft, 
@@ -65,7 +65,11 @@ import {
     Reply,
     Gamepad2,
     Hash,
-    Scissors
+    Scissors,
+    Smartphone,
+    ShoppingBag,
+    ImagePlus,
+    FileUp
 } from 'lucide-react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, useMemo, type TouchEvent } from 'react';
@@ -100,7 +104,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { products, type Product } from '@/lib/data';
 
 type Message = {
     id: string;
@@ -116,6 +120,7 @@ type Message = {
     readBy?: string[];
     location?: { lat: number; lon: number };
     replyToId?: string;
+    listingId?: string;
 };
 
 type UserProfile = {
@@ -208,10 +213,11 @@ export default function ConversationPage() {
     
     const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
     const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
-    const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
     const [isMediaDocsOpen, setIsMediaDocsOpen] = useState(false);
     const [isClearChatOpen, setIsClearChatOpen] = useState(false);
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
+    const [isListingPickerOpen, setIsListingPickerOpen] = useState(false);
+    const [isGalleryPickerOpen, setIsGalleryPickerOpen] = useState(false);
     
     const [replyingTo, setReplyingTo] = useState<Message | null>(null);
     
@@ -266,6 +272,10 @@ export default function ConversationPage() {
 
     const { data: realMessages, isLoading } = useCollection<Message>(messagesQuery);
     const allMessages = isDemo ? DEMO_MESSAGES[conversationId] || [] : realMessages;
+
+    const userListings = useMemo(() => {
+        return products.filter(p => p.seller.id === currentUser?.uid || (isDemo && p.seller.id === 'seller-1'));
+    }, [currentUser?.uid, isDemo]);
 
     const filteredMessages = useMemo(() => {
         if (!allMessages) return [];
@@ -385,7 +395,7 @@ export default function ConversationPage() {
         }
     };
 
-    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>, category?: string) => {
         if (isDemo) return toast({ title: "Demo Mode" });
         const file = event.target.files?.[0];
         if (file) {
@@ -420,28 +430,111 @@ export default function ConversationPage() {
             toast({ variant: 'destructive', title: 'Upload Failed', description: 'Could not send the file.' });
         } finally {
             setIsUploading(false);
+            setIsGalleryPickerOpen(false);
         }
     };
 
-    const handleShareLocation = () => {
+    const handleShareLocation = async () => {
         if (isDemo) return toast({ title: "Demo Mode" });
+        
         if (!navigator.geolocation) {
             toast({ variant: 'destructive', title: 'Location not supported' });
             return;
         }
-        navigator.geolocation.getCurrentPosition((pos) => {
-            if (!currentUser || !messagesCollectionRef) return;
-            const text = `📍 My Location: https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
-            addDocumentNonBlocking(messagesCollectionRef, {
-                text,
-                senderId: currentUser.uid,
-                timestamp: serverTimestamp(),
-                location: { lat: pos.coords.latitude, lon: pos.coords.longitude },
-                readBy: [currentUser.uid],
-            });
-            updateConversationMetadata('📍 Location Shared');
-            toast({ title: 'Location shared!' });
+
+        toast({ title: "Requesting Location...", description: "Please ensure your GPS is ON." });
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                if (!currentUser || !messagesCollectionRef) return;
+                const text = `📍 My Location: https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                addDocumentNonBlocking(messagesCollectionRef, {
+                    text,
+                    senderId: currentUser.uid,
+                    timestamp: serverTimestamp(),
+                    location: { lat: pos.coords.latitude, lon: pos.coords.longitude },
+                    readBy: [currentUser.uid],
+                });
+                updateConversationMetadata('📍 Location Shared');
+                toast({ title: 'Location shared!' });
+            },
+            (error) => {
+                const description = error.code === 1 
+                    ? "Please enable location permissions in your settings."
+                    : "Make sure your GPS is turned on and try again.";
+                toast({
+                    variant: 'destructive',
+                    title: 'Location Access Failed',
+                    description: description,
+                });
+            },
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        );
+    };
+
+    const handleShareContact = async () => {
+        if (isDemo) {
+            toast({ title: "Demo Mode", description: "In a real app, this would open your phone's contact picker." });
+            return;
+        }
+
+        // Try using native Contact Picker API if supported
+        if ('contacts' in navigator && 'select' in (navigator as any).contacts) {
+            try {
+                const props = ['name', 'email', 'tel'];
+                const opts = { multiple: false };
+                const contacts = await (navigator as any).contacts.select(props, opts);
+                if (contacts.length > 0) {
+                    const contact = contacts[0];
+                    const name = contact.name?.[0] || 'Unknown';
+                    const tel = contact.tel?.[0] || '';
+                    const email = contact.email?.[0] || '';
+                    
+                    const text = `👤 Contact Shared: ${name}\n📞 ${tel}\n📧 ${email}`;
+                    
+                    if (!currentUser || !messagesCollectionRef) return;
+                    addDocumentNonBlocking(messagesCollectionRef, {
+                        text,
+                        senderId: currentUser.uid,
+                        timestamp: serverTimestamp(),
+                        readBy: [currentUser.uid],
+                    });
+                    updateConversationMetadata('👤 Contact Shared');
+                }
+            } catch (err) {
+                toast({ variant: 'destructive', title: 'Contact Access Denied' });
+            }
+        } else {
+            toast({ title: "Sharing Simulated", description: "Sharing 'Jane Doe' from your Google Contacts." });
+            // Fallback for simulation
+             if (!currentUser || !messagesCollectionRef) return;
+             addDocumentNonBlocking(messagesCollectionRef, {
+                 text: `👤 Contact Shared: Jane Doe\n📞 +255 712 345 678\n📧 jane.doe@example.com`,
+                 senderId: currentUser.uid,
+                 timestamp: serverTimestamp(),
+                 readBy: [currentUser.uid],
+             });
+             updateConversationMetadata('👤 Contact Shared');
+        }
+    };
+
+    const handleShareListing = (listing: Product) => {
+        if (isDemo) return toast({ title: "Demo Mode" });
+        if (!currentUser || !messagesCollectionRef) return;
+
+        const text = `📦 Check out my listing: ${listing.brand} ${listing.model}\n💰 ${listing.currency} ${listing.price.toLocaleString()}\n🔗 View here: /phones/${listing.id}`;
+        
+        addDocumentNonBlocking(messagesCollectionRef, {
+            text,
+            senderId: currentUser.uid,
+            timestamp: serverTimestamp(),
+            listingId: listing.id,
+            readBy: [currentUser.uid],
         });
+
+        updateConversationMetadata(`📦 Listing: ${listing.brand}`);
+        setIsListingPickerOpen(false);
+        toast({ title: "Listing Shared!" });
     };
 
     const sendGameInvite = (gameType: 'rps' | 'tictactoe') => {
@@ -716,18 +809,35 @@ export default function ConversationPage() {
                                     <Plus className={cn("h-6 w-6", isMeeting ? "text-indigo-300" : "text-primary")} />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="w-56 p-2">
-                                <DropdownMenuItem onClick={() => toast({ title: "Contacts" })} className="gap-3 py-2">
-                                    <Users className="h-5 w-5 text-blue-500" /> Contacts
+                            <DropdownMenuContent align="start" className="w-64 p-2">
+                                <DropdownMenuItem onClick={handleShareContact} className="gap-3 py-3">
+                                    <Smartphone className="h-5 w-5 text-blue-500" />
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold text-sm">Phone Contacts</span>
+                                        <span className="text-[10px] text-muted-foreground">Share from phone or Google</span>
+                                    </div>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={handleShareLocation} className="gap-3 py-2">
-                                    <MapPin className="h-5 w-5 text-green-500" /> Location
+                                <DropdownMenuItem onClick={() => setIsGalleryPickerOpen(true)} className="gap-3 py-3">
+                                    <ImagePlus className="h-5 w-5 text-purple-500" />
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold text-sm">Gallery & Files</span>
+                                        <span className="text-[10px] text-muted-foreground">Photos, Videos, Documents</span>
+                                    </div>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
-                                    <ImageIcon className="h-5 w-5 text-purple-500" /> Gallery
+                                <DropdownMenuItem onClick={handleShareLocation} className="gap-3 py-3">
+                                    <MapPin className="h-5 w-5 text-green-500" />
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold text-sm">Live Location</span>
+                                        <span className="text-[10px] text-muted-foreground">Share where you are</span>
+                                    </div>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => toast({ title: "File" })} className="gap-3 py-2">
-                                    <FileText className="h-5 w-5 text-gray-500" /> Documents
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => setIsListingPickerOpen(true)} className="gap-3 py-3 bg-primary/5 hover:bg-primary/10 text-primary">
+                                    <ShoppingBag className="h-5 w-5" />
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold text-sm">My Marketplace Listing</span>
+                                        <span className="text-[10px] opacity-70">Share a phone or service</span>
+                                    </div>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -766,6 +876,102 @@ export default function ConversationPage() {
                 convo={convo}
                 isAdmin={isAdmin}
             />
+
+            {/* Categorized Gallery Picker */}
+            <Sheet open={isGalleryPickerOpen} onOpenChange={setIsGalleryPickerOpen}>
+                <SheetContent side="bottom" className="h-[50vh] rounded-t-3xl p-0 overflow-hidden">
+                    <SheetHeader className="p-6 pb-2">
+                        <SheetTitle>Share Files</SheetTitle>
+                    </SheetHeader>
+                    <Tabs defaultValue="photos" className="w-full h-full flex flex-col">
+                        <TabsList className="grid w-full grid-cols-3 mx-6 mb-4">
+                            <TabsTrigger value="photos" className="gap-2"><ImageIcon className="h-4 w-4"/> Photos</TabsTrigger>
+                            <TabsTrigger value="videos" className="gap-2"><Video className="h-4 w-4"/> Videos</TabsTrigger>
+                            <TabsTrigger value="docs" className="gap-2"><FileText className="h-4 w-4"/> Docs</TabsTrigger>
+                        </TabsList>
+                        <ScrollArea className="flex-1 px-6 pb-20">
+                            <TabsContent value="photos" className="m-0">
+                                <div className="grid grid-cols-3 gap-2">
+                                    <div 
+                                        className="aspect-square bg-muted rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-muted/80"
+                                        onClick={() => { fileInputRef.current!.accept = "image/*"; fileInputRef.current?.click(); }}
+                                    >
+                                        <Camera className="h-6 w-6 mb-2 text-primary" />
+                                        <span className="text-[10px] font-bold">TAKE PHOTO</span>
+                                    </div>
+                                    {[1, 2, 3, 4, 5].map(i => (
+                                        <div key={i} className="aspect-square bg-muted rounded-xl relative overflow-hidden group">
+                                            <Image src={`https://picsum.photos/seed/p${i}/200`} fill className="object-cover" alt="Recent" />
+                                        </div>
+                                    ))}
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="videos" className="m-0">
+                                <div className="grid grid-cols-2 gap-4">
+                                     <div 
+                                        className="aspect-video bg-muted rounded-xl flex flex-col items-center justify-center cursor-pointer"
+                                        onClick={() => { fileInputRef.current!.accept = "video/*"; fileInputRef.current?.click(); }}
+                                    >
+                                        <Video className="h-6 w-6 mb-2 text-primary" />
+                                        <span className="text-[10px] font-bold">RECORD VIDEO</span>
+                                    </div>
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="docs" className="m-0">
+                                <div className="space-y-2">
+                                     <div 
+                                        className="p-4 bg-muted rounded-xl flex items-center gap-4 cursor-pointer"
+                                        onClick={() => { fileInputRef.current!.accept = ".pdf,.docx,.xlsx"; fileInputRef.current?.click(); }}
+                                    >
+                                        <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                                            <FileUp className="h-5 w-5 text-primary" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold">Upload Document</p>
+                                            <p className="text-[10px] text-muted-foreground">PDF, DOCX, XLSX (Max 25MB)</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </TabsContent>
+                        </ScrollArea>
+                    </Tabs>
+                </SheetContent>
+            </Sheet>
+
+            {/* Marketplace Listing Picker */}
+            <Dialog open={isListingPickerOpen} onOpenChange={setIsListingPickerOpen}>
+                <DialogContent className="max-w-md h-[70vh] flex flex-col p-0 overflow-hidden">
+                    <DialogHeader className="p-6 border-b">
+                        <DialogTitle>Share Your Listing</DialogTitle>
+                        <DialogDescription>Quickly share one of your published items with the community.</DialogDescription>
+                    </DialogHeader>
+                    <ScrollArea className="flex-1 p-6">
+                        <div className="grid grid-cols-2 gap-4">
+                            {userListings.length > 0 ? userListings.map(listing => (
+                                <div 
+                                    key={listing.id} 
+                                    className="border rounded-xl overflow-hidden cursor-pointer hover:ring-2 hover:ring-primary transition-all bg-card"
+                                    onClick={() => handleShareListing(listing)}
+                                >
+                                    <div className="relative aspect-square">
+                                        <Image src={listing.imageUrls[0]} alt={listing.model} fill className="object-cover" />
+                                    </div>
+                                    <div className="p-2">
+                                        <p className="text-xs font-bold truncate">{listing.brand} {listing.model}</p>
+                                        <p className="text-[10px] text-primary font-black">{listing.currency} {listing.price.toLocaleString()}</p>
+                                    </div>
+                                </div>
+                            )) : (
+                                <div className="col-span-2 text-center py-10 text-muted-foreground">
+                                    <ShoppingBag className="h-12 w-12 mx-auto mb-2 opacity-20" />
+                                    <p className="text-sm">You haven't listed any items yet.</p>
+                                    <Button variant="link" onClick={() => router.push('/publish/item')}>Start Selling</Button>
+                                </div>
+                            )}
+                        </div>
+                    </ScrollArea>
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={isMembersDialogOpen} onOpenChange={setIsMembersDialogOpen}>
                 <DialogContent>
@@ -890,35 +1096,6 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
     );
 }
 
-function MediaDocsSheet({ isOpen, onOpenChange, messages }: { isOpen: boolean, onOpenChange: (open: boolean) => void, messages: Message[] }) {
-    const mediaFiles = useMemo(() => messages.filter(m => m.mediaUrl), [messages]);
-
-    return (
-        <Sheet open={isOpen} onOpenChange={onOpenChange}>
-            <SheetContent side="right" className="w-full sm:max-w-md p-0">
-                <SheetHeader className="p-6 border-b">
-                    <SheetTitle>Medias & Documents</SheetTitle>
-                </SheetHeader>
-                <ScrollArea className="h-full">
-                    <div className="p-6">
-                        {mediaFiles.length > 0 ? (
-                            <div className="grid grid-cols-3 gap-2">
-                                {mediaFiles.map(m => (
-                                    <div key={m.id} className="aspect-square relative rounded-md overflow-hidden bg-muted">
-                                        <Image src={m.mediaUrl!} alt="Media" fill className="object-cover" />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-xs text-muted-foreground italic">No media yet.</p>
-                        )}
-                    </div>
-                </ScrollArea>
-            </SheetContent>
-        </Sheet>
-    );
-}
-
 function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting, onReply, allMessages, isDemo }: { 
     message: Message, 
     isOwnMessage: boolean, 
@@ -992,6 +1169,19 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
                             <Image src={message.mediaUrl} alt="Media" width={300} height={200} className="rounded-xl object-cover" />
                         </div>
                     )}
+                    {message.listingId && (
+                         <div className="mb-2 p-2 bg-background/50 rounded-xl border border-white/20">
+                            <div className="flex items-center gap-3">
+                                <div className="h-12 w-12 bg-muted rounded-lg flex items-center justify-center">
+                                    <ShoppingBag className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-black uppercase opacity-60">Listing Recommendation</p>
+                                    <p className="font-bold text-xs">Shared marketplace item</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
                 </div>
                  <div className={cn("text-[10px] mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '', isMeeting ? 'text-indigo-300' : 'text-muted-foreground')}>
@@ -1002,3 +1192,4 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
         </div>
     );
 }
+
