@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, set, get, query, limitToFirst, orderByChild, equalTo } from 'firebase/database';
+import { ref, set, get } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -29,17 +29,18 @@ export default function TicTacToeLobbyPage() {
     const [isCreating, setIsCreating] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
-    const { database, user, firestore } = useFirebase();
+    const { database, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     
-    const [totalXP, setTotalXP] = useLocalStorage<number>('tictactoe-xp', 0);
+    const [totalXP] = useLocalStorage<number>('tictactoe-xp', 0);
 
     const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
 
     const handleCreateRoom = async (isPublic: boolean = false) => {
         if (!user || !database) {
             toast({ variant: 'destructive', title: 'Please login to play' });
+            router.push('/login');
             return;
         }
 
@@ -64,13 +65,12 @@ export default function TicTacToeLobbyPage() {
                 }
             });
 
-            // If it's a public room (Matchmaking), notify others to join
             if (isPublic) {
                 const othersToNotify = products
                     .map(p => p.seller.id)
                     .filter(id => id !== user.uid)
-                    .filter((v, i, a) => a.indexOf(v) === i) // Unique IDs
-                    .slice(0, 3); // Notify up to 3 people for the prototype
+                    .filter((v, i, a) => a.indexOf(v) === i)
+                    .slice(0, 3);
 
                 othersToNotify.forEach(receiverId => {
                     fetch('/api/send-notification', {
@@ -80,13 +80,9 @@ export default function TicTacToeLobbyPage() {
                             receiverId,
                             title: "Game Invitation! 🎮",
                             body: `${user.displayName || 'Someone'} is looking for a match in X and O. Join room ${code}!`,
-                            data: {
-                                type: 'game_invite',
-                                game: 'tictactoe',
-                                roomCode: code
-                            }
+                            data: { type: 'game_invite', roomCode: code }
                         }),
-                    }).catch(err => console.error("Game invite notification failed:", err));
+                    }).catch(err => console.error(err));
                 });
             }
 
@@ -108,7 +104,6 @@ export default function TicTacToeLobbyPage() {
             
             if (snapshot.exists()) {
                 const games = snapshot.val();
-                // Find a room that is public, waiting, and not created by me
                 const availableRoomCode = Object.keys(games).find(code => {
                     const game = games[code];
                     return game.isPublic && game.status === 'waiting' && !Object.keys(game.players).includes(user.uid);
@@ -120,11 +115,9 @@ export default function TicTacToeLobbyPage() {
                 }
             }
 
-            // No rooms found, create one and notify
-            toast({ title: "Searching...", description: "Inviting others to join a new match with you." });
+            toast({ title: "Searching...", description: "Inviting others to join you." });
             await handleCreateRoom(true);
         } catch (error) {
-            console.error(error);
             toast({ variant: 'destructive', title: 'Matchmaking failed' });
         } finally {
             setIsSearching(false);
@@ -134,10 +127,8 @@ export default function TicTacToeLobbyPage() {
     const joinRoomWithCode = async (code: string) => {
         if (!user || !database) return;
         setIsJoining(true);
-        const playerRef = ref(database, `games/tictactoe/${code}/players/${user.uid}`);
-        
         try {
-            await set(playerRef, {
+            await set(ref(database, `games/tictactoe/${code}/players/${user.uid}`), {
                 id: user.uid,
                 name: user.displayName || 'Player 2',
                 symbol: 'O'
@@ -150,36 +141,6 @@ export default function TicTacToeLobbyPage() {
         }
     }
 
-    const handleJoinRoom = async () => {
-        if (!user || !database || !joinCode) return;
-
-        setIsJoining(true);
-        const gameRef = ref(database, `games/tictactoe/${joinCode}`);
-
-        try {
-            const snapshot = await get(gameRef);
-            if (!snapshot.exists()) {
-                toast({ variant: 'destructive', title: 'Room not found' });
-                return;
-            }
-
-            const gameData = snapshot.val();
-            const players = gameData.players || {};
-            const playerIds = Object.keys(players);
-
-            if (playerIds.length >= 2 && !playerIds.includes(user.uid)) {
-                toast({ variant: 'destructive', title: 'Room is full' });
-                return;
-            }
-
-            await joinRoomWithCode(joinCode);
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'Failed to join room' });
-        } finally {
-            setIsJoining(false);
-        }
-    };
-
     const startSoloGame = (levelId: string) => {
         router.push(`/gaming/tictactoe/solo?level=${levelId}`);
     };
@@ -188,18 +149,16 @@ export default function TicTacToeLobbyPage() {
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
             <div className="flex items-center justify-between mb-8">
                 <Button variant="ghost" onClick={() => router.push('/gaming')}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Games
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                 </Button>
                 
-                <Card className="bg-primary/5 border-primary/20 flex items-center px-4 py-2 gap-3">
-                    <div className="bg-yellow-500 p-1.5 rounded-full">
-                        <Star className="h-4 w-4 text-white fill-current" />
-                    </div>
+                <div className="bg-primary/5 border border-primary/20 flex items-center px-4 py-2 gap-3 rounded-xl">
+                    <Star className="h-4 w-4 text-yellow-500 fill-current" />
                     <div>
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground leading-none">Total XP</p>
-                        <p className="text-xl font-black text-primary leading-tight">{totalXP.toLocaleString()}</p>
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground">Total XP</p>
+                        <p className="text-lg font-black text-primary leading-none">{totalXP.toLocaleString()}</p>
                     </div>
-                </Card>
+                </div>
             </div>
 
             <div className="text-center mb-12">
@@ -207,7 +166,7 @@ export default function TicTacToeLobbyPage() {
                     <Hash className="h-12 w-12 text-blue-500" />
                 </div>
                 <h1 className="text-4xl font-headline font-bold text-primary mb-2">X and O</h1>
-                <p className="text-muted-foreground">Master the city levels and earn XP</p>
+                <p className="text-muted-foreground">Conquer the city levels and earn XP</p>
             </div>
 
             <Tabs defaultValue="solo" className="w-full">
@@ -227,9 +186,7 @@ export default function TicTacToeLobbyPage() {
                                             <CardTitle>{lvl.name}</CardTitle>
                                             <CardDescription>Level {lvl.id} • {lvl.difficulty}</CardDescription>
                                         </div>
-                                        <Badge variant="outline" className="font-bold text-primary">
-                                            +{lvl.points} XP
-                                        </Badge>
+                                        <Badge variant="outline" className="font-bold text-primary">+{lvl.points} XP</Badge>
                                     </div>
                                 </CardHeader>
                                 <CardContent className="mt-auto">
@@ -242,32 +199,18 @@ export default function TicTacToeLobbyPage() {
 
                 <TabsContent value="multiplayer" className="space-y-6">
                     <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 border-none text-white overflow-hidden relative">
-                        <div className="absolute top-0 right-0 p-4 opacity-10">
-                            <Globe className="h-32 w-32" />
-                        </div>
+                        <div className="absolute top-0 right-0 p-4 opacity-10"><Globe className="h-32 w-32" /></div>
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Zap className="h-6 w-6 text-yellow-400 fill-yellow-400" />
-                                Quick Match
-                            </CardTitle>
-                            <CardDescription className="text-blue-100">
-                                Instantly find and play with other players online.
-                            </CardDescription>
+                            <CardTitle className="flex items-center gap-2"><Zap className="h-6 w-6 text-yellow-400 fill-yellow-400" />Quick Match</CardTitle>
+                            <CardDescription className="text-blue-100">Find and play with other players online.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Button 
-                                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-bold h-12 text-lg shadow-lg"
+                                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-bold h-12 shadow-lg"
                                 onClick={handleFindMatch}
                                 disabled={isSearching}
                             >
-                                {isSearching ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                        Searching for Players...
-                                    </>
-                                ) : (
-                                    "Find Online Match"
-                                )}
+                                {isSearching ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Find Online Match"}
                             </Button>
                         </CardContent>
                     </Card>
@@ -275,43 +218,31 @@ export default function TicTacToeLobbyPage() {
                     <div className="grid md:grid-cols-2 gap-6 w-full">
                         <Card className="hover:shadow-md transition-shadow border-blue-500/20">
                             <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-sm uppercase tracking-wider">
-                                    <Plus className="h-4 w-4 text-blue-500" />
-                                    Create Private Room
-                                </CardTitle>
+                                <CardTitle className="text-sm uppercase tracking-wider">Create Private Room</CardTitle>
                                 <CardDescription>Invite a friend using a unique code</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <Button className="w-full bg-blue-500 hover:bg-blue-600" onClick={() => handleCreateRoom(false)} disabled={isCreating}>
-                                    {isCreating ? <Loader2 className="animate-spin mr-2" /> : null}
-                                    Generate Code
+                                    {isCreating ? <Loader2 className="animate-spin mr-2" /> : "Generate Code"}
                                 </Button>
                             </CardContent>
                         </Card>
 
                         <Card className="hover:shadow-md transition-shadow">
                             <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-sm uppercase tracking-wider">
-                                    <Users className="h-4 w-4 text-blue-500" />
-                                    Join Using Code
-                                </CardTitle>
+                                <CardTitle className="text-sm uppercase tracking-wider">Join Using Code</CardTitle>
                                 <CardDescription>Enter a 6-digit friend's code</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="code" className="sr-only">Room Code</Label>
-                                    <Input 
-                                        id="code" 
-                                        placeholder="e.g. 123456" 
-                                        value={joinCode} 
-                                        onChange={(e) => setJoinCode(e.target.value)}
-                                        maxLength={6}
-                                        className="text-center font-mono text-xl tracking-widest h-12"
-                                    />
-                                </div>
-                                <Button variant="outline" className="w-full h-12 border-blue-500/20 text-blue-600" onClick={handleJoinRoom} disabled={isJoining || joinCode.length < 6}>
-                                    {isJoining ? <Loader2 className="animate-spin mr-2" /> : null}
-                                    Join Game
+                                <Input 
+                                    placeholder="e.g. 123456" 
+                                    value={joinCode} 
+                                    onChange={(e) => setJoinCode(e.target.value)}
+                                    maxLength={6}
+                                    className="text-center font-mono text-xl tracking-widest h-12"
+                                />
+                                <Button variant="outline" className="w-full h-12" onClick={() => joinRoomWithCode(joinCode)} disabled={isJoining || joinCode.length < 6}>
+                                    {isJoining ? <Loader2 className="animate-spin mr-2" /> : "Join Game"}
                                 </Button>
                             </CardContent>
                         </Card>

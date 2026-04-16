@@ -25,7 +25,7 @@ import {
     Camera, 
     Users, 
     MapPin, 
-    Image as ImageIcon, 
+    ImageIcon, 
     BarChart3, 
     ListTodo, 
     Music, 
@@ -185,6 +185,10 @@ const DEMO_MESSAGES: Record<string, Message[]> = {
         { id: 'gm1', text: 'Has everyone reviewed the Q3 goals?', senderId: 'demo_asha', timestamp: { toDate: () => new Date(Date.now() - 5000000) } },
         { id: 'gm2', text: 'Yes, looking good.', senderId: 'demo_brian', timestamp: { toDate: () => new Date(Date.now() - 4000000) } },
         { id: 'gm3', text: 'Starting meeting now.', senderId: 'demo_admin', timestamp: { toDate: () => new Date(Date.now() - 1200000) } }
+    ],
+    'demo_community': [
+        { id: 'cm1', text: 'Who is ready for the festival next month?!', senderId: 'user1', timestamp: { toDate: () => new Date(Date.now() - 10000000) } },
+        { id: 'cm2', text: 'I already got my tickets! 🎟️', senderId: 'user2', timestamp: { toDate: () => new Date(Date.now() - 8000000) } }
     ]
 };
 
@@ -219,7 +223,7 @@ export default function ConversationPage() {
 
     const [meetingDuration, setMeetingDuration] = useState('00:00:00');
     
-    const isDemo = conversationId.startsWith('demo_');
+    const isDemo = conversationId?.startsWith('demo_');
 
     const convoDocRef = useMemoFirebase(() => {
         if (!firestore || !conversationId || isDemo) return null;
@@ -234,7 +238,7 @@ export default function ConversationPage() {
     }, [currentUser, convo?.adminId, isDemo, conversationId]);
 
     const otherUserId = useMemo(() => {
-        if (!currentUser || convo?.isGroup) return null;
+        if (!currentUser || convo?.isGroup) return isDemo ? 'demo_jane' : null;
         const participants = conversationId.split('_');
         return participants.find(p => p !== currentUser.uid) || (isDemo ? 'demo_jane' : null);
     }, [conversationId, currentUser, convo?.isGroup, isDemo]);
@@ -317,7 +321,7 @@ export default function ConversationPage() {
         e?.preventDefault();
         const trimmedMessage = messageText.trim();
         if (isDemo) {
-            toast({ title: "Demo Mode", description: "Messages cannot be sent in virtual previews." });
+            toast({ title: "Demo Mode", description: "This is a virtual preview." });
             setMessageText('');
             return;
         }
@@ -337,28 +341,9 @@ export default function ConversationPage() {
         addDocumentNonBlocking(messagesCollectionRef, msgData);
         
         updateConversationMetadata(trimmedMessage);
-        sendNotification(trimmedMessage);
         setMessageText('');
         setReplyingTo(null);
     };
-
-    const sendNotification = (messageContent: string) => {
-        if (convo?.isGroup || isDemo) return; 
-        if (!otherUserId || !currentUser?.displayName) return;
-        fetch('/api/send-notification', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                receiverId: otherUserId,
-                title: `New message from ${currentUser.displayName}`,
-                body: messageContent,
-                data: {
-                    conversationId: conversationId,
-                    type: 'chat'
-                }
-            }),
-        }).catch(err => console.error("Notification trigger failed:", err));
-    }
 
      const startRecording = async () => {
         if (isDemo) return toast({ title: "Demo Mode" });
@@ -426,7 +411,6 @@ export default function ConversationPage() {
             });
             
             updateConversationMetadata(lastMessageText);
-            sendNotification(lastMessageText);
 
         } catch (error) {
             console.error("Error uploading media:", error);
@@ -457,10 +441,6 @@ export default function ConversationPage() {
         });
     };
 
-    const handleFeatureAction = (feature: string) => {
-        toast({ title: `${feature}`, description: "Action recorded." });
-    };
-
     const toggleMode = (mode: 'discussion' | 'meeting') => {
         if (isDemo) return toast({ title: "Demo Mode" });
         if (!firestore || !conversationId) return;
@@ -473,11 +453,6 @@ export default function ConversationPage() {
         }
         updateDocumentNonBlocking(chatRef, updates);
         toast({ title: `${mode.charAt(0).toUpperCase() + mode.slice(1)} Mode Activated` });
-    }
-
-    if (!currentUser) {
-        router.push('/login');
-        return null;
     }
 
     const headerTitle = convo?.isGroup ? (convo.groupName || 'Group Chat') : (otherUser?.displayName || 'Chat');
@@ -588,7 +563,7 @@ export default function ConversationPage() {
                                         </DropdownMenuItem>
                                     ) : (
                                         <>
-                                            <DropdownMenuItem onClick={() => handleFeatureAction('Contact Details')}>
+                                            <DropdownMenuItem onClick={() => toast({ title: "Contact Details", description: "Jane Doe: +255 123 456 789" })}>
                                                 <BookUser className="mr-2 h-4 w-4" /> Contact Details
                                             </DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => otherUserId && !isDemo && router.push(`/profile/${otherUserId}`)}>
@@ -599,14 +574,8 @@ export default function ConversationPage() {
                                     
                                     <DropdownMenuSeparator />
                                     
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Themes')}>
-                                        <Palette className="mr-2 h-4 w-4" /> Chat Themes
-                                    </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => setIsMediaDocsOpen(true)}>
                                         <FolderOpen className="mr-2 h-4 w-4" /> Medias & Documents
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Muted')}>
-                                        <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
                                     </DropdownMenuItem>
                                     
                                     <DropdownMenuSeparator />
@@ -614,16 +583,6 @@ export default function ConversationPage() {
                                     <DropdownMenuItem onClick={() => setIsReportDialogOpen(true)}>
                                         <Flag className="mr-2 h-4 w-4" /> Report Misconduct
                                     </DropdownMenuItem>
-                                    
-                                    {convo?.isGroup ? (
-                                        <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive">
-                                            <LogOut className="mr-2 h-4 w-4" /> Leave/Exit Group
-                                        </DropdownMenuItem>
-                                    ) : (
-                                        <DropdownMenuItem onClick={() => handleFeatureAction('Blocked')} className="text-destructive">
-                                            <Ban className="mr-2 h-4 w-4" /> Block User
-                                        </DropdownMenuItem>
-                                    )}
                                     
                                     <DropdownMenuItem onClick={() => setIsClearChatOpen(true)} className="text-destructive">
                                         <Trash2 className="mr-2 h-4 w-4" /> Clear Chat
@@ -637,7 +596,7 @@ export default function ConversationPage() {
 
             <ScrollArea className="flex-1 my-4" ref={scrollAreaRef}>
                 <div className="space-y-4 px-4 pb-4">
-                    {isLoading && !isDemo && <p className="text-center text-muted-foreground text-xs py-10">Loading conversation history...</p>}
+                    {isLoading && !isDemo && <p className="text-center text-muted-foreground text-xs py-10">Loading history...</p>}
                     {filteredMessages.length === 0 && !isLoading && (
                         <div className="text-center py-20 text-muted-foreground">
                             {searchQuery ? (
@@ -695,73 +654,53 @@ export default function ConversationPage() {
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-1">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-white hover:bg-white/10" : "hover:bg-primary/10")}>
-                                        <Plus className={cn("h-6 w-6", isMeeting ? "text-indigo-300" : "text-primary")} />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start" className="w-56 p-2 rounded-xl">
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Contacts')} className="gap-3 py-2">
-                                        <Users className="h-5 w-5 text-blue-500" /> Contacts
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={handleShareLocation} className="gap-3 py-2">
-                                        <MapPin className="h-5 w-5 text-green-500" /> Location
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
-                                        <ImageIcon className="h-5 w-5 text-purple-500" /> Gallery
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Charts')} className="gap-3 py-2">
-                                        <BarChart3 className="h-5 w-5 text-orange-500" /> Charts
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleFeatureAction('Poll')} className="gap-3 py-2">
-                                        <ListTodo className="h-5 w-5 text-pink-500" /> Poll
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
-                                        <FileText className="h-5 w-5 text-gray-500" /> Documents
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
-                                        <Music className="h-5 w-5 text-red-500" /> Audio/Music
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-
-                            <Button variant="ghost" size="icon" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-indigo-300 hover:bg-white/10" : "text-muted-foreground")} onClick={() => fileInputRef.current?.click()}>
-                                <Camera className="h-6 w-6" />
-                            </Button>
-
-                            <div className="flex-1 relative flex items-center">
-                                <Input 
-                                    value={messageText}
-                                    onChange={(e) => setMessageText(e.target.value)}
-                                    placeholder={isMeeting ? "Share meeting notes..." : "Type a message..."}
-                                    autoComplete="off"
-                                    className={cn(
-                                        "pr-10 rounded-full border-none focus-visible:ring-1",
-                                        isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-400" : "bg-muted/50"
-                                    )}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                                />
-                                <Button variant="ghost" size="icon" className={cn("absolute right-1 h-8 w-8 rounded-full", isMeeting ? "text-indigo-300" : "text-muted-foreground")} onClick={() => handleFeatureAction('Emojis')}>
-                                    <Smile className="h-5 w-5" />
+                    <div className="flex items-center gap-1">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-white hover:bg-white/10" : "hover:bg-primary/10")}>
+                                    <Plus className={cn("h-6 w-6", isMeeting ? "text-indigo-300" : "text-primary")} />
                                 </Button>
-                            </div>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" className="w-56 p-2">
+                                <DropdownMenuItem onClick={() => toast({ title: "Contacts" })} className="gap-3 py-2">
+                                    <Users className="h-5 w-5 text-blue-500" /> Contacts
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleShareLocation} className="gap-3 py-2">
+                                    <MapPin className="h-5 w-5 text-green-500" /> Location
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-3 py-2">
+                                    <ImageIcon className="h-5 w-5 text-purple-500" /> Gallery
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => toast({ title: "File" })} className="gap-3 py-2">
+                                    <FileText className="h-5 w-5 text-gray-500" /> Documents
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
 
-                            {messageText.trim() ? (
-                                <Button size="icon" className={cn("h-10 w-10 rounded-full shadow-md", isMeeting ? "bg-white text-indigo-900 hover:bg-indigo-50" : "bg-primary text-primary-foreground")} onClick={() => handleSendMessage()}>
-                                    <Send className="h-5 w-5" />
-                                </Button>
-                            ) : (
-                                <div className="flex items-center gap-1">
-                                    <Button size="icon" variant="ghost" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-indigo-300" : "text-primary")} onClick={startRecording}>
-                                        <Mic className="h-6 w-6" />
-                                    </Button>
-                                </div>
-                            )}
+                        <div className="flex-1 relative flex items-center">
+                            <Input 
+                                value={messageText}
+                                onChange={(e) => setMessageText(e.target.value)}
+                                placeholder="Type a message..."
+                                autoComplete="off"
+                                className={cn(
+                                    "pr-10 rounded-full border-none focus-visible:ring-1",
+                                    isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-400" : "bg-muted/50"
+                                )}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                            />
                         </div>
-                        <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} multiple />
+
+                        {messageText.trim() ? (
+                            <Button size="icon" className={cn("h-10 w-10 rounded-full", isMeeting ? "bg-white text-indigo-900" : "bg-primary")} onClick={() => handleSendMessage()}>
+                                <Send className="h-5 w-5" />
+                            </Button>
+                        ) : (
+                            <Button size="icon" variant="ghost" className={cn("h-10 w-10 rounded-full", isMeeting ? "text-indigo-300" : "text-primary")} onClick={startRecording}>
+                                <Mic className="h-6 w-6" />
+                            </Button>
+                        )}
+                        <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} />
                     </div>
                 )}
             </footer>
@@ -773,42 +712,38 @@ export default function ConversationPage() {
                 isAdmin={isAdmin}
             />
 
-            {(otherUserId || convo?.isGroup) && (
-                <ReportDialog 
-                    isOpen={isReportDialogOpen} 
-                    onOpenChange={setIsReportDialogOpen} 
-                    reportedUserId={otherUserId || conversationId}
-                    reportedContentType={convo?.isGroup ? 'post' : 'profile'}
-                />
-            )}
+            <Dialog open={isMembersDialogOpen} onOpenChange={setIsMembersDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Group Members</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        {convo?.participants.map(p => (
+                            <div key={p} className="flex items-center gap-3">
+                                <Avatar className="h-8 w-8"><AvatarFallback>U</AvatarFallback></Avatar>
+                                <span className="text-sm">{convo.participantDetails?.[p]?.displayName || p}</span>
+                            </div>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
 
-            <GroupMembersDialog 
-                isOpen={isMembersDialogOpen}
-                onOpenChange={setIsMembersDialogOpen}
-                convo={convo}
-            />
-
-            <LeaveGroupDialog 
-                isOpen={isLeaveGroupOpen}
-                onOpenChange={setIsLeaveGroupOpen}
-                groupName={convo?.groupName}
-            />
-
-            <MediaDocsSheet 
-                isOpen={isMediaDocsOpen}
-                onOpenChange={setIsMediaDocsOpen}
-                messages={allMessages || []}
+            <ReportDialog 
+                isOpen={isReportDialogOpen} 
+                onOpenChange={setIsReportDialogOpen} 
+                reportedUserId={otherUserId || conversationId}
+                reportedContentType={convo?.isGroup ? 'post' : 'profile'}
             />
 
             <Dialog open={isClearChatOpen} onOpenChange={setIsClearChatOpen}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Clear Chat History?</DialogTitle>
-                        <DialogDescription>This will permanently remove all messages in this conversation for you. This action cannot be undone.</DialogDescription>
+                        <DialogDescription>This will permanently remove messages for you.</DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsClearChatOpen(false)}>Cancel</Button>
-                        <Button variant="destructive" onClick={() => { setIsClearChatOpen(false); toast({ title: "Chat Cleared" }); }}>Clear History</Button>
+                        <Button variant="destructive" onClick={() => { setIsClearChatOpen(false); toast({ title: "Cleared" }); }}>Clear</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -821,325 +756,87 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
 
     return (
         <Sheet open={isOpen} onOpenChange={onOpenChange}>
-            <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col bg-slate-50 dark:bg-slate-950">
-                <SheetHeader className="p-6 border-b bg-white dark:bg-slate-900 shadow-sm">
+            <SheetContent side="right" className="w-full sm:max-w-xl p-0 flex flex-col">
+                <SheetHeader className="p-6 border-b">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 rounded-lg">
-                            <Briefcase className="h-6 w-6 text-primary" />
-                        </div>
-                        <div>
-                            <SheetTitle className="text-xl font-bold">Professional Toolbox</SheetTitle>
-                            <p className="text-xs text-muted-foreground">{convo.groupName} Management</p>
-                        </div>
+                        <Briefcase className="h-6 w-6 text-primary" />
+                        <SheetTitle>Professional Toolbox</SheetTitle>
                     </div>
                 </SheetHeader>
 
-                <Tabs defaultValue="overview" className="flex-1 flex flex-col overflow-hidden">
-                    <div className="px-6 border-b bg-white dark:bg-slate-900">
-                        <TabsList className="w-full justify-start overflow-x-auto h-12 bg-transparent gap-4">
-                            <TabsTrigger value="overview" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Overview</TabsTrigger>
-                            <TabsTrigger value="planning" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Planning</TabsTrigger>
-                            <TabsTrigger value="meetings" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Meetings</TabsTrigger>
-                            <TabsTrigger value="finance" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary border-b-2 border-transparent data-[state=active]:border-primary rounded-none h-12">Finance</TabsTrigger>
-                        </TabsList>
-                    </div>
+                <Tabs defaultValue="overview" className="flex-1 flex flex-col">
+                    <TabsList className="w-full justify-start px-6 border-b rounded-none h-12 bg-transparent">
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="planning">Planning</TabsTrigger>
+                        <TabsTrigger value="finance">Finance</TabsTrigger>
+                    </TabsList>
 
                     <ScrollArea className="flex-1">
                         <div className="p-6 space-y-8">
-                            <TabsContent value="overview" className="space-y-6 mt-0">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <Card>
-                                        <CardHeader className="pb-2">
-                                            <CardTitle className="text-sm font-medium flex items-center gap-2">
-                                                <Target className="h-4 w-4 text-primary" />
-                                                Main Objective
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm leading-relaxed">Establish a leading tech retail presence in the Arusha region by Q4 2025.</p>
-                                            {isAdmin && <Button variant="link" className="p-0 h-auto text-xs mt-2 text-primary hover:text-primary/80">Edit Objective</Button>}
-                                        </CardContent>
-                                    </Card>
-                                    <Card>
-                                        <CardHeader className="pb-2">
-                                            <CardTitle className="text-sm font-medium flex items-center gap-2">
-                                                <ClipboardList className="h-4 w-4 text-primary" />
-                                                Next Milestone
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm font-bold">Wholesale Logistics Audit</p>
-                                            <div className="flex items-center gap-2 mt-2">
-                                                <Progress value={65} className="h-1.5" />
-                                                <span className="text-[10px] text-muted-foreground">65%</span>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                </div>
-
-                                <section>
-                                    <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                                        <LineChart className="h-4 w-4" /> Performance Metrics
-                                    </h3>
-                                    <div className="space-y-4">
-                                        {[
-                                            { label: 'Market Reach', value: 78, color: 'bg-blue-500' },
-                                            { label: 'Inventory Turnover', value: 42, color: 'bg-green-500' },
-                                            { label: 'Customer Acquisition', value: 91, color: 'bg-primary' }
-                                        ].map((stat, i) => (
-                                            <div key={i} className="space-y-1.5">
-                                                <div className="flex justify-between text-xs">
-                                                    <span>{stat.label}</span>
-                                                    <span className="font-bold">{stat.value}%</span>
-                                                </div>
-                                                <Progress value={stat.value} className="h-1" />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            </TabsContent>
-
-                            <TabsContent value="planning" className="space-y-6 mt-0">
-                                <section>
-                                    <div className="flex items-center justify-between mb-4">
-                                        <h3 className="text-sm font-bold flex items-center gap-2">
-                                            <Calendar className="h-4 w-4 text-primary" /> Schedules & Timetable
-                                        </h3>
-                                        {isAdmin && <Button size="sm" variant="outline" className="h-7 text-xs">Add Task</Button>}
-                                    </div>
-                                    <div className="space-y-3">
-                                        {[
-                                            { time: '09:00 AM', event: 'Daily Sync', status: 'done' },
-                                            { time: '11:30 AM', event: 'Vendor Negotiation', status: 'pending' },
-                                            { time: '03:00 PM', event: 'Strategic Review', status: 'pending' },
-                                        ].map((item, i) => (
-                                            <div key={i} className="flex items-center gap-4 p-3 rounded-lg border bg-white dark:bg-slate-900 shadow-sm">
-                                                <div className="text-[10px] font-mono text-muted-foreground w-16">{item.time}</div>
-                                                <div className="flex-1 text-sm font-medium">{item.event}</div>
-                                                {item.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Clock className="h-4 w-4 text-amber-500" />}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-
-                                <section>
-                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
-                                        <Target className="h-4 w-4 text-primary" /> Core Strategies
-                                    </h3>
-                                    <ul className="space-y-2 text-sm">
-                                        <li className="flex gap-2">
-                                            <div className="h-5 w-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center shrink-0 mt-0.5 font-bold">1</div>
-                                            <span>Implement multi-channel sales pipeline via Simu Ze2.</span>
-                                        </li>
-                                        <li className="flex gap-2">
-                                            <div className="h-5 w-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center shrink-0 mt-0.5 font-bold">2</div>
-                                            <span>Onboard top 10 local phone distributors in Arusha.</span>
-                                        </li>
-                                    </ul>
-                                </section>
-                            </TabsContent>
-
-                            <TabsContent value="meetings" className="space-y-6 mt-0">
-                                <Card className="bg-indigo-50 dark:bg-indigo-950/20 border-indigo-200">
-                                    <CardHeader className="pb-2">
-                                        <CardTitle className="text-sm font-bold flex items-center gap-2">
-                                            <Info className="h-4 w-4 text-indigo-600" /> Current Agenda
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3">
-                                        <ul className="list-disc list-inside text-sm text-indigo-900 dark:text-indigo-200 space-y-1">
-                                            <li>Review last week's sales figures</li>
-                                            <li>Discuss new Import Tax regulations</li>
-                                            <li>Assign logistics lead for Mbeya expansion</li>
-                                        </ul>
-                                        {isAdmin && <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8">Update Agenda</Button>}
-                                    </CardContent>
-                                </Card>
-
-                                <section>
-                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
-                                        <FileText className="h-4 w-4 text-primary" /> Meeting Minutes
-                                    </h3>
-                                    <div className="grid gap-3">
-                                        {[
-                                            { date: 'July 25, 2024', title: 'Expansion Kickoff' },
-                                            { date: 'July 18, 2024', title: 'Q2 Performance Review' },
-                                        ].map((record, i) => (
-                                            <div key={i} className="flex items-center justify-between p-3 border rounded-lg hover:bg-white dark:hover:bg-slate-900 cursor-pointer transition-colors">
-                                                <div className="min-w-0">
-                                                    <p className="text-[10px] text-muted-foreground">{record.date}</p>
-                                                    <p className="text-sm font-semibold truncate">{record.title}</p>
-                                                </div>
-                                                <Button size="icon" variant="ghost" className="h-8 w-8"><Download className="h-4 w-4" /></Button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-
-                                <section>
-                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
-                                        <Users className="h-4 w-4 text-primary" /> Attendance History
-                                    </h3>
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead className="text-[10px] h-8">Member</TableHead>
-                                                <TableHead className="text-[10px] h-8 text-center">Avg %</TableHead>
-                                                <TableHead className="text-[10px] h-8 text-right">Status</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            <TableRow>
-                                                <TableCell className="text-xs py-2">Jane D.</TableCell>
-                                                <TableCell className="text-xs py-2 text-center">95%</TableCell>
-                                                <TableCell className="text-xs py-2 text-right text-green-500 font-bold">Active</TableCell>
-                                            </TableRow>
-                                            <TableRow>
-                                                <TableCell className="text-xs py-2">John S.</TableCell>
-                                                <TableCell className="text-xs py-2 text-center">88%</TableCell>
-                                                <TableCell className="text-xs py-2 text-right text-green-500 font-bold">Active</TableCell>
-                                            </TableRow>
-                                        </TableBody>
-                                    </Table>
-                                </section>
-                            </TabsContent>
-
-                            <TabsContent value="finance" className="space-y-6 mt-0">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="p-4 bg-green-50 dark:bg-green-950/20 border border-green-100 rounded-xl">
-                                        <p className="text-[10px] text-green-600 font-bold uppercase">Income</p>
-                                        <p className="text-lg font-black text-green-700 dark:text-green-400">TZS 12.4M</p>
-                                    </div>
-                                    <div className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-100 rounded-xl">
-                                        <p className="text-[10px] text-red-600 font-bold uppercase">Expenses</p>
-                                        <p className="text-lg font-black text-red-700 dark:text-green-400">TZS 4.2M</p>
-                                    </div>
-                                </div>
-
-                                <section>
-                                    <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
-                                        <DollarSign className="h-4 w-4 text-primary" /> Budget Breakdown
-                                    </h3>
-                                    <div className="space-y-4">
-                                        {[
-                                            { category: 'Marketing', spent: 1200000, budget: 2000000 },
-                                            { category: 'Logistics', spent: 2500000, budget: 3000000 },
-                                            { category: 'Events', spent: 500000, budget: 5000000 },
-                                        ].map((b, i) => (
-                                            <div key={i} className="space-y-1.5">
-                                                <div className="flex justify-between text-[10px]">
-                                                    <span className="font-bold">{b.category}</span>
-                                                    <span>TZS {b.spent.toLocaleString()} / {b.budget.toLocaleString()}</span>
-                                                </div>
-                                                <Progress value={(b.spent / b.budget) * 100} className="h-1.5" />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-
-                                <Card className="border-dashed">
+                            <TabsContent value="overview" className="mt-0 space-y-6">
+                                <Card>
                                     <CardHeader className="pb-2">
                                         <CardTitle className="text-sm font-medium flex items-center gap-2">
-                                            <LineChart className="h-4 w-4" /> Growth Outlook
+                                            <Target className="h-4 w-4 text-primary" />
+                                            Main Objective
                                         </CardTitle>
                                     </CardHeader>
                                     <CardContent>
-                                        <p className="text-xs text-muted-foreground italic">"Group profitability has increased by 12% compared to last month due to lower logistics overheads."</p>
+                                        <p className="text-sm">Establish a leading tech retail presence in Arusha by Q4 2025.</p>
                                     </CardContent>
                                 </Card>
+                                <section>
+                                    <h3 className="text-xs font-bold uppercase text-muted-foreground mb-4">Performance</h3>
+                                    <div className="space-y-4">
+                                        <div className="space-y-1.5">
+                                            <div className="flex justify-between text-xs"><span>Market Reach</span><span className="font-bold">78%</span></div>
+                                            <Progress value={78} className="h-1" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <div className="flex justify-between text-xs"><span>Inventory Turnover</span><span className="font-bold">42%</span></div>
+                                            <Progress value={42} className="h-1" />
+                                        </div>
+                                    </div>
+                                </section>
+                            </TabsContent>
+
+                            <TabsContent value="planning" className="mt-0">
+                                <div className="space-y-4">
+                                    {[
+                                        { time: '09:00 AM', event: 'Daily Sync', status: 'done' },
+                                        { time: '11:30 AM', event: 'Vendor Negotiation', status: 'pending' },
+                                    ].map((item, i) => (
+                                        <div key={i} className="flex items-center gap-4 p-3 rounded-lg border bg-muted/30">
+                                            <div className="text-[10px] font-mono text-muted-foreground w-16">{item.time}</div>
+                                            <div className="flex-1 text-sm font-medium">{item.event}</div>
+                                            {item.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Clock className="h-4 w-4 text-amber-500" />}
+                                        </div>
+                                    ))}
+                                </div>
+                            </TabsContent>
+
+                            <TabsContent value="finance" className="mt-0 space-y-6">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-green-50 rounded-xl">
+                                        <p className="text-[10px] text-green-600 font-bold uppercase">Income</p>
+                                        <p className="text-lg font-black text-green-700">TZS 12.4M</p>
+                                    </div>
+                                    <div className="p-4 bg-red-50 rounded-xl">
+                                        <p className="text-[10px] text-red-600 font-bold uppercase">Expenses</p>
+                                        <p className="text-lg font-black text-red-700">TZS 4.2M</p>
+                                    </div>
+                                </div>
                             </TabsContent>
                         </div>
                     </ScrollArea>
-
-                    {isAdmin && (
-                        <div className="p-4 border-t bg-white dark:bg-slate-900 flex items-center gap-2">
-                            <Button className="flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
-                                <Plus className="h-4 w-4" /> Update Group Hub
-                            </Button>
-                            <Button variant="outline" size="icon" className="border-primary text-primary hover:bg-primary/10">
-                                <AlarmClock className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    )}
                 </Tabs>
             </SheetContent>
         </Sheet>
     );
 }
 
-function GroupMembersDialog({ isOpen, onOpenChange, convo }: { isOpen: boolean, onOpenChange: (open: boolean) => void, convo?: ConversationData }) {
-    if (!convo) return null;
-    return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Group Members</DialogTitle>
-                    <DialogDescription>{convo.participants.length} members in "{convo.groupName}"</DialogDescription>
-                </DialogHeader>
-                <ScrollArea className="max-h-[60vh] pr-4">
-                    <div className="space-y-4 py-2">
-                        {convo.participants.map((uid) => {
-                            const details = convo.participantDetails?.[uid];
-                            const isMemberAdmin = convo.adminId === uid;
-                            return (
-                                <div key={uid} className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="relative">
-                                            <Avatar className="h-10 w-10">
-                                                <AvatarImage src={details?.profilePictureUrl} />
-                                                <AvatarFallback>{details?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                                            </Avatar>
-                                            {isMemberAdmin && (
-                                                <div className="absolute -top-1 -right-1 bg-yellow-500 rounded-full p-0.5 border-2 border-white">
-                                                    <Star className="h-2 w-2 text-white fill-current" />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <p className="font-medium text-sm">{details?.displayName || 'Unknown User'}</p>
-                                                {isMemberAdmin && <Badge variant="secondary" className="text-[8px] h-3 px-1">Admin</Badge>}
-                                            </div>
-                                            <p className="text-[10px] text-muted-foreground capitalize">{convo.groupType === 'professional' ? 'Professional Partner' : 'Community Member'}</p>
-                                        </div>
-                                    </div>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                        <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </ScrollArea>
-                <DialogFooter>
-                    <Button onClick={() => onOpenChange(false)}>Close</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-function LeaveGroupDialog({ isOpen, onOpenChange, groupName }: { isOpen: boolean, onOpenChange: (open: boolean) => void, groupName?: string }) {
-    return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Leave Group?</DialogTitle>
-                    <DialogDescription>Are you sure you want to leave "{groupName}"? You will no longer receive updates or messages from this space.</DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button variant="destructive" onClick={() => { onOpenChange(false); }}>Exit Group</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 function MediaDocsSheet({ isOpen, onOpenChange, messages }: { isOpen: boolean, onOpenChange: (open: boolean) => void, messages: Message[] }) {
-    const mediaMessages = useMemo(() => messages.filter(m => m.mediaUrl), [messages]);
-    const documents = useMemo(() => mediaMessages.filter(m => !m.mediaType?.startsWith('image/') && !m.mediaType?.startsWith('video/')), [mediaMessages]);
-    const mediaFiles = useMemo(() => mediaMessages.filter(m => m.mediaType?.startsWith('image/') || m.mediaType?.startsWith('video/')), [mediaMessages]);
+    const mediaFiles = useMemo(() => messages.filter(m => m.mediaUrl), [messages]);
 
     return (
         <Sheet open={isOpen} onOpenChange={onOpenChange}>
@@ -1147,47 +844,19 @@ function MediaDocsSheet({ isOpen, onOpenChange, messages }: { isOpen: boolean, o
                 <SheetHeader className="p-6 border-b">
                     <SheetTitle>Medias & Documents</SheetTitle>
                 </SheetHeader>
-                <ScrollArea className="h-[calc(100vh-5rem)]">
-                    <div className="p-6 space-y-8">
-                        <div>
-                            <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                                <ImageIcon className="h-4 w-4 text-primary" /> Medias
-                            </h3>
-                            {mediaFiles.length > 0 ? (
-                                <div className="grid grid-cols-3 gap-2">
-                                    {mediaFiles.map(m => (
-                                        <div key={m.id} className="aspect-square relative rounded-md overflow-hidden bg-muted group cursor-pointer">
-                                            <Image src={m.mediaUrl!} alt="Media" fill className="object-cover" />
-                                            {m.mediaType?.startsWith('video/') && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><Play className="h-6 w-6 text-white" /></div>}
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground italic">No media shared yet.</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-indigo-500" /> Documents
-                            </h3>
-                            {documents.length > 0 ? (
-                                <div className="space-y-3">
-                                    {documents.map(m => (
-                                        <a key={m.id} href={m.mediaUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors">
-                                            <div className="bg-primary/10 p-2 rounded-md"><FileText className="h-5 w-5 text-primary" /></div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-xs font-medium truncate">{m.mediaMetadata?.name || 'Attachment'}</p>
-                                                <p className="text-[10px] text-muted-foreground">{(m.mediaMetadata?.size ? (m.mediaMetadata.size / 1024 / 1024).toFixed(2) : '0')} MB</p>
-                                            </div>
-                                            <Download className="h-4 w-4 text-muted-foreground" />
-                                        </a>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-xs text-muted-foreground italic">No documents shared yet.</p>
-                            )}
-                        </div>
+                <ScrollArea className="h-full">
+                    <div className="p-6">
+                        {mediaFiles.length > 0 ? (
+                            <div className="grid grid-cols-3 gap-2">
+                                {mediaFiles.map(m => (
+                                    <div key={m.id} className="aspect-square relative rounded-md overflow-hidden bg-muted">
+                                        <Image src={m.mediaUrl!} alt="Media" fill className="object-cover" />
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground italic">No media yet.</p>
+                        )}
                     </div>
                 </ScrollArea>
             </SheetContent>
@@ -1195,98 +864,61 @@ function MediaDocsSheet({ isOpen, onOpenChange, messages }: { isOpen: boolean, o
     );
 }
 
-interface MessageBubbleProps {
-    message: Message;
-    isOwnMessage: boolean;
-    otherUser: UserProfile | null;
-    conversationId: string;
-    isMeeting: boolean;
-    onReply: (msg: Message) => void;
-    allMessages: Message[];
-    isDemo?: boolean;
-}
-
-function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting, onReply, allMessages, isDemo }: MessageBubbleProps) {
-    const { firestore, user: currentUser } = useFirebase();
+function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMeeting, onReply, allMessages, isDemo }: { 
+    message: Message, 
+    isOwnMessage: boolean, 
+    otherUser: UserProfile | null, 
+    conversationId: string, 
+    isMeeting: boolean, 
+    onReply: (msg: Message) => void,
+    allMessages: Message[],
+    isDemo?: boolean
+}) {
     const messageRef = useRef<HTMLDivElement>(null);
     const touchStart = useRef<number | null>(null);
     const [swipeOffset, setSwipeOffset] = useState(0);
-    const [hasTriggeredHaptic, setHasTriggeredHaptic] = useState(false);
-
-    useEffect(() => {
-        if (!messageRef.current || !firestore || !currentUser || isOwnMessage || isDemo) return;
-
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting && !message.readBy?.includes(currentUser.uid)) {
-                    const msgDocRef = doc(firestore, 'chats', conversationId, 'messages', message.id);
-                    updateDocumentNonBlocking(msgDocRef, {
-                        readBy: arrayUnion(currentUser.uid)
-                    });
-                    observer.disconnect();
-                }
-            },
-            { threshold: 0.8 }
-        );
-
-        observer.observe(messageRef.current);
-        return () => observer.disconnect();
-    }, [message, firestore, currentUser, isOwnMessage, conversationId, isDemo]);
 
     const handleTouchStart = (e: TouchEvent) => {
         touchStart.current = e.targetTouches[0].clientX;
-        setHasTriggeredHaptic(false);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
         if (touchStart.current === null) return;
         const currentX = e.targetTouches[0].clientX;
         const diff = currentX - touchStart.current;
-        
         if (diff > 0) {
-            const offset = Math.min(diff, 100);
-            setSwipeOffset(offset);
-            
-            if (offset >= 60 && !hasTriggeredHaptic) {
-                if (window.navigator.vibrate) window.navigator.vibrate(10);
-                setHasTriggeredHaptic(true);
-            }
+            setSwipeOffset(Math.min(diff, 100));
         }
     };
 
     const handleTouchEnd = () => {
         if (swipeOffset >= 60) {
+            if (window.navigator.vibrate) window.navigator.vibrate(10);
             onReply(message);
         }
         setSwipeOffset(0);
         touchStart.current = null;
     };
 
-    const repliedMessage = useMemo(() => {
-        if (!message.replyToId) return null;
-        return allMessages.find(m => m.id === message.replyToId);
-    }, [message.replyToId, allMessages]);
-
-    const isRead = isOwnMessage && (otherUser && message.readBy?.includes(otherUser.id)) || (isDemo && isOwnMessage);
     const sentAt = message.timestamp?.toDate ? format(message.timestamp.toDate(), 'p') : '';
 
     return (
         <div 
             ref={messageRef} 
-            className={cn("flex items-end gap-2 relative group", isOwnMessage ? 'justify-end' : '')}
+            className={cn("flex items-end gap-2 relative", isOwnMessage ? 'justify-end' : '')}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            style={{ transform: `translateX(${swipeOffset}px)`, transition: touchStart.current ? 'none' : 'transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28)' }}
+            style={{ transform: `translateX(${swipeOffset}px)`, transition: touchStart.current ? 'none' : 'transform 0.3s' }}
         >
-            {swipeOffset > 20 && (
-                <div className="absolute -left-10 top-1/2 -translate-y-1/2 opacity-50 animate-in fade-in zoom-in duration-200">
-                    <Reply className={cn("h-5 w-5", swipeOffset >= 60 ? "text-primary opacity-100 scale-110" : "text-muted-foreground")} />
+            {swipeOffset > 30 && (
+                <div className="absolute -left-8 top-1/2 -translate-y-1/2 opacity-50">
+                    <Reply className={cn("h-5 w-5", swipeOffset >= 60 ? "text-primary opacity-100" : "text-muted-foreground")} />
                 </div>
             )}
 
             {!isOwnMessage && (
-                <Avatar className="h-8 w-8 self-end">
+                <Avatar className="h-8 w-8">
                     <AvatarImage src={otherUser?.profilePictureUrl} />
                     <AvatarFallback className={isMeeting ? "bg-indigo-800 text-white" : ""}>
                         {otherUser?.displayName?.charAt(0) || 'U'}
@@ -1295,123 +927,23 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
             )}
             <div className="max-w-[80%]">
                 <div className={cn(
-                    "rounded-2xl p-3 text-sm shadow-sm relative", 
+                    "rounded-2xl p-3 text-sm shadow-sm", 
                     isOwnMessage 
                         ? (isMeeting ? 'bg-white text-indigo-900 rounded-br-none' : 'bg-primary text-primary-foreground rounded-br-none') 
                         : (isMeeting ? 'bg-indigo-800 text-white rounded-bl-none' : 'bg-muted rounded-bl-none')
                 )}>
-                    {repliedMessage && (
-                        <div className={cn(
-                            "mb-2 p-2 rounded-lg text-[10px] border-l-4 opacity-80 min-w-[100px]",
-                            isOwnMessage ? "bg-black/10 border-white/50" : "bg-white/10 border-primary"
-                        )}>
-                            <p className="font-bold uppercase mb-0.5">Reference</p>
-                            <p className="truncate italic">{repliedMessage.text || "Media message"}</p>
+                    {message.mediaUrl && (
+                        <div className="mb-2">
+                            <Image src={message.mediaUrl} alt="Media" width={300} height={200} className="rounded-xl object-cover" />
                         </div>
                     )}
-                    <MediaDisplay message={message} />
                     {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
                 </div>
                  <div className={cn("text-[10px] mt-1 flex items-center gap-1", isOwnMessage ? 'justify-end' : '', isMeeting ? 'text-indigo-300' : 'text-muted-foreground')}>
                     <span>{sentAt}</span>
-                    {isOwnMessage && (isRead ? <CheckCheck className={cn("h-3 w-3", isMeeting ? "text-indigo-600" : "text-blue-500")} /> : <Check className="h-3 w-3" />)}
+                    {isOwnMessage && <CheckCheck className="h-3 w-3 text-blue-500" />}
                  </div>
             </div>
-            {isOwnMessage && (
-                <Avatar className="h-8 w-8 self-end">
-                    <AvatarImage src={currentUser?.photoURL || undefined} />
-                    <AvatarFallback className={isMeeting ? "bg-indigo-800 text-white" : ""}>
-                        {currentUser?.displayName?.charAt(0) || 'Me'}
-                    </AvatarFallback>
-                </Avatar>
-            )}
-        </div>
-    );
-}
-
-function MediaDisplay({ message }: { message: Message }) {
-    if (!message.mediaUrl || !message.mediaType) return null;
-
-    if (message.mediaType.startsWith('image/')) {
-        return (
-            <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="block mb-1">
-                <Image src={message.mediaUrl} alt={message.mediaMetadata?.name || 'Sent image'} width={300} height={300} className="rounded-xl object-cover max-w-full" />
-            </a>
-        );
-    }
-    if (message.mediaType.startsWith('video/')) {
-        return <video src={message.mediaUrl} controls className="rounded-xl w-full max-w-xs mb-1" />;
-    }
-    if (message.mediaType.startsWith('audio/')) {
-        return <AudioPlayer src={message.mediaUrl} />;
-    }
-    
-    return (
-        <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 bg-black/10 p-3 rounded-xl hover:bg-black/20 mb-1 transition-colors">
-            <div className="bg-white/20 p-2 rounded-lg">
-                <FileText className="h-6 w-6" />
-            </div>
-            <div className="flex-1 min-w-0">
-                <p className="font-semibold text-xs truncate">{message.mediaMetadata?.name || 'File'}</p>
-                {message.mediaMetadata?.size && <p className="text-[10px] opacity-70">{(message.mediaMetadata.size / 1024 / 1024).toFixed(2)} MB</p>}
-            </div>
-            <Download className="h-4 w-4 shrink-0" />
-        </a>
-    );
-}
-
-
-function AudioPlayer({ src }: { src: string }) {
-    const audioRef = useRef<HTMLAudioElement>(null);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [duration, setDuration] = useState(0);
-    const [currentTime, setCurrentTime] = useState(0);
-
-    const togglePlayPause = () => {
-        const audio = audioRef.current;
-        if (!audio) return;
-        if (isPlaying) {
-            audio.pause();
-        } else {
-            audio.play();
-        }
-        setIsPlaying(!isPlaying);
-    };
-
-    useEffect(() => {
-        const audio = audioRef.current;
-        if (audio) {
-            const setAudioData = () => { setDuration(audio.duration); setCurrentTime(audio.currentTime); };
-            const setAudioTime = () => setCurrentTime(audio.currentTime);
-            const onEnded = () => setIsPlaying(false);
-            
-            audio.addEventListener('loadeddata', setAudioData);
-            audio.addEventListener('timeupdate', setAudioTime);
-            audio.addEventListener('ended', onEnded);
-
-            return () => {
-                audio.removeEventListener('loadeddata', setAudioData);
-                audio.removeEventListener('timeupdate', setAudioTime);
-                audio.removeEventListener('ended', onEnded);
-            };
-        }
-    }, []);
-    
-    const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-    const formatTime = (time: number) => new Date(time * 1000).toISOString().substr(14, 5);
-
-    return (
-        <div className="flex items-center gap-2 w-64 max-w-full bg-white/10 p-2 rounded-xl">
-            <audio ref={audioRef} src={src} preload="metadata"></audio>
-            <Button onClick={togglePlayPause} size="icon" variant="ghost" className="h-8 w-8 flex-shrink-0 hover:bg-white/20 rounded-full text-current">
-                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            </Button>
-            <div className="relative flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
-                 <div className="absolute h-full bg-white rounded-full transition-all" style={{ width: `${progress}%` }}></div>
-            </div>
-            <span className="text-[10px] font-mono w-10 text-right opacity-70">
-                {duration > 0 ? formatTime(currentTime) : "00:00"}
-            </span>
         </div>
     );
 }
