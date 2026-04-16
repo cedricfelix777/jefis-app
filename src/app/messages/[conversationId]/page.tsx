@@ -843,13 +843,28 @@ export default function ConversationPage() {
                         </DropdownMenu>
 
                         <div className="flex-1 relative flex items-center">
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className={cn(
+                                    "absolute left-1 h-8 w-8 rounded-full",
+                                    isMeeting ? "text-indigo-300 hover:bg-white/10" : "text-muted-foreground hover:bg-primary/10"
+                                )}
+                                onClick={() => {
+                                    // Focus the input to trigger the system keyboard (which has emojis)
+                                    const inputElement = document.querySelector('input[placeholder="Type a message..."]') as HTMLInputElement;
+                                    inputElement?.focus();
+                                }}
+                            >
+                                <Smile className="h-5 w-5" />
+                            </Button>
                             <Input 
                                 value={messageText}
                                 onChange={(e) => setMessageText(e.target.value)}
                                 placeholder="Type a message..."
                                 autoComplete="off"
                                 className={cn(
-                                    "pr-10 rounded-full border-none focus-visible:ring-1",
+                                    "pl-10 pr-4 rounded-full border-none focus-visible:ring-1",
                                     isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-400" : "bg-muted/50"
                                 )}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
@@ -1192,4 +1207,3 @@ function MessageBubble({ message, isOwnMessage, otherUser, conversationId, isMee
         </div>
     );
 }
-
