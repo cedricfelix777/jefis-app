@@ -243,7 +243,7 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
 }
 
 function SearchInput({ value, onChange }: any) {
-    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none"/></div>
+    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(setSearchQuery(e.target.value))} className="pl-10 rounded-full bg-muted/50 border-none"/></div>
 }
 
 function EmptyState({ icon, text }: { icon: React.ReactNode, text: string }) {

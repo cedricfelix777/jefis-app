@@ -9,8 +9,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, arrayUnion, Timestamp, arrayRemove } from 'firebase/firestore';
-import { differenceInSeconds } from 'date-fns';
+import { collection, doc, orderBy, query, serverTimestamp, arrayUnion, Timestamp, arrayRemove, where } from 'firebase/firestore';
+import { differenceInSeconds, format } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
@@ -34,7 +34,14 @@ import {
     TrendingUp,
     BarChart3,
     PieChart as PieIcon,
-    Flame
+    Flame,
+    Plus,
+    X,
+    MapPin,
+    Smartphone,
+    FileText,
+    Image as ImageIcon,
+    Video
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -44,6 +51,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     DropdownMenuSeparator,
+    DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from '@/components/ui/badge';
 import {
@@ -52,6 +60,7 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
+    DialogDescription,
 } from "@/components/ui/dialog";
 import {
     Sheet,
@@ -71,7 +80,6 @@ type Message = {
     timestamp: any;
     mediaUrl?: string;
     mediaType?: string;
-    replyToId?: string;
 };
 
 type ConversationData = {
@@ -141,6 +149,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
+    const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     const [meetingDuration, setMeetingDuration] = useState('00:00:00');
     
     const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -175,7 +184,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
     useEffect(() => {
         if (scrollAreaRef.current) {
-            scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'auto' });
+            const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+            if (viewport) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'auto' });
         }
     }, [filteredMessages]);
 
@@ -228,13 +238,26 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         });
     };
 
+    const handleShareLocation = () => {
+        if (!navigator.geolocation) return toast({ variant: 'destructive', title: "GPS Not Supported" });
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const text = `📍 My current location: https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                setMessageText(text);
+                handleSendMessage();
+                setIsPlusMenuOpen(false);
+            },
+            () => toast({ variant: 'destructive', title: "Permission Denied", description: "Please enable GPS in settings." })
+        );
+    };
+
     const headerTitle = convo?.isGroup ? (convo.groupName || 'Group') : (convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.displayName || 'Chat');
     const isMeeting = convo?.mode === 'meeting';
 
     return (
-        <div className={cn("container max-w-2xl mx-auto p-0 flex flex-col h-full", isMeeting ? "bg-indigo-950/10" : "bg-background")}>
+        <div className={cn("container max-w-2xl mx-auto p-0 flex flex-col h-full transition-colors duration-500", isMeeting ? "bg-indigo-950/10" : "bg-background")}>
             {isMeeting && (
-                <div className="bg-indigo-600 text-white px-4 py-1.5 flex items-center justify-between shadow-lg">
+                <div className="bg-indigo-600 text-white px-4 py-1.5 flex items-center justify-between shadow-lg animate-in slide-in-from-top duration-300">
                     <div className="flex items-center gap-2"><div className="h-2 w-2 bg-red-500 rounded-full animate-pulse"/><span className="text-[10px] font-bold uppercase tracking-widest">Meeting Live</span></div>
                     <div className="font-mono text-xs">{meetingDuration}</div>
                 </div>
@@ -248,18 +271,18 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 ) : (
                     <>
                         <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white" : ""}><ArrowLeft /></Button>
-                        <Avatar className="h-10 w-10 border-2 border-primary/20"><AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} /><AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback></Avatar>
+                        <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm"><AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} /><AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback></Avatar>
                         <div className="flex-1 min-w-0">
-                            <h2 className="font-bold text-lg truncate">{headerTitle}</h2>
-                            <p className={cn("text-[10px] uppercase font-black", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.isGroup ? `${convo.participants.length} members` : 'Online'}</p>
+                            <h2 className="font-bold text-lg truncate tracking-tight">{headerTitle}</h2>
+                            <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.isGroup ? `${convo.participants.length} members` : 'Online'}</p>
                         </div>
                         <div className="flex items-center gap-1">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><Gamepad2 className="h-5 w-5"/></Button></DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
+                                <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuLabel>Invite to Play</DropdownMenuLabel>
-                                    <DropdownMenuItem onClick={() => handleGameInvite('rps')}><Scissors className="mr-2 h-4 w-4"/> Rock Paper Scissors</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleGameInvite('tictactoe')}><Hash className="mr-2 h-4 w-4"/> X and O</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleGameInvite('rps')} className="gap-2"><Scissors className="h-4 w-4"/> Rock Paper Scissors</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleGameInvite('tictactoe')} className="gap-2"><Hash className="h-4 w-4"/> X and O</DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             {convo?.groupType === 'professional' && (
@@ -267,17 +290,17 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             )}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => setIsSearching(true)}><Search className="mr-2 h-4 w-4"/> Search</DropdownMenuItem>
+                                <DropdownMenuContent align="end" className="w-56">
+                                    <DropdownMenuItem onClick={() => setIsSearching(true)} className="gap-2"><Search className="h-4 w-4"/> Search</DropdownMenuItem>
                                     {isAdmin && convo?.isGroup && (
                                         <>
                                             <DropdownMenuSeparator/>
-                                            <DropdownMenuItem onClick={() => toggleMode('meeting')}><Zap className="mr-2 h-4 w-4"/> Meeting Mode</DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => toggleMode('discussion')}><MessageCircle className="mr-2 h-4 w-4"/> Discussion Mode</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => toggleMode('meeting')} className="gap-2"><Zap className="h-4 w-4 text-indigo-600"/> Meeting Mode</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => toggleMode('discussion')} className="gap-2"><MessageCircle className="h-4 w-4 text-green-600"/> Discussion Mode</DropdownMenuItem>
                                         </>
                                     )}
-                                    <DropdownMenuItem onClick={() => setIsMembersDialogOpen(true)}><Users className="mr-2 h-4 w-4"/> Members</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive font-bold"><LogOut className="mr-2 h-4 w-4"/> Leave Group</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setIsMembersDialogOpen(true)} className="gap-2"><Users className="h-4 w-4"/> Members</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive font-bold gap-2"><LogOut className="h-4 w-4"/> Leave Group</DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
@@ -292,13 +315,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             {convo?.isGroup && msg.senderId !== myId && (
                                 <span className="text-[10px] font-bold text-muted-foreground ml-2">{convo.participantDetails?.[msg.senderId]?.displayName}</span>
                             )}
-                            <div className={cn("rounded-2xl p-3 text-sm max-w-[85%] shadow-sm", 
+                            <div className={cn("rounded-2xl p-3 text-sm max-w-[85%] shadow-sm transition-all hover:shadow-md", 
                                 msg.senderId === myId 
-                                    ? (isMeeting ? "bg-white text-indigo-900 rounded-tr-none" : "bg-primary text-primary-foreground rounded-tr-none") 
+                                    ? (isMeeting ? "bg-white text-indigo-900 rounded-tr-none border border-indigo-100" : "bg-primary text-primary-foreground rounded-tr-none") 
                                     : (isMeeting ? "bg-indigo-800 text-white rounded-tl-none" : "bg-muted rounded-tl-none")
                             )}>
-                                <p className="leading-relaxed">{msg.text}</p>
-                                <span className="text-[9px] opacity-60 block text-right mt-1">
+                                <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                                <span className="text-[9px] opacity-60 block text-right mt-1 font-mono">
                                     {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : 'Now'}
                                 </span>
                             </div>
@@ -309,14 +332,32 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
             <footer className={cn("p-4 border-t", isMeeting ? "bg-indigo-900 border-indigo-800" : "bg-background")}>
                 <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                    <Button type="button" variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><Smile className="h-5 w-5"/></Button>
+                    <DropdownMenu open={isPlusMenuOpen} onOpenChange={setIsPlusMenuOpen}>
+                        <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform", isPlusMenuOpen && "rotate-45", isMeeting ? "text-white" : "")}><Plus className="h-6 w-6"/></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent side="top" align="start" className="w-64 p-2 grid grid-cols-2 gap-2">
+                            <AttachmentOption icon={<Users/>} label="Contacts" color="bg-blue-500" onClick={() => toast({ title: "Opening System Contacts..." })}/>
+                            <AttachmentOption icon={<MapPin/>} label="Location" color="bg-green-500" onClick={handleShareLocation}/>
+                            <AttachmentOption icon={<ImageIcon/>} label="Photos" color="bg-purple-500" onClick={() => toast({ title: "Opening Gallery..." })}/>
+                            <AttachmentOption icon={<Video/>} label="Videos" color="bg-pink-500" onClick={() => toast({ title: "Opening Video Gallery..." })}/>
+                            <AttachmentOption icon={<FileText/>} label="Documents" color="bg-orange-500" onClick={() => toast({ title: "Opening Documents..." })}/>
+                            <AttachmentOption icon={<Smartphone/>} label="My Listings" color="bg-primary" onClick={() => toast({ title: "Select a published item to share..." })}/>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    
                     <Input 
                         value={messageText} 
                         onChange={e => setMessageText(e.target.value)} 
                         placeholder="Type a message..." 
-                        className={cn("rounded-full border-none h-11 focus-visible:ring-1", isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-300" : "bg-muted/50")} 
+                        className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all", isMeeting ? "bg-indigo-800 text-white placeholder:text-indigo-300" : "bg-muted/50")} 
                     />
-                    <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0"><Send className="h-5 w-5"/></Button>
+                    
+                    <Button type="button" variant="ghost" size="icon" className={isMeeting ? "text-white" : ""} onClick={() => (document.activeElement as HTMLElement)?.blur()}>
+                        <Smile className="h-5 w-5"/>
+                    </Button>
+
+                    <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg active:scale-95"><Send className="h-5 w-5"/></Button>
                 </form>
             </footer>
 
@@ -332,15 +373,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                                     <Avatar className="h-8 w-8 border"><AvatarImage src={convo.participantDetails?.[p]?.profilePictureUrl}/><AvatarFallback>{convo.participantDetails?.[p]?.displayName?.charAt(0)}</AvatarFallback></Avatar>
                                     <div>
                                         <p className="text-sm font-bold">{convo.participantDetails?.[p]?.displayName || p} {p === myId && "(You)"}</p>
-                                        {convo.admins?.includes(p) && <Badge variant="secondary" className="text-[8px] h-4 uppercase">Admin</Badge>}
+                                        {(convo.admins?.includes(p) || convo.adminId === p) && <Badge variant="secondary" className="text-[8px] h-4 uppercase font-black">Admin</Badge>}
                                     </div>
                                 </div>
                                 {isAdmin && p !== myId && (
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4"/></Button></DropdownMenuTrigger>
                                         <DropdownMenuContent>
-                                            <DropdownMenuItem onClick={() => { if(!isDemo && firestore) updateDocumentNonBlocking(doc(firestore, 'chats', conversationId), { admins: arrayUnion(p) }); toast({ title: "Admin Promoted" }); }}><UserCheck className="mr-2 h-4 w-4"/> Make Admin</DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => { if(!isDemo && firestore) updateDocumentNonBlocking(doc(firestore, 'chats', conversationId), { participants: arrayRemove(p), admins: arrayRemove(p) }); toast({ title: "Member Removed" }); }} className="text-destructive"><UserMinus className="mr-2 h-4 w-4"/> Kick Member</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => { if(!isDemo && firestore) updateDocumentNonBlocking(doc(firestore, 'chats', conversationId), { admins: arrayUnion(p) }); toast({ title: "Admin Promoted" }); }} className="gap-2"><UserCheck className="h-4 w-4"/> Make Admin</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => { if(!isDemo && firestore) updateDocumentNonBlocking(doc(firestore, 'chats', conversationId), { participants: arrayRemove(p), admins: arrayRemove(p) }); toast({ title: "Member Removed" }); }} className="text-destructive gap-2"><UserMinus className="h-4 w-4"/> Kick Member</DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 )}
@@ -352,7 +393,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
             <Dialog open={isLeaveGroupOpen} onOpenChange={setIsLeaveGroupOpen}>
                 <DialogContent>
-                    <DialogHeader><DialogTitle>Leave Group?</DialogTitle><DialogDescription>You will no longer receive messages from this group.</DialogDescription></DialogHeader>
+                    <DialogHeader><DialogTitle>Leave Group?</DialogTitle><DialogDescription>You will no longer receive messages from this group. This action is permanent.</DialogDescription></DialogHeader>
                     <DialogFooter className="gap-2">
                         <Button variant="outline" onClick={() => setIsLeaveGroupOpen(false)}>Cancel</Button>
                         <Button variant="destructive" onClick={() => { if(!isDemo && currentUser && firestore) updateDocumentNonBlocking(doc(firestore, 'chats', conversationId), { participants: arrayRemove(currentUser.uid) }); router.push('/messages'); }}>Confirm Leave</Button>
@@ -360,6 +401,17 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </DialogContent>
             </Dialog>
         </div>
+    )
+}
+
+function AttachmentOption({ icon, label, color, onClick }: { icon: React.ReactNode, label: string, color: string, onClick: () => void }) {
+    return (
+        <button onClick={onClick} className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-muted transition-colors">
+            <div className={cn("h-10 w-10 rounded-full flex items-center justify-center text-white shadow-sm", color)}>
+                {icon}
+            </div>
+            <span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
+        </button>
     )
 }
 
@@ -378,7 +430,7 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
             if (votes + 1 >= 2) {
                 toast({ title: "Report Certified ✅", description: "Data has been published to all members." });
             } else {
-                toast({ title: "Vote Registered", description: "Waiting for more admin approvals..." });
+                toast({ title: "Vote Registered", description: "Waiting for admin majority (50%+)..." });
             }
         }, 1500);
     };
@@ -409,24 +461,24 @@ function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen:
                         <TabsContent value="performance" className="space-y-6">
                             <div className="grid grid-cols-2 gap-4"><Card className="p-4 flex flex-col gap-2"><div className="flex items-center gap-2 text-indigo-600 font-bold"><TrendingUp className="h-4 w-4"/> Reach</div><p className="text-2xl font-black">74.2%</p><Progress value={74} className="h-1"/></Card><Card className="p-4 flex flex-col gap-2"><div className="flex items-center gap-2 text-orange-600 font-bold"><Flame className="h-4 w-4"/> Turnover</div><p className="text-2xl font-black">1.2x</p><Progress value={30} className="h-1"/></Card></div>
                             <Card><CardHeader><CardTitle className="text-sm uppercase">Category Performance</CardTitle></CardHeader><CardContent>
-                                <Table><TableHeader><TableRow><TableHead className="text-[10px]">Category</TableHead><TableHead className="text-[10px] text-right">Growth</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell className="text-xs">Smartphones</TableCell><TableCell className="text-xs text-right font-bold text-green-500">+12%</TableCell></TableRow><TableRow><TableCell className="text-xs">Laptops</TableCell><TableCell className="text-xs text-right font-bold text-red-500">-3%</TableCell></TableRow></TableBody></Table>
+                                <Table><TableHeader><TableRow><TableHead className="text-[10px]">Category</TableHead><TableHead className="text-[10px] text-right">Growth</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell className="text-xs font-medium">Smartphones</TableCell><TableCell className="text-xs text-right font-bold text-green-500">+12%</TableCell></TableRow><TableRow><TableCell className="text-xs font-medium">Laptops</TableCell><TableCell className="text-xs text-right font-bold text-red-500">-3%</TableCell></TableRow></TableBody></Table>
                             </CardContent></Card>
                         </TabsContent>
 
                         <TabsContent value="planning" className="space-y-6">
-                             <Table className="border bg-white rounded-xl overflow-hidden shadow-sm"><TableHeader><TableRow className="bg-indigo-50"><TableHead className="text-[10px] font-bold">Plan Branch</TableHead><TableHead className="text-[10px] font-bold text-right">Status</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell className="text-xs font-semibold">Logistics Optimization</TableCell><TableCell className="text-right"><Badge className="bg-green-500 text-[9px]">Succeeded</Badge></TableCell></TableRow><TableRow><TableCell className="text-xs font-semibold">Lake Zone Campaign</TableCell><TableCell className="text-right"><Badge className="bg-amber-500 text-[9px]">Pending</Badge></TableCell></TableRow><TableRow><TableCell className="text-xs font-semibold">Q3 Ad Expenditure</TableCell><TableCell className="text-right"><Badge variant="destructive" className="text-[9px]">Unsuccess</Badge></TableCell></TableRow></TableBody></Table>
-                             <div className="bg-indigo-600 text-white p-4 rounded-xl flex items-center justify-between"><div className="flex items-center gap-3"><BarChart3/><div><p className="text-[10px] opacity-70">Projected Efficiency</p><p className="font-black text-xl">+18%</p></div></div><CheckCircle2 className="h-8 w-8 opacity-20"/></div>
+                             <Table className="border bg-white rounded-xl overflow-hidden shadow-sm"><TableHeader><TableRow className="bg-indigo-50"><TableHead className="text-[10px] font-bold uppercase">Plan Branch</TableHead><TableHead className="text-[10px] font-bold text-right uppercase">Status</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell className="text-xs font-semibold">Logistics Optimization</TableCell><TableCell className="text-right"><Badge className="bg-green-500 text-[9px]">Succeeded</Badge></TableCell></TableRow><TableRow><TableCell className="text-xs font-semibold">Lake Zone Campaign</TableCell><TableCell className="text-right"><Badge className="bg-amber-500 text-[9px]">Pending</Badge></TableCell></TableRow><TableRow><TableCell className="text-xs font-semibold">Q3 Ad Expenditure</TableCell><TableCell className="text-right"><Badge variant="destructive" className="text-[9px]">Unsuccess</Badge></TableCell></TableRow></TableBody></Table>
+                             <div className="bg-indigo-600 text-white p-4 rounded-xl flex items-center justify-between"><div className="flex items-center gap-3"><BarChart3/><div><p className="text-[10px] opacity-70 uppercase font-bold">Projected Efficiency</p><p className="font-black text-xl">+18%</p></div></div><CheckCircle2 className="h-8 w-8 opacity-20"/></div>
                         </TabsContent>
 
                         <TabsContent value="finance" className="space-y-6">
                              <div className="grid grid-cols-2 gap-4">
-                                <Card className="p-4 bg-green-50/50 border-green-200"><p className="text-[10px] font-bold text-green-600 uppercase">Gross Income</p><p className="text-2xl font-black text-green-700">18.4M</p><p className="text-[9px] text-green-600">+4% vs last week</p></Card>
-                                <Card className="p-4 bg-red-50/50 border-red-200"><p className="text-[10px] font-bold text-red-600 uppercase">Net Expense</p><p className="text-2xl font-black text-red-700">5.2M</p><p className="text-[9px] text-red-600">-2% budget saved</p></Card>
+                                <Card className="p-4 bg-green-50/50 border-green-200 shadow-sm"><p className="text-[10px] font-bold text-green-600 uppercase">Gross Income</p><p className="text-2xl font-black text-green-700">18.4M</p><p className="text-[9px] text-green-600">+4% vs last week</p></Card>
+                                <Card className="p-4 bg-red-50/50 border-red-200 shadow-sm"><p className="text-[10px] font-bold text-red-600 uppercase">Net Expense</p><p className="text-2xl font-black text-red-700">5.2M</p><p className="text-[9px] text-red-600">-2% budget saved</p></Card>
                              </div>
                              <Tabs defaultValue="inc-breakdown">
-                                <TabsList className="w-full bg-white border"><TabsTrigger value="inc-breakdown" className="w-1/2">Income</TabsTrigger><TabsTrigger value="exp-breakdown" className="w-1/2">Expense</TabsTrigger></TabsList>
-                                <TabsContent value="inc-breakdown" className="mt-4"><Table className="bg-white rounded-lg border shadow-sm"><TableBody><TableRow><TableCell className="text-xs">Retail Sales</TableCell><TableCell className="text-xs text-right font-mono">12.5M</TableCell></TableRow><TableRow><TableCell className="text-xs">Service Fees</TableCell><TableCell className="text-xs text-right font-mono">5.9M</TableCell></TableRow></TableBody></Table></TabsContent>
-                                <TabsContent value="exp-breakdown" className="mt-4"><Table className="bg-white rounded-lg border shadow-sm"><TableBody><TableRow><TableCell className="text-xs">Inventory Restock</TableCell><TableCell className="text-xs text-right font-mono">4.1M</TableCell></TableRow><TableRow><TableCell className="text-xs">Marketing</TableCell><TableCell className="text-xs text-right font-mono">1.1M</TableCell></TableRow></TableBody></Table></TabsContent>
+                                <TabsList className="w-full bg-white border rounded-lg h-10"><TabsTrigger value="inc-breakdown" className="w-1/2">Income Breakdown</TabsTrigger><TabsTrigger value="exp-breakdown" className="w-1/2">Expense Breakdown</TabsTrigger></TabsList>
+                                <TabsContent value="inc-breakdown" className="mt-4"><Table className="bg-white rounded-lg border shadow-sm"><TableBody><TableRow><TableCell className="text-xs font-medium">Retail Sales</TableCell><TableCell className="text-xs text-right font-mono font-bold">12.5M</TableCell></TableRow><TableRow><TableCell className="text-xs font-medium">Service Fees</TableCell><TableCell className="text-xs text-right font-mono font-bold">5.9M</TableCell></TableRow></TableBody></Table></TabsContent>
+                                <TabsContent value="exp-breakdown" className="mt-4"><Table className="bg-white rounded-lg border shadow-sm"><TableBody><TableRow><TableCell className="text-xs font-medium">Inventory Restock</TableCell><TableCell className="text-xs text-right font-mono font-bold">4.1M</TableCell></TableRow><TableRow><TableCell className="text-xs font-medium">Marketing</TableCell><TableCell className="text-xs text-right font-mono font-bold">1.1M</TableCell></TableRow></TableBody></Table></TabsContent>
                              </Tabs>
                         </TabsContent>
                     </ScrollArea>
