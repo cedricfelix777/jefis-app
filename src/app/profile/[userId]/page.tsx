@@ -1,22 +1,22 @@
 'use client';
 
-import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, where, serverTimestamp } from 'firebase/firestore';
+import React, { useMemo } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
+import { collection, doc, query, where, serverTimestamp } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Camera, Edit, Grid, UserPlus, Check, Video, MessageCircle, User as UserIcon, Building, Store, Bookmark } from 'lucide-react';
+import { Edit, Grid, UserPlus, Check, Video, MessageCircle, User as UserIcon, Building, Store, Bookmark } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { VerificationBadge } from '@/components/verification-badge';
 import { UserActionsMenu } from '@/components/user-actions-menu';
+import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 
 type AccountType = 'person' | 'company' | 'shop';
 
@@ -38,9 +38,8 @@ const accountTypeDetails: Record<AccountType, { icon: React.ElementType, label: 
 };
 
 
-export default function ProfilePage() {
-    const params = useParams();
-    const userId = params.userId as string;
+export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
+    const { userId } = React.use(params);
     const { firestore, user: currentUser } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();

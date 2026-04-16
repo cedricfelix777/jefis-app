@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { ref, onValue, set, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
@@ -21,14 +21,13 @@ const cityLevels: Record<string, { name: string; difficulty: string; color: stri
     '5': { name: 'Masaki', difficulty: 'Legend', color: 'text-blue-600', bg: 'bg-blue-600/5', points: 250 },
 };
 
-export default function TicTacToeRoomPage() {
-    const params = useParams();
+export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCode: string }> }) {
+    const { roomCode } = React.use(params);
     const searchParams = useSearchParams();
     const router = useRouter();
     const { toast } = useToast();
     const { database, user } = useFirebase();
 
-    const roomCode = params.roomCode as string;
     const isSolo = roomCode === 'solo';
     const levelId = searchParams.get('level') || '1';
     const city = cityLevels[levelId];

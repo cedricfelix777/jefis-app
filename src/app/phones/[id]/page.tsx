@@ -15,7 +15,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink, Reply } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, useRouter, useParams } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
@@ -48,9 +48,8 @@ function RelativeTime({ date }: { date: string | Date }) {
     return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
 }
 
-export default function ProductDetailPage() {
-  const params = useParams();
-  const id = params.id as string;
+export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = React.use(params);
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user, storage } = useFirebase();

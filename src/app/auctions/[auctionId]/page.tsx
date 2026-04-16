@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { useParams, notFound, useRouter } from 'next/navigation';
+import React, { useState, useEffect, useRef } from 'react';
+import { notFound, useRouter } from 'next/navigation';
 import { useAuction } from '@/firebase/rtdb/use-auction';
 import { useFirebase } from '@/firebase';
 import { set, ref } from 'firebase/database';
@@ -59,9 +59,8 @@ function CountdownTimer({ endTime }: { endTime: number }) {
 }
 
 
-export default function AuctionPage() {
-    const params = useParams();
-    const auctionId = params.auctionId as string;
+export default function AuctionPage({ params }: { params: Promise<{ auctionId: string }> }) {
+    const { auctionId } = React.use(params);
     const { toast } = useToast();
     const router = useRouter();
 

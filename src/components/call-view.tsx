@@ -1,10 +1,9 @@
-
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { doc, collection, onSnapshot, updateDoc, writeBatch, getDocs, serverTimestamp, addDoc } from 'firebase/firestore';
-import { useDoc, useFirebase } from '@/firebase';
+import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { servers } from '@/lib/webrtc';
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
@@ -26,9 +25,11 @@ type Call = {
   receiverAvatar?: string;
 };
 
-export function CallView() {
-  const params = useParams();
-  const callId = params.callId as string;
+interface CallViewProps {
+  callId: string;
+}
+
+export function CallView({ callId }: CallViewProps) {
   const router = useRouter();
 
   const { firestore, user } = useFirebase();

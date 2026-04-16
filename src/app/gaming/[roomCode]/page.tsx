@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useEffect, useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { ref, onValue, set, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
@@ -31,9 +31,8 @@ const choices = [
     { id: 'scissors', icon: Scissors, label: 'Scissors' },
 ] as const;
 
-export default function GameRoomPage() {
-    const params = useParams();
-    const roomCode = params.roomCode as string;
+export default function GameRoomPage({ params }: { params: Promise<{ roomCode: string }> }) {
+    const { roomCode } = React.use(params);
     const { database, user } = useFirebase();
     const [game, setGame] = useState<GameState | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +61,7 @@ export default function GameRoomPage() {
         });
 
         return () => off(gameRef, 'value', unsubscribe);
-    }, [database, roomCode]);
+    }, [database, roomCode, router, toast]);
 
     const determineWinner = (players: Player[], gameRef: any) => {
         const p1 = players[0];
