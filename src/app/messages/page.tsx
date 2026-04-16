@@ -1,12 +1,13 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap } from "lucide-react";
+import { MessagesSquare, User as UserIcon, MoreVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -32,10 +33,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -95,6 +95,8 @@ export default function MessagesPage() {
     const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
     const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
+    const [headerBg, setHeaderBg] = useLocalStorage('messages-header-bg', 'https://picsum.photos/seed/messages/1200/400');
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -132,20 +134,45 @@ export default function MessagesPage() {
         if (res) { setIsCreateGroupOpen(false); setNewGroupName(''); toast({ title: "Group Created" }); }
     };
 
+    const handleHeaderBgChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const url = URL.createObjectURL(file);
+            setHeaderBg(url);
+        }
+    };
+
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-4xl font-headline font-bold text-primary">Messages</h1>
-                {activeTab === 'groups' && <Button onClick={() => setIsCreateGroupOpen(true)} size="sm"><Plus className="mr-2 h-4 w-4"/>Create Group</Button>}
+             <div 
+                className="relative h-48 rounded-2xl overflow-hidden mb-8 shadow-xl flex items-end group"
+                style={{ backgroundImage: `url(${headerBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+            >
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="relative z-10 p-6 flex justify-between items-center w-full">
+                    <h1 className="text-4xl font-headline font-bold text-white">My Messages</h1>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="text-white bg-white/10 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <ImageIcon className="h-5 w-5" />
+                    </Button>
+                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleHeaderBgChange} />
+                </div>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto pb-4 mb-4">
-                {['all', 'unread', 'favorite'].map(f => (
-                    <Button key={f} variant={messageFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setMessageFilter(f as any)} className="rounded-full capitalize">
-                        {f === 'favorite' && <Star className="mr-1.5 h-3 w-3 fill-current"/>}
-                        {f}
-                    </Button>
-                ))}
+            <div className="flex justify-between items-center mb-6">
+                <div className="flex gap-2 overflow-x-auto pb-2">
+                    {['all', 'unread', 'favorite'].map(f => (
+                        <Button key={f} variant={messageFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setMessageFilter(f as any)} className="rounded-full capitalize">
+                            {f === 'favorite' && <Star className="mr-1.5 h-3 w-3 fill-current"/>}
+                            {f}
+                        </Button>
+                    ))}
+                </div>
+                {activeTab === 'groups' && <Button onClick={() => setIsCreateGroupOpen(true)} size="sm"><Plus className="mr-2 h-4 w-4"/>Create Group</Button>}
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -158,14 +185,14 @@ export default function MessagesPage() {
                 <TabsContent value="messages" className="mt-4 space-y-4">
                     <SearchInput value={searchQuery} onChange={setSearchQuery}/>
                     <div className="divide-y border rounded-lg bg-card">
-                        {isLoading ? <ChatSkeleton/> : filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)}
+                        {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<MessagesSquare/>} text="No recent chats."/>}
                     </div>
                 </TabsContent>
 
                 <TabsContent value="groups" className="mt-4 space-y-4">
                     <SearchInput value={searchQuery} onChange={setSearchQuery}/>
                     <div className="divide-y border rounded-lg bg-card">
-                        {filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)}
+                        {filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<Shield/>} text="No groups yet."/>}
                     </div>
                 </TabsContent>
 
@@ -179,8 +206,8 @@ export default function MessagesPage() {
                         <div className="space-y-2"><Label>Name</Label><Input value={newGroupName} onChange={e => setNewGroupName(e.target.value)} placeholder="Group Name"/></div>
                         <div className="space-y-2"><Label>Type</Label>
                             <RadioGroup value={newGroupType} onValueChange={v => setNewGroupType(v as any)} className="flex gap-4">
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="socializing" id="g-social"/><Label htmlFor="social">Social</Label></div>
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="professional" id="g-prof"/><Label htmlFor="prof">Professional</Label></div>
+                                <div className="flex items-center space-x-2"><RadioGroupItem value="socializing" id="g-social"/><Label htmlFor="g-social">Social</Label></div>
+                                <div className="flex items-center space-x-2"><RadioGroupItem value="professional" id="g-prof"/><Label htmlFor="g-prof">Professional</Label></div>
                             </RadioGroup>
                         </div>
                     </div>
@@ -198,10 +225,10 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
         <Link href={`/messages/${convo.id}`} className="block hover:bg-muted/50 p-4 transition-colors">
             <div className="flex items-center gap-4">
                 <div className="relative">
-                    <Avatar className="h-12 w-12">
+                    <Avatar className="h-12 w-12 border">
                         <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/><AvatarFallback>{convo.isGroup ? <Shield/> : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
                     </Avatar>
-                    {convo.mode === 'meeting' && <span className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full"><Zap className="h-2 w-2 text-white fill-current"/></span>}
+                    {convo.mode === 'meeting' && <span className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full"><Zap className="h-2 w-2 text-white fill-current animate-pulse"/></span>}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start">
@@ -216,7 +243,11 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
 }
 
 function SearchInput({ value, onChange }: any) {
-    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none"/></div>
+    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none"/></div>
+}
+
+function EmptyState({ icon, text }: { icon: React.ReactNode, text: string }) {
+    return <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2"><div className="opacity-20 scale-150">{icon}</div><p className="text-sm italic">{text}</p></div>
 }
 
 function ChatSkeleton() {
