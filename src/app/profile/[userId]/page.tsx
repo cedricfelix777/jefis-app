@@ -38,8 +38,8 @@ const accountTypeDetails: Record<AccountType, { icon: React.ElementType, label: 
 };
 
 
-export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
-    const { userId } = React.use(params);
+export default function ProfilePage(props: { params: Promise<{ userId: string }> }) {
+    const { userId } = React.use(props.params);
     const { firestore, user: currentUser } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();

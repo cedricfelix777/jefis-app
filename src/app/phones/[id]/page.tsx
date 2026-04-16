@@ -48,8 +48,8 @@ function RelativeTime({ date }: { date: string | Date }) {
     return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
 }
 
-export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = React.use(params);
+export default function ProductDetailPage(props: { params: Promise<{ id: string }> }) {
+  const { id } = React.use(props.params);
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user, storage } = useFirebase();
@@ -403,7 +403,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         case 'Services':
             return <Briefcase className="mr-2 h-5 w-5 text-muted-foreground" />;
         case 'Shoes':
-            return <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5 text-muted-foreground"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 0 1-2 2h-1.5"/></svg>;
+            return <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5 text-muted-foreground"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 1 1-2 2h-1.5"/></svg>;
         case 'Hardware':
             return <Wrench className="mr-2 h-5 w-5 text-muted-foreground" />;
         case 'Phone':
@@ -780,7 +780,7 @@ function CommentItem({ comment, onReply, onLikeComment, onTogglePin, isSeller }:
                             <video src={comment.mediaUrl} controls className="w-full" />
                         ) : (
                             <div className="relative aspect-video">
-                                <Image src={comment.mediaUrl} alt="Comment media" fill className="object-cover" />
+                                Image src={comment.mediaUrl} alt="Comment media" fill className="object-cover" />
                             </div>
                         )}
                     </div>

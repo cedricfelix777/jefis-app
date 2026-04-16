@@ -1,6 +1,7 @@
 'use client';
 
-import React, { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import React, { useState, useEffect, useRef, useMemo, type FormEvent, type TouchEvent } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -71,7 +72,6 @@ import {
     FileUp
 } from 'lucide-react';
 import { useRouter, notFound } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, useMemo, type TouchEvent } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
@@ -199,8 +199,8 @@ const DEMO_MESSAGES: Record<string, Message[]> = {
     ]
 };
 
-export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
-    const { conversationId } = React.use(params);
+export default function ConversationPage(props: { params: Promise<{ conversationId: string }> }) {
+    const { conversationId } = React.use(props.params);
     const router = useRouter();
     const { toast } = useToast();
 
