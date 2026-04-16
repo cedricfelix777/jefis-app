@@ -9,7 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusCircle, MinusCircle, Trash2, TrendingUp, PieChart as PieChartIcon, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet } from 'lucide-react';
+import { PlusCircle, MinusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -19,8 +19,6 @@ import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, de
 import { collection, Timestamp, doc } from 'firebase/firestore';
 import { useSearchParams } from 'next/navigation';
 import { 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -33,6 +31,7 @@ import {
   AreaChart,
   Area
 } from 'recharts';
+import { Badge } from '@/components/ui/badge';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -70,7 +69,8 @@ export default function BudgetingPage() {
     return collection(firestore, 'users', user.uid, 'transactions');
   }, [firestore, user]);
   
-  const { data: transactions = [], isLoading } = useCollection<Transaction>(transactionsCollectionRef);
+  const { data: rawTransactions, isLoading } = useCollection<Transaction>(transactionsCollectionRef);
+  const transactions = useMemo(() => rawTransactions || [], [rawTransactions]);
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
@@ -105,7 +105,6 @@ export default function BudgetingPage() {
     const income = periodTransactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
     const expenses = periodTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
     
-    // Trend Data (Grouped by Day)
     const days = eachDayOfInterval({ start, end });
     const trendData = days.map(d => {
       const dayT = periodTransactions.filter(t => isSameDay(t.date.toDate(), d));
@@ -116,7 +115,6 @@ export default function BudgetingPage() {
       };
     });
 
-    // Category Data
     const categoryMap: Record<string, number> = {};
     periodTransactions.filter(t => t.type === 'expense').forEach(t => {
       categoryMap[t.category] = (categoryMap[t.category] || 0) + t.amount;
@@ -126,13 +124,12 @@ export default function BudgetingPage() {
     return { income, expenses, trendData, categoryData };
   };
 
-  const weekStats = useMemo(() => getPeriodStats(weekRange.start, weekRange.end), [transactions]);
-  const monthStats = useMemo(() => getPeriodStats(monthRange.start, monthRange.end), [transactions]);
-  const yearStats = useMemo(() => getPeriodStats(yearRange.start, yearRange.end), [transactions]);
+  const weekStats = useMemo(() => getPeriodStats(weekRange.start, weekRange.end), [transactions, weekRange.start, weekRange.end]);
+  const monthStats = useMemo(() => getPeriodStats(monthRange.start, monthRange.end), [transactions, monthRange.start, monthRange.end]);
+  const yearStats = useMemo(() => getPeriodStats(yearRange.start, yearRange.end), [transactions, yearRange.start, yearRange.end]);
 
-  // Summary logic for selected day
   const dailyTransactions = useMemo(() => {
-    if (!date || !transactions) return [];
+    if (!date) return [];
     const selectedDateStr = format(date, 'yyyy-MM-dd');
     return transactions.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr);
   }, [transactions, date]);
@@ -150,7 +147,6 @@ export default function BudgetingPage() {
     return { income: inc, expenses: exp, balance: inc - exp, subdivisions: subs };
   }, [dailyTransactions]);
 
-  // History Tracker (Last 7 Days Summary)
   const last7DaysSummary = useMemo(() => {
     return Array.from({ length: 7 }).map((_, i) => {
       const d = subDays(new Date(), i);
@@ -183,19 +179,15 @@ export default function BudgetingPage() {
 
   return (
     <div className="container max-w-7xl mx-auto py-8 px-4 pb-24 space-y-10">
-      
-      {/* Header & Backup Info */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
             <Wallet className="h-10 w-10" />
-            Budget Manager
+            Budgeting
           </h1>
           <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-medium">
             <CheckCircle2 className="h-3 w-3 text-green-500" />
             <span>Cloud Sync Active</span>
-            <span className="mx-1">•</span>
-            <span className="text-blue-500 cursor-pointer hover:underline">Google Drive Backup Settings</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -277,24 +269,23 @@ export default function BudgetingPage() {
         </div>
       </div>
 
-      {/* 1. Summary Section (Top) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <Card className="lg:col-span-2 bg-primary/5 border-primary/20 overflow-hidden relative">
           <div className="absolute top-0 right-0 p-4 opacity-5"><TrendingUp className="h-32 w-32" /></div>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
-              Summary Overview
+              Summary
             </CardTitle>
             <CardDescription>{date ? format(date, 'PPP') : 'Select a date below'}</CardDescription>
           </CardHeader>
           <CardContent className="grid sm:grid-cols-3 gap-6">
             <div className="bg-background/60 p-4 rounded-xl border border-primary/10 shadow-sm">
-              <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Daily Generation</p>
+              <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Generated</p>
               <p className="text-2xl font-black text-green-600">TZS {income.toLocaleString()}</p>
             </div>
             <div className="bg-background/60 p-4 rounded-xl border border-primary/10 shadow-sm">
-              <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Daily Spending</p>
+              <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Spent</p>
               <p className="text-2xl font-black text-red-500">TZS {expenses.toLocaleString()}</p>
             </div>
             <div className="bg-background p-4 rounded-xl border-2 border-primary shadow-md">
@@ -326,24 +317,24 @@ export default function BudgetingPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-primary" />
-              Daily Tracker (Recent)
+              Daily Tracker
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow>
-                  <TableHead className="h-8 text-[10px] uppercase">Day</TableHead>
-                  <TableHead className="h-8 text-[10px] uppercase">Gen (+)</TableHead>
-                  <TableHead className="h-8 text-[10px] uppercase">Spent (-)</TableHead>
+                  <TableHead className="h-8 text-[10px] uppercase text-center">Day</TableHead>
+                  <TableHead className="h-8 text-[10px] uppercase text-center">Gen (+)</TableHead>
+                  <TableHead className="h-8 text-[10px] uppercase text-center">Spent (-)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {last7DaysSummary.map((s, idx) => (
                   <TableRow key={idx} className={cn("cursor-pointer", isSameDay(s.date, date!) && "bg-primary/5")} onClick={() => setDate(s.date)}>
-                    <TableCell className="py-2 text-[11px] font-bold">{format(s.date, 'EEE, dd')}</TableCell>
-                    <TableCell className="py-2 text-[11px] text-green-600">+{s.income.toLocaleString()}</TableCell>
-                    <TableCell className="py-2 text-[11px] text-red-500">-{s.expense.toLocaleString()}</TableCell>
+                    <TableCell className="py-2 text-[11px] font-bold text-center">{format(s.date, 'EEE, dd')}</TableCell>
+                    <TableCell className="py-2 text-[11px] text-green-600 text-center">+{s.income.toLocaleString()}</TableCell>
+                    <TableCell className="py-2 text-[11px] text-red-500 text-center">-{s.expense.toLocaleString()}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -352,30 +343,23 @@ export default function BudgetingPage() {
         </Card>
       </div>
 
-      {/* 2. Illustration Bar (Middle) */}
       <section className="space-y-6">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" />
-            Performance Illustrations
-          </h2>
-        </div>
-
+        <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+          <TrendingUp className="h-6 w-6 text-primary" />
+          Illustrations
+        </h2>
         <Tabs defaultValue="month" className="w-full">
           <TabsList className="grid w-full grid-cols-3 bg-muted/50 p-1 rounded-xl h-12">
             <TabsTrigger value="week" className="rounded-lg">This Week</TabsTrigger>
             <TabsTrigger value="month" className="rounded-lg">This Month</TabsTrigger>
             <TabsTrigger value="year" className="rounded-lg">This Year</TabsTrigger>
           </TabsList>
-
           {['week', 'month', 'year'].map((period) => (
             <TabsContent key={period} value={period} className="mt-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Trend Chart */}
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Cashflow Trend</CardTitle>
-                    <CardDescription>Income vs Expenditure overtime</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[300px]">
                     <ResponsiveContainer width="100%" height="100%">
@@ -403,12 +387,9 @@ export default function BudgetingPage() {
                     </ResponsiveContainer>
                   </CardContent>
                 </Card>
-
-                {/* Categorical Breakdown */}
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Expenditure by Category</CardTitle>
-                    <CardDescription>Where your resources go</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[300px] flex items-center justify-center">
                     <ResponsiveContainer width="100%" height="100%">
@@ -438,13 +419,12 @@ export default function BudgetingPage() {
         </Tabs>
       </section>
 
-      {/* 3. Transactions & Calendar (Bottom) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <Card className="shadow-xl border-2">
             <CardHeader className="bg-muted/30 border-b">
               <CardTitle className="flex items-center justify-between">
-                <span>Transaction Log</span>
+                <span>Transactions</span>
                 <Badge variant="outline" className="font-mono">{date ? format(date, 'MMM dd, yyyy') : '...'}</Badge>
               </CardTitle>
             </CardHeader>
@@ -463,14 +443,14 @@ export default function BudgetingPage() {
                         {isLoading && (
                              <TableRow>
                                 <TableCell colSpan={5} className="text-center text-muted-foreground h-48">
-                                    Loading transactions...
+                                    Loading data...
                                 </TableCell>
                             </TableRow>
                         )}
                         {!isLoading && user && dailyTransactions.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={5} className="text-center text-muted-foreground h-48">
-                                    No data for this day. Click "New Entry" to start.
+                                    No entries for this day.
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -480,8 +460,8 @@ export default function BudgetingPage() {
                                     <TableCell><span className="text-[10px] bg-muted px-2 py-1 rounded-full font-bold uppercase">{t.category}</span></TableCell>
                                     <TableCell>
                                       {t.type === 'income' ? 
-                                        <span className="flex items-center text-green-600 text-xs font-bold"><TrendingUp className="mr-1 h-3 w-3"/>IN</span> : 
-                                        <span className="flex items-center text-red-500 text-xs font-bold"><MinusCircle className="mr-1 h-3 w-3"/>OUT</span>}
+                                        <span className="flex items-center text-green-600 text-xs font-bold">IN</span> : 
+                                        <span className="flex items-center text-red-500 text-xs font-bold">OUT</span>}
                                     </TableCell>
                                     <TableCell className="text-right font-mono font-bold">TZS {t.amount.toLocaleString()}</TableCell>
                                     <TableCell>
@@ -501,7 +481,7 @@ export default function BudgetingPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Filter by Date</CardTitle>
+              <CardTitle className="text-sm">Filter Calendar</CardTitle>
             </CardHeader>
             <CardContent>
               <Calendar
@@ -513,16 +493,15 @@ export default function BudgetingPage() {
               />
             </CardContent>
           </Card>
-          
           <Card className="bg-indigo-600 text-white border-none overflow-hidden relative">
             <div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div>
             <CardHeader>
               <CardTitle className="text-sm">Manual Backup</CardTitle>
-              <CardDescription className="text-indigo-100">Export your data to Google Drive or Local Storage.</CardDescription>
+              <CardDescription className="text-indigo-100">Export to Google Drive</CardDescription>
             </CardHeader>
             <CardContent>
               <Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">
-                Run Backup Now
+                Run Backup
               </Button>
             </CardContent>
           </Card>
