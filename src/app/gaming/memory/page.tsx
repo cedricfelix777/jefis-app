@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -30,12 +31,15 @@ export default function MemoryLobbyPage() {
         );
     }, [firestore]);
 
-    const { data: topScores, isLoading: leadLoading } = useCollection<any>(leaderboardQuery);
+    const { data: topScores, isLoading: leadLoading, error: leadError } = useCollection<any>(leaderboardQuery);
 
-    if (statsLoading || leadLoading) {
+    if (statsLoading || (leadLoading && !leadError)) {
         return (
             <div className="h-screen flex items-center justify-center">
-                <Loader2 className="animate-spin h-8 w-8 text-primary" />
+                <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="animate-spin h-8 w-8 text-primary" />
+                    <p className="text-sm text-muted-foreground animate-pulse font-bold">Synchronizing mental grids...</p>
+                </div>
             </div>
         );
     }
@@ -101,7 +105,11 @@ export default function MemoryLobbyPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {topScores && topScores.length > 0 ? (
+                        {leadError ? (
+                            <div className="text-center py-8">
+                                <p className="text-sm text-muted-foreground italic">Leaderboard temporarily offline. Keep training!</p>
+                            </div>
+                        ) : topScores && topScores.length > 0 ? (
                             topScores.map((entry, i) => (
                                 <div key={entry.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
                                     <div className="flex items-center gap-3">
