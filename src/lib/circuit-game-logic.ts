@@ -1,4 +1,3 @@
-
 export type TileType = 'straight' | 'bend' | 't-junction' | 'cross' | 'source' | 'sink';
 
 export interface Tile {
@@ -41,7 +40,7 @@ export function checkConnectivity(grid: Grid): Grid {
 
   const queue: [number, number][] = [];
   
-  // Find source(s) - identified by type
+  // Find source(s)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
         if (newGrid[r][c].type === 'source') {
@@ -49,15 +48,8 @@ export function checkConnectivity(grid: Grid): Grid {
             queue.push([r, c]);
         }
     }
-    if(queue.length > 0) break;
   }
   
-  // If no source found, treat 0,0 as source
-  if (queue.length === 0) {
-    newGrid[0][0].isPowered = true;
-    queue.push([0, 0]);
-  }
-
   const visited = new Set<string>();
 
   while (queue.length > 0) {
@@ -105,27 +97,64 @@ export function isLevelComplete(grid: Grid): boolean {
 }
 
 export function generateLevel(levelId: number): Grid {
-    const size = levelId <= 10 ? 4 : levelId <= 30 ? 5 : levelId <= 60 ? 6 : 8;
+    // Very simple progression for kids
+    // Level 1-10: 3x3
+    // Level 11-30: 4x4
+    // Level 31-60: 5x5
+    // Level 61+: 6x6 to 8x8
+    
+    let size = 3;
+    if (levelId > 10) size = 4;
+    if (levelId > 30) size = 5;
+    if (levelId > 60) size = 6;
+    if (levelId > 85) size = 7;
+
     const grid: Grid = [];
     
+    // Initial fill
     for (let r = 0; r < size; r++) {
         const row: Tile[] = [];
         for (let c = 0; c < size; c++) {
             let type: TileType = 'straight';
+            
+            // Randomly choose types based on level
             const rand = Math.random();
-            if (r === 0 && c === 0) type = 'source';
-            else if (r === size - 1 && c === size - 1) type = 'sink';
-            else if (rand < 0.4) type = 'bend';
-            else if (rand < 0.7 && levelId > 10) type = 't-junction';
-            else if (rand < 0.85 && levelId > 30) type = 'cross';
+            if (r === 0 && c === 0) {
+              type = 'source';
+            } else if (r === size - 1 && c === size - 1) {
+              type = 'sink';
+            } else {
+              // Level based complexity
+              if (levelId < 5) {
+                type = Math.random() > 0.5 ? 'straight' : 'bend';
+              } else if (levelId < 20) {
+                const choices: TileType[] = ['straight', 'bend', 'straight', 'bend', 't-junction'];
+                type = choices[Math.floor(Math.random() * choices.length)];
+              } else {
+                const choices: TileType[] = ['straight', 'bend', 't-junction', 'cross'];
+                type = choices[Math.floor(Math.random() * choices.length)];
+              }
+            }
             
             row.push({
                 type,
                 rotation: Math.floor(Math.random() * 4),
-                isFixed: r === 0 && c === 0,
+                isFixed: (r === 0 && c === 0), // Only source is fixed to give a starting point
             });
         }
         grid.push(row);
     }
+
+    // Basic scramble check: ensure at least some are rotated
+    // (For level 1, we could even make it just 1-2 rotations away)
+    if (levelId === 1) {
+        // Force a simple 3x3 solveable path for level 1
+        grid[0][0] = { type: 'source', rotation: 1, isFixed: true }; // points right
+        grid[0][1] = { type: 'straight', rotation: 1 }; // Scrambled (should be 1 or 3)
+        grid[0][2] = { type: 'bend', rotation: 0 }; // Scrambled
+        grid[1][2] = { type: 'straight', rotation: 0 };
+        grid[2][2] = { type: 'sink', rotation: 0 };
+    }
+
     return grid;
 }

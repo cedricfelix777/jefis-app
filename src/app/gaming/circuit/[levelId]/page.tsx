@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -49,11 +48,14 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         if (!grid || isComplete || timeLeft <= 0) return;
         if (grid[r][c].isFixed) return;
 
-        const newGrid = [...grid];
-        newGrid[r][c] = {
-            ...newGrid[r][c],
-            rotation: (newGrid[r][c].rotation + 1) % 4
-        };
+        const newGrid = grid.map((row, ri) => 
+            row.map((tile, ci) => {
+                if (ri === r && ci === c) {
+                    return { ...tile, rotation: (tile.rotation + 1) % 4 };
+                }
+                return tile;
+            })
+        );
 
         const updatedGrid = checkConnectivity(newGrid);
         setGrid(updatedGrid);
@@ -101,7 +103,9 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                 </Button>
                 <div className="text-center">
                     <h2 className="text-xl font-bold font-headline text-primary">LEVEL {levelId}</h2>
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Engineering Grid</p>
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        {levelId <= 10 ? 'Junior Engineer' : 'Power Specialist'}
+                    </p>
                 </div>
                 <div className={cn(
                     "flex items-center gap-2 font-mono text-xl font-black",
@@ -114,13 +118,14 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
 
             <main className="flex-1 flex flex-col items-center justify-center gap-8">
                 <div 
-                    className="grid gap-1 bg-slate-900 p-2 rounded-2xl border-4 border-slate-800 shadow-2xl relative overflow-hidden"
+                    className="grid gap-1 bg-slate-900 p-3 rounded-2xl border-4 border-slate-800 shadow-[0_0_40px_rgba(0,0,0,0.5)] relative overflow-hidden"
                     style={{ 
                         gridTemplateColumns: `repeat(${grid[0].length}, minmax(0, 1fr))`,
-                        width: 'min(90vw, 400px)'
+                        width: 'min(90vw, 450px)'
                     }}
                 >
-                    <div className="absolute inset-0 opacity-10 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+                    {/* Animated background lines */}
+                    <div className="absolute inset-0 opacity-5 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--primary)_0%,_transparent_70%)]" />
                     
                     {grid.map((row, r) => row.map((tile, c) => (
                         <TileComponent 
@@ -136,7 +141,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                         <p className="text-[10px] text-muted-foreground uppercase font-bold">Moves</p>
                         <p className="text-2xl font-black">{moves}</p>
                     </div>
-                    <Button variant="outline" size="lg" className="rounded-xl bg-slate-900 border-slate-800 text-white h-auto py-3 px-6" onClick={addTime}>
+                    <Button variant="outline" size="lg" className="rounded-xl bg-slate-900 border-slate-800 text-white h-auto py-3 px-6 hover:bg-slate-800" onClick={addTime}>
                         <Zap className="h-4 w-4 mr-2 text-primary" />
                         +30s (50pts)
                     </Button>
@@ -179,6 +184,17 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                     </Card>
                 </div>
             )}
+            
+            <style jsx global>{`
+                @keyframes flow {
+                    from { stroke-dashoffset: 20; }
+                    to { stroke-dashoffset: 0; }
+                }
+                .electric-flow {
+                    stroke-dasharray: 10, 10;
+                    animation: flow 0.5s linear infinite;
+                }
+            `}</style>
         </div>
     );
 }
@@ -190,9 +206,9 @@ function TileComponent({ tile, onClick }: { tile: Tile, onClick: () => void }) {
         <button 
             onClick={onClick}
             className={cn(
-                "aspect-square rounded-lg flex items-center justify-center transition-all duration-300 relative group",
-                tile.isPowered ? "bg-primary/20" : "bg-slate-800 hover:bg-slate-700",
-                tile.isFixed && "cursor-default ring-2 ring-primary/40 shadow-[0_0_15px_rgba(var(--primary),0.2)]"
+                "aspect-square rounded-xl flex items-center justify-center transition-all duration-300 relative group",
+                tile.isPowered ? "bg-primary/10 shadow-[inset_0_0_15px_rgba(var(--primary),0.1)]" : "bg-slate-800 hover:bg-slate-750",
+                tile.isFixed && "cursor-default"
             )}
         >
             <div 
@@ -202,57 +218,79 @@ function TileComponent({ tile, onClick }: { tile: Tile, onClick: () => void }) {
                 <TileIcon type={tile.type} isPowered={tile.isPowered || false} />
             </div>
             
-            {/* Visual glow overlay for powered tiles */}
+            {tile.isFixed && (
+                <div className="absolute top-1 left-1">
+                    <div className="h-1.5 w-1.5 bg-yellow-500 rounded-full animate-pulse shadow-[0_0_5px_yellow]" />
+                </div>
+            )}
+
             {tile.isPowered && (
-                <div className="absolute inset-0 bg-primary/10 animate-pulse pointer-events-none rounded-lg" />
+                <div className="absolute inset-0 bg-primary/5 animate-pulse pointer-events-none rounded-xl" />
             )}
         </button>
     );
 }
 
 function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
-    const color = isPowered ? "stroke-primary" : "stroke-slate-500";
-    const strokeWidth = 10;
+    const color = isPowered ? "stroke-primary" : "stroke-slate-600";
+    const strokeWidth = 12;
 
     switch (type) {
         case 'straight':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <line x1="50" y1="0" x2="50" y2="100" className={cn(color, isPowered && "animate-pulse")} strokeWidth={strokeWidth} strokeLinecap="round" />
-                    {isPowered && <circle cx="50" cy="50" r="4" className="fill-primary" />}
+                    <line x1="50" y1="0" x2="50" y2="100" className={cn(color)} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    {isPowered && (
+                        <line x1="50" y1="0" x2="50" y2="100" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinecap="round" />
+                    )}
                 </svg>
             );
         case 'bend':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <path d="M 50 0 L 50 50 L 100 50" className={cn(color, isPowered && "animate-pulse")} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
+                    <path d="M 50 0 L 50 50 L 100 50" className={cn(color)} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
+                    {isPowered && (
+                        <path d="M 50 0 L 50 50 L 100 50" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinejoin="round" strokeLinecap="round" />
+                    )}
                 </svg>
             );
         case 't-junction':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <path d="M 50 0 L 50 100 M 50 50 L 100 50" className={cn(color, isPowered && "animate-pulse")} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    <path d="M 50 0 L 50 100 M 50 50 L 100 50" className={cn(color)} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    {isPowered && (
+                        <path d="M 50 0 L 50 100 M 50 50 L 100 50" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinecap="round" />
+                    )}
                 </svg>
             );
         case 'cross':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <path d="M 50 0 L 50 100 M 0 50 L 100 50" className={cn(color, isPowered && "animate-pulse")} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    <path d="M 50 0 L 50 100 M 0 50 L 100 50" className={cn(color)} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    {isPowered && (
+                        <path d="M 50 0 L 50 100 M 0 50 L 100 50" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinecap="round" />
+                    )}
                 </svg>
             );
         case 'source':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <rect x="30" y="30" width="40" height="40" className="fill-primary animate-pulse" rx="4" />
-                    <line x1="70" y1="50" x2="100" y2="50" className="stroke-primary" strokeWidth={strokeWidth} strokeLinecap="round" />
+                    <rect x="25" y="25" width="50" height="50" className="fill-primary" rx="8" />
+                    <rect x="35" y="35" width="30" height="30" className="fill-white/20 animate-pulse" rx="4" />
+                    <line x1="75" y1="50" x2="100" y2="50" className="stroke-primary" strokeWidth={strokeWidth} strokeLinecap="round" />
                 </svg>
             );
         case 'sink':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <circle cx="50" cy="50" r="20" className={cn(isPowered ? "fill-primary" : "fill-slate-600")} />
-                    <line x1="0" y1="50" x2="30" y2="50" className={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-                    {isPowered && <circle cx="50" cy="50" r="30" className="stroke-primary/30 animate-ping" strokeWidth="2" />}
+                    <circle cx="50" cy="50" r="22" className={cn(isPowered ? "fill-primary" : "fill-slate-700")} />
+                    <line x1="0" y1="50" x2="28" y2="50" className={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    {isPowered && (
+                        <>
+                            <circle cx="50" cy="50" r="35" className="stroke-primary/40 animate-ping" strokeWidth="2" />
+                            <circle cx="50" cy="50" r="22" className="fill-white/30 animate-pulse" />
+                        </>
+                    )}
                 </svg>
             );
         default:
