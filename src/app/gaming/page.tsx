@@ -1,13 +1,23 @@
-
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain, Layers } from 'lucide-react';
+import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain, Layers, Target } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function GamingZoneHub() {
     const games = [
+        {
+            id: 'logo-crush',
+            title: 'Logo Crush',
+            description: 'The ultimate bubble-shooter challenge. Match brand icons, trigger combos, and clear the board!',
+            icon: Target,
+            href: '/gaming/logo-crush',
+            color: 'text-indigo-500',
+            bg: 'bg-indigo-500/5',
+            border: 'border-indigo-500/20',
+            isNew: true
+        },
         {
             id: 'last-card',
             title: 'Last Card',
@@ -17,7 +27,6 @@ export default function GamingZoneHub() {
             color: 'text-emerald-500',
             bg: 'bg-emerald-500/5',
             border: 'border-emerald-500/20',
-            isNew: true
         },
         {
             id: 'pattern-recall',
