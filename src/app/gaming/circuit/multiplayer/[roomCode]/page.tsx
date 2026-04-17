@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -7,10 +6,10 @@ import { useFirebase } from '@/firebase';
 import { ref, onValue, set, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Zap, Timer, CheckCircle2 } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Zap, Timer, CheckCircle2, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Grid, generateLevel, checkConnectivity, isLevelComplete, TileType, isLevelComplete as checkWin } from '@/lib/circuit-game-logic';
+import { Grid, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { Progress } from '@/components/ui/progress';
 
 export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ roomCode: string }> }) {
@@ -20,6 +19,7 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
     const [isLoading, setIsLoading] = useState(true);
     const [localGrid, setLocalGrid] = useState<Grid | null>(null);
     const [currentLevelId, setCurrentLevelId] = useState(1);
+    const [isLevelJustWon, setIsLevelJustWon] = useState(false);
     
     const router = useRouter();
     const { toast } = useToast();
@@ -47,25 +47,26 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
     }, [database, roomCode, router, toast, localGrid]);
 
     const initLevel = (lvlId: number) => {
-        const grid = generateLevel(10 + lvlId); // Fixed difficulty for race
+        const grid = generateLevel(10 + lvlId + Math.floor(Math.random() * 100)); // Varied difficulty
         setLocalGrid(checkConnectivity(grid));
+        setIsLevelJustWon(false);
     };
 
     const handleRotate = (r: number, c: number) => {
-        if (!localGrid || game.status !== 'playing' || game.winner) return;
+        if (!localGrid || game.status !== 'playing' || game.winner || isLevelJustWon) return;
         if (localGrid[r][c].isFixed) return;
 
-        const newGrid = [...localGrid];
-        newGrid[r][c] = {
-            ...newGrid[r][c],
-            rotation: (newGrid[r][c].rotation + 1) % 4
-        };
+        const newGrid = localGrid.map((row, ri) => row.map((tile, ci) => {
+            if (ri === r && ci === c) return { ...tile, rotation: (tile.rotation + 1) % 4 };
+            return tile;
+        }));
 
         const updatedGrid = checkConnectivity(newGrid);
         setLocalGrid(updatedGrid);
 
-        if (checkWin(updatedGrid)) {
-            handleLevelUp();
+        if (isLevelComplete(updatedGrid)) {
+            setIsLevelJustWon(true);
+            setTimeout(() => handleLevelUp(), 800); // Small pause for animation
         }
     };
 
@@ -88,7 +89,7 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
         
         setCurrentLevelId(nextLevel);
         initLevel(nextLevel);
-        toast({ title: "Level Complete!", description: "Next circuit ready." });
+        toast({ title: "Circuit Restored!", description: "Advancing to next grid." });
     };
 
     const handleStartMatch = () => {
@@ -111,30 +112,51 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
     const target = game.targetLevels || 5;
 
     return (
-        <div className="min-h-screen bg-slate-950 text-white p-4 pb-24">
-            <div className="max-w-xl mx-auto space-y-6">
+        <div className={cn(
+            "min-h-screen transition-colors duration-1000 p-4 pb-24 relative overflow-hidden",
+            isLevelJustWon ? "bg-indigo-950" : "bg-slate-950"
+        )}>
+             {/* SUCCESS LIGHTNING OVERLAY */}
+             {isLevelJustWon && (
+                <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+                    <div className="absolute inset-0 bg-purple-500/10 animate-pulse" />
+                    {[...Array(6)].map((_, i) => (
+                        <div 
+                            key={i}
+                            className="absolute bg-purple-400/30 w-[1px] h-32 blur-[2px] animate-lightning-mp"
+                            style={{
+                                left: `${Math.random() * 100}%`,
+                                top: `${Math.random() * 100}%`,
+                                transform: `rotate(${Math.random() * 360}deg)`,
+                                animationDelay: `${Math.random() * 0.5}s`
+                            }}
+                        />
+                    ))}
+                </div>
+            )}
+
+            <div className="max-w-xl mx-auto space-y-6 relative z-10">
                 <div className="flex items-center justify-between">
-                    <Button variant="ghost" onClick={() => router.push('/gaming/circuit/multiplayer')} className="text-white">
+                    <Button variant="ghost" onClick={() => router.push('/gaming/circuit/multiplayer')} className="text-white hover:bg-white/10">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                     </Button>
-                    <div className="bg-primary/10 px-4 py-2 rounded-full font-mono font-bold text-primary">
+                    <div className="bg-primary/10 px-4 py-2 rounded-full font-mono font-bold text-primary border border-primary/20">
                         MATCH: {roomCode}
                     </div>
                 </div>
 
-                {/* Progress Tracker */}
                 <div className="grid grid-cols-2 gap-4">
                     <PlayerStat name="YOU" current={me?.level || 1} total={target} isMe />
                     <PlayerStat name={opponent?.name || 'WAITING...'} current={opponent?.level || 1} total={target} />
                 </div>
 
                 {game.status === 'waiting' ? (
-                    <Card className="bg-slate-900 border-dashed border-2 border-primary/30 p-12 text-center space-y-6">
+                    <Card className="bg-slate-900 border-dashed border-2 border-primary/30 p-12 text-center space-y-6 rounded-3xl">
                         <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-                        <h2 className="text-2xl font-bold">Waiting for Challenger</h2>
-                        <p className="text-muted-foreground">Share code {roomCode} to start the race.</p>
+                        <h2 className="text-2xl font-bold text-white">Challenger Approaching</h2>
+                        <p className="text-muted-foreground">Share code {roomCode} to begin the Speed Run.</p>
                         {opponent && (
-                            <Button size="lg" className="w-full h-16 rounded-full text-xl" onClick={handleStartMatch}>
+                            <Button size="lg" className="w-full h-16 rounded-full text-xl bg-primary hover:bg-primary/90" onClick={handleStartMatch}>
                                 <Zap className="mr-2 fill-current" /> Start Speed Run
                             </Button>
                         )}
@@ -142,23 +164,29 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
                 ) : (
                     <div className="flex flex-col items-center gap-8">
                         <div className="text-center">
-                            <h3 className="text-primary font-black italic uppercase tracking-widest text-sm">Target: Restore 5 Grids</h3>
-                            <p className="text-3xl font-bold">Current: Circuit {currentLevelId}</p>
+                            <h3 className="text-primary font-black italic uppercase tracking-widest text-sm mb-1">Target: {target} Grids</h3>
+                            <p className="text-4xl font-black text-white">Grid {currentLevelId}</p>
                         </div>
 
                         {localGrid && (
                             <div 
-                                className="grid gap-1 bg-slate-900 p-2 rounded-2xl border-4 border-slate-800 shadow-2xl relative"
+                                className="grid gap-1.5 bg-slate-900/50 p-3 rounded-3xl border-4 border-slate-800 shadow-2xl relative backdrop-blur-sm"
                                 style={{ 
                                     gridTemplateColumns: `repeat(${localGrid[0].length}, minmax(0, 1fr))`,
                                     width: 'min(90vw, 400px)'
                                 }}
                             >
                                 {localGrid.map((row, r) => row.map((tile, c) => (
-                                    <div key={`${r}-${c}`} onClick={() => handleRotate(r, c)} className={cn(
-                                        "aspect-square rounded-md flex items-center justify-center transition-all cursor-pointer",
-                                        tile.isPowered ? "bg-primary/20" : "bg-slate-800 hover:bg-slate-700"
-                                    )}>
+                                    <div 
+                                        key={`${r}-${c}`} 
+                                        onClick={() => handleRotate(r, c)} 
+                                        className={cn(
+                                            "aspect-square rounded-xl flex items-center justify-center transition-all cursor-pointer border-2",
+                                            tile.isPowered 
+                                                ? "bg-primary/20 border-primary/40 shadow-[inset_0_0_15px_rgba(var(--primary),0.2)]" 
+                                                : "bg-slate-800 border-white/5 hover:bg-slate-700"
+                                        )}
+                                    >
                                         <div style={{ transform: `rotate(${tile.rotation * 90}deg)` }} className="w-full h-full p-2">
                                             <TileIcon type={tile.type} isPowered={tile.isPowered || false} />
                                         </div>
@@ -172,23 +200,44 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
 
             {game.status === 'finished' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-6">
-                    <Card className="max-w-sm w-full bg-slate-900 p-12 text-center space-y-8 animate-in zoom-in-110">
-                        <Trophy className={cn(
-                            "h-24 w-24 mx-auto",
-                            game.winner === user?.uid ? "text-yellow-500 animate-bounce" : "text-slate-600 grayscale"
-                        )} />
-                        <h2 className="text-5xl font-black italic uppercase tracking-tighter">
+                    <Card className="max-w-sm w-full bg-slate-900 p-12 text-center space-y-8 rounded-3xl border-2 border-white/10 animate-in zoom-in-110">
+                        <div className="relative inline-block">
+                             <Trophy className={cn(
+                                "h-24 w-24 mx-auto",
+                                game.winner === user?.uid ? "text-yellow-400 animate-bounce" : "text-slate-600 grayscale"
+                            )} />
+                            {game.winner === user?.uid && <Sparkles className="absolute -top-2 -right-2 h-10 w-10 text-primary animate-pulse" />}
+                        </div>
+                        <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white">
                             {game.winner === user?.uid ? "VICTORY!" : "DEFEAT"}
                         </h2>
-                        <p className="text-muted-foreground">
-                            {game.winner === user?.uid ? "You are the master engineer!" : "Your opponent restored power faster."}
+                        <p className="text-muted-foreground font-medium leading-relaxed">
+                            {game.winner === user?.uid ? "You out-engineered the competition!" : "Your opponent reached the target faster."}
                         </p>
-                        <Button size="lg" className="w-full h-16 text-xl rounded-full" onClick={() => router.push('/gaming/circuit')}>
+                        <Button size="lg" className="w-full h-16 text-xl rounded-full bg-primary" onClick={() => router.push('/gaming/circuit')}>
                             Back to Hub
                         </Button>
                     </Card>
                 </div>
             )}
+
+            <style jsx global>{`
+                @keyframes lightning-mp {
+                    0%, 100% { opacity: 0; }
+                    50% { opacity: 0.8; }
+                }
+                .animate-lightning-mp {
+                    animation: lightning-mp 0.3s ease-out infinite;
+                }
+                @keyframes flow-mp {
+                    from { stroke-dashoffset: 20; }
+                    to { stroke-dashoffset: 0; }
+                }
+                .electric-flow {
+                    stroke-dasharray: 8, 12;
+                    animation: flow-mp 0.4s linear infinite;
+                }
+            `}</style>
         </div>
     );
 }
@@ -196,13 +245,13 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
 function PlayerStat({ name, current, total, isMe = false }: any) {
     const pct = (current / total) * 100;
     return (
-        <Card className={cn("p-4 bg-slate-900 border-slate-800", isMe && "border-primary/50")}>
-            <p className="text-[10px] font-black uppercase tracking-widest mb-2 opacity-60">{name}</p>
+        <Card className={cn("p-4 bg-slate-900/50 backdrop-blur-sm border-2 rounded-2xl", isMe ? "border-primary/50" : "border-white/5")}>
+            <p className="text-[10px] font-black uppercase tracking-widest mb-2 opacity-60 text-white">{name}</p>
             <div className="flex items-center justify-between mb-1">
-                <span className="text-lg font-black">{current}/{total}</span>
-                <span className="text-[10px] opacity-60">Circuit LVL</span>
+                <span className="text-lg font-black text-white">{current}/{total}</span>
+                <span className="text-[10px] opacity-60 font-bold text-white">GRID</span>
             </div>
-            <Progress value={pct} className="h-1 bg-slate-800" />
+            <Progress value={pct} className="h-1.5 bg-slate-800" />
         </Card>
     );
 }
@@ -212,11 +261,11 @@ function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
     const strokeWidth = 10;
     switch (type) {
         case 'straight': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><line x1="50" y1="0" x2="50" y2="100" className={color} strokeWidth={strokeWidth} strokeLinecap="round" /></svg>;
-        case 'bend': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><path d="M 50 0 L 50 50 L 100 50" className={color} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" /></svg>;
+        case 'bend': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><path d="M 50 100 L 50 50 L 100 50" className={color} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" /></svg>;
         case 't-junction': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><path d="M 50 0 L 50 100 M 50 50 L 100 50" className={color} strokeWidth={strokeWidth} strokeLinecap="round" /></svg>;
         case 'cross': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><path d="M 50 0 L 50 100 M 0 50 L 100 50" className={color} strokeWidth={strokeWidth} strokeLinecap="round" /></svg>;
         case 'source': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><rect x="30" y="30" width="40" height="40" className="fill-primary" rx="4" /><line x1="70" y1="50" x2="100" y2="50" className="stroke-primary" strokeWidth={strokeWidth} /></svg>;
-        case 'sink': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><circle cx="50" cy="50" r="20" className={isPowered ? "fill-primary" : "fill-slate-600"} /><line x1="0" y1="50" x2="30" y2="50" className={color} strokeWidth={strokeWidth} /></svg>;
+        case 'sink': return <svg viewBox="0 0 100 100" className="w-full h-full fill-none"><circle cx="50" cy="50" r="20" className={isPowered ? "fill-primary shadow-lg" : "fill-slate-600"} /><line x1="0" y1="50" x2="30" y2="50" className={color} strokeWidth={strokeWidth} /></svg>;
         default: return null;
     }
 }
