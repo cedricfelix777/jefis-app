@@ -2,21 +2,32 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ArrowRight, Scissors, Hash } from 'lucide-react';
+import { Gamepad2, ArrowRight, Scissors, Hash, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function GamingZoneHub() {
     const games = [
         {
+            id: 'circuit',
+            title: 'Circuit Connect',
+            description: 'Rotate terminals to restore power. 100 levels + Multiplayer races!',
+            icon: Zap,
+            href: '/gaming/circuit',
+            color: 'text-primary',
+            bg: 'bg-primary/5',
+            border: 'border-primary/20',
+            isNew: true
+        },
+        {
             id: 'rps',
             title: 'Rock Paper Scissors',
             description: 'The classic battle of wits. Play against a friend in real-time.',
             icon: Scissors,
             href: '/gaming/rps',
-            color: 'text-primary',
-            bg: 'bg-primary/5',
-            border: 'border-primary/20'
+            color: 'text-amber-500',
+            bg: 'bg-amber-500/5',
+            border: 'border-amber-500/20'
         },
         {
             id: 'tictactoe',
@@ -43,7 +54,12 @@ export default function GamingZoneHub() {
             <div className="grid md:grid-cols-2 gap-8">
                 {games.map((game) => (
                     <Link key={game.id} href={game.href}>
-                        <Card className={cn("h-full hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer group", game.border)}>
+                        <Card className={cn("h-full hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer group relative overflow-hidden", game.border)}>
+                            {game.isNew && (
+                                <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-black uppercase px-3 py-1 rounded-bl-xl z-10 animate-pulse">
+                                    New Game
+                                </div>
+                            )}
                             <CardHeader>
                                 <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", game.bg, game.color)}>
                                     <game.icon className="h-6 w-6" />
