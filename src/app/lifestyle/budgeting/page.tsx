@@ -9,7 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet } from 'lucide-react';
+import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -115,13 +115,19 @@ export default function BudgetingPage() {
       };
     });
 
-    const categoryMap: Record<string, number> = {};
+    const expenseCategoryMap: Record<string, number> = {};
     periodTransactions.filter(t => t.type === 'expense').forEach(t => {
-      categoryMap[t.category] = (categoryMap[t.category] || 0) + t.amount;
+      expenseCategoryMap[t.category] = (expenseCategoryMap[t.category] || 0) + t.amount;
     });
-    const categoryData = Object.entries(categoryMap).map(([name, value]) => ({ name, value }));
+    const expenseCategoryData = Object.entries(expenseCategoryMap).map(([name, value]) => ({ name, value }));
 
-    return { income, expenses, trendData, categoryData };
+    const incomeCategoryMap: Record<string, number> = {};
+    periodTransactions.filter(t => t.type === 'income').forEach(t => {
+      incomeCategoryMap[t.category] = (incomeCategoryMap[t.category] || 0) + t.amount;
+    });
+    const incomeCategoryData = Object.entries(incomeCategoryMap).map(([name, value]) => ({ name, value }));
+
+    return { income, expenses, trendData, expenseCategoryData, incomeCategoryData };
   };
 
   const now = new Date();
@@ -337,14 +343,15 @@ export default function BudgetingPage() {
             <TabsTrigger value="month" className="rounded-lg">This Month</TabsTrigger>
             <TabsTrigger value="year" className="rounded-lg">This Year</TabsTrigger>
           </TabsList>
-          {['week', 'month', 'year'].map((period) => (
-            <TabsContent key={period} value={period} className="mt-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {['week', 'month', 'year'].map((period) => {
+             const stats = period === 'week' ? weekStats : period === 'month' ? monthStats : yearStats;
+             return (
+              <TabsContent key={period} value={period} className="mt-6 space-y-8">
                 <Card>
                   <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Cashflow Trend</CardTitle></CardHeader>
                   <CardContent className="h-[300px]">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={period === 'week' ? weekStats.trendData : period === 'month' ? monthStats.trendData : yearStats.trendData}>
+                      <AreaChart data={stats.trendData}>
                         <defs>
                           <linearGradient id="colorInc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/><stop offset="95%" stopColor="#10b981" stopOpacity={0}/></linearGradient>
                           <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f43f5e" stopOpacity={0.1}/><stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/></linearGradient>
@@ -359,25 +366,79 @@ export default function BudgetingPage() {
                     </ResponsiveContainer>
                   </CardContent>
                 </Card>
-                <Card>
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Expense Categories</CardTitle></CardHeader>
-                  <CardContent className="h-[300px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={period === 'week' ? weekStats.categoryData : period === 'month' ? monthStats.categoryData : yearStats.categoryData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                          {(period === 'week' ? weekStats.categoryData : period === 'month' ? monthStats.categoryData : yearStats.categoryData).map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend verticalAlign="bottom" height={36}/>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
-          ))}
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <Card>
+                    <CardHeader>
+                        <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
+                            <PieIcon className="h-4 w-4" />
+                            Expenditure Analysis
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                      {stats.expenseCategoryData.length > 0 ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie 
+                              data={stats.expenseCategoryData} 
+                              cx="50%" cy="50%" 
+                              innerRadius={60} 
+                              outerRadius={80} 
+                              paddingAngle={5} 
+                              dataKey="value"
+                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            >
+                              {stats.expenseCategoryData.map((_, index) => (
+                                <Cell key={`cell-exp-${index}`} fill={COLORS[index % COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value: number) => `TZS ${value.toLocaleString()}`} />
+                            <Legend verticalAlign="bottom" height={36}/>
+                          </PieChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="h-full flex items-center justify-center text-sm text-muted-foreground italic">No spending data for this period.</div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                        <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2 text-green-600">
+                            <TrendingUp className="h-4 w-4" />
+                            Value Generation (Income)
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="h-[300px]">
+                      {stats.incomeCategoryData.length > 0 ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie 
+                              data={stats.incomeCategoryData} 
+                              cx="50%" cy="50%" 
+                              innerRadius={60} 
+                              outerRadius={80} 
+                              paddingAngle={5} 
+                              dataKey="value"
+                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            >
+                              {stats.incomeCategoryData.map((_, index) => (
+                                <Cell key={`cell-inc-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value: number) => `TZS ${value.toLocaleString()}`} />
+                            <Legend verticalAlign="bottom" height={36}/>
+                          </PieChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="h-full flex items-center justify-center text-sm text-muted-foreground italic">No income data for this period.</div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+            );
+          })}
         </Tabs>
       </section>
 
