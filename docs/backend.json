@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -6,499 +7,49 @@
       "type": "object",
       "description": "Represents a user of the Simu Ze2 application.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the User entity."
-        },
-        "displayName": {
-          "type": "string",
-          "description": "The user's display name."
-        },
-        "username": {
-          "type": "string",
-          "description": "The user's username."
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address.",
-          "format": "email"
-        },
-        "phoneNumber": {
-          "type": "string",
-          "description": "The user's phone number."
-        },
-        "profilePictureUrl": {
-          "type": "string",
-          "description": "URL of the user's profile picture.",
-          "format": "uri"
-        },
-        "bio": {
-          "type": "string",
-          "description": "A short biography or description for the user."
-        },
-        "city": {
-          "type": "string",
-          "description": "The city where the user resides."
-        },
-        "country": {
-          "type": "string",
-          "description": "The country where the user resides."
-        },
-        "accountType": {
-          "type": "string",
-          "description": "The type of user account.",
-          "enum": ["person", "company", "shop"]
-        },
-        "gender": {
-          "type": "string",
-          "description": "The gender of the user.",
-          "enum": ["male", "female", "other", "prefer-not-to-say"]
-        },
-        "birthDate": {
-          "type": "string",
-          "format": "date",
-          "description": "The user's date of birth."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The timestamp when the user account was created."
-        },
-        "verificationStatus": {
-            "type": "string",
-            "description": "The verification status of the user's account.",
-            "enum": ["verified", "new", "unverified"]
-        }
+        "id": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phoneNumber": { "type": "string" },
+        "profilePictureUrl": { "type": "string", "format": "uri" },
+        "bio": { "type": "string" },
+        "city": { "type": "string" },
+        "country": { "type": "string" },
+        "accountType": { "type": "string", "enum": ["person", "company", "shop"] },
+        "gender": { "type": "string", "enum": ["male", "female", "other", "prefer-not-to-say"] },
+        "birthDate": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "verificationStatus": { "type": "string", "enum": ["verified", "new", "unverified"] }
       },
-      "required": [
-        "id",
-        "displayName",
-        "email",
-        "createdAt"
-      ]
+      "required": ["id", "displayName", "email", "createdAt"]
     },
-    "PhoneListing": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PhoneListing",
-      "type": "object",
-      "description": "Represents a phone listing posted by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the PhoneListing entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N PhoneListing)"
-        },
-        "brand": {
-          "type": "string",
-          "description": "The brand of the phone (e.g., Samsung, Apple)."
-        },
-        "model": {
-          "type": "string",
-          "description": "The model of the phone (e.g., Galaxy S21, iPhone 13)."
-        },
-        "storageCapacity": {
-          "type": "string",
-          "description": "The storage capacity of the phone (e.g., 128GB, 256GB)."
-        },
-        "price": {
-          "type": "number",
-          "description": "The price of the phone."
-        },
-        "condition": {
-          "type": "string",
-          "description": "The condition of the phone (e.g., New, Used - Like New, Used - Good)."
-        },
-        "status": {
-            "type": "string",
-            "description": "The availability status of the listing.",
-            "enum": ["available", "sold-out"]
-        },
-        "location": {
-          "type": "string",
-          "description": "Location of the seller."
-        },
-        "contactInformation": {
-          "type": "string",
-          "description": "Contact information of the seller."
-        },
-        "imageUrls": {
-          "type": "array",
-          "description": "URLs of the images of the phone.",
-          "items": {
-            "type": "string",
-            "format": "uri"
-          }
-        },
-        "datePublished": {
-          "type": "string",
-          "description": "Date the phone was published",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "brand",
-        "model",
-        "price"
-      ]
-    },
-    "Comment": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Comment",
-      "type": "object",
-      "description": "Represents a comment on a phone listing.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Comment entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Comment)"
-        },
-        "phoneListingId": {
-          "type": "string",
-          "description": "Reference to PhoneListing. (Relationship: PhoneListing 1:N Comment)"
-        },
-        "text": {
-          "type": "string",
-          "description": "The text of the comment."
-        },
-        "datePublished": {
-          "type": "string",
-          "description": "Date the comment was published",
-          "format": "date-time"
-        },
-        "likes": {
-          "type": "number",
-          "description": "The number of likes the comment has received."
-        },
-        "parentCommentId": {
-          "type": "string",
-          "description": "The ID of the parent comment if this is a reply."
-        },
-        "mediaUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "mediaType": {
-          "type": "string",
-          "enum": ["image", "video"]
-        },
-        "linkUrl": {
-          "type": "string",
-          "format": "uri"
-        },
-        "isPinned": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "phoneListingId",
-        "text"
-      ]
-    },
-    "Message": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Message",
-      "type": "object",
-      "description": "Represents a message within a conversation.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Message entity."
-        },
-        "senderId": {
-          "type": "string",
-          "description": "Reference to the User who sent the message."
-        },
-        "text": {
-          "type": "string",
-          "description": "The text of the message."
-        },
-        "mediaUrl": {
-          "type": "string",
-          "format": "uri",
-          "description": "URL of the media attached to the message."
-        },
-        "mediaType": {
-          "type": "string",
-          "description": "MIME type of the media attached (e.g., 'image/png', 'application/pdf')."
-        },
-        "mediaMetadata": {
-          "type": "object",
-          "description": "Metadata for the attached media.",
-          "properties": {
-            "name": { "type": "string", "description": "Original name of the file." },
-            "size": { "type": "number", "description": "Size of the file in bytes." }
-          }
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "The timestamp of the message.",
-          "format": "date-time"
-        },
-        "readBy": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Array of user IDs who have read the message."
-        }
-      },
-      "required": [
-        "id",
-        "senderId",
-        "timestamp"
-      ]
-    },
-    "Conversation": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "title": "Conversation",
+    "LastCardGame": {
+        "title": "LastCardGame",
         "type": "object",
-        "description": "Represents a conversation, which can be a DM or a group chat.",
         "properties": {
-            "id": { "type": "string" },
-            "participants": {
-                "type": "array",
-                "items": { "type": "string" },
-                "description": "Array of user IDs participating in the conversation."
-            },
-            "lastMessage": { "type": "string" },
-            "lastMessageSender": { "type": "string" },
-            "lastMessageTimestamp": { "type": "string", format: "date-time" },
-            "isGroup": { "type": "boolean" },
-            "groupName": { "type": "string" },
-            "groupAvatar": { "type": "string", format: "uri" }
-        },
-        "required": ["id", "participants", "lastMessageTimestamp"]
-    },
-    "Notification": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Notification",
-      "type": "object",
-      "description": "Represents a notification for a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Notification entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who the notification is for."
-        },
-        "type": {
-          "type": "string",
-          "description": "The type of notification (e.g., new message, new listing)."
-        },
-        "content": {
-          "type": "string",
-          "description": "The content of the notification."
-        },
-        "timestamp": {
-          "type": "string",
-          "description": "The timestamp of the notification.",
-          "format": "date-time"
-        },
-        "isRead": {
-          "type": "boolean",
-          "description": "Indicates whether the notification has been read."
+            "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+            "turnIndex": { "type": "number" },
+            "direction": { "type": "number", "description": "1 for clockwise, -1 for counter-clockwise" },
+            "currentSuit": { "type": "string" },
+            "discardPile": { "type": "array", "items": { "type": "string" } },
+            "drawPile": { "type": "array", "items": { "type": "string" } },
+            "penaltyStack": { "type": "number" },
+            "players": { "type": "array" },
+            "lastCardFlag": { "type": "object", "description": "Tracks which user played their 2nd to last card and when" }
         }
-      },
-      "required": [
-        "id",
-        "userId",
-        "type",
-        "content",
-        "timestamp"
-      ]
-    },
-    "Follow": {
-      "title": "Follow",
-      "type": "object",
-      "description": "Represents a follow relationship between two users.",
-      "properties": {
-        "followerId": {
-          "type": "string",
-          "description": "The ID of the user who is following."
-        },
-        "followingId": {
-          "type": "string",
-          "description": "The ID of the user who is being followed."
-        },
-        "timestamp": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The time the follow action occurred."
-        }
-      },
-      "required": [
-        "followerId",
-        "followingId",
-        "timestamp"
-      ]
-    },
-    "NoteFolder": {
-        "title": "NoteFolder",
-        "type": "object",
-        "description": "Represents a folder to organize notes.",
-        "properties": {
-            "name": { "type": "string", "description": "The name of the folder." },
-            "userId": { "type": "string", "description": "The ID of the user who owns the folder." }
-        },
-        "required": ["name", "userId"]
-    },
-    "Note": {
-        "title": "Note",
-        "type": "object",
-        "description": "Represents a single note within a folder.",
-        "properties": {
-            "title": { "type": "string", "description": "The title of the note." },
-            "content": { "type": "string", "description": "The content of the note." },
-            "folderId": { "type": "string", "description": "The ID of the folder this note belongs to." },
-            "userId": { "type": "string", "description": "The ID of the user who owns the note." },
-            "lastModified": { "type": "string", "format": "date-time", "description": "Timestamp of the last modification." }
-        },
-        "required": ["title", "folderId", "userId", "lastModified"]
-    },
-    "Task": {
-        "title": "Task",
-        "type": "object",
-        "description": "Represents a scheduled task.",
-        "properties": {
-            "title": { "type": "string", "description": "The title of the task." },
-            "time": { "type": "string", "format": "time", "description": "The time the task is scheduled for." },
-            "date": { "type": "string", "format": "date-time", "description": "The date the task is scheduled for." },
-            "reminderLeadTime": { "type": "string", "description": "How many minutes before the task to send a reminder." },
-            "reminderType": { "type": "string", "enum": ["notification", "alarm"] },
-            "reminderCount": { "type": "string", "description": "Number of reminders to send." },
-            "reminderInterval": { "type": "string", "description": "Interval in minutes between reminders." },
-            "userId": { "type": "string", "description": "The ID of the user who owns the task." }
-        },
-        "required": ["title", "time", "date", "userId"]
-    },
-    "Transaction": {
-        "title": "Transaction",
-        "type": "object",
-        "description": "Represents a budget transaction (income or expense).",
-        "properties": {
-            "description": { "type": "string", "description": "Description of the transaction." },
-            "quantity": { "type": "number" },
-            "unitPrice": { "type": "number" },
-            "amount": { "type": "number", "description": "Total amount of the transaction." },
-            "category": { "type": "string", "description": "Category of the transaction." },
-            "type": { "type": "string", "enum": ["income", "expense"] },
-            "subdivision": { "type": "string", "enum": ["cashInHand", "cashAtBank", "assets", "other"], "description": "Subdivision for income." },
-            "date": { "type": "string", "format": "date-time", "description": "The date of the transaction." },
-            "userId": { "type": "string", "description": "The ID of the user who owns the transaction." }
-        },
-        "required": ["description", "amount", "category", "type", "date", "userId"]
-    },
-    "SocialPost": {
-      "title": "SocialPost",
-      "type": "object",
-      "description": "Represents a social media post in the 'Socialize' feed.",
-      "properties": {
-        "id": { "type": "string", "description": "Unique identifier for the SocialPost entity." },
-        "userId": { "type": "string", "description": "ID of the user who created the post." },
-        "userName": { "type": "string", "description": "Display name of the user who created the post." },
-        "userAvatar": { "type": "string", "format": "uri", "description": "URL of the user's avatar." },
-        "content": { "type": "string", "description": "The text content of the post (Framez/Tweet)." },
-        "contentBackgroundImageUrl": { "type": "string", "format": "uri", "description": "URL for the background image of the post content." },
-        "contentStyle": {
-          "type": "object",
-          "description": "CSS styles for the main content.",
-          "properties": {
-            "fontWeight": { "type": "string" },
-            "fontStyle": { "type": "string" },
-            "textDecoration": { "type": "string" },
-            "backgroundColor": { "type": "string" },
-            "color": { "type": "string" },
-            "fontFamily": { "type": "string" },
-            "fontSize": { "type": "string" }
-          }
-        },
-        "caption": { "type": "string", "description": "The caption for the media." },
-        "captionStyle": {
-          "type": "object",
-          "description": "CSS styles for the caption.",
-          "properties": {
-            "fontWeight": { "type": "string" },
-            "fontStyle": { "type": "string" },
-            "textDecoration": { "type": "string" },
-            "backgroundColor": { "type": "string" },
-            "color": { "type": "string" },
-            "fontFamily": { "type": "string" },
-            "fontSize": { "type": "string" }
-          }
-        },
-        "mediaUrl": { "type": "string", "format": "uri", "description": "URL of the image, video, or file attached to the post." },
-        "mediaType": { "type": "string", "enum": ["image", "video", "file"], "description": "Type of media attached" },
-        "mediaMetadata": {
-          "type": "object",
-          "description": "Metadata for an attached file.",
-          "properties": {
-            "name": { "type": "string", "description": "Original name of the file." },
-            "size": { "type": "number", "description": "Size of the file in bytes." }
-          }
-        },
-        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the post was created." },
-        "likes": { "type": "number", "description": "The number of likes the post has received." },
-        "views": { "type": "number", "description": "The number of times the post has been viewed." },
-        "tags": { "type": "array", "items": { "type": "string" }, "description": "Array of user IDs tagged in the post." }
-      },
-      "required": ["id", "userId", "createdAt"]
-    },
-    "LeaderboardEntry": {
-        "title": "LeaderboardEntry",
-        "type": "object",
-        "description": "Represents an entry in a global game leaderboard.",
-        "properties": {
-            "displayName": { "type": "string" },
-            "score": { "type": "number" },
-            "timestamp": { "type": "string", "format": "date-time" }
-        },
-        "required": ["displayName", "score", "timestamp"]
     }
-  },
-  "auth": {
-    "providers": [
-      "password",
-      "anonymous",
-      "google.com"
-    ]
   },
   "firestore": {
     "structure": [
       {
         "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profile information. User data is private and accessible only to the user and admins.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
+        "definition": { "entityName": "User" }
       },
       {
-        "path": "/leaderboards/{gameId}/global/{userId}",
-        "definition": {
-            "entityName": "LeaderboardEntry",
-            "schema": { "$ref": "#/backend/entities/LeaderboardEntry" },
-            "description": "Stores global high scores for a specific game."
-        }
+        "path": "/lastCardGames/{gameId}",
+        "definition": { "entityName": "LastCardGame" }
       }
-    ],
-    "reasoning": "Standardized the firestore structure to include leaderboards and improved permission handling for public data."
+    ]
   }
 }

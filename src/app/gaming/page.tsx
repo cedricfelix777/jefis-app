@@ -2,12 +2,23 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain } from 'lucide-react';
+import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain, Layers } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function GamingZoneHub() {
     const games = [
+        {
+            id: 'last-card',
+            title: 'Last Card',
+            description: 'The tactical card battle. Stack penalties, skip turns, and be the first to clear your hand!',
+            icon: Layers,
+            href: '/gaming/last-card',
+            color: 'text-emerald-500',
+            bg: 'bg-emerald-500/5',
+            border: 'border-emerald-500/20',
+            isNew: true
+        },
         {
             id: 'pattern-recall',
             title: 'Pattern Recall',
@@ -17,7 +28,6 @@ export default function GamingZoneHub() {
             color: 'text-pink-500',
             bg: 'bg-pink-500/5',
             border: 'border-pink-500/20',
-            isNew: true
         },
         {
             id: 'circuit',
