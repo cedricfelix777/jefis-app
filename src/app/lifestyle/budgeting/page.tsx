@@ -1,5 +1,3 @@
-
-'use server';
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -316,7 +314,7 @@ export default function BudgetingPage() {
               </TableHeader>
               <TableBody>
                 {last7DaysSummary.map((s, idx) => (
-                  <TableRow key={idx} className={cn("cursor-pointer", isSameDay(s.date, date!) && "bg-primary/5")} onClick={() => setDate(s.date)}>
+                  <TableRow key={idx} className={cn("cursor-pointer", date && isSameDay(s.date, date) && "bg-primary/5")} onClick={() => setDate(s.date)}>
                     <TableCell className="py-2 text-[11px] font-bold text-center">{format(s.date, 'EEE, dd')}</TableCell>
                     <TableCell className="py-2 text-[11px] text-green-600 text-center">+{s.income.toLocaleString()}</TableCell>
                     <TableCell className="py-2 text-[11px] text-red-500 text-center">-{s.expense.toLocaleString()}</TableCell>
@@ -408,7 +406,7 @@ export default function BudgetingPage() {
       
       <div className="grid md:grid-cols-2 gap-8">
         <Card><CardHeader><CardTitle className="text-sm">Filter Calendar</CardTitle></CardHeader><CardContent><Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border bg-card w-full" weekStartsOn={1} /></CardContent></Card>
-        <Card className="bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent></Card>
+        <Card className="bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent>
       </div>
     </div>
   );
