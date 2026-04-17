@@ -9,7 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon } from 'lucide-react';
+import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon, Loader2 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -33,6 +33,7 @@ import {
 } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -55,18 +56,20 @@ const COLORS = ['#f97316', '#3b82f6', '#10b981', '#a855f7', '#ec4899', '#eab308'
 
 export default function BudgetingPage() {
   const searchParams = useSearchParams();
-  const [date, setDate] = useState<Date | undefined>(undefined);
+  const { toast } = useToast();
+  const [date, setDate] = useState<Date | undefined>(new Date());
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { user, firestore } = useFirebase();
 
   useEffect(() => {
     const initialDateStr = searchParams.get('date');
-    const initialDate = initialDateStr ? new Date(`${initialDateStr}T00:00:00`) : new Date();
-    setDate(initialDate);
+    if (initialDateStr) {
+        setDate(new Date(`${initialDateStr}T00:00:00`));
+    }
   }, [searchParams]);
 
   const transactionsCollectionRef = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return collection(firestore, 'users', user.uid, 'transactions');
   }, [firestore, user]);
   
@@ -79,13 +82,15 @@ export default function BudgetingPage() {
     defaultValues: {
       type: 'expense',
       quantity: 1,
+      description: '',
+      category: '',
     }
   });
   
   const quantity = useWatch({ control: form.control, name: 'quantity' });
   const unitPrice = useWatch({ control: form.control, name: 'unitPrice' });
   const transactionType = useWatch({ control: form.control, name: 'type' });
-  const { setValue } = form;
+  const { setValue, formState: { errors, isSubmitting } } = form;
 
   useEffect(() => {
     const total = (quantity || 0) * (unitPrice || 0);
@@ -172,22 +177,34 @@ export default function BudgetingPage() {
     });
   }, [transactions]);
 
-  function onSubmit(data: TransactionFormValues) {
-    if (!date || !transactionsCollectionRef) return;
-    const newTransaction = {
-      ...data,
-      date: Timestamp.fromDate(date),
-      userId: user?.uid,
-    };
-    addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
-    form.reset({ type: 'expense', quantity: 1, description: '', category: '', unitPrice: undefined });
-    setIsDialogOpen(false);
+  async function onSubmit(data: TransactionFormValues) {
+    if (!date || !transactionsCollectionRef || !user) {
+        toast({ variant: 'destructive', title: 'Action blocked', description: 'Please ensure you are logged in.' });
+        return;
+    }
+
+    try {
+        const newTransaction = {
+            ...data,
+            date: Timestamp.fromDate(date),
+            userId: user.uid,
+        };
+        await addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
+        
+        toast({ title: 'Success!', description: 'Transaction saved to your cloud storage.' });
+        form.reset({ type: 'expense', quantity: 1, description: '', category: '', unitPrice: 0 });
+        setIsDialogOpen(false);
+    } catch (err) {
+        console.error("Save error:", err);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to save transaction.' });
+    }
   }
 
   const deleteTransaction = (id: string) => {
     if (!transactionsCollectionRef) return;
     const docRef = doc(transactionsCollectionRef, id);
     deleteDocumentNonBlocking(docRef);
+    toast({ title: 'Removed', description: 'Entry deleted successfully.' });
   };
 
   return (
@@ -246,11 +263,13 @@ export default function BudgetingPage() {
               )}
               <div className="space-y-2">
                 <Label>Description</Label>
-                <Input {...form.register('description')} placeholder="e.g., Office Rent" />
+                <Input {...form.register('description')} placeholder="e.g., Office Rent" className={cn(errors.description && "border-destructive")} />
+                {errors.description && <p className="text-[10px] text-destructive font-bold">{errors.description.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Category</Label>
-                <Input {...form.register('category')} placeholder="e.g., Business" />
+                <Input {...form.register('category')} placeholder="e.g., Business" className={cn(errors.category && "border-destructive")} />
+                {errors.category && <p className="text-[10px] text-destructive font-bold">{errors.category.message}</p>}
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -259,11 +278,13 @@ export default function BudgetingPage() {
                 </div>
                 <div className="space-y-2">
                     <Label>Price (TZS)</Label>
-                    <Input {...form.register('unitPrice')} type="number" />
+                    <Input {...form.register('unitPrice')} type="number" className={cn(errors.unitPrice && "border-destructive")} />
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit" className="w-full">Save Transaction</Button>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="animate-spin" /> : "Save Transaction"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
