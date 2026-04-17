@@ -10,13 +10,14 @@ export interface Tile {
 export type Grid = Tile[][];
 
 // Base connections for rotation 0: [top, right, bottom, left]
+// Source starts facing RIGHT, Sink starts facing LEFT
 export const BASE_CONNECTIONS: Record<TileType, boolean[]> = {
   'straight': [true, false, true, false],
   'bend': [true, true, false, false],
   't-junction': [true, true, true, false],
   'cross': [true, true, true, true],
-  'source': [false, true, false, false], // Sources usually point right
-  'sink': [false, false, false, true],   // Sinks usually point left
+  'source': [false, true, false, false], 
+  'sink': [false, false, false, true],   
 };
 
 export function getConnections(tile: Tile): boolean[] {
@@ -24,7 +25,6 @@ export function getConnections(tile: Tile): boolean[] {
   const rot = tile.rotation % 4;
   if (rot === 0) return base;
   
-  // Rotate the boolean array
   const result = [...base];
   for (let i = 0; i < rot; i++) {
     const last = result.pop()!;
@@ -40,7 +40,7 @@ export function checkConnectivity(grid: Grid): Grid {
 
   const queue: [number, number][] = [];
   
-  // Find source(s)
+  // Find all sources
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
         if (newGrid[r][c].type === 'source') {
@@ -61,19 +61,23 @@ export function checkConnectivity(grid: Grid): Grid {
     const currentTile = newGrid[r][c];
     const currentConns = getConnections(currentTile);
 
-    // Neighbors: Top, Right, Bottom, Left
-    const neighbors: [number, number, number, number][] = [
-      [r - 1, c, 0, 2], // Top neighbor, check its Bottom (2) vs current Top (0)
-      [r, c + 1, 1, 3], // Right neighbor, check its Left (3) vs current Right (1)
-      [r + 1, c, 2, 0], // Bottom neighbor, check its Top (0) vs current Bottom (2)
-      [r, c - 1, 3, 1], // Left neighbor, check its Right (1) vs current Left (3)
+    // Check 4 directions: Top, Right, Bottom, Left
+    const dirs: [number, number, number, number][] = [
+      [-1, 0, 0, 2], // Top neighbor (side 0), they must have side 2 open
+      [0, 1, 1, 3],  // Right neighbor (side 1), they must have side 3 open
+      [1, 0, 2, 0],  // Bottom neighbor (side 2), they must have side 0 open
+      [0, -1, 3, 1], // Left neighbor (side 3), they must have side 1 open
     ];
 
-    for (const [nr, nc, mySide, theirSide] of neighbors) {
+    for (const [dr, dc, mySide, theirSide] of dirs) {
+      const nr = r + dr;
+      const nc = c + dc;
+
       if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
         const neighborTile = newGrid[nr][nc];
         const neighborConns = getConnections(neighborTile);
 
+        // If I have an exit on this side AND neighbor has an entry on their corresponding side
         if (currentConns[mySide] && neighborConns[theirSide]) {
           newGrid[nr][nc].isPowered = true;
           queue.push([nr, nc]);
@@ -97,12 +101,6 @@ export function isLevelComplete(grid: Grid): boolean {
 }
 
 export function generateLevel(levelId: number): Grid {
-    // Very simple progression for kids
-    // Level 1-10: 3x3
-    // Level 11-30: 4x4
-    // Level 31-60: 5x5
-    // Level 61+: 6x6 to 8x8
-    
     let size = 3;
     if (levelId > 10) size = 4;
     if (levelId > 30) size = 5;
@@ -110,50 +108,50 @@ export function generateLevel(levelId: number): Grid {
     if (levelId > 85) size = 7;
 
     const grid: Grid = [];
-    
-    // Initial fill
     for (let r = 0; r < size; r++) {
         const row: Tile[] = [];
         for (let c = 0; c < size; c++) {
-            let type: TileType = 'straight';
-            
-            // Randomly choose types based on level
-            const rand = Math.random();
-            if (r === 0 && c === 0) {
-              type = 'source';
-            } else if (r === size - 1 && c === size - 1) {
-              type = 'sink';
-            } else {
-              // Level based complexity
-              if (levelId < 5) {
-                type = Math.random() > 0.5 ? 'straight' : 'bend';
-              } else if (levelId < 20) {
-                const choices: TileType[] = ['straight', 'bend', 'straight', 'bend', 't-junction'];
-                type = choices[Math.floor(Math.random() * choices.length)];
-              } else {
-                const choices: TileType[] = ['straight', 'bend', 't-junction', 'cross'];
-                type = choices[Math.floor(Math.random() * choices.length)];
-              }
-            }
-            
             row.push({
-                type,
-                rotation: Math.floor(Math.random() * 4),
-                isFixed: (r === 0 && c === 0), // Only source is fixed to give a starting point
+                type: 'straight',
+                rotation: 0,
             });
         }
         grid.push(row);
     }
 
-    // Basic scramble check: ensure at least some are rotated
-    // (For level 1, we could even make it just 1-2 rotations away)
-    if (levelId === 1) {
-        // Force a simple 3x3 solveable path for level 1
-        grid[0][0] = { type: 'source', rotation: 1, isFixed: true }; // points right
-        grid[0][1] = { type: 'straight', rotation: 1 }; // Scrambled (should be 1 or 3)
-        grid[0][2] = { type: 'bend', rotation: 0 }; // Scrambled
-        grid[1][2] = { type: 'straight', rotation: 0 };
-        grid[2][2] = { type: 'sink', rotation: 0 };
+    // Fixed Source and Sink positions
+    grid[0][0] = { type: 'source', rotation: 0, isFixed: true }; // Source points Right
+    grid[size - 1][size - 1] = { type: 'sink', rotation: 0, isFixed: true }; // Sink points Left
+
+    // Generate a guaranteed path for early levels (1-10)
+    // For simplicity, we create a basic path for Level 1
+    if (levelId < 5) {
+        // Path: (0,0) -> (0,1) -> (0,2) -> (1,2) -> (2,2)
+        grid[0][1] = { type: 'straight', rotation: 1 }; // Scrambled to 90deg
+        grid[0][2] = { type: 'bend', rotation: 2 };     // Solution needs rot 2 (Bottom-Left)
+        grid[1][2] = { type: 'straight', rotation: 0 }; // Solution needs rot 0 (Top-Bottom)
+        
+        // Fill rest with random stuff
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                if (grid[r][c].type === 'straight' && !(r === 0 && c === 1) && !(r === 1 && c === 2)) {
+                    grid[r][c] = { type: Math.random() > 0.5 ? 'straight' : 'bend', rotation: Math.floor(Math.random() * 4) };
+                }
+            }
+        }
+    } else {
+        // Procedural scramble for higher levels
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                if (grid[r][c].isFixed) continue;
+                const types: TileType[] = ['straight', 'bend', 'bend', 't-junction'];
+                if (levelId > 20) types.push('cross');
+                grid[r][c] = {
+                    type: types[Math.floor(Math.random() * types.length)],
+                    rotation: Math.floor(Math.random() * 4)
+                };
+            }
+        }
     }
 
     return grid;

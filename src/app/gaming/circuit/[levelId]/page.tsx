@@ -191,8 +191,11 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                     to { stroke-dashoffset: 0; }
                 }
                 .electric-flow {
-                    stroke-dasharray: 10, 10;
-                    animation: flow 0.5s linear infinite;
+                    stroke-dasharray: 8, 12;
+                    animation: flow 0.4s linear infinite;
+                }
+                .source-pulse {
+                    filter: drop-shadow(0 0 5px hsl(var(--primary)));
                 }
             `}</style>
         </div>
@@ -207,7 +210,7 @@ function TileComponent({ tile, onClick }: { tile: Tile, onClick: () => void }) {
             onClick={onClick}
             className={cn(
                 "aspect-square rounded-xl flex items-center justify-center transition-all duration-300 relative group",
-                tile.isPowered ? "bg-primary/10 shadow-[inset_0_0_15px_rgba(var(--primary),0.1)]" : "bg-slate-800 hover:bg-slate-750",
+                tile.isPowered ? "bg-primary/20 shadow-[inset_0_0_15px_rgba(var(--primary),0.2)]" : "bg-slate-800 hover:bg-slate-750",
                 tile.isFixed && "cursor-default"
             )}
         >
@@ -223,17 +226,13 @@ function TileComponent({ tile, onClick }: { tile: Tile, onClick: () => void }) {
                     <div className="h-1.5 w-1.5 bg-yellow-500 rounded-full animate-pulse shadow-[0_0_5px_yellow]" />
                 </div>
             )}
-
-            {tile.isPowered && (
-                <div className="absolute inset-0 bg-primary/5 animate-pulse pointer-events-none rounded-xl" />
-            )}
         </button>
     );
 }
 
 function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
     const color = isPowered ? "stroke-primary" : "stroke-slate-600";
-    const strokeWidth = 12;
+    const strokeWidth = 14;
 
     switch (type) {
         case 'straight':
@@ -241,7 +240,7 @@ function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
                     <line x1="50" y1="0" x2="50" y2="100" className={cn(color)} strokeWidth={strokeWidth} strokeLinecap="round" />
                     {isPowered && (
-                        <line x1="50" y1="0" x2="50" y2="100" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinecap="round" />
+                        <line x1="50" y1="0" x2="50" y2="100" className="stroke-white/50 electric-flow" strokeWidth={strokeWidth - 8} strokeLinecap="round" />
                     )}
                 </svg>
             );
@@ -250,7 +249,7 @@ function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
                     <path d="M 50 0 L 50 50 L 100 50" className={cn(color)} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
                     {isPowered && (
-                        <path d="M 50 0 L 50 50 L 100 50" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinejoin="round" strokeLinecap="round" />
+                        <path d="M 50 0 L 50 50 L 100 50" className="stroke-white/50 electric-flow" strokeWidth={strokeWidth - 8} strokeLinejoin="round" strokeLinecap="round" />
                     )}
                 </svg>
             );
@@ -259,7 +258,7 @@ function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
                     <path d="M 50 0 L 50 100 M 50 50 L 100 50" className={cn(color)} strokeWidth={strokeWidth} strokeLinecap="round" />
                     {isPowered && (
-                        <path d="M 50 0 L 50 100 M 50 50 L 100 50" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinecap="round" />
+                        <path d="M 50 0 L 50 100 M 50 50 L 100 50" className="stroke-white/50 electric-flow" strokeWidth={strokeWidth - 8} strokeLinecap="round" />
                     )}
                 </svg>
             );
@@ -268,27 +267,29 @@ function TileIcon({ type, isPowered }: { type: TileType, isPowered: boolean }) {
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
                     <path d="M 50 0 L 50 100 M 0 50 L 100 50" className={cn(color)} strokeWidth={strokeWidth} strokeLinecap="round" />
                     {isPowered && (
-                        <path d="M 50 0 L 50 100 M 0 50 L 100 50" className="stroke-white/40 electric-flow" strokeWidth={strokeWidth - 6} strokeLinecap="round" />
+                        <path d="M 50 0 L 50 100 M 0 50 L 100 50" className="stroke-white/50 electric-flow" strokeWidth={strokeWidth - 8} strokeLinecap="round" />
                     )}
                 </svg>
             );
         case 'source':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <rect x="25" y="25" width="50" height="50" className="fill-primary" rx="8" />
-                    <rect x="35" y="35" width="30" height="30" className="fill-white/20 animate-pulse" rx="4" />
-                    <line x1="75" y1="50" x2="100" y2="50" className="stroke-primary" strokeWidth={strokeWidth} strokeLinecap="round" />
+                    <rect x="20" y="20" width="40" height="60" className="fill-primary/20 stroke-primary" strokeWidth="2" rx="4" />
+                    <circle cx="40" cy="50" r="10" className="fill-primary animate-pulse" />
+                    <line x1="60" y1="50" x2="100" y2="50" className="stroke-primary" strokeWidth={strokeWidth} strokeLinecap="round" />
+                    <line x1="70" y1="50" x2="100" y2="50" className="stroke-white/50 electric-flow" strokeWidth={strokeWidth - 8} strokeLinecap="round" />
                 </svg>
             );
         case 'sink':
             return (
                 <svg viewBox="0 0 100 100" className="w-full h-full fill-none">
-                    <circle cx="50" cy="50" r="22" className={cn(isPowered ? "fill-primary" : "fill-slate-700")} />
-                    <line x1="0" y1="50" x2="28" y2="50" className={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+                    <circle cx="60" cy="50" r="22" className={cn(isPowered ? "fill-primary/30 stroke-primary shadow-lg" : "stroke-slate-700")} strokeWidth="4" />
+                    <line x1="0" y1="50" x2="38" y2="50" className={color} strokeWidth={strokeWidth} strokeLinecap="round" />
                     {isPowered && (
                         <>
-                            <circle cx="50" cy="50" r="35" className="stroke-primary/40 animate-ping" strokeWidth="2" />
-                            <circle cx="50" cy="50" r="22" className="fill-white/30 animate-pulse" />
+                            <circle cx="60" cy="50" r="30" className="stroke-primary/40 animate-ping" strokeWidth="2" />
+                            <path d="M 55 45 L 65 55 M 65 45 L 55 55" className="stroke-white" strokeWidth="4" strokeLinecap="round" />
+                            <line x1="0" y1="50" x2="38" y2="50" className="stroke-white/50 electric-flow" strokeWidth={strokeWidth - 8} strokeLinecap="round" />
                         </>
                     )}
                 </svg>
