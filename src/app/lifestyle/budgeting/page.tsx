@@ -406,7 +406,7 @@ export default function BudgetingPage() {
       
       <div className="grid md:grid-cols-2 gap-8">
         <Card><CardHeader><CardTitle className="text-sm">Filter Calendar</CardTitle></CardHeader><CardContent><Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border bg-card w-full" weekStartsOn={1} /></CardContent></Card>
-        <Card className="bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent>
+        <Card className="bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent></Card>
       </div>
     </div>
   );
