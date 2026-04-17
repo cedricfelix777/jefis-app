@@ -41,9 +41,9 @@ export function checkConnectivity(grid: Grid): Grid {
 
   const queue: [number, number][] = [];
   
-  // Find source(s) - assuming fixed at 0,0 for now or identified by type
+  // Find source(s) - identified by type
   for (let r = 0; r < rows; r++) {
-    for (let c = 0; r < cols; c++) {
+    for (let c = 0; c < cols; c++) {
         if (newGrid[r][c].type === 'source') {
             newGrid[r][c].isPowered = true;
             queue.push([r, c]);
