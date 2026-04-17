@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -24,12 +23,22 @@ export default function MemoryLobbyPage() {
     
     const leaderboardQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'leaderboards', 'memory', 'global'), orderBy('score', 'desc'), limit(5));
+        return query(
+            collection(firestore, 'leaderboards', 'memory', 'global'), 
+            orderBy('score', 'desc'), 
+            limit(10)
+        );
     }, [firestore]);
 
     const { data: topScores, isLoading: leadLoading } = useCollection<any>(leaderboardQuery);
 
-    if (statsLoading || leadLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+    if (statsLoading || leadLoading) {
+        return (
+            <div className="h-screen flex items-center justify-center">
+                <Loader2 className="animate-spin h-8 w-8 text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
@@ -92,16 +101,17 @@ export default function MemoryLobbyPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {topScores?.map((entry, i) => ( entry.displayName && (
-                            <div key={entry.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
-                                <div className="flex items-center gap-3">
-                                    <span className="font-black text-muted-foreground/50">{i + 1}</span>
-                                    <span className="font-bold truncate max-w-[120px]">{entry.displayName}</span>
+                        {topScores && topScores.length > 0 ? (
+                            topScores.map((entry, i) => (
+                                <div key={entry.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
+                                    <div className="flex items-center gap-3">
+                                        <span className="font-black text-muted-foreground/50">{i + 1}</span>
+                                        <span className="font-bold truncate max-w-[120px]">{entry.displayName || 'Anonymous'}</span>
+                                    </div>
+                                    <span className="font-mono font-black text-primary">RD {entry.score}</span>
                                 </div>
-                                <span className="font-mono font-black text-primary">RD {entry.score}</span>
-                            </div>
-                        )))}
-                        {!topScores?.length && (
+                            ))
+                        ) : (
                             <p className="text-center text-muted-foreground py-8 italic">No scores yet. Be the first!</p>
                         )}
                     </CardContent>
