@@ -9,7 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon, Loader2 } from 'lucide-react';
+import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon, Loader2, Info } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -84,6 +84,8 @@ export default function BudgetingPage() {
       quantity: 1,
       description: '',
       category: '',
+      unitPrice: 0,
+      amount: 0,
     }
   });
   
@@ -93,7 +95,7 @@ export default function BudgetingPage() {
   const { setValue, formState: { errors, isSubmitting } } = form;
 
   useEffect(() => {
-    const total = (quantity || 0) * (unitPrice || 0);
+    const total = (Number(quantity) || 0) * (Number(unitPrice) || 0);
     setValue('amount', total, { shouldValidate: true });
   }, [quantity, unitPrice, setValue]);
 
@@ -178,8 +180,16 @@ export default function BudgetingPage() {
   }, [transactions]);
 
   async function onSubmit(data: TransactionFormValues) {
-    if (!date || !transactionsCollectionRef || !user) {
-        toast({ variant: 'destructive', title: 'Action blocked', description: 'Please ensure you are logged in.' });
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Not Logged In', description: 'Please sign in to save your budget data.' });
+        return;
+    }
+    if (!date) {
+        toast({ variant: 'destructive', title: 'Missing Date', description: 'Please select a date for this transaction.' });
+        return;
+    }
+    if (!transactionsCollectionRef) {
+        toast({ variant: 'destructive', title: 'System Error', description: 'Could not connect to your transactions collection.' });
         return;
     }
 
@@ -220,75 +230,82 @@ export default function BudgetingPage() {
             <span>Cloud Sync Active</span>
           </div>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button disabled={!user} size="lg" className="shadow-lg">
-              <PlusCircle className="mr-2 h-5 w-5" />
-              New Entry
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add Transaction</DialogTitle>
-              <DialogDescription>Log an income or expense for {date ? format(date, 'PPP') : 'today'}.</DialogDescription>
-            </DialogHeader>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-              <div className="space-y-2">
-                <Label>Type</Label>
-                <Controller control={form.control} name="type" render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="expense">Expense (-)</SelectItem>
-                            <SelectItem value="income">Income (+)</SelectItem>
-                        </SelectContent>
-                    </Select>
-                )} />
-              </div>
-              {transactionType === 'income' && (
+        <div className="flex items-center gap-2">
+            {!user && (
+                <Badge variant="outline" className="text-amber-600 border-amber-600 gap-1">
+                    <Info className="h-3 w-3" /> Login required for entries
+                </Badge>
+            )}
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+                <Button disabled={!user} size="lg" className="shadow-lg">
+                <PlusCircle className="mr-2 h-5 w-5" />
+                New Entry
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                <DialogTitle>Add Transaction</DialogTitle>
+                <DialogDescription>Log an income or expense for {date ? format(date, 'PPP') : 'today'}.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
                 <div className="space-y-2">
-                    <Label>Subdivision</Label>
-                    <Controller control={form.control} name="subdivision" render={({ field }) => (
+                    <Label>Type</Label>
+                    <Controller control={form.control} name="type" render={({ field }) => (
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <SelectTrigger><SelectValue placeholder="Select destination"/></SelectTrigger>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="cashInHand">Cash in Hand</SelectItem>
-                                <SelectItem value="cashAtBank">Cash at Bank</SelectItem>
-                                <SelectItem value="assets">Assets</SelectItem>
-                                <SelectItem value="other">Other</SelectItem>
+                                <SelectItem value="expense">Expense (-)</SelectItem>
+                                <SelectItem value="income">Income (+)</SelectItem>
                             </SelectContent>
                         </Select>
                     )} />
                 </div>
-              )}
-              <div className="space-y-2">
-                <Label>Description</Label>
-                <Input {...form.register('description')} placeholder="e.g., Office Rent" className={cn(errors.description && "border-destructive")} />
-                {errors.description && <p className="text-[10px] text-destructive font-bold">{errors.description.message}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Category</Label>
-                <Input {...form.register('category')} placeholder="e.g., Business" className={cn(errors.category && "border-destructive")} />
-                {errors.category && <p className="text-[10px] text-destructive font-bold">{errors.category.message}</p>}
-              </div>
-              <div className="grid grid-cols-2 gap-4">
+                {transactionType === 'income' && (
+                    <div className="space-y-2">
+                        <Label>Subdivision</Label>
+                        <Controller control={form.control} name="subdivision" render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger><SelectValue placeholder="Select destination"/></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="cashInHand">Cash in Hand</SelectItem>
+                                    <SelectItem value="cashAtBank">Cash at Bank</SelectItem>
+                                    <SelectItem value="assets">Assets</SelectItem>
+                                    <SelectItem value="other">Other</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )} />
+                    </div>
+                )}
                 <div className="space-y-2">
-                    <Label>Qty</Label>
-                    <Input {...form.register('quantity')} type="number" />
+                    <Label>Description</Label>
+                    <Input {...form.register('description')} placeholder="e.g., Office Rent" className={cn(errors.description && "border-destructive")} />
+                    {errors.description && <p className="text-[10px] text-destructive font-bold">{errors.description.message}</p>}
                 </div>
                 <div className="space-y-2">
-                    <Label>Price (TZS)</Label>
-                    <Input {...form.register('unitPrice')} type="number" className={cn(errors.unitPrice && "border-destructive")} />
+                    <Label>Category</Label>
+                    <Input {...form.register('category')} placeholder="e.g., Business" className={cn(errors.category && "border-destructive")} />
+                    {errors.category && <p className="text-[10px] text-destructive font-bold">{errors.category.message}</p>}
                 </div>
-              </div>
-              <DialogFooter>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? <Loader2 className="animate-spin" /> : "Save Transaction"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Qty</Label>
+                        <Input {...form.register('quantity')} type="number" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Price (TZS)</Label>
+                        <Input {...form.register('unitPrice')} type="number" className={cn(errors.unitPrice && "border-destructive")} />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="submit" className="w-full" disabled={isSubmitting}>
+                        {isSubmitting ? <Loader2 className="animate-spin" /> : "Save Transaction"}
+                    </Button>
+                </DialogFooter>
+                </form>
+            </DialogContent>
+            </Dialog>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
