@@ -2,12 +2,23 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ArrowRight, Scissors, Hash, Zap } from 'lucide-react';
+import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function GamingZoneHub() {
     const games = [
+        {
+            id: 'pattern-recall',
+            title: 'Pattern Recall',
+            description: 'Test your focus. Repeat the sequence as the grid grows and speeds up!',
+            icon: Brain,
+            href: '/gaming/memory',
+            color: 'text-pink-500',
+            bg: 'bg-pink-500/5',
+            border: 'border-pink-500/20',
+            isNew: true
+        },
         {
             id: 'circuit',
             title: 'Circuit Connect',
@@ -17,7 +28,6 @@ export default function GamingZoneHub() {
             color: 'text-primary',
             bg: 'bg-primary/5',
             border: 'border-primary/20',
-            isNew: true
         },
         {
             id: 'rps',
