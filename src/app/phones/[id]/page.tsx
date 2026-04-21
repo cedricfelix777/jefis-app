@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useRef, type TouchEvent } from 'react';
@@ -12,7 +13,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocki
 import { type Comment as CommentType, products } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, HardDrive, Shirt, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink, Reply } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink, Reply, Info, ArrowLeft, MoreHorizontal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
@@ -44,7 +45,7 @@ import { cn } from "@/lib/utils";
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
-    if (!mounted) return <span>...</span>;
+    if (!mounted) return <span className="opacity-50">...</span>;
     return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
 }
 
@@ -65,101 +66,26 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
   const [showLinkInput, setShowLinkInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const currentUserProfileRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-  const { data: currentUserProfile } = useDoc<{ bio?: string }>(currentUserProfileRef);
-
-  const followDocRef = useMemoFirebase(() => {
-    if (!user || !product || user.uid === product.seller.id) return null;
-    return doc(firestore, 'users', user.uid, 'following', product.seller.id);
-  }, [firestore, user, product]);
-
-  const { data: followDoc } = useDoc(followDocRef);
-  const isFollowing = !!followDoc;
-
   const commentsCollectionRef = useMemoFirebase(() => {
     if (!product || !firestore) return null;
     return collection(firestore, 'phoneListings', product.id, 'comments');
   }, [firestore, product]);
 
-  const commentsQuery = useMemoFirebase(() => {
-    if (!commentsCollectionRef) return null;
-    return query(commentsCollectionRef, orderBy('datePublished', 'asc'));
-  }, [commentsCollectionRef]);
+  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(
+    commentsCollectionRef ? query(commentsCollectionRef, orderBy('datePublished', 'asc')) : null
+  );
 
-  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
-
-  const processedComments = React.useMemo(() => {
-    if (!comments) return [];
-    const topLevel = comments.filter(c => !c.parentCommentId);
-    return topLevel.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
-  }, [comments]);
-
-  const replies = React.useMemo(() => comments?.filter(c => c.parentCommentId), [comments]);
-
-  if (!product) {
-    notFound();
-  }
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-        setCommentFile(file);
-        setCommentFilePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const clearFile = () => {
-    setCommentFile(null);
-    setCommentFilePreview(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const showLoginToast = () => {
-    toast({
-        variant: "destructive",
-        title: "Authentication Required",
-        description: "Please log in to perform this action.",
-    });
-    router.push('/login');
-  }
-  
-  const checkBio = () => {
-    if (!currentUserProfile?.bio) {
-        toast({
-            variant: "destructive",
-            title: "Profile Incomplete",
-            description: "Please complete your bio before you can interact.",
-        });
-        return false;
-    }
-    return true;
-  }
-
-  const sendPushNotification = async (receiverId: string, title: string, body: string, data?: any) => {
-    try {
-        await fetch('/api/send-notification', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ receiverId, title, body, data }),
-        });
-    } catch (err) {
-        console.error("Push notification failed:", err);
-    }
-  };
+  if (!product) notFound();
 
   const handleSendMessage = async () => {
-    if (!user) return showLoginToast();
-    if (!checkBio()) return;
+    if (!user) return router.push('/login');
     if ((!message.trim() && !commentFile && !linkUrl.trim()) || !commentsCollectionRef) return;
 
     setIsUploading(true);
-    let mediaUrl = "";
-    let mediaType: 'image' | 'video' | undefined;
-
     try {
+        let mediaUrl = "";
+        let mediaType: 'image' | 'video' | undefined;
+
         if (commentFile) {
             const fileRef = ref(storage, `comment-media/${product.id}/${Date.now()}-${commentFile.name}`);
             const uploadResult = await uploadBytes(fileRef, commentFile);
@@ -167,7 +93,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
             mediaType = commentFile.type.startsWith('video/') ? 'video' : 'image';
         }
 
-        const newComment = {
+        await addDocumentNonBlocking(commentsCollectionRef, {
             text: message,
             userId: user.uid,
             userName: user.displayName || "Anonymous",
@@ -180,632 +106,201 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
             mediaType,
             linkUrl: linkUrl.trim() || undefined,
             isPinned: false,
-        };
-        
-        addDocumentNonBlocking(commentsCollectionRef, newComment);
-
-        if (user.uid !== product.seller.id) {
-            const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
-            addDocumentNonBlocking(sellerNotifRef, {
-                type: 'comment',
-                content: `${user.displayName || 'Someone'} commented on your post: "${product.brand} ${product.model}"`,
-                timestamp: serverTimestamp(),
-                isRead: false,
-            });
-            
-            sendPushNotification(
-                product.seller.id,
-                "New Comment",
-                `${user.displayName || 'Someone'} commented on your ${product.brand} ${product.model}`,
-                { productId: product.id, type: 'comment' }
-            );
-        }
+        });
 
         setMessage("");
         setReplyingTo(null);
-        clearFile();
+        setCommentFile(null);
+        setCommentFilePreview(null);
         setLinkUrl("");
         setShowLinkInput(false);
+        toast({ title: "Comment published!" });
     } catch (e) {
-        console.error("Comment post error:", e);
         toast({ variant: 'destructive', title: 'Error', description: 'Could not post comment.' });
     } finally {
         setIsUploading(false);
     }
   }
-  
-  const handleLikeComment = (comment: CommentType) => {
-    if (!user) return showLoginToast();
-    if (!checkBio()) return;
-    if (!commentsCollectionRef) return;
-  
-    const commentRef = doc(commentsCollectionRef, comment.id);
-    updateDocumentNonBlocking(commentRef, { likes: (comment.likes || 0) + 1 });
 
-     if (comment.userId !== user.uid) {
-        const commentAuthorNotifRef = collection(firestore, 'users', comment.userId, 'notifications');
-        addDocumentNonBlocking(commentAuthorNotifRef, {
-            type: 'like',
-            content: `${user.displayName || 'Someone'} liked your comment: "${comment.text.substring(0, 30)}..."`,
-            timestamp: serverTimestamp(),
-            isRead: false,
-        });
-        
-        sendPushNotification(
-            comment.userId,
-            "Comment Liked",
-            `${user.displayName || 'Someone'} liked your comment.`,
-            { productId: product.id, type: 'like' }
-        );
-    }
-  };
-
-  const handleTogglePin = (comment: CommentType) => {
-    if (!user || user.uid !== product.seller.id || !commentsCollectionRef) return;
-    const commentRef = doc(commentsCollectionRef, comment.id);
-    updateDocumentNonBlocking(commentRef, { isPinned: !comment.isPinned });
-    toast({ title: comment.isPinned ? "Comment unpinned" : "Comment pinned" });
-  };
-
-  const handleStartCall = () => {
-    if (!product || !product.seller.contact) return;
-    window.location.href = `tel:${product.seller.contact}`;
-  };
-  
-  const handleStartVideoCall = async () => {
-    if (!user || !firestore || !product) return showLoginToast();
-    const callsCollection = collection(firestore, 'calls');
-    const newCall = {
-        callerId: user.uid,
-        callerName: user.displayName,
-        callerAvatar: user.photoURL,
-        receiverId: product.seller.id,
-        receiverName: product.seller.name,
-        receiverAvatar: product.seller.avatarUrl,
-        participants: [user.uid, product.seller.id],
-        status: 'offered',
-        type: 'video',
-        createdAt: serverTimestamp(),
-    };
-    const docRef = await addDocumentNonBlocking(callsCollection, newCall);
-    if(docRef) {
-      router.push(`/call/${docRef.id}`);
-    }
-  }
-
-  const handleMessageSeller = () => {
-    if (!user || !product) return showLoginToast();
-    if (user.uid === product.seller.id) {
-        toast({ title: "This is your own listing." });
-        return;
-    }
-    const conversationId = [user.uid, product.seller.id].sort().join('_');
-    router.push(`/messages/${conversationId}`);
-  }
-
-  const handleMarkAsSold = () => {
-    if (!user || !product || !firestore) return;
-    const productDocRef = doc(firestore, 'phoneListings', product.id);
-    updateDocumentNonBlocking(productDocRef, { status: 'sold-out' });
-    toast({ title: "Listing updated", description: "Item marked as sold out." });
-  }
-
-  const handleDeletePost = () => {
-    if (!user || !product || !firestore) return;
-    const productDocRef = doc(firestore, 'phoneListings', product.id);
-    deleteDocumentNonBlocking(productDocRef);
-    toast({ title: "Post Deleted", description: "Your listing has been removed." });
-    router.push('/');
-  }
-
-
-  const handleLike = () => {
-    if (!user) return showLoginToast();
-    if (!checkBio()) return;
-
-    const newLikedState = !liked;
-    setLiked(newLikedState);
-    product.likes += newLikedState ? 1 : -1;
-    
-    if (newLikedState && user.uid !== product.seller.id) {
-        const sellerNotifRef = collection(firestore, 'users', product.seller.id, 'notifications');
-        addDocumentNonBlocking(sellerNotifRef, {
-            type: 'like',
-            content: `${user.displayName || 'Someone'} liked your post: "${product.brand} ${product.model}"`,
-            timestamp: serverTimestamp(),
-            isRead: false,
-        });
-        
-        sendPushNotification(
-            product.seller.id,
-            "New Like",
-            `${user.displayName || 'Someone'} liked your ${product.brand} ${product.model}`,
-            { productId: product.id, type: 'like' }
-        );
-    }
-  }
-
-  const handleFollowToggle = () => {
-    if (!user) return showLoginToast();
-    if (!checkBio()) return;
-    if (!followDocRef || !product) return;
-
-    if (isFollowing) {
-        deleteDocumentNonBlocking(followDocRef);
-        toast({
-            title: "Unfollowed",
-            description: `You are no longer following ${product.seller.name}.`,
-        });
-    } else {
-        setDocumentNonBlocking(followDocRef, {
-            followingId: product.seller.id,
-            followerId: user?.uid,
-            timestamp: serverTimestamp()
-        }, {});
-        toast({
-            title: "Followed",
-            description: `You are now following ${product.seller.name}.`,
-        });
-        
-        sendPushNotification(
-            product.seller.id,
-            "New Follower",
-            `${user.displayName || 'Someone'} started following you!`,
-            { followerId: user?.uid, type: 'follow' }
-        );
-    }
-  }
-
-  const handleShare = async () => {
-    if (!product) return;
-    const shareData = {
-      title: `${product.brand} ${product.model}`,
-      text: `Check out this ${product.brand} ${product.model} on Simu Ze2!`,
-      url: window.location.href,
-    };
-
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-      } catch (error) {
-        console.error('Error sharing:', error);
-        navigator.clipboard.writeText(window.location.href);
-        toast({
-          title: 'Link Copied',
-          description: 'Sharing failed, so the link was copied to your clipboard.',
-        });
-      }
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      toast({
-        title: 'Link Copied',
-        description: 'The product link has been copied to your clipboard.',
-      });
-    }
-  };
-
-  const getCategoryIcon = () => {
-    switch (product.category) {
-        case 'Laptop':
-        case 'PC':
-          return <Laptop className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Accessory':
-        case 'Gadget':
-          return <Star className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Appliance':
-            return <Home className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Furniture':
-            return <ShoppingCart className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Clothes':
-            return <Shirt className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Cars and Motors':
-            return <Car className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Services':
-            return <Briefcase className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Shoes':
-            return <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5 text-muted-foreground"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 1 1-2 2h-1.5"/></svg>;
-        case 'Hardware':
-            return <Wrench className="mr-2 h-5 w-5 text-muted-foreground" />;
-        case 'Phone':
-        default:
-          return <Smartphone className="mr-2 h-5 w-5 text-muted-foreground" />;
-    }
-  }
-
-  const SellerProfileLink = ({ children }: { children: React.ReactNode }) => {
-    const handleClick = (e: React.MouseEvent) => {
-        if (!user) {
-            e.preventDefault();
-            router.push('/login');
-        }
-    };
-
-    return (
-        <Link 
-            href={`/profile/${product.seller.id}`} 
-            onClick={handleClick} 
-            className="flex items-center gap-3 group"
-        >
-            {children}
-        </Link>
-    );
-};
-  
   const isOwner = user?.uid === product.seller.id;
 
   return (
-    <div className="container max-w-6xl mx-auto py-8 px-4 pb-24">
-      <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-        <Carousel className="w-full">
-            <CarouselContent>
-                {product.imageUrls.map((url, index) => (
-                    <CarouselItem key={index}>
-                        <div className="relative aspect-[3/4] rounded-lg overflow-hidden shadow-lg">
-                            <Image
-                                src={url}
-                                alt={`${product.brand} ${product.model} - image ${index + 1}`}
-                                fill
-                                sizes="(max-width: 768px) 100vw, 50vw"
-                                className="object-cover"
-                                data-ai-hint={product.imageHints[index]}
-                            />
-                        </div>
-                    </CarouselItem>
-                ))}
-            </CarouselContent>
-            {product.imageUrls.length > 1 && (
-                <>
-                    <CarouselPrevious className="left-4" />
-                    <CarouselNext className="right-4" />
-                </>
-            )}
-        </Carousel>
+    <div className="container max-w-7xl mx-auto py-6 md:py-12 px-4 pb-32 animate-in fade-in duration-500">
+      <div className="mb-8 flex items-center justify-between">
+        <Button variant="ghost" onClick={() => router.back()} className="rounded-full gap-2">
+            <ArrowLeft className="h-4 w-4" /> Back
+        </Button>
+        <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="rounded-full" onClick={() => {}}>
+                <Share2 className="h-4 w-4" />
+            </Button>
+            <UserActionsMenu reportedUserId={product.seller.id} />
+        </div>
+      </div>
 
-        <div className="flex flex-col gap-6">
-          <div>
-            <div className="flex items-center text-muted-foreground text-sm mb-2">
-                {getCategoryIcon()}
-                <span>{product.category}</span>
-                <span className="mx-2">•</span>
-                <RelativeTime date={product.postedAt} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-16">
+        {/* Gallery Section */}
+        <div className="lg:col-span-7 space-y-6">
+            <Carousel className="w-full">
+                <CarouselContent>
+                    {product.imageUrls.map((url, index) => (
+                        <CarouselItem key={index}>
+                            <div className="relative aspect-square sm:aspect-video lg:aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl border-4 border-muted/30">
+                                <Image
+                                    src={url}
+                                    alt={`${product.brand} ${product.model}`}
+                                    fill
+                                    priority={index === 0}
+                                    className="object-cover"
+                                    data-ai-hint={product.imageHints[index]}
+                                />
+                            </div>
+                        </CarouselItem>
+                    ))}
+                </CarouselContent>
+                {product.imageUrls.length > 1 && (
+                    <div className="hidden sm:block">
+                        <CarouselPrevious className="left-6 h-12 w-12 bg-background/80 backdrop-blur" />
+                        <CarouselNext className="right-6 h-12 w-12 bg-background/80 backdrop-blur" />
+                    </div>
+                )}
+            </Carousel>
+            
+            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                {product.imageUrls.map((url, index) => (
+                    <div key={index} className="h-20 w-20 rounded-xl overflow-hidden flex-shrink-0 border-2 border-primary/20">
+                        <Image src={url} alt="Thumbnail" width={80} height={80} className="h-full w-full object-cover" />
+                    </div>
+                ))}
             </div>
-            <h1 className="text-3xl lg:text-4xl font-bold font-headline">{product.brand} {product.model}</h1>
-            <p className="text-2xl font-bold text-primary mt-2">
-              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
+        </div>
+
+        {/* Content Section */}
+        <div className="lg:col-span-5 flex flex-col gap-8">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                <Badge variant="outline" className="rounded-full border-primary/20 text-primary">{product.category}</Badge>
+                <span className="mx-1">•</span>
+                <RelativeTime date={product.postedAt} />
+                {product.status === 'sold-out' && (
+                    <Badge variant="destructive" className="ml-auto rounded-full font-black">Sold Out</Badge>
+                )}
+            </div>
+            
+            <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter text-foreground leading-[0.9]">
+                {product.brand} <br />
+                <span className="text-primary">{product.model}</span>
+            </h1>
+            
+            <p className="text-3xl font-black text-primary tracking-tighter">
+              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency, maximumFractionDigits: 0 }).format(product.price)}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-                <Badge variant={product.condition === 'New' ? 'default' : 'secondary'}>{product.condition}</Badge>
-                <Badge variant="outline">{product.color}</Badge>
-                <Badge variant="outline">{product.storage}</Badge>
+            
+            <div className="flex flex-wrap gap-3 pt-2">
+                <Badge variant="secondary" className="h-8 px-4 font-bold text-xs uppercase shadow-sm">Condition: {product.condition}</Badge>
+                <Badge variant="secondary" className="h-8 px-4 font-bold text-xs uppercase shadow-sm">Color: {product.color}</Badge>
+                <Badge variant="secondary" className="h-8 px-4 font-bold text-xs uppercase shadow-sm">Storage: {product.storage}</Badge>
             </div>
           </div>
           
-          <p className="text-foreground/80 leading-relaxed">{product.description}</p>
+          <p className="text-lg leading-relaxed text-foreground/80 font-medium">
+            {product.description}
+          </p>
           
-          <Card>
-            <CardHeader className='flex-row items-center justify-between'>
-              <div className="flex items-center gap-2">
-                <CardTitle>Seller Information</CardTitle>
-                <VerificationBadge status={product.seller.verificationStatus} />
-              </div>
-              <div className="flex items-center gap-2">
-                {!isOwner && (
-                  <Button variant={isFollowing ? 'default': 'outline'} size="sm" onClick={handleFollowToggle} disabled={!user}>
-                    {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                    {isFollowing ? 'Following' : 'Follow'}
-                  </Button>
-                )}
-                 <UserActionsMenu reportedUserId={product.seller.id} />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <Card className="rounded-[2rem] border-none bg-muted/40 shadow-inner p-2">
+            <CardHeader className='flex-row items-center justify-between p-6 pb-2'>
               <div className="flex items-center gap-3">
-                <SellerProfileLink>
-                    <Avatar>
-                        <AvatarImage src={product.seller.avatarUrl} alt={product.seller.name} data-ai-hint={product.seller.avatarHint} />
-                        <AvatarFallback>{product.seller.name.charAt(0)}</AvatarFallback>
+                <Link href={`/profile/${product.seller.id}`} className="group relative">
+                    <Avatar className="h-14 w-14 border-4 border-background shadow-lg transition-transform group-hover:scale-105">
+                        <AvatarImage src={product.seller.avatarUrl} />
+                        <AvatarFallback>{product.seller.name[0]}</AvatarFallback>
                     </Avatar>
-                    <span className="font-semibold group-hover:underline">{product.seller.name}</span>
-                </SellerProfileLink>
+                    <div className="absolute -bottom-1 -right-1 bg-green-500 h-4 w-4 rounded-full border-2 border-background" />
+                </Link>
+                <div>
+                    <Link href={`/profile/${product.seller.id}`} className="font-black italic uppercase tracking-tighter text-lg hover:text-primary transition-colors block">
+                        {product.seller.name}
+                    </Link>
+                    <VerificationBadge status={product.seller.verificationStatus} />
+                </div>
               </div>
-              <div className="flex items-center gap-4 text-sm">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span>{product.seller.location}</span>
+              {!isOwner && (
+                  <Button variant="outline" size="sm" className="rounded-full font-bold uppercase text-[10px] tracking-widest h-8 px-4">
+                    Follow
+                  </Button>
+              )}
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center gap-3 text-sm font-bold opacity-70">
+                <MapPin className="h-4 w-4 text-primary" />
+                <span>Located in {product.seller.location}</span>
               </div>
-              <div className="flex items-center gap-4 text-sm">
-                <PhoneIcon className="h-4 w-4 text-muted-foreground" />
-                <a href={`tel:${product.seller.contact}`} className="hover:underline">{product.seller.contact}</a>
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                  <Button className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-xl bg-primary" onClick={() => router.push(`/messages/${[user?.uid, product.seller.id].sort().join('_')}`)}>
+                    <MessageSquare className="mr-2 h-5 w-5" /> Message
+                  </Button>
+                  <Button variant="secondary" className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-md bg-background border-2" onClick={() => window.location.href = `tel:${product.seller.contact}`}>
+                    <PhoneIcon className="mr-2 h-5 w-5" /> Call
+                  </Button>
               </div>
             </CardContent>
           </Card>
-          {isOwner ? (
-             <div className="grid grid-cols-2 gap-4">
-                <Button size="lg" onClick={handleMarkAsSold} variant="outline">
-                    <Archive className="mr-2 h-4 w-4" /> Mark as Sold
-                </Button>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button size="lg" variant="destructive">
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete Post
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete your
-                            listing and remove its data from our servers.
-                        </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeletePost}>Continue</AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+          
+          {isOwner && (
+             <div className="bg-red-500/5 border-2 border-dashed border-red-500/20 p-6 rounded-[2rem] space-y-4">
+                <p className="text-xs font-black uppercase text-red-500 tracking-widest text-center">Seller Management Zone</p>
+                <div className="grid grid-cols-2 gap-4">
+                    <Button size="lg" className="rounded-xl font-bold">Mark Sold</Button>
+                    <Button size="lg" variant="destructive" className="rounded-xl font-bold">Delete Post</Button>
+                </div>
              </div>
-          ) : (
-            <div className="grid grid-cols-3 items-center gap-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="lg" className="col-span-1">Contact</Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={handleMessageSeller}>
-                    <MessageSquare className="mr-2 h-4 w-4" />
-                    <span>Send a Message</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleStartCall}>
-                    <PhoneCall className="mr-2 h-4 w-4" />
-                    <span>Start an Audio Call</span>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem onClick={handleStartVideoCall}>
-                    <Video className="mr-2 h-4 w-4" />
-                    <span>Start a Video Call</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <Button size="lg" variant="outline" onClick={handleLike} className="col-span-1">
-                <Heart className={`mr-2 h-5 w-5 ${liked ? 'fill-destructive text-destructive' : ''}`} />
-                {liked ? 'Unlike' : 'Like'} ({product.likes})
-              </Button>
-              <Button size="lg" variant="outline" onClick={handleShare} className="col-span-1">
-                <Share2 className="mr-2 h-5 w-5" />
-                Share
-              </Button>
-            </div>
           )}
         </div>
       </div>
       
-      <Separator className="my-12" />
+      <Separator className="my-16" />
 
-      <div id="comments-section">
-        <h2 className="text-2xl font-bold font-headline mb-6">Comments</h2>
-        <div className="space-y-6">
-          {commentsLoading && <p>Loading comments...</p>}
-          {processedComments.map(comment => (
-            <div key={comment.id}>
-              <CommentItem 
-                comment={comment}
-                onReply={setReplyingTo}
-                onLikeComment={() => handleLikeComment(comment)}
-                onTogglePin={() => handleTogglePin(comment)}
-                isSeller={user?.uid === product.seller.id}
-              />
-              <div className="ml-10 mt-4 space-y-4 border-l-2 pl-4">
-                {replies?.filter(r => r.parentCommentId === comment.id).map(reply => (
-                  <CommentItem 
-                    key={reply.id} 
-                    comment={reply}
-                    onReply={setReplyingTo}
-                    onLikeComment={() => handleLikeComment(reply)}
-                    onTogglePin={() => handleTogglePin(reply)}
-                    isSeller={user?.uid === product.seller.id}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-          {(!comments || comments.length === 0) && !commentsLoading && <p className="text-center text-muted-foreground py-8">No comments yet. Be the first to comment!</p>}
+      <section id="comments" className="max-w-4xl mx-auto space-y-12">
+        <div className="flex items-center justify-between">
+            <h2 className="text-3xl font-black italic uppercase tracking-tighter">Community <span className="text-primary">Chat</span></h2>
+            <Badge variant="outline" className="rounded-full px-4">{comments?.length || 0} Responses</Badge>
         </div>
 
-        <div className="mt-8 flex flex-col gap-4">
-            <div className="flex items-start gap-4">
-                <Avatar>
-                    <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || ""} />
-                    <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+        <div className="space-y-8">
+          {comments?.map(comment => (
+            <div key={comment.id} className="flex gap-4 group">
+                <Avatar className="h-10 w-10 border-2 border-primary/10">
+                    <AvatarImage src={comment.userAvatar} />
+                    <AvatarFallback>{comment.userName[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-2">
-                    {replyingTo && (
-                        <div className="text-sm text-muted-foreground flex items-center justify-between bg-muted p-2 rounded-t-lg">
-                            <span>Replying to {comments?.find(c => c.id === replyingTo)?.userName || 'a comment'}</span>
-                            <Button variant="ghost" size="sm" className="h-auto p-0" onClick={() => setReplyingTo(null)}><X className="h-3 w-3"/></Button>
-                        </div>
-                    )}
-                    <div className="relative">
-                        <Textarea 
-                            placeholder={user ? "Write a comment..." : "Please log in to write a comment..."}
-                            className={cn("pr-12 min-h-[100px]", replyingTo && "rounded-t-none")}
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                            disabled={!user || isUploading}
-                        />
-                        <Button variant="ghost" size="icon" className="absolute right-2 bottom-2 h-8 w-8" onClick={handleSendMessage} disabled={!user || isUploading || (!message.trim() && !commentFile && !linkUrl.trim())}>
-                            {isUploading ? <Archive className="animate-spin h-4 w-4"/> : <Send className="h-4 w-4"/>}
-                        </Button>
+                    <div className="flex items-center gap-3">
+                        <span className="font-bold text-sm">{comment.userName}</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest opacity-40"><RelativeTime date={comment.datePublished?.toDate()} /></span>
                     </div>
-                    
-                    {commentFilePreview && (
-                        <div className="relative w-24 h-24 rounded-md overflow-hidden group">
-                            {commentFile?.type.startsWith('video/') ? (
-                                <video src={commentFilePreview} className="w-full h-full object-cover" />
-                            ) : (
-                                <Image src={commentFilePreview} alt="Preview" fill className="object-cover" />
-                            )}
-                            <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={clearFile}>
-                                <X className="h-3 w-3" />
-                            </Button>
-                        </div>
-                    )}
-
-                    {showLinkInput && (
-                        <div className="flex items-center gap-2">
-                            <Input 
-                                placeholder="Paste a link here..." 
-                                value={linkUrl} 
-                                onChange={(e) => setLinkUrl(e.target.value)}
-                                className="h-8 text-xs"
-                            />
-                            <Button variant="ghost" size="sm" onClick={() => { setLinkUrl(""); setShowLinkInput(false); }}><X className="h-4 w-4"/></Button>
-                        </div>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" className="h-8" onClick={() => fileInputRef.current?.click()} disabled={!user || isUploading}>
-                            <ImageIcon className="h-4 w-4 mr-2" />
-                            Photo
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-8" onClick={() => fileInputRef.current?.click()} disabled={!user || isUploading}>
-                            <Video className="h-4 w-4 mr-2" />
-                            Video
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-8" onClick={() => setShowLinkInput(true)} disabled={!user || isUploading}>
-                            <LinkIcon className="h-4 w-4 mr-2" />
-                            Link
-                        </Button>
-                        <input 
-                            type="file" 
-                            ref={fileInputRef} 
-                            className="hidden" 
-                            accept="image/*,video/*" 
-                            onChange={handleFileSelect} 
-                        />
-                    </div>
+                    <p className="text-sm font-medium bg-muted/30 p-4 rounded-2xl rounded-tl-none">{comment.text}</p>
                 </div>
             </div>
+          ))}
         </div>
-        {!user && <p className="text-sm text-muted-foreground mt-2">Please <Link href="/login" className="underline">log in</Link> to comment.</p>}
-      </div>
+
+        <div className="bg-background/80 backdrop-blur-xl border-t fixed bottom-16 md:bottom-20 left-0 right-0 p-4 z-40">
+            <div className="max-w-4xl mx-auto flex items-center gap-3">
+                <Avatar className="h-10 w-10 hidden sm:block">
+                    <AvatarImage src={user?.photoURL || undefined} />
+                </Avatar>
+                <Input 
+                    placeholder="Ask a question about this item..." 
+                    className="rounded-full h-12 bg-muted/50 border-none px-6" 
+                    value={message}
+                    onChange={e => setMessage(e.target.value)}
+                />
+                <Button size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg" onClick={handleSendMessage}>
+                    <Send className="h-5 w-5" />
+                </Button>
+            </div>
+        </div>
+      </section>
     </div>
   );
-}
-
-function CommentItem({ comment, onReply, onLikeComment, onTogglePin, isSeller }: { 
-    comment: CommentType, 
-    onReply: (id: string) => void, 
-    onLikeComment: () => void,
-    onTogglePin: () => void,
-    isSeller: boolean
-}) {
-    const touchStart = useRef<number | null>(null);
-    const [swipeOffset, setSwipeOffset] = useState(0);
-    const [hasTriggeredHaptic, setHasTriggeredHaptic] = useState(false);
-
-    const handleTouchStart = (e: TouchEvent) => {
-        touchStart.current = e.targetTouches[0].clientX;
-        setHasTriggeredHaptic(false);
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-        if (touchStart.current === null) return;
-        const currentX = e.targetTouches[0].clientX;
-        const diff = currentX - touchStart.current;
-        
-        if (diff > 0) {
-            const offset = Math.min(diff, 100);
-            setSwipeOffset(offset);
-            
-            if (offset >= 60 && !hasTriggeredHaptic) {
-                if (window.navigator.vibrate) window.navigator.vibrate(10);
-                setHasTriggeredHaptic(true);
-            }
-        }
-    };
-
-    const handleTouchEnd = () => {
-        if (swipeOffset >= 60) {
-            onReply(comment.id);
-        }
-        setSwipeOffset(0);
-        touchStart.current = null;
-    };
-
-    return (
-        <div 
-            className={cn("flex items-start gap-3 p-3 rounded-lg transition-all relative", comment.isPinned ? "bg-primary/5 border border-primary/20" : "")}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            style={{ transform: `translateX(${swipeOffset}px)`, transition: touchStart.current ? 'none' : 'transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28)' }}
-        >
-            {swipeOffset > 20 && (
-                <div className="absolute -left-10 top-1/2 -translate-y-1/2 opacity-50">
-                    <Reply className={cn("h-5 w-5", swipeOffset >= 60 ? "text-primary opacity-100 scale-110" : "text-muted-foreground")} />
-                </div>
-            )}
-
-            <Link href={`/profile/${comment.userId}`}>
-                <Avatar className="h-8 w-8 border">
-                    <AvatarImage src={comment.userAvatar} alt={comment.userName} />
-                    <AvatarFallback>{comment.userName?.charAt(0) || 'A'}</AvatarFallback>
-                </Avatar>
-            </Link>
-            <div className="flex-1 space-y-2">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <Link href={`/profile/${comment.userId}`} className="font-semibold text-sm hover:underline">{comment.userName}</Link>
-                        {comment.isPinned && (
-                            <Badge variant="secondary" className="text-[8px] h-4 gap-1 px-1">
-                                <Pin className="h-2 w-2 fill-current" /> Pinned
-                            </Badge>
-                        )}
-                        <span className="text-xs text-muted-foreground">
-                            {comment.datePublished?.toDate ? <RelativeTime date={comment.datePublished.toDate()} /> : 'Just now'}
-                        </span>
-                    </div>
-                    {isSeller && (
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onTogglePin}>
-                            <Pin className={cn("h-3 w-3", comment.isPinned ? "fill-primary text-primary" : "text-muted-foreground")} />
-                        </Button>
-                    )}
-                </div>
-                
-                <p className="text-sm text-foreground/90 whitespace-pre-wrap">{comment.text}</p>
-
-                {comment.mediaUrl && (
-                    <div className="max-w-xs rounded-md overflow-hidden bg-muted">
-                        {comment.mediaType === 'video' ? (
-                            <video src={comment.mediaUrl} controls className="w-full" />
-                        ) : (
-                            <div className="relative aspect-video">
-                                Image src={comment.mediaUrl} alt="Comment media" fill className="object-cover" />
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {comment.linkUrl && (
-                    <a href={comment.linkUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs text-blue-500 hover:underline max-w-xs truncate">
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                        {comment.linkUrl}
-                    </a>
-                )}
-
-                <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
-                    <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={onLikeComment}>
-                        <ThumbsUp className="h-3 w-3 mr-1" />
-                        {comment.likes || 0}
-                    </Button>
-                    {!comment.parentCommentId && (
-                        <Button variant="ghost" size="sm" className="p-1 h-auto" onClick={() => onReply(comment.id)}>
-                            <MessageSquare className="h-3 w-3 mr-1" />
-                            Reply
-                        </Button>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
 }

@@ -11,7 +11,7 @@ import { TickerTape } from "@/components/ticker-tape";
 
 /**
  * @fileOverview The Home page of Simu Ze2.
- * Next.js 15: searchParams is now a Promise and must be awaited.
+ * Highly responsive grid and interactive feeds.
  */
 
 export default async function Home({
@@ -29,7 +29,6 @@ export default async function Home({
   const filteredProducts = showProducts ? products.filter((product) => {
     const mainCategoryQuery = searchQuery.toLowerCase();
     
-    // Primary category filter
     let categoryMatches = false;
     if (!mainCategoryQuery) {
       categoryMatches = true; 
@@ -64,15 +63,14 @@ export default async function Home({
     return true;
   }) : [];
 
-  // Logic for Suggested/Recommended Products
   const recommendedProducts = products
-    .filter(p => p.likes > 30) // Suggest highly liked items
+    .filter(p => p.likes > 30)
     .sort(() => 0.5 - Math.random())
     .slice(0, 4);
 
-  const firstProducts = filteredProducts.slice(0, 6);
-  const remainingProducts = filteredProducts.slice(6);
-  const showReels = searchQuery === "" && filteredProducts.length > 6;
+  const firstProducts = filteredProducts.slice(0, 8);
+  const remainingProducts = filteredProducts.slice(8);
+  const showReels = searchQuery === "" && filteredProducts.length > 4;
 
   const newsItems = [
     "Flash Sale: 20% off all Apple accessories in Dar es Salaam stores! ✨",
@@ -91,22 +89,24 @@ export default async function Home({
       )}
 
       {showEvents && (
-        <div>
-          <h2 className="text-2xl font-headline font-bold mb-4 flex items-center gap-2">
-            <TrendingUp className="text-primary h-6 w-6" />
-            Popular Events
-          </h2>
+        <div className="space-y-6">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+              <TrendingUp className="text-primary h-6 w-6" />
+              Popular Events
+            </h2>
+          </div>
           {searchQuery === "events" ? (
-             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {events.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}
             </div>
           ) : (
-            <ScrollArea>
+            <ScrollArea className="w-full">
               <div className="flex space-x-4 pb-4">
                 {events.map((event) => (
-                  <div key={event.id} className="w-80 flex-shrink-0">
+                  <div key={event.id} className="w-72 sm:w-80 flex-shrink-0">
                     <EventCard event={event} />
                   </div>
                 ))}
@@ -118,41 +118,45 @@ export default async function Home({
       )}
 
       {showProducts && (
-        <div>
+        <div className="space-y-8">
           {searchQuery === "" && (
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                <Sparkles className="text-primary h-6 w-6" />
-                Latest Products
-              </h2>
-              <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">Updated Just Now</Badge>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2">
+              <div>
+                <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                  <Sparkles className="text-primary h-6 w-6" />
+                  Latest Discoveries
+                </h2>
+                <p className="text-sm text-muted-foreground">Updated in real-time across Tanzania.</p>
+              </div>
+              <Badge variant="secondary" className="rounded-full px-4 py-1 text-xs w-fit">Live Marketplace</Badge>
             </div>
           )}
           
           {filteredProducts.length > 0 ? (
-            <div className="space-y-12">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            <div className="space-y-16">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8">
                 {firstProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
 
-              {showReels && <ReelsRow type="business" />}
+              {showReels && (
+                <div className="py-4 border-y border-dashed">
+                  <ReelsRow type="business" />
+                </div>
+              )}
 
-              {/* Suggestions Row */}
               {searchQuery === "" && (
-                <div className="bg-muted/30 -mx-4 px-4 py-12 rounded-3xl border border-dashed border-muted-foreground/20">
+                <div className="bg-primary/5 -mx-4 px-4 py-12 rounded-[2.5rem] border-2 border-dashed border-primary/10">
                   <div className="max-w-7xl mx-auto">
-                    <div className="flex items-center justify-between mb-8">
-                      <div>
-                        <h3 className="text-xl font-bold flex items-center gap-2">
-                          <Compass className="h-5 w-5 text-primary" />
-                          Recommended for You
-                        </h3>
-                        <p className="text-sm text-muted-foreground">Fresh finds from sellers you might like.</p>
-                      </div>
+                    <div className="mb-8 px-2">
+                      <h3 className="text-2xl font-bold flex items-center gap-3">
+                        <Compass className="h-7 w-7 text-primary" />
+                        Hand-Picked for You
+                      </h3>
+                      <p className="text-sm text-muted-foreground mt-1">Based on community trends and your interests.</p>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
                       {recommendedProducts.map(product => (
                         <ProductCard key={`rec-${product.id}`} product={product} />
                       ))}
@@ -162,7 +166,7 @@ export default async function Home({
               )}
 
               {remainingProducts.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8">
                   {remainingProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
@@ -170,10 +174,11 @@ export default async function Home({
               )}
             </div>
           ) : (
-            <div className="text-center py-20">
-              <h2 className="text-2xl font-bold">No results found</h2>
-              <p className="text-muted-foreground mt-2">
-                Try adjusting your search or category to find what you're looking for.
+            <div className="text-center py-32 bg-muted/20 rounded-[2rem] border-2 border-dashed">
+              <Compass className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
+              <h2 className="text-2xl font-bold tracking-tight">No results found</h2>
+              <p className="text-muted-foreground mt-2 max-w-xs mx-auto">
+                We couldn't find matches for "{searchQuery}". Try a broader term or different category.
               </p>
             </div>
           )}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from "next/image";
@@ -11,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle, Bookmark, FolderHeart } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle, Bookmark, FolderHeart, Zap } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -57,7 +58,6 @@ export function ProductCard({ product }: ProductCardProps) {
   }
 
   const handleTouchStart = (e: TouchEvent) => {
-    // Detect two-finger tap
     if (e.touches.length === 2) {
         e.preventDefault();
         if (!isSaved) {
@@ -86,101 +86,113 @@ export function ProductCard({ product }: ProductCardProps) {
     switch (product.category) {
       case 'Laptop':
       case 'PC':
-        return <Laptop className="mr-1 h-4 w-4" />;
+        return <Laptop className="mr-1 h-3.5 w-3.5" />;
       case 'Accessory':
       case 'Gadget':
-        return <Star className="mr-1 h-4 w-4" />;
+        return <Star className="mr-1 h-3.5 w-3.5" />;
       case 'Appliance':
-          return <Home className="mr-1 h-4 w-4" />;
+          return <Home className="mr-1 h-3.5 w-3.5" />;
       case 'Furniture':
-          return <ShoppingCart className="mr-1 h-4 w-4" />;
+          return <ShoppingCart className="mr-1 h-3.5 w-3.5" />;
       case 'Clothes':
-          return <Shirt className="mr-1 h-4 w-4" />;
+          return <Shirt className="mr-1 h-3.5 w-3.5" />;
       case 'Cars and Motors':
-          return <Car className="mr-1 h-4 w-4" />;
+          return <Car className="mr-1 h-3.5 w-3.5" />;
       case 'Services':
-          return <Briefcase className="mr-1 h-4 w-4" />;
+          return <Briefcase className="mr-1 h-3.5 w-3.5" />;
       case 'Shoes':
-          return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 h-4 w-4"><path d="M4 21V19.5C4 18.12 5.12 17 6.5 17H12.5C13.88 17 15 18.12 15 19.5V21"/><path d="M19 12h-2.5a.5.5 0 0 1 0-1H19a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1a.5.5 0 0 1 .5-.5.5.5 0 0 1 .5.5v1.5a2 2 0 0 1-2 2h-1.5"/></svg>;
+          return <Zap className="mr-1 h-3.5 w-3.5" />;
       case 'Hardware':
-          return <Wrench className="mr-1 h-4 w-4" />;
+          return <Wrench className="mr-1 h-3.5 w-3.5" />;
       case 'Phone':
       default:
-        return <Smartphone className="mr-1 h-4 w-4" />;
+        return <Smartphone className="mr-1 h-3.5 w-3.5" />;
     }
   }
 
   return (
-    <div className="relative">
-        <Link href={`/phones/${product.id}`} className="group" onClick={handleDoubleTap} onTouchStart={handleTouchStart}>
+    <div className="relative h-full flex flex-col">
+        <Link href={`/phones/${product.id}`} className="group flex-1" onClick={handleDoubleTap} onTouchStart={handleTouchStart}>
         <Card className={cn(
-            "h-full flex flex-col overflow-hidden transition-all duration-500 ease-in-out hover:shadow-xl hover:-translate-y-1",
+            "h-full flex flex-col overflow-hidden transition-all duration-300 ease-out hover:shadow-2xl hover:-translate-y-2 border-2 group-hover:border-primary/20 bg-card active:scale-[0.98]",
             product.status === 'sold-out' && 'opacity-60',
             isSaving && "scale-90 translate-y-20 opacity-50 blur-sm pointer-events-none"
             )}>
             <CardHeader className="p-0">
-            <div className="relative h-64 w-full">
+            <div className="relative aspect-square sm:aspect-[4/3] md:aspect-square w-full">
                 <Image
                 src={product.imageUrls[0]}
                 alt={`${product.brand} ${product.model}`}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 className={cn(
-                    "object-cover transition-transform duration-300 ease-in-out group-hover:scale-105",
+                    "object-cover transition-transform duration-700 ease-in-out group-hover:scale-110",
                     product.status === 'sold-out' && 'grayscale'
                     )}
                 data-ai-hint={product.imageHints[0]}
                 />
-                <div className="absolute top-2 right-2 flex flex-col gap-2">
+                
+                {/* Visual Overlays */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                
+                <div className="absolute top-3 right-3 flex flex-col gap-2 z-10">
                     <Button
                         variant="secondary"
                         size="icon"
-                        className="h-8 w-8 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+                        className="h-9 w-9 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-primary transition-colors border border-white/10"
                         onClick={handleSaveToggle}
                     >
-                        <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />
+                        <Bookmark className={cn("h-4.5 w-4.5", isSaved && "fill-current text-yellow-400")} />
                     </Button>
                     {product.status === 'sold-out' ? (
-                        <Badge className="bg-destructive text-destructive-foreground" variant="destructive">
-                            <XCircle className="mr-2 h-4 w-4" />
+                        <Badge className="bg-destructive text-destructive-foreground font-black tracking-tighter italic uppercase" variant="destructive">
                             Sold Out
                         </Badge>
                     ) : (
-                        <Badge variant={product.condition === 'New' ? 'default' : 'secondary'}>
+                        <Badge variant={product.condition === 'New' ? 'default' : 'secondary'} className="font-bold shadow-lg">
                             {product.condition}
                         </Badge>
                     )}
                 </div>
             </div>
             </CardHeader>
-            <CardContent className="flex-grow p-4">
-            <div className="flex justify-between items-center text-sm text-muted-foreground mb-2">
-                <div className="flex items-center">
-                {getCategoryIcon()}
-                <span>{product.subCategory ? `${product.category} / ${product.subCategory}` : product.category}</span>
+            <CardContent className="flex-grow p-4 md:p-5 space-y-3">
+            <div className="flex justify-between items-center text-[10px] uppercase font-black tracking-widest text-muted-foreground/70">
+                <div className="flex items-center bg-muted/50 px-2 py-0.5 rounded-full">
+                    {getCategoryIcon()}
+                    <span className="truncate max-w-[100px]">{product.subCategory || product.category}</span>
                 </div>
-                <RelativeTime date={product.postedAt} />
+                <div className="flex items-center gap-1.5">
+                    <span className="h-1 w-1 rounded-full bg-primary animate-pulse" />
+                    <RelativeTime date={product.postedAt} />
+                </div>
             </div>
-            <CardTitle className="text-lg font-headline mb-2 truncate">
+            
+            <CardTitle className="text-lg md:text-xl font-headline font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors">
                 {product.brand} {product.model}
             </CardTitle>
-            <div className="flex items-center text-sm text-muted-foreground mb-2">
-                <MapPin className="mr-1 h-4 w-4" />
-                <span>{product.seller.location}</span>
+            
+            <div className="flex items-center text-xs font-medium text-muted-foreground/80">
+                <MapPin className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                <span className="truncate">{product.seller.location}</span>
             </div>
-            <div className="flex items-center text-sm text-muted-foreground">
-                <Heart className="mr-1 h-4 w-4 text-destructive" />
-                <span>{product.likes} likes</span>
-                </div>
             </CardContent>
-            <CardFooter className="p-4 pt-2 flex-col items-start gap-2">
-            <p className="text-xl font-bold text-primary">
-                {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency }).format(product.price)}
-            </p>
-            <div className="flex-wrap gap-2 flex">
-                {product.storage && <Badge variant="outline">{product.storage}</Badge>}
-                {product.color && <Badge variant="outline">{product.color}</Badge>}
-            </div>
+            
+            <CardFooter className="p-4 md:p-5 pt-0 flex flex-col items-start gap-4">
+                <div className="w-full h-px bg-gradient-to-r from-primary/10 via-transparent to-transparent" />
+                <div className="flex justify-between items-center w-full">
+                    <p className="text-xl md:text-2xl font-black text-primary tracking-tighter">
+                        {new Intl.NumberFormat('en-TZ', { 
+                            style: 'currency', 
+                            currency: product.currency,
+                            maximumFractionDigits: 0 
+                        }).format(product.price)}
+                    </p>
+                    <div className="flex items-center gap-1 bg-primary/5 px-2 py-1 rounded-lg">
+                        <Heart className="h-3 w-3 text-destructive fill-destructive" />
+                        <span className="text-[10px] font-black text-primary">{product.likes}</span>
+                    </div>
+                </div>
             </CardFooter>
         </Card>
         </Link>
@@ -188,8 +200,10 @@ export function ProductCard({ product }: ProductCardProps) {
         {isSaving && (
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-50">
                 <div className="animate-out fade-out zoom-out-50 duration-700 fill-mode-forwards flex flex-col items-center">
-                    <FolderHeart className="h-16 w-16 text-primary animate-bounce" />
-                    <span className="text-primary font-bold text-xs uppercase tracking-tighter">Saving...</span>
+                    <div className="bg-primary/20 p-8 rounded-full backdrop-blur-md">
+                        <FolderHeart className="h-16 w-16 text-primary animate-bounce" />
+                    </div>
+                    <span className="text-primary font-black text-xs uppercase tracking-[0.2em] mt-2">Item Secured</span>
                 </div>
             </div>
         )}
