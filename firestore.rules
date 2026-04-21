@@ -65,7 +65,7 @@ service cloud.firestore {
 
     match /reels/{reelId} {
       allow get: if true;
-      allow list: if isSignedIn() && request.query.limit <= 20 && ('category' in request.query.filters);
+      allow list: if isSignedIn() && request.query.limit <= 20;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
@@ -73,7 +73,7 @@ service cloud.firestore {
     match /messages/{messageId} {
       allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.senderId == request.auth.uid;
+      allow update: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
     }
     
     match /chats/{chatId} { 
