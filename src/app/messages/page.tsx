@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
@@ -81,6 +80,7 @@ const DEMO_CONVERSATIONS: Conversation[] = [
         lastMessage: 'Meeting Mode is now active.',
         lastMessageSender: 'demo_admin',
         lastMessageTimestamp: { toDate: () => new Date() },
+        participants: ['current', 'demo_asha', 'demo_brian'],
         participantDetails: { 'current': { displayName: 'You' } },
         mode: 'meeting'
     }
@@ -113,7 +113,7 @@ export default function MessagesPage() {
             if (messageFilter === 'unread' && !(c.unreadCount && c.unreadCount > 0)) return false;
             if (messageFilter === 'favorite' && !c.isFavorite) return false;
             const term = searchQuery.toLowerCase();
-            const name = c.isGroup ? (c.groupName || '') : (c.participantDetails[c.participants.find(p => p !== user?.uid) || '']?.displayName || '');
+            const name = c.isGroup ? (c.groupName || '') : (c.participantDetails[c.participants?.find(p => p !== user?.uid) || '']?.displayName || '');
             return name.toLowerCase().includes(term) || c.lastMessage.toLowerCase().includes(term);
         });
     }, [conversations, activeTab, messageFilter, searchQuery, user?.uid]);
@@ -219,8 +219,8 @@ export default function MessagesPage() {
 }
 
 function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
-    const otherId = convo.participants.find(p => p !== userId) || '';
-    const details = convo.participantDetails[otherId] || {};
+    const otherId = convo.participants?.find(p => p !== userId) || '';
+    const details = convo.participantDetails?.[otherId] || {};
     return (
         <Link href={`/messages/${convo.id}`} className="block hover:bg-muted/50 p-4 transition-colors">
             <div className="flex items-center gap-4">
