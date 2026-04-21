@@ -4,6 +4,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    
+    // Helper to check if edit window (15 mins) is still open
+    function withinEditWindow(createdAt) {
+      return request.time < createdAt + duration.value(15, 'm');
+    }
 
     // Privacy: Secure user context for AI assistant
     match /user_context/{userId} {
@@ -48,31 +53,55 @@ service cloud.firestore {
       }
     }
 
-    // Reels Feed: Mandatory category filter to prevent over-fetching
+    // Reels Feed: Mandatory category filter and edit logic
     match /reels/{reelId} {
       allow get: if true;
       allow list: if isSignedIn() && request.query.limit <= 20 && ('category' in request.query.filters);
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && withinEditWindow(resource.data.createdAt)
+                    && request.resource.data.isEdited == true;
+                    
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Messages
+    // Messages with Edit Logic
     match /messages/{messageId} {
       allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.senderId == request.auth.uid
+                    && request.resource.data.senderId == resource.data.senderId
+                    && request.resource.data.timestamp == resource.data.timestamp
+                    && withinEditWindow(resource.data.timestamp)
+                    && request.resource.data.isEdited == true;
+    }
+    
+    // Legacy support for subcollection messages (chats)
+    match /chats/{chatId} { 
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && request.auth.uid in resource.data.participants;
+    }
+    
+    match /chats/{chatId}/messages/{msgId} { 
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.senderId == request.auth.uid
+                    && request.resource.data.senderId == resource.data.senderId
+                    && request.resource.data.timestamp == resource.data.timestamp
+                    && withinEditWindow(resource.data.timestamp)
+                    && request.resource.data.isEdited == true;
     }
 
     // Leaderboards: Explicitly public for read (get/list) to support guest users
     match /leaderboards/{gameId} {
       allow read: if true;
-      
-      match /global {
-        allow read: if true;
-        
-        match /{userId} {
+      match /global/{userId} {
           allow read: if true;
           allow write: if isOwner(userId);
-        }
       }
     }
 
@@ -90,16 +119,6 @@ service cloud.firestore {
     match /phoneListings/{listingId}/comments/{commentId} { 
       allow read: if true;
       allow write: if isSignedIn(); 
-    }
-    
-    match /chats/{chatId} { 
-      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && request.auth.uid in resource.data.participants;
-    }
-    
-    match /chats/{chatId}/messages/{msgId} { 
-      allow read, write: if isSignedIn(); 
     }
     
     match /socialPosts/{postId} { 

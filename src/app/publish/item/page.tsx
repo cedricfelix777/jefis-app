@@ -26,6 +26,7 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { carSubCategories, serviceSubCategories, phoneSubCategories, pcSubCategories, clothesSubCategories, gadgetSubCategories, shoeSubCategories, applianceSubCategories, furnitureSubCategories, hardwareSubCategories } from "@/lib/data";
+import { compressImage, checkFileConstraints } from "@/lib/compression";
 
 type LocationState = {
     text: string;
@@ -36,6 +37,7 @@ type MediaFile = {
     file: Blob;
     previewUrl: string;
     type: 'image' | 'video';
+    name?: string;
 }
 
 export default function PublishItemPage() {
@@ -46,7 +48,6 @@ export default function PublishItemPage() {
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   
-  const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
@@ -54,123 +55,44 @@ export default function PublishItemPage() {
   const router = useRouter();
 
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'mediaDevices' in navigator) {
-        navigator.mediaDevices.enumerateDevices()
-            .then(devices => {
-                const hasCamera = devices.some(device => device.kind === 'videoinput');
-                if (!hasCamera) {
-                    setHasCameraPermission(false);
-                }
-            })
-            .catch(() => setHasCameraPermission(false));
-    } else {
-        setHasCameraPermission(false);
-    }
-  }, []);
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files) return;
 
-
-  const handleTakePhoto = async () => {
-    if (mediaFiles.length >= 10) {
-        toast({ title: "Limit Reached", description: "You can upload a maximum of 10 media files."});
+    const currentFilesCount = mediaFiles.length;
+    if (files.length + currentFilesCount > 10) {
+        toast({ title: "Limit Exceeded", description: `You can only select up to ${10 - currentFilesCount} more files.` });
         return;
     }
-    const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
-            width: { ideal: 1920 }, 
-            height: { ideal: 1080 },
-            facingMode: 'environment' 
-        } 
-    });
-    const videoTrack = stream.getVideoTracks()[0];
-    const imageCapture = new ImageCapture(videoTrack);
-    const blob = await imageCapture.takePhoto();
-    const previewUrl = URL.createObjectURL(blob);
-    setMediaFiles(prev => [...prev, { file: blob, previewUrl, type: 'image' }]);
-    stream.getTracks().forEach(track => track.stop());
-  };
 
-
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files) {
-        const currentFilesCount = mediaFiles.length;
-        if (files.length + currentFilesCount > 10) {
-            toast({ title: "Limit Exceeded", description: `You can only select up to ${10 - currentFilesCount} more files.` });
-            return;
+    const processedFiles: MediaFile[] = [];
+    for (const file of Array.from(files)) {
+        const check = checkFileConstraints(file);
+        if (!check.isValid) {
+            toast({ variant: 'destructive', title: 'File Blocked', description: check.error });
+            continue;
         }
+        if (check.alert) toast({ title: 'Note', description: check.alert });
 
-        const newMediaFiles = Array.from(files).map(file => {
-            const previewUrl = URL.createObjectURL(file);
-            const type = file.type.startsWith('image/') ? 'image' : 'video';
-            return { file, previewUrl, type };
-        });
-        setMediaFiles(prev => [...prev, ...newMediaFiles]);
+        if (file.type.startsWith('image/')) {
+            toast({ title: "Compressing...", description: "Optimizing photo for marketplace." });
+            const compressed = await compressImage(file);
+            processedFiles.push({ file: compressed.blob, previewUrl: compressed.url, type: 'image', name: compressed.name });
+        } else {
+            processedFiles.push({ file, previewUrl: URL.createObjectURL(file), type: 'video', name: file.name });
+        }
     }
+    setMediaFiles(prev => [...prev, ...processedFiles]);
   };
-
-  const removeMediaFile = (index: number) => {
-    setMediaFiles(prev => prev.filter((_, i) => i !== index));
-  }
-
-
-  const handleGetLocation = () => {
-    if (!navigator.geolocation) {
-      toast({
-        variant: "destructive",
-        title: "Geolocation Not Supported",
-        description: "Your browser does not support location services.",
-      });
-      return;
-    }
-  
-    setIsFetchingLocation(true);
-    setLocation({ text: "Fetching location...", coordinates: null });
-  
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        // In a real app, you would use a reverse geocoding API to get a city/region name
-        const locationText = `Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`;
-        setLocation({ text: locationText, coordinates: { lat: latitude, lon: longitude } });
-        setIsFetchingLocation(false);
-        toast({
-          title: "Location Acquired!",
-          description: "Your precise location has been set.",
-        });
-      },
-      (error) => {
-        console.error("Geolocation Error:", error);
-        setLocation({ text: "", coordinates: null });
-        setIsFetchingLocation(false);
-        toast({
-          variant: "destructive",
-          title: "Location Error",
-          description: "Could not fetch your location. Please enable location services or enter it manually.",
-        });
-      }
-    );
-  };
-
 
   const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) {
-        toast({
-            variant: "destructive",
-            title: "Authentication Required",
-            description: "Please log in to publish an item."
-        });
         router.push('/login');
         return;
     }
-
     if(mediaFiles.length === 0) {
-        toast({ variant: 'destructive', title: 'No Media', description: 'Please add at least one photo of your item.' });
+        toast({ variant: 'destructive', title: 'No Media', description: 'Please add at least one photo.' });
         return;
     }
     
@@ -179,393 +101,90 @@ export default function PublishItemPage() {
     const mediaUrls: string[] = [];
     
     try {
-        for (const mediaFile of mediaFiles) {
-            const fileExtension = mediaFile.file.type.split('/')[1];
-            const storageRef = ref(storage, `uploads/${user.uid}/${Date.now()}.${fileExtension}`);
-            const uploadResult = await uploadBytes(storageRef, mediaFile.file);
-            const downloadUrl = await getDownloadURL(uploadResult.ref);
-            mediaUrls.push(downloadUrl);
+        for (const media of mediaFiles) {
+            const ext = media.type === 'image' ? 'webp' : media.name?.split('.').pop() || 'mp4';
+            const storageRef = ref(storage, `uploads/${user.uid}/${Date.now()}.${ext}`);
+            const result = await uploadBytes(storageRef, media.file);
+            const url = await getDownloadURL(result.ref);
+            mediaUrls.push(url);
         }
 
         const newListing = {
             userId: user.uid,
-            category: formData.get("category") as string,
-            subCategory: formData.get("subCategory") as string | undefined,
-            brand: formData.get("brand") as string,
-            model: formData.get("model") as string,
+            category: formData.get("category"),
+            subCategory: formData.get("subCategory"),
+            brand: formData.get("brand"),
+            model: formData.get("model"),
             price: Number(formData.get("price")),
-            storage: formData.get("storage") as string,
-            condition: formData.get("condition") as string,
-            color: formData.get("color") as string,
-            location: location.text || formData.get("location") as string,
-            coordinates: location.coordinates,
-            contact: formData.get("contact") as string,
-            description: formData.get("description") as string,
-            imageUrls: mediaUrls, // Use imageUrls to store multiple URLs
+            storage: formData.get("storage"),
+            condition: formData.get("condition"),
+            color: formData.get("color"),
+            location: location.text || formData.get("location"),
+            contact: formData.get("contact"),
+            description: formData.get("description"),
+            imageUrls: mediaUrls,
             postedAt: serverTimestamp(),
             likes: 0,
         };
 
-        const listingsCollection = collection(firestore, 'phoneListings');
-        await addDocumentNonBlocking(listingsCollection, newListing);
-        
-        toast({
-            title: "Listing Published!",
-            description: "Your item is now live for everyone to see."
-        });
-
+        await addDocumentNonBlocking(collection(firestore, 'phoneListings'), newListing);
+        toast({ title: "Listing Published!" });
         router.push('/');
-
     } catch (error) {
-        console.error("Error publishing listing:", error);
-        toast({
-            variant: "destructive",
-            title: "Upload Failed",
-            description: "There was an error publishing your item. Please try again."
-        });
+        console.error(error);
+        toast({ variant: "destructive", title: "Upload Failed" });
     } finally {
         setIsUploading(false);
     }
   };
-
-  const isService = selectedCategory === 'services';
-  const isCar = selectedCategory === 'car';
-  const isClothingOrShoe = selectedCategory === 'clothes' || selectedCategory === 'shoes';
-  const isAppliance = selectedCategory === 'appliance';
-  const isPhysicalProduct = !isService;
 
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
       <form onSubmit={handlePublish}>
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-headline">Publish an Item for Sale</CardTitle>
-            <CardDescription>
-              Fill in the details below to list your item on Simu Ze2.
-            </CardDescription>
+            <CardTitle>Publish Item</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-6">
             <div className="grid gap-2">
-              <Label htmlFor="category">Category</Label>
+              <Label>Category</Label>
               <Select name="category" required onValueChange={setSelectedCategory}>
-                <SelectTrigger id="category">
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="phone">Phone</SelectItem>
                   <SelectItem value="car">Cars & Motors</SelectItem>
                   <SelectItem value="pc">PC / Laptop</SelectItem>
-                  <SelectItem value="gadget">Gadget / Accessory</SelectItem>
-                  <SelectItem value="clothes">Clothes/Fittings</SelectItem>
-                  <SelectItem value="shoes">Shoes</SelectItem>
                   <SelectItem value="appliance">Home Appliance</SelectItem>
-                  <SelectItem value="furniture">Furniture</SelectItem>
-                  <SelectItem value="hardware">Hardware</SelectItem>
-                  <SelectItem value="services">Services</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-
-            {selectedCategory === 'services' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Service Type</Label>
-                <Select name="subCategory" required>
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a service type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(serviceSubCategories).map(([key, value]) => (
-                        <SelectItem key={key} value={key}>{value.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             
-            {selectedCategory === 'car' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Vehicle Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a vehicle type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.values(carSubCategories).map((category) => {
-                      if (category.query === '') return null;
-                      return <SelectItem key={category.query} value={category.query}>{category.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {selectedCategory === 'phone' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Listing Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a listing type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(phoneSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null; // Don't show "All Phones"
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {selectedCategory === 'pc' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">PC Service Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a service type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(pcSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            
-            {selectedCategory === 'gadget' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Gadget Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a gadget type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(gadgetSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {selectedCategory === 'clothes' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Clothing Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a clothing type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(clothesSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            
-            {selectedCategory === 'shoes' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Shoe Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a shoe type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(shoeSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {selectedCategory === 'appliance' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Appliance Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select an appliance type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(applianceSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {selectedCategory === 'furniture' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Furniture Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a furniture type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(furnitureSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            
-            {selectedCategory === 'hardware' && (
-              <div className="grid gap-2">
-                <Label htmlFor="subCategory">Hardware Type</Label>
-                <Select name="subCategory">
-                  <SelectTrigger id="subCategory">
-                    <SelectValue placeholder="Select a hardware type (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(hardwareSubCategories).map(([key, value]) => {
-                      if (value.query === '') return null;
-                      return <SelectItem key={key} value={value.query}>{value.name}</SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="brand">{isService ? 'Company Name' : 'Brand'}</Label>
-                <Input id="brand" name="brand" placeholder={isService ? 'e.g., Acme Inc.' : 'e.g., Samsung'} required />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="model">{isService ? 'Service Title' : 'Model'}</Label>
-                <Input id="model" name="model" placeholder={isService ? 'e.g., Plumbing Services' : 'e.g., Galaxy S23'} required />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="price">Price (TZS)</Label>
-                <Input id="price" name="price" type="number" placeholder={isService ? '50000 (per hour, etc.)' : '1800000'} required />
-              </div>
-               {isPhysicalProduct && (
-                 <div className="grid gap-2">
-                    <Label htmlFor="storage">{
-                        isCar ? 'Model Year' :
-                        isClothingOrShoe ? 'Size' :
-                        isAppliance ? 'Capacity / Size' :
-                        'Storage / Capacity'
-                    }</Label>
-                    <Input id="storage" name="storage" placeholder={
-                        isCar ? 'e.g., 2018' :
-                        isClothingOrShoe ? 'e.g., Large, 42' :
-                        isAppliance ? 'e.g., 200L, 1200W' :
-                        'e.g., 256GB, 10000mAh'
-                    } />
-                </div>
-               )}
-            </div>
-            
-             {isPhysicalProduct && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                        <Label>Condition</Label>
-                        <RadioGroup name="condition" defaultValue="used" className="flex items-center gap-4 pt-2">
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="new" id="r-new" />
-                            <Label htmlFor="r-new">New</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="used" id="r-used" />
-                            <Label htmlFor="r-used">Used</Label>
-                        </div>
-                        </RadioGroup>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="color">Color</Label>
-                        <Input id="color" name="color" placeholder="e.g., Phantom Black" />
-                    </div>
-                </div>
-             )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <div className="grid gap-2">
-                  <Label htmlFor="location">Your Location</Label>
-                  <div className="flex items-center gap-2">
-                    <Input 
-                      id="location" 
-                      name="location" 
-                      placeholder="e.g., Dar es Salaam" 
-                      required 
-                      value={location.text} 
-                      onChange={(e) => setLocation({ text: e.target.value, coordinates: null })}
-                      disabled={isFetchingLocation}
-                    />
-                    <Button type="button" variant="outline" size="icon" onClick={handleGetLocation} disabled={isFetchingLocation}>
-                      {isFetchingLocation ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
-                      <span className="sr-only">Get current location</span>
-                    </Button>
-                  </div>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="contact">Contact Number</Label>
-                <Input id="contact" name="contact" type="tel" placeholder="+255712345678" required />
-              </div>
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea id="description" name="description" placeholder={isService ? "Describe the service you offer..." : "Briefly describe the item's condition, features, etc."} />
+            <div className="grid grid-cols-2 gap-4">
+              <Input name="brand" placeholder="Brand" required />
+              <Input name="model" placeholder="Model" required />
             </div>
 
             <div className="grid gap-4">
-              <div>
-                <Label>{isService ? 'Service Image / Logo' : 'Item Images'}</Label>
-                <div className="mt-2 grid gap-4">
-                   {mediaFiles.length > 0 && (
-                     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                        {mediaFiles.map((media, index) => (
-                           <div key={index} className="relative aspect-square rounded-md overflow-hidden">
-                             <Image src={media.previewUrl} alt={`Preview ${index}`} layout="fill" objectFit="cover" />
-                             <Button
-                                type="button"
-                                variant="destructive"
-                                size="icon"
-                                className="absolute top-1 right-1 h-6 w-6"
-                                onClick={() => removeMediaFile(index)}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                           </div>
-                        ))}
-                     </div>
-                   )}
-                  { !hasCameraPermission && (
-                    <Alert variant="destructive">
-                        <AlertTitle>Camera Access Required</AlertTitle>
-                        <AlertDescription>
-                          Please allow camera access in your browser to take photos.
-                        </AlertDescription>
-                    </Alert>
-                  )}
-                  <div className="flex items-center flex-wrap gap-4">
-                      <Button variant="outline" type="button" onClick={handleTakePhoto} disabled={!hasCameraPermission}>
-                        <Camera className="mr-2 h-4 w-4" /> Take Photo
-                      </Button>
-                     <Button variant="outline" type="button" onClick={handleUploadClick}><Upload className="mr-2 h-4 w-4" /> Upload</Button>
-                     <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" multiple />
-                  </div>
-                  <p className="text-xs text-muted-foreground">You can add up to 10 photos.</p>
-                </div>
+              <Label>Media</Label>
+              <div className="grid grid-cols-4 gap-2">
+                {mediaFiles.map((m, i) => (
+                    <div key={i} className="aspect-square relative rounded-md overflow-hidden bg-muted">
+                        <Image src={m.previewUrl} alt="Preview" fill className="object-cover" />
+                    </div>
+                ))}
               </div>
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                 <Upload className="mr-2 h-4 w-4" /> Upload Media
+              </Button>
+              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" multiple accept="image/*,video/*" />
             </div>
+
+            <Textarea name="description" placeholder="Item description..." />
+            <Input name="price" type="number" placeholder="Price (TZS)" required />
+            <Input name="contact" placeholder="Contact number" required />
           </CardContent>
           <CardFooter>
-            <Button className="w-full md:w-auto ml-auto" type="submit" disabled={isUploading || !user}>
+            <Button className="w-full" type="submit" disabled={isUploading}>
               {isUploading ? "Publishing..." : "Publish Listing"}
             </Button>
           </CardFooter>

@@ -15,11 +15,14 @@
       "title": "Reel",
       "type": "object",
       "properties": {
-        "authorId": { "type": "string" },
+        "userId": { "type": "string" },
         "videoUrl": { "type": "string" },
         "thumbnailUrl": { "type": "string" },
         "category": { "type": "string", "enum": ["business", "leisure"] },
-        "timestamp": { "type": "object" }
+        "caption": { "type": "string" },
+        "isEdited": { "type": "boolean" },
+        "lastEditedAt": { "type": "object" },
+        "createdAt": { "type": "object" }
       }
     },
     "Message": {
@@ -28,8 +31,9 @@
       "properties": {
         "chatId": { "type": "string" },
         "senderId": { "type": "string" },
-        "content": { "type": "string" },
-        "type": { "type": "string", "enum": ["text", "poll", "location", "doc"] },
+        "text": { "type": "string" },
+        "isEdited": { "type": "boolean" },
+        "lastEditedAt": { "type": "object" },
         "timestamp": { "type": "object" }
       }
     }
@@ -38,7 +42,7 @@
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
       { "path": "/reels/{reelId}", "definition": { "entityName": "Reel" } },
-      { "path": "/messages/{msgId}", "definition": { "entityName": "Message" } },
+      { "path": "/chats/{chatId}/messages/{msgId}", "definition": { "entityName": "Message" } },
       { "path": "/user_context/{userId}", "description": "Private AI assistant context" }
     ]
   },
@@ -46,5 +50,12 @@
     "structure": [
       { "path": "/auctions/{auctionId}", "description": "Live bidding increments (current_bid, highest_bidder_id)" }
     ]
+  },
+  "storage": {
+    "compression_pipeline": {
+      "images": "Resize to 1080px width, WebP conversion, 70% quality",
+      "videos": "Max size 50MB, 1080p limit",
+      "documents": "Max size 20MB, Alert for large PDFs"
+    }
   }
 }
