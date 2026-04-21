@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 /**
  * @fileOverview Lobby for Pattern Recall.
  * Features solo/multiplayer selection and a global leaderboard.
+ * Handles permission errors gracefully for guest users.
  */
 
 export default function MemoryLobbyPage() {
@@ -36,9 +37,9 @@ export default function MemoryLobbyPage() {
         );
     }, [firestore]);
 
+    // Error from useCollection is captured to prevent crashing the whole page
     const { data: topScores, isLoading: leadLoading, error: leadError } = useCollection<any>(leaderboardQuery);
 
-    // Only block the UI for users who are logged in but whose stats haven't loaded yet
     if (user && statsLoading) {
         return (
             <div className="h-screen flex items-center justify-center">
@@ -102,7 +103,7 @@ export default function MemoryLobbyPage() {
                     </Card>
                 </div>
 
-                {/* Leaderboard */}
+                {/* Leaderboard Section with Local Error Handling */}
                 <Card className="border-2 border-primary/10 bg-muted/5">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
