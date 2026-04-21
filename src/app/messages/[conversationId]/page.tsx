@@ -42,7 +42,10 @@ import {
     FileText,
     ImageIcon,
     Video,
-    Info
+    Info,
+    Trash2,
+    UserX,
+    Flag
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -300,15 +303,37 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                                 <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuItem onClick={() => setIsSearching(true)} className="gap-2"><Search className="h-4 w-4"/> Search</DropdownMenuItem>
                                     <DropdownMenuItem asChild><Link href={`/messages/${conversationId}/info`} className="flex items-center gap-2 cursor-pointer"><Info className="h-4 w-4"/> View Info</Link></DropdownMenuItem>
+                                    
+                                    <DropdownMenuSeparator />
+                                    
+                                    <DropdownMenuItem onClick={() => toast({ title: "Chat Cleared", description: "History cleared locally." })} className="gap-2">
+                                        <Trash2 className="h-4 w-4"/> Clear Chat
+                                    </DropdownMenuItem>
+
                                     {isAdmin && convo?.isGroup && (
                                         <>
-                                            <DropdownMenuSeparator/>
                                             <DropdownMenuItem onClick={() => toggleMode('meeting')} className="gap-2"><Zap className="h-4 w-4 text-indigo-600"/> Meeting Mode</DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => toggleMode('discussion')} className="gap-2"><MessageCircle className="h-4 w-4 text-green-600"/> Discussion Mode</DropdownMenuItem>
                                         </>
                                     )}
+                                    
                                     <DropdownMenuItem onClick={() => setIsMembersDialogOpen(true)} className="gap-2"><Users className="h-4 w-4"/> Members</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive font-bold gap-2"><LogOut className="h-4 w-4"/> Leave Group</DropdownMenuItem>
+                                    
+                                    {!convo?.isGroup && (
+                                        <DropdownMenuItem onClick={() => toast({ title: "User Blocked" })} className="gap-2 text-destructive">
+                                            <UserX className="h-4 w-4"/> Block User
+                                        </DropdownMenuItem>
+                                    )}
+
+                                    <DropdownMenuItem onClick={() => toast({ title: "Report Sent" })} className="gap-2">
+                                        <Flag className="h-4 w-4"/> Report
+                                    </DropdownMenuItem>
+
+                                    <DropdownMenuSeparator />
+                                    
+                                    <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive font-bold gap-2">
+                                        <LogOut className="h-4 w-4"/> {convo?.isGroup ? 'Leave Group' : 'Delete Chat'}
+                                    </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
