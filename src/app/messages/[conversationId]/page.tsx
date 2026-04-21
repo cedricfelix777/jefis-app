@@ -41,7 +41,8 @@ import {
     Smartphone,
     FileText,
     Image as ImageIcon,
-    Video
+    Video,
+    Info
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -72,6 +73,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Link from 'next/link';
 
 type Message = {
     id: string;
@@ -271,11 +273,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 ) : (
                     <>
                         <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white" : ""}><ArrowLeft /></Button>
-                        <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm"><AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} /><AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback></Avatar>
-                        <div className="flex-1 min-w-0">
-                            <h2 className="font-bold text-lg truncate tracking-tight">{headerTitle}</h2>
-                            <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.isGroup ? `${convo.participants.length} members` : 'Online'}</p>
-                        </div>
+                        <Link href={`/messages/${conversationId}/info`} className="flex items-center gap-3 flex-1 min-w-0 group hover:opacity-80 transition-opacity">
+                            <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm"><AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} /><AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback></Avatar>
+                            <div className="flex-1 min-w-0">
+                                <h2 className="font-bold text-lg truncate tracking-tight">{headerTitle}</h2>
+                                <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.isGroup ? `${convo.participants.length} members` : 'Online'}</p>
+                            </div>
+                        </Link>
                         <div className="flex items-center gap-1">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><Gamepad2 className="h-5 w-5"/></Button></DropdownMenuTrigger>
@@ -292,6 +296,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuItem onClick={() => setIsSearching(true)} className="gap-2"><Search className="h-4 w-4"/> Search</DropdownMenuItem>
+                                    <DropdownMenuItem asChild><Link href={`/messages/${conversationId}/info`} className="flex items-center gap-2 cursor-pointer"><Info className="h-4 w-4"/> View Info</Link></DropdownMenuItem>
                                     {isAdmin && convo?.isGroup && (
                                         <>
                                             <DropdownMenuSeparator/>
