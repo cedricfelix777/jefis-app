@@ -33,9 +33,9 @@ export default function ReelsPage() {
     }, [firestoreReels]);
 
     return (
-        <div className="h-[calc(100vh-16.5rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black md:rounded-3xl shadow-2xl relative border-x border-white/5">
+        <div className="h-[calc(100vh-14rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black md:rounded-3xl shadow-2xl relative border-x border-white/5">
             {/* Vertical Scroll Container */}
-            <div className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide">
+            <div className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full">
                 {isLoading ? (
                     <div className="h-full flex flex-col items-center justify-center text-white gap-6">
                         <div className="relative">
@@ -46,7 +46,7 @@ export default function ReelsPage() {
                     </div>
                 ) : displayReels.length > 0 ? (
                     displayReels.map(reel => (
-                        <div key={`reel-${reel.id}`} className="h-full w-full snap-start snap-always">
+                        <div key={`reel-${reel.id}`} className="h-full w-full snap-start snap-always flex-shrink-0">
                             <ReelCard reel={reel as any} />
                         </div>
                     ))

@@ -4,11 +4,11 @@
 import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Send, Download, Share2, Volume2, VolumeX, Play, Edit3, Save, X, MoreVertical } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Edit3, Save, FastForward, Rewind } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { doc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { isAfter } from 'date-fns';
@@ -25,7 +25,12 @@ export function ReelCard({ reel }: ReelCardProps) {
     const [isMuted, setIsMuted] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
     const [editedCaption, setEditedCaption] = useState(reel.caption);
+    const [progress, setProgress] = useState(0);
+    const [seekFeedback, setSeekFeedback] = useState<'forward' | 'back' | null>(null);
+    
     const videoRef = useRef<HTMLVideoElement>(null);
+    const clickTimer = useRef<NodeJS.Timeout | null>(null);
+    
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
 
@@ -38,6 +43,36 @@ export function ReelCard({ reel }: ReelCardProps) {
                 videoRef.current.play().catch(() => {});
                 setIsPlaying(true);
             }
+        }
+    };
+
+    const handleVideoInteraction = (e: React.MouseEvent<HTMLVideoElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const isLeftSide = x < rect.width / 2;
+
+        if (e.detail === 2) {
+            // Double click detected
+            if (clickTimer.current) clearTimeout(clickTimer.current);
+            clickTimer.current = null;
+            
+            if (videoRef.current) {
+                if (isLeftSide) {
+                    videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 10);
+                    setSeekFeedback('back');
+                } else {
+                    videoRef.current.currentTime = Math.min(videoRef.current.duration, videoRef.current.currentTime + 10);
+                    setSeekFeedback('forward');
+                }
+                setTimeout(() => setSeekFeedback(null), 600);
+            }
+        } else {
+            // Single click potential - wait a moment
+            if (clickTimer.current) clearTimeout(clickTimer.current);
+            clickTimer.current = setTimeout(() => {
+                togglePlay();
+                clickTimer.current = null;
+            }, 250);
         }
     };
 
@@ -86,8 +121,19 @@ export function ReelCard({ reel }: ReelCardProps) {
           { threshold: 0.6 }
         );
     
+        const handleTimeUpdate = () => {
+            if (video.duration) {
+                setProgress((video.currentTime / video.duration) * 100);
+            }
+        };
+
+        video.addEventListener('timeupdate', handleTimeUpdate);
         observer.observe(video);
-        return () => observer.unobserve(video);
+        
+        return () => {
+            video.removeEventListener('timeupdate', handleTimeUpdate);
+            observer.unobserve(video);
+        };
     }, [isMuted]);
 
     const isOwner = user?.uid === reel.user.id;
@@ -102,11 +148,29 @@ export function ReelCard({ reel }: ReelCardProps) {
                 preload="auto"
                 muted={isMuted}
                 className="h-full w-full object-cover cursor-pointer"
-                onClick={togglePlay}
+                onClick={handleVideoInteraction}
             />
             
+            {/* Seeking Feedback Overlays */}
+            {seekFeedback === 'back' && (
+                <div className="absolute left-[15%] top-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-50 duration-200">
+                    <div className="flex flex-col items-center gap-2 text-white bg-black/40 p-6 rounded-full backdrop-blur-sm">
+                        <Rewind className="h-10 w-10 fill-current" />
+                        <span className="text-xs font-black">10s</span>
+                    </div>
+                </div>
+            )}
+            {seekFeedback === 'forward' && (
+                <div className="absolute right-[15%] top-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-50 duration-200">
+                    <div className="flex flex-col items-center gap-2 text-white bg-black/40 p-6 rounded-full backdrop-blur-sm">
+                        <FastForward className="h-10 w-10 fill-current" />
+                        <span className="text-xs font-black">10s</span>
+                    </div>
+                </div>
+            )}
+
             {/* Top Right Controls */}
-            <div className="absolute top-20 right-4 z-20 flex flex-col gap-3">
+            <div className="absolute top-4 right-4 z-20 flex flex-col gap-3">
                 <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10" onClick={toggleMute}>
                     {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                 </Button>
@@ -157,7 +221,7 @@ export function ReelCard({ reel }: ReelCardProps) {
             </div>
 
             {/* Floating Action Buttons */}
-            <div className="absolute right-4 bottom-8 flex flex-col items-center gap-5 z-20">
+            <div className="absolute right-4 bottom-12 flex flex-col items-center gap-5 z-20">
                 <div className="flex flex-col items-center gap-1.5">
                     <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
                         <Heart className="h-6 w-6" />
@@ -188,20 +252,24 @@ export function ReelCard({ reel }: ReelCardProps) {
                 <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
                     <Share2 className="h-6 w-6" />
                 </Button>
-
-                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
-                    <Download className="h-6 w-6" />
-                </Button>
             </div>
 
             {/* Play/Pause Center Indicator */}
-            {!isPlaying && (
+            {!isPlaying && !seekFeedback && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
                     <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center border border-white/10 animate-in zoom-in duration-200">
                         <Play className="h-10 w-10 text-white/80 fill-white/80 ml-1" />
                     </div>
                 </div>
             )}
+
+            {/* Visual Progress Bar */}
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 z-30">
+                <div 
+                    className="h-full bg-primary transition-all duration-100 ease-linear" 
+                    style={{ width: `${progress}%` }}
+                />
+            </div>
         </div>
     )
 }
