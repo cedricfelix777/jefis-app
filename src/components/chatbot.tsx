@@ -9,6 +9,8 @@ import { Send, Bot, User as UserIcon, Loader2, Sparkles, History } from "lucide-
 import { ScrollArea } from "./ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
+import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 type Message = {
   role: "user" | "bot";
@@ -20,6 +22,14 @@ export function Chatbot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { user, firestore } = useFirebase();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: profile } = useDoc<any>(userDocRef);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -47,9 +57,18 @@ export function Chatbot() {
         content: [{ text: msg.text }]
       }));
 
+      // Pass privacy settings to Estel so she can advise
+      const privacySettings = profile ? {
+        isPrivate: profile.is_private || false,
+        showBirthday: profile.privacy_settings?.show_birthday ?? true,
+        showLocation: profile.privacy_settings?.show_location ?? true,
+        showStatus: profile.privacy_settings?.show_status ?? true
+      } : undefined;
+
       const response = await askEstel({ 
         message: trimmedInput,
-        history: history as any
+        history: history as any,
+        privacySettings
       });
       
       const botMessage: Message = {
@@ -69,11 +88,6 @@ export function Chatbot() {
     }
   };
 
-  const clearChat = () => {
-    setMessages([]);
-    toast({ title: "Memory Wiped ✨", description: "Estel is ready for a fresh start." });
-  };
-
   return (
     <div className="h-full flex flex-col bg-background relative">
        <ScrollArea className="flex-1" ref={scrollAreaRef}>
@@ -84,9 +98,9 @@ export function Chatbot() {
                 <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
                 <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-500 animate-pulse" />
               </div>
-              <h2 className="text-2xl font-headline font-bold text-foreground">Hello, I'm Estel</h2>
-              <p className="max-w-xs mx-auto mt-2 text-sm">
-                Your intelligent companion for market deals and lifestyle management. I now remember our session and site my sources! 🌿
+              <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Hello, I'm Estel</h2>
+              <p className="max-w-xs mx-auto mt-2 text-sm font-medium">
+                Your intelligent companion for Simu Ze2. I can help you find deals, draft posts, and even check your privacy settings! 🔒🌿
               </p>
             </div>
           )}
@@ -109,11 +123,11 @@ export function Chatbot() {
                 className={cn(
                   "p-3 rounded-2xl max-w-[85%] text-sm shadow-sm",
                   message.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-tr-none"
-                    : "bg-muted text-foreground rounded-tl-none border border-border/50"
+                    ? "bg-primary text-primary-foreground rounded-tr-none font-bold"
+                    : "bg-muted text-foreground rounded-tl-none border border-border/50 leading-relaxed"
                 )}
               >
-                <p className="whitespace-pre-wrap leading-relaxed prose prose-sm prose-primary dark:prose-invert">
+                <p className="whitespace-pre-wrap">
                     {message.text}
                 </p>
               </div>
@@ -135,7 +149,7 @@ export function Chatbot() {
               </Avatar>
               <div className="p-4 rounded-2xl bg-muted rounded-tl-none flex items-center gap-2">
                 <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is thinking...</span>
+                <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is checking...</span>
               </div>
             </div>
           )}
@@ -144,33 +158,29 @@ export function Chatbot() {
 
       <div className="border-t p-4 bg-background/95 backdrop-blur-sm">
         <div className="flex items-center gap-2 max-w-3xl mx-auto">
-            <Button variant="ghost" size="icon" className="rounded-full shrink-0 h-10 w-10 text-muted-foreground" onClick={() => setMessages([])}>
+            <Button variant="ghost" size="icon" className="rounded-full shrink-0 h-10 w-10 text-muted-foreground hover:bg-muted" onClick={() => setMessages([])}>
                 <History className="h-4 w-4" />
             </Button>
             <form onSubmit={handleSubmit} className="flex-1 flex gap-2">
                 <Input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask Estel anything..."
+                    placeholder="Ask Estel about your privacy..."
                     autoComplete="off"
-                    className="rounded-full bg-muted/50 border-none focus-visible:ring-1 h-11"
+                    className="rounded-full bg-muted/50 border-none focus-visible:ring-1 h-11 px-6 font-medium"
                     disabled={isLoading}
                 />
                 <Button 
                     type="submit" 
                     size="icon" 
-                    className="rounded-full shrink-0 shadow-lg h-11 w-11"
+                    className="rounded-full shrink-0 shadow-lg h-11 w-11 bg-primary hover:bg-primary/90"
                     disabled={!input.trim() || isLoading}
                 >
-                    <Send className="h-4 w-4" />
+                    <Send className="h-4 w-4 text-primary-foreground" />
                 </Button>
             </form>
         </div>
       </div>
     </div>
   );
-}
-
-function toast({ title, description }: any) {
-    console.log(title, description);
 }

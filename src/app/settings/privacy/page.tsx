@@ -4,13 +4,13 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Lock, ShieldCheck, Eye, EyeOff, Users, Loader2 } from 'lucide-react';
+import { ArrowLeft, Lock, ShieldCheck, Eye, Loader2, Bot, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function PrivacyCenter() {
@@ -26,19 +26,19 @@ export default function PrivacyCenter() {
     const { data: profile, isLoading } = useDoc<any>(userDocRef);
 
     const [isPrivate, setIsPrivate] = useState(false);
-    const [privacyMap, setPrivacyMap] = useState({
-        show_dob: true,
+    const [privacySettings, setPrivacySettings] = useState({
+        show_birthday: true,
         show_location: true,
-        show_hometown: true
+        show_status: true
     });
 
     useEffect(() => {
         if (profile) {
-            setIsPrivate(profile.is_private_profile || false);
-            setPrivacyMap({
-                show_dob: profile.privacy_map?.show_dob ?? true,
-                show_location: profile.privacy_map?.show_location ?? true,
-                show_hometown: profile.privacy_map?.show_hometown ?? true
+            setIsPrivate(profile.is_private || false);
+            setPrivacySettings({
+                show_birthday: profile.privacy_settings?.show_birthday ?? true,
+                show_location: profile.privacy_settings?.show_location ?? true,
+                show_status: profile.privacy_settings?.show_status ?? true
             });
         }
     }, [profile]);
@@ -47,79 +47,101 @@ export default function PrivacyCenter() {
         const newVal = !isPrivate;
         setIsPrivate(newVal);
         if (userDocRef) {
-            updateDocumentNonBlocking(userDocRef, { is_private_profile: newVal });
-            toast({ title: newVal ? "Profile Locked 🔒" : "Profile Public 🌍" });
+            updateDocumentNonBlocking(userDocRef, { is_private: newVal });
+            toast({ title: newVal ? "Profile Locked 🔒" : "Profile Public 🌍", description: newVal ? "Only followers can see your full details." : "Everyone can see your business listings." });
         }
     };
 
-    const toggleField = (key: keyof typeof privacyMap) => {
-        const newMap = { ...privacyMap, [key]: !privacyMap[key] };
-        setPrivacyMap(newMap);
+    const toggleField = (key: keyof typeof privacySettings) => {
+        const newSettings = { ...privacySettings, [key]: !privacySettings[key] };
+        setPrivacySettings(newSettings);
         if (userDocRef) {
-            updateDocumentNonBlocking(userDocRef, { privacy_map: newMap });
+            updateDocumentNonBlocking(userDocRef, { privacy_settings: newSettings });
         }
     };
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
+    if (isLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
 
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8">
+        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
             <header className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full"><ArrowLeft /></Button>
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full hover:bg-muted"><ArrowLeft /></Button>
                 <div>
-                    <h1 className="text-3xl font-black italic uppercase tracking-tighter">Privacy Center</h1>
-                    <p className="text-sm text-muted-foreground">Manage who can see your information.</p>
+                    <h1 className="text-4xl font-black italic uppercase tracking-tighter">Privacy Center</h1>
+                    <p className="text-sm text-muted-foreground font-medium">Manage your visibility in the Simu Ze2 community.</p>
                 </div>
             </header>
 
-            <Card className="border-none shadow-lg bg-gradient-to-br from-indigo-900 to-indigo-950 text-white overflow-hidden">
-                <CardHeader className="p-8">
-                    <div className="flex items-center justify-between mb-2">
-                        <Lock className="h-10 w-10 opacity-50" />
-                        <Switch checked={isPrivate} onCheckedChange={toggleProfileLock} className="data-[state=checked]:bg-green-500" />
+            <Card className="border-none shadow-2xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-black text-white overflow-hidden rounded-[2.5rem]">
+                <CardHeader className="p-10 relative">
+                    <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12">
+                        <Lock className="h-32 w-32" />
                     </div>
-                    <CardTitle className="text-2xl">Private Account</CardTitle>
-                    <CardDescription className="text-indigo-200">
-                        When enabled, only followers can see your listings, bio, and activity.
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                        <div className="h-14 w-14 rounded-2xl bg-white/10 backdrop-blur-xl flex items-center justify-center">
+                            <Lock className="h-8 w-8 text-indigo-400" />
+                        </div>
+                        <Switch checked={isPrivate} onCheckedChange={toggleProfileLock} className="data-[state=checked]:bg-green-500 scale-125" />
+                    </div>
+                    <CardTitle className="text-3xl font-black italic uppercase tracking-tighter relative z-10">Private Account</CardTitle>
+                    <CardDescription className="text-indigo-200 text-base leading-relaxed relative z-10 mt-2">
+                        When enabled, only confirmed followers can see your full bio, hometown, and business listings. Your basic profile remains visible for identity.
                     </CardDescription>
                 </CardHeader>
             </Card>
 
+            <Card className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-[2rem]">
+                <CardContent className="p-8 flex items-start gap-6">
+                    <div className="h-12 w-12 bg-background rounded-2xl flex items-center justify-center shadow-md shrink-0">
+                        <Bot className="h-7 w-7 text-primary" />
+                    </div>
+                    <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <p className="font-black italic uppercase tracking-widest text-primary text-sm">Estel's Tip</p>
+                            <Sparkles className="h-3 w-3 text-yellow-500 animate-pulse" />
+                        </div>
+                        <p className="text-sm text-foreground/80 leading-relaxed font-medium italic">
+                            "Hey! Keeping your hometown and birthday visible helps friends find you, but if you're a business, you might want to keep your location public for more sales! 🌿"
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+
             <div className="space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-2">
-                    <Eye className="h-3 w-3" /> Field Visibility
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 flex items-center gap-2">
+                    <Eye className="h-3 w-3" /> Data Visibility
                 </h3>
-                <Card>
-                    <CardContent className="p-0 divide-y">
+                <Card className="rounded-[2rem] border-primary/10 shadow-lg overflow-hidden">
+                    <CardContent className="p-0 divide-y divide-primary/5">
                         <PrivacyToggle 
                             label="Show Birthday" 
-                            description="Let others know when to celebrate with you." 
-                            checked={privacyMap.show_dob} 
-                            onChange={() => toggleField('show_dob')}
+                            description="Let the world celebrate when you were born." 
+                            checked={privacySettings.show_birthday} 
+                            onChange={() => toggleField('show_birthday')}
                         />
                         <PrivacyToggle 
-                            label="Show Current City" 
-                            description="Visible in your profile card and search results." 
-                            checked={privacyMap.show_location} 
+                            label="Show Locations" 
+                            description="Visible in your profile card and search results (City & Hometown)." 
+                            checked={privacySettings.show_location} 
                             onChange={() => toggleField('show_location')}
                         />
                         <PrivacyToggle 
-                            label="Show Hometown" 
-                            description="Share your roots with the community." 
-                            checked={privacyMap.show_hometown} 
-                            onChange={() => toggleField('show_hometown')}
+                            label="Show Status" 
+                            description="Let everyone see your current 'Vibe Check' emoji." 
+                            checked={privacySettings.show_status} 
+                            onChange={() => toggleField('show_status')}
                         />
                     </CardContent>
                 </Card>
             </div>
 
-            <Card className="bg-muted/30 border-2 border-dashed border-muted-foreground/20">
-                <CardContent className="p-6 flex items-start gap-4">
-                    <ShieldCheck className="h-6 w-6 text-green-500 shrink-0 mt-1" />
-                    <div className="space-y-1">
-                        <p className="font-bold text-sm">Community Security</p>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                            We use advanced encryption and strict security rules to ensure your data stays private. You can change these settings at any time and they will reflect immediately across the app.
+            <Card className="bg-muted/30 border-none rounded-[2rem] p-4">
+                <CardContent className="p-6 flex items-start gap-5">
+                    <ShieldCheck className="h-10 w-10 text-green-500 shrink-0" />
+                    <div className="space-y-1.5">
+                        <p className="font-black italic uppercase tracking-tighter text-lg">Community Security</p>
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                            Simu Ze2 uses state-of-the-art encryption to ensure your data stays private. Changing these settings updates your security permissions across the entire platform instantly.
                         </p>
                     </div>
                 </CardContent>
@@ -130,12 +152,12 @@ export default function PrivacyCenter() {
 
 function PrivacyToggle({ label, description, checked, onChange }: any) {
     return (
-        <div className="flex items-center justify-between p-6">
-            <div className="space-y-0.5">
-                <Label className="text-sm font-bold">{label}</Label>
-                <p className="text-[10px] text-muted-foreground">{description}</p>
+        <div className="flex items-center justify-between p-8 hover:bg-muted/30 transition-colors">
+            <div className="space-y-1">
+                <Label className="text-lg font-bold tracking-tight">{label}</Label>
+                <p className="text-xs text-muted-foreground font-medium">{description}</p>
             </div>
-            <Switch checked={checked} onCheckedChange={onChange} />
+            <Switch checked={checked} onCheckedChange={onChange} className="data-[state=checked]:bg-primary" />
         </div>
     );
 }

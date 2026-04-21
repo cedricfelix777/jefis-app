@@ -7,15 +7,16 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Sparkles, Loader2, Save, User as UserIcon, Calendar as CalendarIcon, MapPin, Building } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Save, MapPin, Building, Calendar as CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { suggestBio } from '@/ai/flows/bio-suggest-flow';
 import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 
 export default function FriendlyProfileEditor() {
     const { user, firestore } = useFirebase();
@@ -30,12 +31,18 @@ export default function FriendlyProfileEditor() {
     const { data: profile, isLoading } = useDoc<any>(userDocRef);
 
     const [formData, setFormData] = useState({
-        bio: '',
+        bio_snippet: '',
         vibeStatus: '',
-        vibeEmoji: '🌿',
+        emoji_status: '🌿',
         hometown: '',
         city: '',
-        birthDate: ''
+        birth_date: ''
+    });
+
+    const [privacySettings, setPrivacySettings] = useState({
+        show_birthday: true,
+        show_location: true,
+        show_status: true
     });
 
     const [isGenerating, setIsGenerating] = useState(false);
@@ -43,12 +50,17 @@ export default function FriendlyProfileEditor() {
     useEffect(() => {
         if (profile) {
             setFormData({
-                bio: profile.bio || '',
+                bio_snippet: profile.bio_snippet || '',
                 vibeStatus: profile.vibeStatus || '',
-                vibeEmoji: profile.vibeEmoji || '🌿',
+                emoji_status: profile.emoji_status || '🌿',
                 hometown: profile.hometown || '',
                 city: profile.city || '',
-                birthDate: profile.birthDate || ''
+                birth_date: profile.birth_date || ''
+            });
+            setPrivacySettings({
+                show_birthday: profile.privacy_settings?.show_birthday ?? true,
+                show_location: profile.privacy_settings?.show_location ?? true,
+                show_status: profile.privacy_settings?.show_status ?? true
             });
         }
     }, [profile]);
@@ -57,156 +69,200 @@ export default function FriendlyProfileEditor() {
         if (!userDocRef) return;
         updateDocumentNonBlocking(userDocRef, {
             ...formData,
+            privacy_settings: privacySettings,
             updatedAt: serverTimestamp()
         });
-        toast({ title: "Profile Sparkled! ✨", description: "Your friendly bio has been updated." });
+        toast({ title: "Vibe Saved! ✨", description: "Your friendly profile is looking great." });
         router.back();
     };
 
     const handleHelpMeWrite = async () => {
         setIsGenerating(true);
         try {
-            const activity = `User is interested in ${profile?.accountType || 'lifestyle'} and enjoys Simu Ze2 community.`;
+            const activity = `User is interested in ${profile?.accountType || 'lifestyle'} and wants a warm Simu Ze2 bio.`;
             const { suggestion } = await suggestBio({ userActivity: activity });
-            setFormData(prev => ({ ...prev, bio: suggestion }));
-            toast({ title: "Estel suggested a bio! 🌿" });
+            setFormData(prev => ({ ...prev, bio_snippet: suggestion }));
+            toast({ title: "Estel drafted a bio for you! 🌿" });
         } catch (error) {
-            toast({ variant: 'destructive', title: "AI is a bit sleepy right now." });
+            toast({ variant: 'destructive', title: "Estel is busy thinking! Try again." });
         } finally {
             setIsGenerating(false);
         }
     };
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
+    if (isLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
 
     return (
-        <div className="container max-w-4xl mx-auto py-8 px-4 pb-24 space-y-8">
+        <div className="container max-w-5xl mx-auto py-8 px-4 pb-24 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex items-center justify-between">
-                <Button variant="ghost" onClick={() => router.back()} className="rounded-full">
+                <Button variant="ghost" onClick={() => router.back()} className="rounded-full hover:bg-primary/5">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back
                 </Button>
-                <Button onClick={handleSave} className="rounded-full shadow-lg gap-2">
+                <Button onClick={handleSave} className="rounded-full shadow-2xl h-12 px-8 gap-2 bg-primary hover:bg-primary/90">
                     <Save className="h-4 w-4" /> Save Vibe
                 </Button>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid lg:grid-cols-5 gap-10">
                 {/* Editor Side */}
-                <div className="space-y-6">
+                <div className="lg:col-span-3 space-y-8">
                     <div>
-                        <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Edit My Vibe</h1>
-                        <p className="text-muted-foreground">Let the world know who you are in a friendly way.</p>
+                        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Edit My Vibe</h1>
+                        <p className="text-muted-foreground font-medium mt-1">Personalize how the community sees you.</p>
                     </div>
 
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label className="text-xs uppercase font-black tracking-widest opacity-60">Short Bio</Label>
-                                <Button variant="ghost" size="sm" className="h-6 text-[10px] gap-1 text-primary" onClick={handleHelpMeWrite} disabled={isGenerating}>
+                    <div className="space-y-6">
+                        {/* Bio Section */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between px-1">
+                                <Label className="text-xs uppercase font-black tracking-widest opacity-60">My Short Story</Label>
+                                <Button variant="ghost" size="sm" className="h-8 text-[11px] font-black uppercase tracking-tighter gap-1.5 text-primary hover:bg-primary/5" onClick={handleHelpMeWrite} disabled={isGenerating}>
                                     {isGenerating ? <Loader2 className="h-3 w-3 animate-spin"/> : <Sparkles className="h-3 w-3"/>}
                                     Help me write this
                                 </Button>
                             </div>
                             <Textarea 
-                                value={formData.bio}
-                                onChange={e => setFormData(prev => ({ ...prev, bio: e.target.value.substring(0, 150) }))}
+                                value={formData.bio_snippet}
+                                onChange={e => setFormData(prev => ({ ...prev, bio_snippet: e.target.value.substring(0, 150) }))}
                                 placeholder="What's your story?"
-                                className="min-h-[100px] rounded-2xl bg-muted/30 border-none focus-visible:ring-1"
+                                className="min-h-[120px] rounded-[1.5rem] bg-muted/40 border-none focus-visible:ring-2 focus-visible:ring-primary/20 text-lg p-5"
                             />
-                            <p className="text-[10px] text-right opacity-40">{formData.bio.length}/150</p>
+                            <p className="text-[10px] text-right font-bold opacity-30 px-2">{formData.bio_snippet.length}/150</p>
                         </div>
 
+                        {/* Vibe Grid */}
                         <div className="grid grid-cols-3 gap-4">
-                            <div className="space-y-2 col-span-1">
-                                <Label className="text-[10px] uppercase font-bold opacity-60">Vibe Emoji</Label>
+                            <div className="space-y-3 col-span-1">
+                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Emoji</Label>
                                 <Input 
-                                    value={formData.vibeEmoji}
-                                    onChange={e => setFormData(prev => ({ ...prev, vibeEmoji: e.target.value }))}
-                                    className="text-center text-xl bg-muted/30 border-none rounded-xl"
+                                    value={formData.emoji_status}
+                                    onChange={e => setFormData(prev => ({ ...prev, emoji_status: e.target.value }))}
+                                    className="h-14 text-center text-2xl bg-muted/40 border-none rounded-2xl shadow-inner"
                                 />
                             </div>
-                            <div className="space-y-2 col-span-2">
-                                <Label className="text-[10px] uppercase font-bold opacity-60">Vibe Check (Status)</Label>
+                            <div className="space-y-3 col-span-2">
+                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Current Vibe</Label>
                                 <Input 
                                     value={formData.vibeStatus}
                                     onChange={e => setFormData(prev => ({ ...prev, vibeStatus: e.target.value }))}
-                                    placeholder="e.g. Feeling lucky!"
-                                    className="bg-muted/30 border-none rounded-xl"
+                                    placeholder="e.g. Chasing deals!"
+                                    className="h-14 bg-muted/40 border-none rounded-2xl shadow-inner font-bold"
                                 />
                             </div>
                         </div>
 
-                        <div className="space-y-4 pt-4 border-t">
-                            <div className="grid grid-cols-1 gap-4">
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] uppercase font-bold opacity-60">Where do you call home? (City)</Label>
+                        {/* Location & Personal Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-primary/5">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Where do you call home? (City)</Label>
+                                <div className="relative">
+                                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
                                     <Input 
                                         value={formData.city}
                                         onChange={e => setFormData(prev => ({ ...prev, city: e.target.value }))}
-                                        placeholder="Dar es Salaam..."
-                                        className="bg-muted/30 border-none rounded-xl"
+                                        placeholder="Current city..."
+                                        className="h-12 pl-11 bg-muted/40 border-none rounded-2xl shadow-inner"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] uppercase font-bold opacity-60">Where are your roots? (Hometown)</Label>
+                            </div>
+                            <div className="space-y-3">
+                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Where are your roots? (Hometown)</Label>
+                                <div className="relative">
+                                    <Building className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
                                     <Input 
                                         value={formData.hometown}
                                         onChange={e => setFormData(prev => ({ ...prev, hometown: e.target.value }))}
-                                        placeholder="Arusha..."
-                                        className="bg-muted/30 border-none rounded-xl"
+                                        placeholder="Original home..."
+                                        className="h-12 pl-11 bg-muted/40 border-none rounded-2xl shadow-inner"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] uppercase font-bold opacity-60">When did the world get lucky? (Birthday)</Label>
-                                    <Input 
-                                        type="date"
-                                        value={formData.birthDate}
-                                        onChange={e => setFormData(prev => ({ ...prev, birthDate: e.target.value }))}
-                                        className="bg-muted/30 border-none rounded-xl"
-                                    />
-                                </div>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3 pt-2">
+                            <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">When did the world get lucky? (Birthday)</Label>
+                            <div className="relative">
+                                <CalendarIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
+                                <Input 
+                                    type="date"
+                                    value={formData.birth_date}
+                                    onChange={e => setFormData(prev => ({ ...prev, birth_date: e.target.value }))}
+                                    className="h-12 pl-11 bg-muted/40 border-none rounded-2xl shadow-inner"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Visibility Toggles */}
+                        <div className="bg-primary/5 rounded-[2rem] p-6 space-y-4 border border-primary/10">
+                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/70 mb-4 px-1">Quick Visibility Toggles</h3>
+                            <div className="flex items-center justify-between bg-background/50 p-3 rounded-2xl">
+                                <span className="text-sm font-bold">Show Status Emoji</span>
+                                <Switch checked={privacySettings.show_status} onCheckedChange={(v) => setPrivacySettings(p => ({...p, show_status: v}))} />
+                            </div>
+                            <div className="flex items-center justify-between bg-background/50 p-3 rounded-2xl">
+                                <span className="text-sm font-bold">Show Locations</span>
+                                <Switch checked={privacySettings.show_location} onCheckedChange={(v) => setPrivacySettings(p => ({...p, show_location: v}))} />
+                            </div>
+                            <div className="flex items-center justify-between bg-background/50 p-3 rounded-2xl">
+                                <span className="text-sm font-bold">Show Birthday</span>
+                                <Switch checked={privacySettings.show_birthday} onCheckedChange={(v) => setPrivacySettings(p => ({...p, show_birthday: v}))} />
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Preview Side */}
-                <div className="space-y-6">
-                    <Label className="text-xs uppercase font-black tracking-widest opacity-60 flex items-center gap-2">
+                <div className="lg:col-span-2 space-y-6 lg:sticky lg:top-40 h-fit">
+                    <Label className="text-xs uppercase font-black tracking-widest opacity-60 flex items-center gap-2 px-1">
                         <Sparkles className="h-3 w-3 text-primary" /> Live Card Preview
                     </Label>
-                    <Card className="rounded-[2.5rem] overflow-hidden border-none shadow-2xl bg-gradient-to-br from-background to-primary/5">
-                        <CardHeader className="p-8 text-center border-b border-primary/5">
-                            <Avatar className="h-24 w-24 mx-auto mb-4 border-4 border-background shadow-lg">
+                    <Card className="rounded-[3rem] overflow-hidden border-none shadow-2xl bg-gradient-to-br from-background to-primary/5 ring-4 ring-primary/5">
+                        <CardHeader className="p-10 text-center border-b border-primary/5">
+                            <Avatar className="h-28 w-28 mx-auto mb-6 border-4 border-background shadow-2xl">
                                 <AvatarImage src={profile?.profilePictureUrl} />
-                                <AvatarFallback className="text-2xl">{profile?.displayName?.charAt(0)}</AvatarFallback>
+                                <AvatarFallback className="text-3xl font-black italic">{profile?.display_name?.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <h2 className="text-2xl font-black italic uppercase tracking-tighter">{profile?.displayName || 'Your Name'}</h2>
-                            <div className="mt-2 inline-flex items-center gap-1 bg-muted/50 px-3 py-1 rounded-full text-xs font-bold">
-                                <span>{formData.vibeEmoji}</span>
-                                <span>{formData.vibeStatus || 'Vibe pending...'}</span>
-                            </div>
+                            <h2 className="text-3xl font-black italic uppercase tracking-tighter">{profile?.display_name || 'Your Name'}</h2>
+                            
+                            {privacySettings.show_status && (
+                                <div className="mt-3 inline-flex items-center gap-2 bg-background/80 backdrop-blur-md border border-primary/10 px-4 py-1.5 rounded-full shadow-sm animate-in zoom-in-95">
+                                    <span className="text-xl">{formData.emoji_status}</span>
+                                    <span className="font-bold text-[10px] uppercase tracking-wider text-primary">{formData.vibeStatus || 'Vibe pending...'}</span>
+                                </div>
+                            )}
                         </CardHeader>
-                        <CardContent className="p-8 space-y-6">
-                            <p className={cn("text-center leading-relaxed", !formData.bio && "italic opacity-30")}>
-                                {formData.bio || "No bio drafted yet. Try the Estel assist button!"}
+                        <CardContent className="p-10 space-y-8">
+                            <p className={cn("text-center text-lg italic leading-relaxed", !formData.bio_snippet && "opacity-20")}>
+                                {formData.bio_snippet ? `"${formData.bio_snippet}"` : "Waiting for your story..."}
                             </p>
+                            
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="p-4 rounded-3xl bg-muted/20 border border-primary/5 text-center">
-                                    <MapPin className="h-4 w-4 mx-auto mb-1 text-primary opacity-50"/>
-                                    <p className="text-[10px] font-black uppercase opacity-40">City</p>
-                                    <p className="font-bold text-xs truncate">{formData.city || '???'}</p>
+                                <div className={cn("p-5 rounded-[2rem] bg-background/60 border border-primary/5 text-center shadow-sm transition-opacity", !privacySettings.show_location && "opacity-20")}>
+                                    <MapPin className="h-5 w-5 mx-auto mb-1.5 text-primary opacity-50"/>
+                                    <p className="text-[10px] font-black uppercase opacity-40 mb-1">City</p>
+                                    <p className="font-bold text-xs truncate uppercase tracking-tighter">{formData.city || '???'}</p>
                                 </div>
-                                <div className="p-4 rounded-3xl bg-muted/20 border border-primary/5 text-center">
-                                    <Building className="h-4 w-4 mx-auto mb-1 text-primary opacity-50"/>
-                                    <p className="text-[10px] font-black uppercase opacity-40">Hometown</p>
-                                    <p className="font-bold text-xs truncate">{formData.hometown || '???'}</p>
+                                <div className={cn("p-5 rounded-[2rem] bg-background/60 border border-primary/5 text-center shadow-sm transition-opacity", !privacySettings.show_location && "opacity-20")}>
+                                    <Building className="h-5 w-5 mx-auto mb-1.5 text-primary opacity-50"/>
+                                    <p className="text-[10px] font-black uppercase opacity-40 mb-1">Home</p>
+                                    <p className="font-bold text-xs truncate uppercase tracking-tighter">{formData.hometown || '???'}</p>
                                 </div>
                             </div>
+
+                            {privacySettings.show_birthday && formData.birth_date && (
+                                <div className="bg-primary/5 p-4 rounded-full border border-primary/10 flex items-center justify-center gap-3 animate-in fade-in duration-1000">
+                                    <Sparkles className="h-4 w-4 text-primary animate-pulse" />
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Born: {formData.birth_date}</span>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
-                    <div className="p-6 bg-primary/5 rounded-3xl border-2 border-dashed border-primary/20 text-center">
-                        <p className="text-xs font-medium text-primary">Tip: Your listings will also appear below this card on your profile!</p>
+                    
+                    <div className="p-8 bg-muted/30 rounded-[2.5rem] border-2 border-dashed border-primary/10 text-center relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:rotate-12 transition-transform">
+                             <Sparkles className="h-20 w-20 text-primary" />
+                        </div>
+                        <p className="text-xs font-bold text-primary/80 relative z-10 leading-relaxed italic">"Simu Ze2 is better with a friendly bio! Estel loves sharing interesting profiles with the community."</p>
                     </div>
                 </div>
             </div>

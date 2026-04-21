@@ -13,7 +13,7 @@ service cloud.firestore {
     // Helper to check if profile is public
     function isProfilePublic(userId) {
       let user = get(/databases/$(database)/documents/users/$(userId)).data;
-      return user.is_private_profile == false || user.is_private_profile == null;
+      return user.is_private == false || user.is_private == null;
     }
 
     // Privacy: Secure user context for AI assistant
@@ -22,9 +22,9 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Basic profile (name, avatar) is always readable
-      // Full data requires being a follower if profile is private
+      // Basic profile is readable for "Locked" UI
       allow get: if isSignedIn();
+      // Detailed read requires follower status if profile is private
       allow read: if isSignedIn() && (isProfilePublic(userId) || isFollower(userId) || isOwner(userId));
       allow create: if isOwner(userId);
       allow update: if isOwner(userId);

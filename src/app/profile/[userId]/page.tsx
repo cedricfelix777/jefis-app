@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, Grid, UserPlus, Check, MessageCircle, User as UserIcon, Building, Store, Bookmark, Lock, ShieldAlert } from 'lucide-react';
+import { Edit, UserPlus, Check, MessageCircle, User as UserIcon, Building, Lock, ShieldAlert, MapPin, Sparkles } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,23 +23,23 @@ type AccountType = 'person' | 'company' | 'shop';
 
 type UserProfile = {
     id: string;
-    displayName: string;
+    display_name: string;
     email: string;
-    bio: string;
+    bio_snippet: string;
+    emoji_status?: string;
     vibeStatus?: string;
-    vibeEmoji?: string;
     hometown?: string;
     city?: string;
-    birthDate?: string;
+    birth_date?: string;
     profilePictureUrl?: string;
     createdAt: string;
     accountType?: AccountType;
     verificationStatus?: 'verified' | 'new' | 'unverified';
-    is_private_profile?: boolean;
-    privacy_map?: {
-        show_dob?: boolean;
+    is_private?: boolean;
+    privacy_settings?: {
+        show_birthday?: boolean;
         show_location?: boolean;
-        show_hometown?: boolean;
+        show_status?: boolean;
     };
 };
 
@@ -68,7 +68,8 @@ export default function ProfilePage() {
     }, [followers, currentUser?.uid]);
 
     const isOwnProfile = currentUser?.uid === userId;
-    const isLocked = profile?.is_private_profile && !isFollowing && !isOwnProfile;
+    // Check privacy settings: is_private means only followers can see full details
+    const isLocked = profile?.is_private && !isFollowing && !isOwnProfile;
 
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId || isLocked) return null;
@@ -91,91 +92,121 @@ export default function ProfilePage() {
         } else {
             setDocumentNonBlocking(followDocRef, { timestamp: serverTimestamp() }, {});
             setDocumentNonBlocking(myFollowingRef, { timestamp: serverTimestamp() }, {});
-            toast({ title: "Follow Request Sent / Followed" });
+            toast({ title: "Followed! 🌿" });
         }
     };
 
     if (isLocked) {
         return (
-            <div className="container max-w-2xl mx-auto py-24 px-4 text-center">
-                <Avatar className="h-32 w-32 mx-auto mb-6 border-4">
-                    <AvatarImage src={profile?.profilePictureUrl} />
-                    <AvatarFallback>{profile?.displayName?.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <h1 className="text-3xl font-bold mb-2">{profile?.displayName}</h1>
-                <div className="bg-muted p-8 rounded-3xl border-2 border-dashed border-primary/20 space-y-4">
-                    <Lock className="h-12 w-12 mx-auto text-primary opacity-50" />
-                    <h2 className="text-xl font-bold uppercase tracking-tight">This Profile is Private</h2>
-                    <p className="text-muted-foreground text-sm">Follow this user to see their full bio, location, and listings.</p>
-                    <Button onClick={handleFollowToggle} className="rounded-full px-8">
-                        <UserPlus className="mr-2 h-4 w-4" /> Follow to Unlock
-                    </Button>
+            <div className="container max-w-2xl mx-auto py-24 px-4 text-center space-y-8 animate-in fade-in duration-700">
+                <div className="relative inline-block">
+                    <Avatar className="h-32 w-32 mx-auto border-4 border-primary/10 shadow-2xl">
+                        <AvatarImage src={profile?.profilePictureUrl} />
+                        <AvatarFallback className="text-4xl font-black italic">{profile?.display_name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="absolute -bottom-2 -right-2 bg-background p-2 rounded-full shadow-lg border-2 border-primary/20">
+                        <Lock className="h-6 w-6 text-primary" />
+                    </div>
                 </div>
+                
+                <div>
+                    <h1 className="text-4xl font-black italic uppercase tracking-tighter mb-2">{profile?.display_name}</h1>
+                    <VerificationBadge status={profile?.verificationStatus} />
+                </div>
+
+                <Card className="bg-muted/30 p-10 rounded-[2.5rem] border-2 border-dashed border-primary/20 space-y-6">
+                    <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                        <ShieldAlert className="h-8 w-8 text-primary" />
+                    </div>
+                    <div>
+                        <h2 className="text-2xl font-bold uppercase tracking-tight">This Profile is Locked</h2>
+                        <p className="text-muted-foreground text-sm max-w-sm mx-auto mt-2 leading-relaxed">
+                            Follow {profile?.display_name} to see their friendly bio, location, and latest business listings.
+                        </p>
+                    </div>
+                    <Button onClick={handleFollowToggle} className="rounded-full px-12 h-14 text-lg shadow-xl shadow-primary/20 gap-3 group">
+                        <UserPlus className="h-5 w-5 transition-transform group-hover:scale-110" /> 
+                        Follow to Unlock
+                    </Button>
+                </Card>
             </div>
         );
     }
 
     return (
         <div className="container max-w-4xl mx-auto py-8 px-4 pb-24 space-y-8">
-            <Card className="overflow-hidden border-none shadow-xl bg-gradient-to-br from-background to-primary/5">
-                <CardHeader className="flex flex-col md:flex-row items-center gap-6 p-8">
-                    <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
+            <Card className="overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-gradient-to-br from-background to-primary/5">
+                <CardHeader className="flex flex-col md:flex-row items-center gap-8 p-10">
+                    <Avatar className="h-28 w-28 border-4 border-background shadow-xl">
                         <AvatarImage src={profile?.profilePictureUrl} />
-                        <AvatarFallback className="text-2xl">{profile?.displayName?.charAt(0)}</AvatarFallback>
+                        <AvatarFallback className="text-3xl font-black italic">{profile?.display_name?.charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 text-center md:text-left space-y-2">
+                    <div className="flex-1 text-center md:text-left space-y-3">
                         <div className="flex flex-col md:flex-row md:items-center gap-3">
-                            <h1 className="text-3xl font-black italic uppercase tracking-tighter">{profile?.displayName}</h1>
+                            <h1 className="text-4xl font-black italic uppercase tracking-tighter">{profile?.display_name}</h1>
                             <div className="flex justify-center md:justify-start gap-2">
                                 <VerificationBadge status={profile?.verificationStatus} />
-                                {profile?.vibeEmoji && <Badge variant="secondary" className="rounded-full">{profile.vibeEmoji} {profile.vibeStatus}</Badge>}
+                                {profile?.privacy_settings?.show_status && profile.emoji_status && (
+                                    <Badge variant="secondary" className="rounded-full px-3 py-1 gap-1.5 shadow-sm border-primary/10">
+                                        <span className="text-lg leading-none">{profile.emoji_status}</span>
+                                        <span className="font-bold text-[10px] uppercase tracking-wider">{profile.vibeStatus}</span>
+                                    </Badge>
+                                )}
                             </div>
                         </div>
-                        <div className="flex flex-wrap justify-center md:justify-start gap-4 text-sm text-muted-foreground">
-                            {profile?.privacy_map?.show_location && profile.city && <span className="flex items-center gap-1"><UserIcon className="h-3 w-3"/> {profile.city}</span>}
-                            {profile?.privacy_map?.show_hometown && profile.hometown && <span className="flex items-center gap-1"><Building className="h-3 w-3"/> From {profile.hometown}</span>}
+                        <div className="flex flex-wrap justify-center md:justify-start gap-4 text-xs font-black uppercase tracking-widest text-muted-foreground/80">
+                            {profile?.privacy_settings?.show_location && profile.city && (
+                                <span className="flex items-center gap-1.5 bg-background/50 px-3 py-1 rounded-full"><MapPin className="h-3 w-3 text-primary"/> {profile.city}</span>
+                            )}
+                            {profile?.privacy_settings?.show_location && profile.hometown && (
+                                <span className="flex items-center gap-1.5 bg-background/50 px-3 py-1 rounded-full"><Building className="h-3 w-3 text-primary"/> From {profile.hometown}</span>
+                            )}
+                            {profile?.privacy_settings?.show_birthday && profile.birth_date && (
+                                <span className="flex items-center gap-1.5 bg-background/50 px-3 py-1 rounded-full"><Sparkles className="h-3 w-3 text-primary"/> Born {profile.birth_date}</span>
+                            )}
                         </div>
                     </div>
                     <div className="flex gap-2">
                         {isOwnProfile ? (
-                            <Button onClick={() => router.push('/profile/edit')} className="rounded-full shadow-lg">
-                                <Edit className="mr-2 h-4 w-4" /> Edit Bio
+                            <Button onClick={() => router.push('/profile/edit')} className="rounded-full shadow-lg h-12 px-6 gap-2">
+                                <Edit className="h-4 w-4" /> Edit Vibe
                             </Button>
                         ) : (
                             <>
-                                <Button variant={isFollowing ? "default" : "outline"} onClick={handleFollowToggle} className="rounded-full">
-                                    {isFollowing ? <Check className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                                <Button variant={isFollowing ? "default" : "outline"} onClick={handleFollowToggle} className="rounded-full h-12 w-12 shadow-md">
+                                    {isFollowing ? <Check className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
                                 </Button>
-                                <Button onClick={() => router.push(`/messages/${[currentUser?.uid, userId].sort().join('_')}`)} className="rounded-full shadow-lg">
-                                    <MessageCircle className="h-4 w-4" />
+                                <Button onClick={() => router.push(`/messages/${[currentUser?.uid, userId].sort().join('_')}`)} className="rounded-full h-12 w-12 shadow-lg bg-primary text-primary-foreground">
+                                    <MessageCircle className="h-5 w-5" />
                                 </Button>
                             </>
                         )}
                         <UserActionsMenu reportedUserId={userId} />
                     </div>
                 </CardHeader>
-                <CardContent className="px-8 pb-8">
-                    <p className="text-lg leading-relaxed">{profile?.bio || "Exploring Simu Ze2! 🌿"}</p>
+                <CardContent className="px-10 pb-10">
+                    <p className="text-xl leading-relaxed text-foreground/90 font-medium italic">"{profile?.bio_snippet || "Exploring Simu Ze2! 🌿"}"</p>
                 </CardContent>
             </Card>
 
             <Tabs defaultValue="listings" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto mb-8 bg-muted/50 rounded-full h-12 p-1">
-                    <TabsTrigger value="listings" className="rounded-full data-[state=active]:shadow-md">Listings</TabsTrigger>
-                    <TabsTrigger value="saved" disabled={!isOwnProfile} className="rounded-full data-[state=active]:shadow-md">Saved</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto mb-10 bg-muted/50 rounded-full h-14 p-1.5">
+                    <TabsTrigger value="listings" className="rounded-full data-[state=active]:shadow-xl font-black uppercase italic tracking-tighter">Listings</TabsTrigger>
+                    <TabsTrigger value="saved" disabled={!isOwnProfile} className="rounded-full data-[state=active]:shadow-xl font-black uppercase italic tracking-tighter">Saved</TabsTrigger>
                 </TabsList>
                 <TabsContent value="listings" className="space-y-6">
                     {areListingsLoading ? (
-                        <div className="grid sm:grid-cols-2 gap-6">
-                            {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-64 w-full rounded-2xl" />)}
+                        <div className="grid sm:grid-cols-2 gap-8">
+                            {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-72 w-full rounded-[2rem]" />)}
                         </div>
                     ) : listings?.length ? (
-                        <div className="grid sm:grid-cols-2 gap-6">
+                        <div className="grid sm:grid-cols-2 gap-8">
                             {listings.map(listing => <ProductCard key={listing.id} product={listing} />)}
                         </div>
                     ) : (
-                        <div className="text-center py-20 bg-muted/20 rounded-3xl border-2 border-dashed">
-                            <p className="text-muted-foreground italic">No items listed yet.</p>
+                        <div className="text-center py-24 bg-muted/20 rounded-[3rem] border-4 border-dashed border-primary/5">
+                            <Lock className="h-16 w-16 mx-auto mb-4 opacity-10 text-primary" />
+                            <p className="text-muted-foreground font-bold italic">No business listings shared yet.</p>
                         </div>
                     )}
                 </TabsContent>

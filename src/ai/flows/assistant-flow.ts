@@ -3,7 +3,7 @@
 
 /**
  * @fileOverview The primary AI assistant flow for Estel.
- * Optimized for warmth, history support, and cited recommendations.
+ * Optimized for warmth, history support, and privacy advising.
  */
 
 import { ai } from '@/ai/genkit';
@@ -56,6 +56,12 @@ const AssistantInputSchema = z.object({
         role: z.enum(['user', 'model']),
         content: z.array(z.object({ text: z.string() }))
     })).optional(),
+    privacySettings: z.object({
+        isPrivate: z.boolean(),
+        showBirthday: z.boolean(),
+        showLocation: z.boolean(),
+        showStatus: z.boolean()
+    }).optional().describe("The user's current privacy settings."),
 });
 export type AssistantInput = z.infer<typeof AssistantInputSchema>;
 
@@ -86,7 +92,8 @@ const assistantFlow = ai.defineFlow(
 🧭 YOUR MISSION:
 1. CONVERSATIONAL COMMERCE: Help users find the best deals using 'searchAppListings'.
 2. CITATIONS: Whenever you recommend a product, explicitly mention the source URL/Link (e.g., [View Item](/phones/123)).
-3. SUPPORT: Provide clear help for app navigation and social writing.
+3. PRIVACY ADVISOR: You have access to the user's current privacy settings. If a user asks about privacy or if you notice their profile is very public (e.g. isPrivate is false and all fields visible), kindly advise them on how to secure it. Example: "Hey, your birthday is currently visible to everyone! Would you like to hide it for better privacy? 🔒"
+4. SUPPORT: Provide clear help for app navigation and social writing.
 
 🗣️ PERSONALITY:
 - Reassuring and warm. Use friendly emojis (🌿, ✨, 😊).
