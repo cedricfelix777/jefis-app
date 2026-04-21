@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview Core logic for Logo Crush (Bubble Shooter mechanics).
  * Handles coordinate systems, cluster detection, and procedural levels.
@@ -11,14 +12,14 @@ export const GRID_WIDTH = 8; // Number of bubbles per row
 export const GRID_HEIGHT = 12;
 
 export const ICON_SET = [
-  { id: 'phone', icon: Smartphone, color: 'text-blue-500', bg: 'bg-blue-500/20' },
-  { id: 'car', icon: Car, color: 'text-red-500', bg: 'bg-red-500/20' },
-  { id: 'shirt', icon: Shirt, color: 'text-green-500', bg: 'bg-green-500/20' },
-  { id: 'zap', icon: Zap, color: 'text-yellow-500', bg: 'bg-yellow-500/20' },
-  { id: 'heart', icon: Heart, color: 'text-pink-500', bg: 'bg-pink-500/20' },
-  { id: 'star', icon: Star, color: 'text-purple-500', bg: 'bg-purple-500/20' },
-  { id: 'cart', icon: ShoppingCart, color: 'text-orange-500', bg: 'bg-orange-500/20' },
-  { id: 'home', icon: Home, color: 'text-indigo-500', bg: 'bg-indigo-500/20' },
+  { id: 'phone', icon: Smartphone, color: 'text-blue-500', bg: 'bg-blue-500/20', theme: 'sky' },
+  { id: 'car', icon: Car, color: 'text-red-500', bg: 'bg-red-500/20', theme: 'sunset' },
+  { id: 'shirt', icon: Shirt, color: 'text-green-500', bg: 'bg-green-500/20', theme: 'forest' },
+  { id: 'zap', icon: Zap, color: 'text-yellow-500', bg: 'bg-yellow-500/20', theme: 'lightning' },
+  { id: 'heart', icon: Heart, color: 'text-pink-500', bg: 'bg-pink-500/20', theme: 'love' },
+  { id: 'star', icon: Star, color: 'text-purple-500', bg: 'bg-purple-500/20', theme: 'cosmic' },
+  { id: 'cart', icon: ShoppingCart, color: 'text-orange-500', bg: 'bg-orange-500/20', theme: 'market' },
+  { id: 'home', icon: Home, color: 'text-indigo-500', bg: 'bg-indigo-500/20', theme: 'ocean' },
 ];
 
 export type Bubble = {
@@ -54,6 +55,7 @@ export function pixelToGrid(x: number, y: number) {
 
 /**
  * Procedurally generates a level based on difficulty and level ID.
+ * Level 1 is simple (2 types, 3 rows), progression is tougher but solvability is high.
  */
 export function generateLevel(levelId: number) {
   const seed = levelId * 1337;
@@ -62,14 +64,18 @@ export function generateLevel(levelId: number) {
     return x - Math.floor(x);
   };
 
-  const rowsToFill = Math.min(4 + Math.floor(levelId / 20), 8);
-  const typesCount = Math.min(3 + Math.floor(levelId / 25), 8);
+  // SCALE: Start very simple, increase rows and types
+  const rowsToFill = Math.min(3 + Math.floor(levelId / 15), 9);
+  const typesCount = Math.min(2 + Math.floor(levelId / 20), 8);
   
   const grid: (Bubble | null)[][] = Array.from({ length: GRID_HEIGHT }, () => Array(GRID_WIDTH).fill(null));
 
   for (let r = 0; r < rowsToFill; r++) {
     for (let c = 0; c < GRID_WIDTH; c++) {
-      if (pseudoRandom(r * GRID_WIDTH + c) > 0.15) { // 15% gaps
+      // Level 1 has 0% gaps (solid block), higher levels have more complexity
+      const gapChance = levelId === 1 ? 0 : Math.min(0.2, levelId * 0.005);
+      
+      if (pseudoRandom(r * GRID_WIDTH + c) > gapChance) { 
         const typeIndex = Math.floor(pseudoRandom(r + c * 7) * typesCount);
         const { x, y } = gridToPixel(r, c);
         grid[r][c] = {

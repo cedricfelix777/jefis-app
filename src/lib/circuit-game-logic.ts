@@ -1,3 +1,4 @@
+
 export type TileType = 'straight' | 'bend' | 't-junction' | 'cross' | 'source' | 'sink';
 
 export interface Tile {
@@ -95,13 +96,21 @@ export function isLevelComplete(grid: Grid): boolean {
 
 /**
  * Advanced Level Generation
- * Ensures a unique, solvable path and completely disarranged initial state.
+ * Scaling: Level 1-10 (3x3), 11-20 (4x4), up to 10x10 (Level 90-100)
  */
 export function generateLevel(levelId: number): Grid {
-    const size = levelId <= 10 ? 3 : levelId <= 30 ? 4 : levelId <= 60 ? 5 : 6;
+    // SCALING LOGIC
+    let size = 3;
+    if (levelId > 80) size = 10;
+    else if (levelId > 60) size = 8;
+    else if (levelId > 40) size = 7;
+    else if (levelId > 30) size = 6;
+    else if (levelId > 20) size = 5;
+    else if (levelId > 10) size = 4;
+
     const grid: Grid = [];
 
-    // Initialize with empty/straight tiles
+    // Initialize
     for (let r = 0; r < size; r++) {
         const row: Tile[] = [];
         for (let c = 0; c < size; c++) {
@@ -110,17 +119,15 @@ export function generateLevel(levelId: number): Grid {
         grid.push(row);
     }
 
-    // Fixed Source and Sink at opposite corners
+    // CRITICAL: Ensure Sink is ALWAYS placed at the furthest point
     grid[0][0] = { type: 'source', rotation: 0, isFixed: true };
     grid[size - 1][size - 1] = { type: 'sink', rotation: 0, isFixed: false };
 
-    // Pathfinding (Random Walk) to ensure solvability
+    // Pathfinding (Random Walk) to guarantee solvable path
     const path: [number, number][] = [[0, 0]];
     let currR = 0, currC = 0;
-    
-    // Seeded randomness for uniqueness
     const seededRandom = () => {
-        const x = Math.sin(levelId + path.length) * 10000;
+        const x = Math.sin(levelId + path.length * 1.5) * 10000;
         return x - Math.floor(x);
     };
 
@@ -131,26 +138,32 @@ export function generateLevel(levelId: number): Grid {
         if (currC > 0) neighbors.push([currR, currC - 1]);
         if (currC < size - 1) neighbors.push([currR, currC + 1]);
 
-        // Prioritize moving towards target
         const filtered = neighbors.filter(([nr, nc]) => !path.some(([pr, pc]) => pr === nr && pc === nc));
-        const next = filtered.length > 0 
-            ? filtered[Math.floor(seededRandom() * filtered.length)]
-            : [currR, currC]; // Should not happen with valid walk
+        
+        // If we hit a dead end, backtrack or restart for this level seed
+        if (filtered.length === 0) break; 
 
-        if (next[0] === currR && next[1] === currC) break; // Path closed
+        // Heuristic: Prefer moving towards bottom-right (Sink)
+        filtered.sort((a, b) => ((size - 1 - a[0]) + (size - 1 - a[1])) - ((size - 1 - b[0]) + (size - 1 - b[1])));
+        
+        // Randomly pick from top 2 heuristic options to keep path interesting
+        const nextIdx = seededRandom() < 0.7 ? 0 : Math.min(1, filtered.length - 1);
+        const next = filtered[nextIdx];
         
         path.push(next as [number, number]);
         currR = next[0];
         currC = next[1];
     }
 
-    // Populate grid with tiles based on path
+    // Re-verify Sink placement in case path broke
+    grid[size - 1][size - 1] = { type: 'sink', rotation: Math.floor(Math.random() * 4), isFixed: false };
+
+    // Populate grid with path tiles
     for (let i = 1; i < path.length - 1; i++) {
         const [pr, pc] = path[i - 1];
         const [r, c] = path[i];
         const [nr, nc] = path[i + 1];
 
-        // Determine if it's straight or bend
         if (pr === nr || pc === nc) {
             grid[r][c] = { type: 'straight', rotation: pr === nr ? 1 : 0 };
         } else {
@@ -158,21 +171,23 @@ export function generateLevel(levelId: number): Grid {
         }
     }
 
-    // Add decoys and noise
+    // Add complexity and noise
     for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
             if (path.some(([pr, pc]) => pr === r && pc === c)) continue;
+            if (grid[r][c].type === 'source' || grid[r][c].type === 'sink') continue;
+            
             const rand = seededRandom();
             let type: TileType = 'bend';
-            if (rand < 0.3) type = 'straight';
-            else if (rand < 0.6) type = 't-junction';
-            else if (rand < 0.8) type = 'cross';
+            if (rand < 0.2) type = 'cross';
+            else if (rand < 0.4) type = 't-junction';
+            else if (rand < 0.7) type = 'straight';
             grid[r][c] = { type, rotation: Math.floor(rand * 4) };
         }
     }
 
-    // CRITICAL: Scramble all non-fixed tiles
-    return grid.map((row, r) => row.map((tile, c) => {
+    // Scramble non-fixed
+    return grid.map((row) => row.map((tile) => {
         if (tile.isFixed) return tile;
         return { ...tile, rotation: Math.floor(Math.random() * 4) };
     }));

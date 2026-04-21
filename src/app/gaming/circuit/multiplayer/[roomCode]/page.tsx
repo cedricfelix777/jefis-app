@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -11,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Grid, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { Progress } from '@/components/ui/progress';
+import { GameChat } from '@/components/game-chat';
 
 export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(params);
@@ -116,6 +118,8 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
             "min-h-screen transition-colors duration-1000 p-4 pb-24 relative overflow-hidden",
             isLevelJustWon ? "bg-indigo-950" : "bg-slate-950"
         )}>
+             <GameChat roomCode={roomCode} gameType="circuit" />
+             
              {/* SUCCESS LIGHTNING OVERLAY */}
              {isLevelJustWon && (
                 <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
@@ -228,14 +232,6 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
                 }
                 .animate-lightning-mp {
                     animation: lightning-mp 0.3s ease-out infinite;
-                }
-                @keyframes flow-mp {
-                    from { stroke-dashoffset: 20; }
-                    to { stroke-dashoffset: 0; }
-                }
-                .electric-flow {
-                    stroke-dasharray: 8, 12;
-                    animation: flow-mp 0.4s linear infinite;
                 }
             `}</style>
         </div>

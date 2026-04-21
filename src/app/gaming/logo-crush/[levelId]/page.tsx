@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -41,13 +42,28 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
     const canvasRef = useRef<HTMLDivElement>(null);
 
+    // Theme Backgrounds
+    const backgrounds = [
+        "from-blue-900 to-slate-950",      // Ocean
+        "from-orange-900/40 to-slate-950", // Sunset
+        "from-indigo-900/40 to-slate-950", // Cosmic
+        "from-green-900/30 to-slate-950",  // Forest
+        "from-purple-900/40 to-slate-950", // Royal
+    ];
+    const levelBg = backgrounds[levelId % backgrounds.length];
+
     const initLevel = useCallback(() => {
         const newGrid = generateLevel(levelId);
         setGrid(newGrid);
-        setCurrentProjectile(ICON_SET[Math.floor(Math.random() * 4)].id);
-        setNextProjectile(ICON_SET[Math.floor(Math.random() * 4)].id);
+        
+        // Use fewer types for early levels
+        const typesCount = Math.min(2 + Math.floor(levelId / 20), 8);
+        setCurrentProjectile(ICON_SET[Math.floor(Math.random() * typesCount)].id);
+        setNextProjectile(ICON_SET[Math.floor(Math.random() * typesCount)].id);
+        
         setStatus('playing');
         setScore(0);
+        setShotsCount(30 - Math.min(10, Math.floor(levelId / 10))); // Scaling shots
     }, [levelId]);
 
     useEffect(() => {
@@ -64,12 +80,14 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         const mouseX = clientX - rect.left;
         const mouseY = clientY - rect.top;
         
-        // Cannon position is bottom center
         const cannonX = rect.width / 2;
         const cannonY = rect.height - 40;
         
         const angle = Math.atan2(mouseY - cannonY, mouseX - cannonX);
-        setAimAngle(angle);
+        // Constrain angle so you can't shoot backwards
+        if (angle < -0.2 && angle > -Math.PI + 0.2) {
+             setAimAngle(angle);
+        }
     };
 
     const handleShoot = () => {
@@ -78,22 +96,18 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         setStatus('animating');
         setShotsCount(prev => prev - 1);
 
-        // Simulation: Instead of full projectile physics, we find the first empty grid cell along the ray
-        // This is an optimized mobile-first implementation
         let hitRow = -1;
         let hitCol = -1;
 
-        // Trace ray from cannon
         const startX = (GRID_WIDTH * BUBBLE_DIAMETER) / 2;
         const startY = GRID_HEIGHT * BUBBLE_DIAMETER - 40;
         const dx = Math.cos(aimAngle);
         const dy = Math.sin(aimAngle);
 
-        for (let t = 0; t < 1000; t += 5) {
+        for (let t = 0; t < 1200; t += 5) {
             const px = startX + dx * t;
             const py = startY + dy * t;
 
-            // Wall bounce
             const maxWidth = GRID_WIDTH * BUBBLE_DIAMETER;
             if (px < 0 || px > maxWidth) break; 
             if (py < 0) break;
@@ -101,8 +115,7 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             const { row, col } = pixelToGrid(px, py);
             if (row >= 0 && row < GRID_HEIGHT && col >= 0 && col < GRID_WIDTH) {
                 if (grid[row][col]) {
-                  // Hit something! Backtrack to find empty neighbor
-                  const prevPos = pixelToGrid(px - dx * 10, py - dy * 10);
+                  const prevPos = pixelToGrid(px - dx * 15, py - dy * 15);
                   hitRow = prevPos.row;
                   hitCol = prevPos.col;
                   break;
@@ -110,12 +123,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             }
         }
 
-        // If no hit, we might have hit the ceiling
         if (hitRow === -1) {
-            const topY = 0;
-            const distToTop = (startY - topY) / Math.abs(dy);
-            const topX = startX + dx * distToTop;
-            const { row, col } = pixelToGrid(topX, BUBBLE_RADIUS);
+            const { row, col } = pixelToGrid(startX + dx * 1000, 10);
             hitRow = 0;
             hitCol = Math.max(0, Math.min(GRID_WIDTH - 1, col));
         }
@@ -135,22 +144,22 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         const newGrid = [...grid];
         newGrid[r][c] = newBubble;
 
-        // Check for matches
         const cluster = findMatchCluster(newGrid, r, c);
         if (cluster.length >= 3) {
             cluster.forEach(b => { newGrid[b.row][b.col] = null; });
             const falling = findFallingBubbles(newGrid);
             falling.forEach(b => { newGrid[b.row][b.col] = null; });
             
-            setScore(prev => prev + cluster.length * 10 + falling.length * 20);
-            toast({ title: "Boom!", description: `Cleared ${cluster.length + falling.length} icons!` });
+            setScore(prev => prev + cluster.length * 10 + falling.length * 25);
+            if (window.navigator.vibrate) window.navigator.vibrate(20);
         }
 
         setGrid(newGrid);
-        setCurrentProjectile(nextProjectile);
-        setNextProjectile(ICON_SET[Math.floor(Math.random() * ICON_SET.length)].id);
         
-        // Check win/loss
+        const typesCount = Math.min(2 + Math.floor(levelId / 20), 8);
+        setCurrentProjectile(nextProjectile);
+        setNextProjectile(ICON_SET[Math.floor(Math.random() * typesCount)].id);
+        
         const isClear = newGrid.every(row => row.every(cell => cell === null));
         if (isClear) {
             handleWin();
@@ -178,12 +187,12 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
     const projectileIcon = ICON_SET.find(i => i.id === currentProjectile);
     const nextIcon = ICON_SET.find(i => i.id === nextProjectile);
 
-    if (grid.length === 0) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+    if (grid.length === 0) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary" /></div>;
 
     return (
         <div className={cn(
-            "min-h-screen transition-colors duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative",
-            status === 'won' ? "bg-indigo-950" : "bg-slate-950"
+            "min-h-screen transition-all duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative bg-gradient-to-b",
+            status === 'won' ? "from-indigo-800 to-black" : levelBg
         )}>
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 relative z-10">
                 <Button variant="ghost" onClick={() => router.push('/gaming/logo-crush')} className="text-white hover:bg-white/10">
@@ -194,7 +203,7 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
                     <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Score: {score}</p>
                 </div>
                 <div className={cn(
-                    "flex items-center gap-2 font-mono text-xl font-black px-4 py-1 rounded-full bg-slate-900 border border-white/10",
+                    "flex items-center gap-2 font-mono text-xl font-black px-4 py-1 rounded-full bg-slate-900/80 backdrop-blur border border-white/10 shadow-xl",
                     shotsLeft < 5 ? "text-red-500 animate-pulse" : "text-yellow-400"
                 )}>
                     <Target className="h-5 w-5" />
@@ -205,20 +214,20 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             <main className="flex-1 flex flex-col items-center justify-center relative z-10 touch-none" onMouseMove={handleMouseMove} onTouchMove={handleMouseMove} onClick={handleShoot}>
                 <div 
                     ref={canvasRef}
-                    className="relative bg-slate-900/50 border-4 border-slate-800 rounded-3xl overflow-hidden shadow-2xl"
+                    className="relative bg-slate-900/40 border-4 border-white/5 rounded-[2.5rem] overflow-hidden shadow-2xl backdrop-blur-sm"
                     style={{ 
                         width: GRID_WIDTH * BUBBLE_DIAMETER, 
                         height: GRID_HEIGHT * BUBBLE_DIAMETER,
                         maxWidth: '95vw'
                     }}
                 >
-                    {/* Bubbles */}
+                    {/* Grid Bubbles */}
                     {grid.map((row, r) => row.map((bubble, c) => (
                         bubble && (
                             <div 
                                 key={bubble.id}
                                 className={cn(
-                                    "absolute rounded-full flex items-center justify-center shadow-lg border-2 border-white/10 transition-all duration-300",
+                                    "absolute rounded-full flex items-center justify-center shadow-lg border-2 border-white/20 transition-all duration-300 animate-in zoom-in",
                                     ICON_SET.find(i => i.id === bubble.type)?.bg
                                 )}
                                 style={{
@@ -235,46 +244,50 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
                         )
                     )))}
 
-                    {/* Aiming Line */}
+                    {/* Aiming Beam */}
                     {status === 'playing' && (
                         <div 
-                            className="absolute bottom-10 left-1/2 w-0.5 bg-primary/30 origin-bottom pointer-events-none"
+                            className="absolute bottom-10 left-1/2 w-0.5 bg-gradient-to-t from-primary/80 to-transparent origin-bottom pointer-events-none"
                             style={{ 
                                 height: 500,
                                 transform: `translateX(-50%) rotate(${aimAngle + Math.PI/2}rad)`
                             }}
                         >
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-2 w-2 rounded-full bg-primary/60 shadow-[0_0_10px_rgba(var(--primary),0.8)]" />
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-4 w-4 rounded-full bg-primary/60 blur-[6px] animate-pulse" />
                         </div>
                     )}
 
-                    {/* Cannon */}
-                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center justify-center gap-4">
-                        <div className="h-12 w-12 rounded-full bg-slate-800 border-4 border-primary flex items-center justify-center relative overflow-hidden">
-                             {projectileIcon && React.createElement(projectileIcon.icon, { className: cn("h-6 w-6", projectileIcon.color) })}
+                    {/* Cannon Controls */}
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center justify-center gap-6 p-4">
+                        <div className="h-16 w-16 rounded-full bg-slate-800 border-4 border-primary flex items-center justify-center relative overflow-hidden shadow-2xl ring-4 ring-primary/20">
+                             {projectileIcon && React.createElement(projectileIcon.icon, { className: cn("h-8 w-8", projectileIcon.color) })}
+                             <div className="absolute inset-0 bg-white/5 pointer-events-none" />
                         </div>
-                        <div className="h-8 w-8 rounded-full bg-slate-800/50 border border-white/10 flex items-center justify-center opacity-60">
-                             {nextIcon && React.createElement(nextIcon.icon, { className: cn("h-4 w-4", nextIcon.color) })}
+                        <div className="h-10 w-10 rounded-full bg-slate-800/80 border border-white/20 flex items-center justify-center opacity-70">
+                             {nextIcon && React.createElement(nextIcon.icon, { className: cn("h-5 w-5", nextIcon.color) })}
                         </div>
                     </div>
                 </div>
             </main>
 
-            {/* End Game Modals */}
+            {/* Success Modal */}
             {status === 'won' && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-md">
-                    <Card className="max-w-sm w-full bg-slate-900 border-primary p-8 text-center space-y-8 animate-in zoom-in-110">
-                        <Trophy className="h-24 w-24 text-yellow-400 mx-auto animate-bounce" />
-                        <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white">LEVEL CLEAR!</h2>
-                        <div className="bg-white/5 p-4 rounded-2xl border border-white/10">
-                            <p className="text-muted-foreground font-black text-[10px] uppercase">Final Score</p>
-                            <p className="text-4xl font-black text-white">{score}</p>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-xl animate-in fade-in duration-500">
+                    <Card className="max-w-sm w-full bg-slate-900 border-primary/50 p-10 text-center space-y-8 animate-in zoom-in-110 shadow-[0_0_100px_rgba(var(--primary),0.3)]">
+                        <div className="relative inline-block">
+                            <Trophy className="h-28 w-28 text-yellow-400 animate-bounce" />
+                            <Sparkles className="absolute -top-4 -right-4 h-12 w-12 text-primary animate-pulse" />
+                        </div>
+                        <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white">LOGO MASTER!</h2>
+                        <div className="bg-white/5 p-5 rounded-2xl border border-white/10">
+                            <p className="text-muted-foreground font-black text-[10px] uppercase tracking-widest mb-1">Total Score</p>
+                            <p className="text-5xl font-black text-white">{score}</p>
                         </div>
                         <div className="grid gap-3">
-                            <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary" onClick={() => router.push(`/gaming/logo-crush/${levelId + 1}`)}>
+                            <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary hover:bg-primary/90 shadow-xl" onClick={() => router.push(`/gaming/logo-crush/${levelId + 1}`)}>
                                 Next Level <ChevronRight className="h-6 w-6" />
                             </Button>
-                            <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => router.push('/gaming/logo-crush')}>
+                            <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/gaming/logo-crush')}>
                                 Return to Map
                             </Button>
                         </div>
@@ -282,18 +295,19 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
                 </div>
             )}
 
+            {/* Defeat Modal */}
             {status === 'lost' && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
-                    <Card className="max-w-sm w-full bg-slate-900 border-red-500/50 p-8 text-center space-y-8 animate-in zoom-in-95">
-                        <AlertTriangle className="h-20 w-20 text-red-500 mx-auto" />
-                        <h2 className="text-4xl font-black italic uppercase tracking-tighter text-white">OUT OF SHOTS</h2>
-                        <p className="text-muted-foreground">The board is still standing. Try again?</p>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/90 backdrop-blur-md">
+                    <Card className="max-w-sm w-full bg-slate-950 border-red-500/30 p-10 text-center space-y-8 animate-in zoom-in-95">
+                        <AlertTriangle className="h-24 w-24 text-red-500 mx-auto" />
+                        <h2 className="text-4xl font-black italic uppercase tracking-tighter text-white">GRID STANDING</h2>
+                        <p className="text-muted-foreground font-medium">You've depleted your icon stock. Try again?</p>
                         <div className="grid gap-3">
-                            <Button size="lg" className="w-full h-16 text-xl rounded-full bg-red-600 hover:bg-red-500" onClick={() => window.location.reload()}>
-                                <RotateCcw className="mr-2" /> Re-attempt
+                            <Button size="lg" className="w-full h-16 text-xl rounded-full bg-red-600 hover:bg-red-500 shadow-xl" onClick={() => window.location.reload()}>
+                                <RotateCcw className="mr-2 h-5 w-5" /> Re-attempt
                             </Button>
-                            <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => router.push('/gaming/logo-crush')}>
-                                Abandon Level
+                            <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/gaming/logo-crush')}>
+                                Give Up
                             </Button>
                         </div>
                     </Card>
