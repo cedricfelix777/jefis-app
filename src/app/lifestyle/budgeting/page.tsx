@@ -9,7 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon, Loader2, Info } from 'lucide-react';
+import { PlusCircle, Trash2, TrendingUp, BarChart3, CloudUpload, CheckCircle2, CalendarDays, Wallet, PieChart as PieIcon, Loader2, Info, Coins, ArrowRightLeft } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -35,11 +35,31 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
+const CURRENCIES = [
+    { code: 'TZS', symbol: 'Sh', label: 'Tanzanian Shilling' },
+    { code: 'USD', symbol: '$', label: 'US Dollar' },
+    { code: 'KES', symbol: 'KSh', label: 'Kenyan Shilling' },
+    { code: 'UGX', symbol: 'USh', label: 'Ugandan Shilling' },
+    { code: 'EUR', symbol: '€', label: 'Euro' },
+    { code: 'GBP', symbol: '£', label: 'British Pound' },
+];
+
+// Mock rates relative to 1 TZS (Real apps should fetch from an API)
+const RATES_IN_TZS: Record<string, number> = {
+    TZS: 1,
+    USD: 2600,
+    KES: 20,
+    UGX: 0.7,
+    EUR: 2850,
+    GBP: 3300,
+};
+
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
   unitPrice: z.coerce.number().positive('Unit price must be positive'),
   amount: z.coerce.number(),
+  currency: z.string().default('TZS'),
   category: z.string().min(1, 'Category is required'),
   type: z.enum(['income', 'expense']),
   subdivision: z.enum(['cashInHand', 'cashAtBank', 'assets', 'other']).optional(),
@@ -59,7 +79,13 @@ export default function BudgetingPage() {
   const { toast } = useToast();
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [displayCurrency, setDisplayCurrency] = useState('TZS');
   const { user, firestore } = useFirebase();
+
+  // Converter State
+  const [convAmount, setConvAmount] = useState<string>('1');
+  const [convFrom, setConvFrom] = useState('USD');
+  const [convTo, setConvTo] = useState('TZS');
 
   useEffect(() => {
     const initialDateStr = searchParams.get('date');
@@ -77,11 +103,26 @@ export default function BudgetingPage() {
   
   const transactions = useMemo(() => rawTransactions || [], [rawTransactions]);
 
+  const convertValue = (amount: number, from: string, to: string) => {
+    const amountInTZS = amount * (RATES_IN_TZS[from] || 1);
+    return amountInTZS / (RATES_IN_TZS[to] || 1);
+  };
+
+  const formatCurrency = (val: number, code: string = displayCurrency) => {
+      return new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: code,
+          minimumFractionDigits: code === 'UGX' || code === 'TZS' ? 0 : 2,
+          maximumFractionDigits: code === 'UGX' || code === 'TZS' ? 0 : 2,
+      }).format(val);
+  };
+
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
     defaultValues: {
       type: 'expense',
       quantity: 1,
+      currency: 'TZS',
       description: '',
       category: '',
       unitPrice: 0,
@@ -106,8 +147,13 @@ export default function BudgetingPage() {
       return tDate >= start && tDate <= end;
     });
 
-    const income = periodTransactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-    const expenses = periodTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const income = periodTransactions
+        .filter(t => t.type === 'income')
+        .reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
+        
+    const expenses = periodTransactions
+        .filter(t => t.type === 'expense')
+        .reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     
     const days = eachDayOfInterval({ start, end });
     const trendData = days.map(d => {
@@ -117,20 +163,22 @@ export default function BudgetingPage() {
       });
       return {
         name: format(d, 'MMM dd'),
-        income: dayT.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0),
-        expense: dayT.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0),
+        income: dayT.filter(t => t.type === 'income').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0),
+        expense: dayT.filter(t => t.type === 'expense').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0),
       };
     });
 
     const expenseCategoryMap: Record<string, number> = {};
     periodTransactions.filter(t => t.type === 'expense').forEach(t => {
-      expenseCategoryMap[t.category] = (expenseCategoryMap[t.category] || 0) + t.amount;
+      const converted = convertValue(t.amount, t.currency || 'TZS', displayCurrency);
+      expenseCategoryMap[t.category] = (expenseCategoryMap[t.category] || 0) + converted;
     });
     const expenseCategoryData = Object.entries(expenseCategoryMap).map(([name, value]) => ({ name, value }));
 
     const incomeCategoryMap: Record<string, number> = {};
     periodTransactions.filter(t => t.type === 'income').forEach(t => {
-      incomeCategoryMap[t.category] = (incomeCategoryMap[t.category] || 0) + t.amount;
+      const converted = convertValue(t.amount, t.currency || 'TZS', displayCurrency);
+      incomeCategoryMap[t.category] = (incomeCategoryMap[t.category] || 0) + converted;
     });
     const incomeCategoryData = Object.entries(incomeCategoryMap).map(([name, value]) => ({ name, value }));
 
@@ -138,9 +186,9 @@ export default function BudgetingPage() {
   };
 
   const now = new Date();
-  const weekStats = useMemo(() => getPeriodStats(startOfWeek(now, { weekStartsOn: 1 }), endOfWeek(now, { weekStartsOn: 1 })), [transactions]);
-  const monthStats = useMemo(() => getPeriodStats(startOfMonth(now), endOfMonth(now)), [transactions]);
-  const yearStats = useMemo(() => getPeriodStats(startOfYear(now), endOfYear(now)), [transactions]);
+  const weekStats = useMemo(() => getPeriodStats(startOfWeek(now, { weekStartsOn: 1 }), endOfWeek(now, { weekStartsOn: 1 })), [transactions, displayCurrency]);
+  const monthStats = useMemo(() => getPeriodStats(startOfMonth(now), endOfMonth(now)), [transactions, displayCurrency]);
+  const yearStats = useMemo(() => getPeriodStats(startOfYear(now), endOfYear(now)), [transactions, displayCurrency]);
 
   const dailyTransactions = useMemo(() => {
     if (!date) return [];
@@ -153,16 +201,21 @@ export default function BudgetingPage() {
 
   const { income, expenses, balance, subdivisions } = useMemo(() => {
     const incomeT = dailyTransactions.filter(t => t.type === 'income');
-    const inc = incomeT.reduce((sum, t) => sum + t.amount, 0);
-    const exp = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+    const inc = incomeT.reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
+    const exp = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
+    
+    const calculateSub = (sub: string) => incomeT
+        .filter(t => t.subdivision === sub || (sub === 'other' && !t.subdivision))
+        .reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
+
     const subs = {
-        cashInHand: incomeT.filter(t => t.subdivision === 'cashInHand').reduce((sum, t) => sum + t.amount, 0),
-        cashAtBank: incomeT.filter(t => t.subdivision === 'cashAtBank').reduce((sum, t) => sum + t.amount, 0),
-        assets: incomeT.filter(t => t.subdivision === 'assets').reduce((sum, t) => sum + t.amount, 0),
-        other: incomeT.filter(t => t.subdivision === 'other' || !t.subdivision).reduce((sum, t) => sum + t.amount, 0),
+        cashInHand: calculateSub('cashInHand'),
+        cashAtBank: calculateSub('cashAtBank'),
+        assets: calculateSub('assets'),
+        other: calculateSub('other'),
     };
     return { income: inc, expenses: exp, balance: inc - exp, subdivisions: subs };
-  }, [dailyTransactions]);
+  }, [dailyTransactions, displayCurrency]);
 
   const last7DaysSummary = useMemo(() => {
     return Array.from({ length: 7 }).map((_, i) => {
@@ -173,11 +226,11 @@ export default function BudgetingPage() {
       });
       return {
         date: d,
-        income: dayT.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0),
-        expense: dayT.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0),
+        income: dayT.filter(t => t.type === 'income').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0),
+        expense: dayT.filter(t => t.type === 'expense').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0),
       };
     });
-  }, [transactions]);
+  }, [transactions, displayCurrency]);
 
   async function onSubmit(data: TransactionFormValues) {
     if (!user) {
@@ -188,10 +241,6 @@ export default function BudgetingPage() {
         toast({ variant: 'destructive', title: 'Missing Date', description: 'Please select a date for this transaction.' });
         return;
     }
-    if (!transactionsCollectionRef) {
-        toast({ variant: 'destructive', title: 'System Error', description: 'Could not connect to your transactions collection.' });
-        return;
-    }
 
     try {
         const newTransaction = {
@@ -199,10 +248,10 @@ export default function BudgetingPage() {
             date: Timestamp.fromDate(date),
             userId: user.uid,
         };
-        await addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
+        await addDocumentNonBlocking(transactionsCollectionRef!, newTransaction);
         
         toast({ title: 'Success!', description: 'Transaction saved to your cloud storage.' });
-        form.reset({ type: 'expense', quantity: 1, description: '', category: '', unitPrice: 0 });
+        form.reset({ type: 'expense', quantity: 1, currency: 'TZS', description: '', category: '', unitPrice: 0 });
         setIsDialogOpen(false);
     } catch (err) {
         console.error("Save error:", err);
@@ -217,17 +266,36 @@ export default function BudgetingPage() {
     toast({ title: 'Removed', description: 'Entry deleted successfully.' });
   };
 
+  const convertedValueResult = useMemo(() => {
+      const val = parseFloat(convAmount) || 0;
+      return convertValue(val, convFrom, convTo);
+  }, [convAmount, convFrom, convTo]);
+
   return (
     <div className="container max-w-7xl mx-auto py-8 px-4 pb-24 space-y-10">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
-            <Wallet className="h-10 w-10" />
-            Budgeting
-          </h1>
-          <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-medium">
-            <CheckCircle2 className="h-3 w-3 text-green-500" />
-            <span>Cloud Sync Active</span>
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
+              <Wallet className="h-10 w-10" />
+              Budgeting
+            </h1>
+            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-medium">
+              <CheckCircle2 className="h-3 w-3 text-green-500" />
+              <span>Cloud Sync Active</span>
+            </div>
+          </div>
+          <div className="h-10 border-l mx-2 hidden md:block" />
+          <div className="space-y-1">
+              <p className="text-[10px] font-bold text-muted-foreground uppercase">Display Currency</p>
+              <Select value={displayCurrency} onValueChange={setDisplayCurrency}>
+                  <SelectTrigger className="h-8 w-24 rounded-full">
+                      <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
+                  </SelectContent>
+              </Select>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -249,17 +317,30 @@ export default function BudgetingPage() {
                 <DialogDescription>Log an income or expense for {date ? format(date, 'PPP') : 'today'}.</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-                <div className="space-y-2">
-                    <Label>Type</Label>
-                    <Controller control={form.control} name="type" render={({ field }) => (
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="expense">Expense (-)</SelectItem>
-                                <SelectItem value="income">Income (+)</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    )} />
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Type</Label>
+                        <Controller control={form.control} name="type" render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="expense">Expense (-)</SelectItem>
+                                    <SelectItem value="income">Income (+)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Currency</Label>
+                        <Controller control={form.control} name="currency" render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        )} />
+                    </div>
                 </div>
                 {transactionType === 'income' && (
                     <div className="space-y-2">
@@ -293,7 +374,7 @@ export default function BudgetingPage() {
                         <Input {...form.register('quantity')} type="number" />
                     </div>
                     <div className="space-y-2">
-                        <Label>Price (TZS)</Label>
+                        <Label>Unit Price</Label>
                         <Input {...form.register('unitPrice')} type="number" className={cn(errors.unitPrice && "border-destructive")} />
                     </div>
                 </div>
@@ -321,22 +402,22 @@ export default function BudgetingPage() {
           <CardContent className="grid sm:grid-cols-3 gap-6">
             <div className="bg-background/60 p-4 rounded-xl border border-primary/10 shadow-sm text-center">
               <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Generated</p>
-              <p className="text-2xl font-black text-green-600">TZS {income.toLocaleString()}</p>
+              <p className="text-2xl font-black text-green-600">{formatCurrency(income)}</p>
             </div>
             <div className="bg-background/60 p-4 rounded-xl border border-primary/10 shadow-sm text-center">
               <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Spent</p>
-              <p className="text-2xl font-black text-red-500">TZS {expenses.toLocaleString()}</p>
+              <p className="text-2xl font-black text-red-500">{formatCurrency(expenses)}</p>
             </div>
             <div className="bg-background p-4 rounded-xl border-2 border-primary shadow-md text-center">
               <p className="text-[10px] font-bold uppercase text-primary mb-1">Balance</p>
-              <p className="text-2xl font-black">TZS {balance.toLocaleString()}</p>
+              <p className="text-2xl font-black">{formatCurrency(balance)}</p>
             </div>
           </CardContent>
           <div className="px-6 pb-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">CASH</span><span className="text-sm font-bold text-blue-600">TZS {subdivisions.cashInHand.toLocaleString()}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">BANK</span><span className="text-sm font-bold text-blue-600">TZS {subdivisions.cashAtBank.toLocaleString()}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">ASSETS</span><span className="text-sm font-bold text-blue-600">TZS {subdivisions.assets.toLocaleString()}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">OTHER</span><span className="text-sm font-bold text-blue-600">TZS {subdivisions.other.toLocaleString()}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">CASH</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.cashInHand)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">BANK</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.cashAtBank)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">ASSETS</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.assets)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">OTHER</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.other)}</span></div>
           </div>
         </Card>
 
@@ -360,8 +441,8 @@ export default function BudgetingPage() {
                 {last7DaysSummary.map((s, idx) => (
                   <TableRow key={idx} className={cn("cursor-pointer", date && isSameDay(s.date, date) && "bg-primary/5")} onClick={() => setDate(s.date)}>
                     <TableCell className="py-2 text-[11px] font-bold text-center">{format(s.date, 'EEE, dd')}</TableCell>
-                    <TableCell className="py-2 text-[11px] text-green-600 text-center">+{s.income.toLocaleString()}</TableCell>
-                    <TableCell className="py-2 text-[11px] text-red-500 text-center">-{s.expense.toLocaleString()}</TableCell>
+                    <TableCell className="py-2 text-[11px] text-green-600 text-center">+{formatCurrency(s.income)}</TableCell>
+                    <TableCell className="py-2 text-[11px] text-red-500 text-center">-{formatCurrency(s.expense)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -386,7 +467,7 @@ export default function BudgetingPage() {
              return (
               <TabsContent key={period} value={period} className="mt-6 space-y-8">
                 <Card>
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Cashflow Trend</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Cashflow Trend ({displayCurrency})</CardTitle></CardHeader>
                   <CardContent className="h-[300px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={stats.trendData}>
@@ -396,8 +477,11 @@ export default function BudgetingPage() {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
                         <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `${v/1000}k`} />
-                        <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} />
+                        <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `${v < 1000 ? v : (v/1000).toFixed(1) + 'k'}`} />
+                        <Tooltip 
+                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                            formatter={(val: number) => [formatCurrency(val), ""]}
+                        />
                         <Area type="monotone" dataKey="income" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorInc)" />
                         <Area type="monotone" dataKey="expense" stroke="#f43f5e" strokeWidth={3} fillOpacity={1} fill="url(#colorExp)" />
                       </AreaChart>
@@ -430,7 +514,7 @@ export default function BudgetingPage() {
                                 <Cell key={`cell-exp-${index}`} fill={COLORS[index % COLORS.length]} />
                               ))}
                             </Pie>
-                            <Tooltip formatter={(value: number) => `TZS ${value.toLocaleString()}`} />
+                            <Tooltip formatter={(value: number) => formatCurrency(value)} />
                             <Legend verticalAlign="bottom" height={36}/>
                           </PieChart>
                         </ResponsiveContainer>
@@ -464,7 +548,7 @@ export default function BudgetingPage() {
                                 <Cell key={`cell-inc-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
                               ))}
                             </Pie>
-                            <Tooltip formatter={(value: number) => `TZS ${value.toLocaleString()}`} />
+                            <Tooltip formatter={(value: number) => formatCurrency(value)} />
                             <Legend verticalAlign="bottom" height={36}/>
                           </PieChart>
                         </ResponsiveContainer>
@@ -487,14 +571,15 @@ export default function BudgetingPage() {
         </CardHeader>
         <CardContent className="p-0">
             <Table>
-                <TableHeader><TableRow className="bg-muted/10"><TableHead>Description</TableHead><TableHead>Category</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Amount</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow className="bg-muted/10"><TableHead>Description</TableHead><TableHead>Category</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Original Amount</TableHead><TableHead className="text-right">In {displayCurrency}</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                 <TableBody>
-                    {isLoading ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-48">Loading data...</TableCell></TableRow> : dailyTransactions.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-48">No entries for this day.</TableCell></TableRow> : dailyTransactions.map(t => (
+                    {isLoading ? <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground h-48">Loading data...</TableCell></TableRow> : dailyTransactions.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground h-48">No entries for this day.</TableCell></TableRow> : dailyTransactions.map(t => (
                         <TableRow key={t.id} className="group">
                             <TableCell className="font-medium">{t.description}</TableCell>
                             <TableCell><span className="text-[10px] bg-muted px-2 py-1 rounded-full font-bold uppercase">{t.category}</span></TableCell>
                             <TableCell>{t.type === 'income' ? <span className="text-green-600 text-xs font-bold">INCOME</span> : <span className="text-red-500 text-xs font-bold">EXPENSE</span>}</TableCell>
-                            <TableCell className="text-right font-mono font-bold">TZS {t.amount.toLocaleString()}</TableCell>
+                            <TableCell className="text-right font-mono text-xs opacity-70">{formatCurrency(t.amount, t.currency || 'TZS')}</TableCell>
+                            <TableCell className="text-right font-mono font-bold">{formatCurrency(convertValue(t.amount, t.currency || 'TZS', displayCurrency))}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => deleteTransaction(t.id)}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></Button></TableCell>
                         </TableRow>
                     ))}
@@ -503,9 +588,46 @@ export default function BudgetingPage() {
         </CardContent>
       </Card>
       
-      <div className="grid md:grid-cols-2 gap-8">
-        <Card><CardHeader><CardTitle className="text-sm">Filter Calendar</CardTitle></CardHeader><CardContent><Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border bg-card w-full" weekStartsOn={1} /></CardContent></Card>
-        <Card className="bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent></Card>
+      <div className="grid md:grid-cols-3 gap-8">
+        <Card className="md:col-span-1"><CardHeader><CardTitle className="text-sm">Filter Calendar</CardTitle></CardHeader><CardContent><Calendar mode="single" selected={date} onSelect={setDate} className="rounded-md border bg-card w-full" weekStartsOn={1} /></CardContent></Card>
+        
+        <Card className="md:col-span-1 bg-accent/5 border-accent/20">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Coins className="h-5 w-5 text-accent" />
+                    Currency Converter
+                </CardTitle>
+                <CardDescription>Live conversions using estimated rates.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                        <Label className="text-[10px]">From</Label>
+                        <Select value={convFrom} onValueChange={setConvFrom}>
+                            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                            <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1">
+                        <Label className="text-[10px]">To</Label>
+                        <Select value={convTo} onValueChange={setConvTo}>
+                            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                            <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <div className="space-y-2">
+                    <Label className="text-xs">Amount</Label>
+                    <Input type="number" value={convAmount} onChange={(e) => setConvAmount(e.target.value)} className="h-10 text-lg font-bold" />
+                </div>
+                <div className="p-4 bg-background rounded-xl border border-dashed flex flex-col items-center justify-center gap-2">
+                    <span className="text-muted-foreground text-[10px] font-bold uppercase">Converted Result</span>
+                    <p className="text-2xl font-black text-primary">{formatCurrency(convertedValueResult, convTo)}</p>
+                </div>
+            </CardContent>
+        </Card>
+
+        <Card className="md:col-span-1 bg-indigo-600 text-white border-none overflow-hidden relative"><div className="absolute top-0 right-0 p-4 opacity-10"><CloudUpload className="h-20 w-20" /></div><CardHeader><CardTitle className="text-sm">Data Backup</CardTitle><CardDescription className="text-indigo-100">Automatic sync to cloud storage</CardDescription></CardHeader><CardContent><Button variant="secondary" className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold">Run Manual Backup</Button></CardContent></Card>
       </div>
     </div>
   );
