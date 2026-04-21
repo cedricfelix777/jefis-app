@@ -43,9 +43,12 @@ service cloud.firestore {
       }
     }
 
-    // Leaderboards: Publicly readable, writeable by owner
-    match /leaderboards/{gameId}/global/{entryId} {
+    // Leaderboards: Publicly readable for all (including guests), writeable by owner
+    match /leaderboards/{allPaths=**} {
       allow read: if true;
+    }
+    
+    match /leaderboards/{gameId}/global/{entryId} {
       allow write: if isSignedIn() && request.auth.uid == entryId;
     }
 

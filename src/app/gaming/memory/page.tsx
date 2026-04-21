@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star } from 'lucide-react';
 import { useDoc } from '@/firebase';
+import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview Lobby for Pattern Recall.
@@ -37,7 +38,9 @@ export default function MemoryLobbyPage() {
 
     const { data: topScores, isLoading: leadLoading, error: leadError } = useCollection<any>(leaderboardQuery);
 
-    if (statsLoading || (leadLoading && !leadError)) {
+    // Only show loading if we are fetching user-specific stats. 
+    // Leaderboard errors are handled inline to prevent whole-page crashes.
+    if (statsLoading) {
         return (
             <div className="h-screen flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
@@ -56,7 +59,7 @@ export default function MemoryLobbyPage() {
                 </Button>
                 <div className="bg-pink-500/10 px-4 py-2 rounded-full flex items-center gap-2 border border-pink-500/20">
                     <Trophy className="h-4 w-4 text-pink-500" />
-                    <span className="font-black text-pink-500 uppercase text-xs">Personal Best: {stats?.highScore || 0}</span>
+                    <span className="font-black text-pink-500 uppercase text-[10px]">PB: {stats?.highScore || 0}</span>
                 </div>
             </div>
 
@@ -115,8 +118,14 @@ export default function MemoryLobbyPage() {
                                 <p className="text-sm text-muted-foreground italic">Leaderboard temporarily offline.</p>
                                 <p className="text-[10px] text-muted-foreground uppercase font-bold mt-1">Keep training to claim your spot!</p>
                             </div>
+                        ) : leadLoading ? (
+                            <div className="space-y-3">
+                                {[...Array(5)].map((_, i) => (
+                                    <div key={i} className="h-12 bg-muted/50 animate-pulse rounded-xl" />
+                                ))}
+                            </div>
                         ) : topScores && topScores.length > 0 ? (
-                            topScores.map((entry, i) => (
+                            topScores.map((entry: any, i: number) => (
                                 <div key={entry.id} className={cn(
                                     "flex items-center justify-between p-3 rounded-xl border transition-all",
                                     entry.id === user?.uid ? "bg-primary/10 border-primary/20 scale-[1.02] shadow-sm" : "bg-card border-transparent"
