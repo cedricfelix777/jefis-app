@@ -1,25 +1,25 @@
-
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star, AlertCircle } from 'lucide-react';
+import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star, AlertCircle, WifiOff } from 'lucide-react';
 import { useDoc } from '@/firebase';
 import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview Lobby for Pattern Recall.
  * Features solo/multiplayer selection and a global leaderboard.
- * Handles permission errors gracefully for guest users.
+ * Handles permission errors and connectivity issues gracefully.
  */
 
 export default function MemoryLobbyPage() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
+    const [showSlowConnection, setShowSlowConnection] = useState(false);
 
     const statsRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -37,15 +37,41 @@ export default function MemoryLobbyPage() {
         );
     }, [firestore]);
 
-    // Error from useCollection is captured to prevent crashing the whole page
     const { data: topScores, isLoading: leadLoading, error: leadError } = useCollection<any>(leaderboardQuery);
+
+    // Connectivity watchdog
+    useEffect(() => {
+        if (statsLoading) {
+            const timer = setTimeout(() => setShowSlowConnection(true), 5000);
+            return () => clearTimeout(timer);
+        } else {
+            setShowSlowConnection(false);
+        }
+    }, [statsLoading]);
 
     if (user && statsLoading) {
         return (
-            <div className="h-screen flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="animate-spin h-8 w-8 text-pink-500" />
-                    <p className="text-sm text-muted-foreground animate-pulse font-bold uppercase tracking-widest text-pink-500">Synchronizing mental grids...</p>
+            <div className="h-screen flex items-center justify-center p-6">
+                <div className="flex flex-col items-center gap-6 text-center max-w-xs">
+                    <div className="relative">
+                        <Loader2 className="animate-spin h-12 w-12 text-pink-500" />
+                        {showSlowConnection && (
+                            <WifiOff className="absolute -bottom-2 -right-2 h-6 w-6 text-amber-500 animate-bounce" />
+                        )}
+                    </div>
+                    <div className="space-y-2">
+                        <p className="text-sm font-black uppercase tracking-widest text-pink-500">Synchronizing mental grids...</p>
+                        {showSlowConnection && (
+                            <p className="text-xs text-muted-foreground italic animate-in fade-in duration-1000">
+                                Connection is taking longer than expected. The app will continue when ready.
+                            </p>
+                        )}
+                    </div>
+                    {showSlowConnection && (
+                        <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="mt-4">
+                            Retry Connection
+                        </Button>
+                    )}
                 </div>
             </div>
         );
@@ -103,7 +129,7 @@ export default function MemoryLobbyPage() {
                     </Card>
                 </div>
 
-                {/* Leaderboard Section with Local Error Handling */}
+                {/* Leaderboard Section */}
                 <Card className="border-2 border-primary/10 bg-muted/5">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
