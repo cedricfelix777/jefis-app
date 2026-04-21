@@ -1,20 +1,18 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDoc, useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, where } from 'firebase/firestore';
+import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
     ArrowLeft, 
     Image as ImageIcon, 
     FileText, 
     Link as LinkIcon, 
-    Settings, 
     Bell, 
     Download, 
     Trash2, 
@@ -22,16 +20,16 @@ import {
     Shield, 
     Smartphone,
     Info,
-    Check,
     Volume2,
-    HardDrive
+    HardDrive,
+    LogOut
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 type Message = {
@@ -84,6 +82,10 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                 displayName: 'Jane Doe (Demo)', 
                 profilePictureUrl: 'https://picsum.photos/seed/jane/200',
                 bio: 'Love finding deals on tech and fashion! Arusha based.'
+            },
+            'current': {
+                displayName: 'You',
+                profilePictureUrl: 'https://picsum.photos/seed/me/200'
             }
         }
     } : convo;
@@ -112,7 +114,6 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
 
     const handleCreateGroup = () => {
         toast({ title: "Creating Group...", description: `Starting a new group with ${otherParticipant?.displayName}` });
-        // Logic for group creation would go here
     };
 
     const handleClearChat = () => {
