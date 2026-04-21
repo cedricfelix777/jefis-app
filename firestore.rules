@@ -44,14 +44,14 @@ service cloud.firestore {
     }
 
     // Leaderboards: Publicly readable for all (including guests)
-    // We allow reading the collection and any documents within it
-    match /leaderboards/{gameId} {
+    // Explicitly allow reading any path under leaderboards
+    match /leaderboards/{allPaths=**} {
       allow read: if true;
-      
-      match /global/{entryId} {
-        allow read: if true;
-        allow write: if isSignedIn() && request.auth.uid == entryId;
-      }
+    }
+    
+    // Explicit write access for individual leaderboard entries
+    match /leaderboards/{gameId}/global/{userId} {
+      allow write: if isOwner(userId);
     }
 
     match /lastCardGames/{gameId} {

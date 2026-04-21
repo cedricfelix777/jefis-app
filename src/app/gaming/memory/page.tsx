@@ -38,7 +38,8 @@ export default function MemoryLobbyPage() {
 
     const { data: topScores, isLoading: leadLoading, error: leadError } = useCollection<any>(leaderboardQuery);
 
-    if (statsLoading) {
+    // Only block the UI for users who are logged in but whose stats haven't loaded yet
+    if (user && statsLoading) {
         return (
             <div className="h-screen flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
