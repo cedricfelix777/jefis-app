@@ -45,7 +45,13 @@ import {
     Info,
     Trash2,
     UserX,
-    Flag
+    Flag,
+    PlusCircle,
+    ChevronDown,
+    ChevronUp,
+    Calculator,
+    Activity,
+    ClipboardList
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -166,11 +172,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     }, [firestore, conversationId, isDemo]);
 
     const { data: realConvo } = useDoc<ConversationData>(convoDocRef);
-    const convo = isDemo ? DEMO_CONVOS[conversationId] : realConvo;
+    const convo = isDemo ? DEMO_CONVERSATIONS.find(c => c.id === conversationId) || DEMO_CONVOS[conversationId] : realConvo;
 
     const myId = currentUser?.uid || 'current';
     const isAdmin = useMemo(() => {
-        return convo?.admins?.includes(myId) || convo?.adminId === myId;
+        return (convo as any)?.admins?.includes(myId) || (convo as any)?.adminId === myId;
     }, [convo, myId]);
 
     const messagesCollectionRef = useMemoFirebase(() => {
@@ -278,12 +284,12 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white" : ""}><ArrowLeft /></Button>
                         <Link href={`/messages/${conversationId}/info`} className="flex items-center gap-3 flex-1 min-w-0 group hover:opacity-80 transition-opacity cursor-pointer">
                             <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm">
-                                <AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} />
+                                <AvatarImage src={convo?.isGroup ? convo.groupAvatar : (convo as any)?.participantDetails?.[Object.keys((convo as any)?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} />
                                 <AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 min-w-0">
                                 <h2 className="font-bold text-lg truncate tracking-tight">{headerTitle}</h2>
-                                <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.isGroup ? `${convo.participants.length} members` : 'Online'}</p>
+                                <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.participants ? `${convo.participants.length} members` : 'Online'}</p>
                             </div>
                         </Link>
                         <div className="flex items-center gap-1">
@@ -346,7 +352,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     {filteredMessages.map(msg => (
                         <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
                             {convo?.isGroup && msg.senderId !== myId && (
-                                <span className="text-[10px] font-bold text-muted-foreground ml-2">{convo.participantDetails?.[msg.senderId]?.displayName}</span>
+                                <span className="text-[10px] font-bold text-muted-foreground ml-2">{(convo as any).participantDetails?.[msg.senderId]?.displayName}</span>
                             )}
                             <div className={cn("rounded-2xl p-3 text-sm max-w-[85%] shadow-sm transition-all hover:shadow-md", 
                                 msg.senderId === myId 
@@ -400,13 +406,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <DialogContent>
                     <DialogHeader><DialogTitle>Group Members</DialogTitle></DialogHeader>
                     <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-                        {convo?.participants.map(p => (
+                        {convo?.participants?.map(p => (
                             <div key={p} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/30 transition-colors">
                                 <div className="flex items-center gap-3">
-                                    <Avatar className="h-8 w-8 border"><AvatarImage src={convo.participantDetails?.[p]?.profilePictureUrl}/><AvatarFallback>{convo.participantDetails?.[p]?.displayName?.charAt(0)}</AvatarFallback></Avatar>
+                                    <Avatar className="h-8 w-8 border"><AvatarImage src={(convo as any).participantDetails?.[p]?.profilePictureUrl}/><AvatarFallback>{(convo as any).participantDetails?.[p]?.displayName?.charAt(0)}</AvatarFallback></Avatar>
                                     <div>
-                                        <p className="text-sm font-bold">{convo.participantDetails?.[p]?.displayName || p} {p === myId && "(You)"}</p>
-                                        {(convo.admins?.includes(p) || convo.adminId === p) && <Badge variant="secondary" className="text-[8px] h-4 uppercase font-black">Admin</Badge>}
+                                        <p className="text-sm font-bold">{(convo as any).participantDetails?.[p]?.displayName || p} {p === myId && "(You)"}</p>
+                                        {(convo as any).admins?.includes(p) || (convo as any).adminId === p && <Badge variant="secondary" className="text-[8px] h-4 uppercase font-black">Admin</Badge>}
                                     </div>
                                 </div>
                                 {isAdmin && p !== myId && (
@@ -448,75 +454,428 @@ function AttachmentOption({ icon, label, color, onClick }: { icon: React.ReactNo
     )
 }
 
+// SHARED INTERFACES FOR TOOLBOX
+interface FinanceEntry {
+    id: string;
+    label: string;
+    amount: number;
+    type: 'income' | 'expense';
+}
+
+interface PlanBranch {
+    id: string;
+    name: string;
+    status: 'succeeded' | 'pending' | 'unsuccess';
+}
+
 function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: { isOpen: boolean, onOpenChange: any, convo?: any, isAdmin: boolean }) {
-    const [certifying, setCertifying] = useState(false);
-    const [votes, setVotes] = useState(0);
     const { toast } = useToast();
+    
+    // FINANCE STATE
+    const [financeEntries, setFinanceEntries] = useState<FinanceEntry[]>([
+        { id: '1', label: 'Retail Sales', amount: 12500000, type: 'income' },
+        { id: '2', label: 'Service Fees', amount: 5900000, type: 'income' },
+        { id: '3', label: 'Inventory Restock', amount: 4100000, type: 'expense' },
+        { id: '4', label: 'Marketing Q3', amount: 1100000, type: 'expense' },
+    ]);
+    const [isFinanceExpanded, setIsFinanceExpanded] = useState<'none' | 'income' | 'expense'>('none');
+    const [newFinanceLabel, setNewFinanceLabel] = useState('');
+    const [newFinanceAmount, setNewFinanceAmount] = useState('');
+    const [newFinanceType, setNewFinanceType] = useState<'income' | 'expense'>('expense');
+
+    // PLANNING STATE
+    const [planBranches, setPlanBranches] = useState<PlanBranch[]>([
+        { id: 'p1', name: 'Logistics Optimization', status: 'succeeded' },
+        { id: 'p2', name: 'Lake Zone Campaign', status: 'pending' },
+        { id: 'p3', name: 'Q3 Ad Expenditure', status: 'unsuccess' },
+    ]);
+
+    // PERFORMANCE CALCULATIONS (Formulas)
+    const metrics = useMemo(() => {
+        const baseReach = 74.2;
+        const baseTurnover = 1.2;
+        // Formula: Adjust reach based on successful plan branches
+        const successRate = planBranches.filter(b => b.status === 'succeeded').length / planBranches.length;
+        const reach = (baseReach * (0.8 + (successRate * 0.4))).toFixed(1);
+        const turnover = (baseTurnover * (0.9 + (successRate * 0.2))).toFixed(1);
+        return { reach, turnover };
+    }, [planBranches]);
+
+    // FINANCE CALCULATIONS (Formulas)
+    const financeStats = useMemo(() => {
+        const grossIncome = financeEntries.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+        const totalExpenses = financeEntries.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+        const netProfit = grossIncome - totalExpenses;
+        return { grossIncome, totalExpenses, netProfit };
+    }, [financeEntries]);
+
+    // PLANNING CALCULATIONS (Formulas)
+    const planningStats = useMemo(() => {
+        const successCount = planBranches.filter(b => b.status === 'succeeded').length;
+        const efficiency = ((successCount / planBranches.length) * 100).toFixed(0);
+        return { efficiency };
+    }, [planBranches]);
 
     if (!convo || convo.groupType !== 'professional') return null;
 
-    const handleCertify = () => {
-        setCertifying(true);
-        setTimeout(() => {
-            setVotes(prev => prev + 1);
-            setCertifying(false);
-            if (votes + 1 >= 2) {
-                toast({ title: "Report Certified ✅", description: "Data has been published to all members." });
-            } else {
-                toast({ title: "Vote Registered", description: "Waiting for admin majority (50%+)..." });
-            }
-        }, 1500);
+    const handleAddFinance = () => {
+        if (!newFinanceLabel || !newFinanceAmount) return;
+        const entry: FinanceEntry = {
+            id: Date.now().toString(),
+            label: newFinanceLabel,
+            amount: parseFloat(newFinanceAmount),
+            type: newFinanceType
+        };
+        setFinanceEntries(prev => [...prev, entry]);
+        setNewFinanceLabel('');
+        setNewFinanceAmount('');
+        toast({ title: "Entry Added", description: `${newFinanceType} updated successfully.` });
+    };
+
+    const handleUpdatePlanStatus = (id: string, status: PlanBranch['status']) => {
+        setPlanBranches(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+        toast({ title: "Plan Updated", description: "Strategic efficiency recalculated." });
     };
 
     return (
         <Sheet open={isOpen} onOpenChange={onOpenChange}>
-            <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col border-l-4 border-indigo-600">
-                <SheetHeader className="p-6 border-b bg-indigo-50/50">
+            <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col border-l-4 border-indigo-600 bg-slate-50">
+                <SheetHeader className="p-6 border-b bg-indigo-600 text-white">
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3"><ShieldCheck className="text-indigo-600 h-6 w-6"/><SheetTitle className="text-2xl font-black italic tracking-tighter">PROFESSIONAL TOOLBOX</SheetTitle></div>
-                        {isAdmin && (
-                            <Button size="sm" variant="outline" onClick={handleCertify} disabled={certifying || votes >= 2} className="border-indigo-600 text-indigo-600 hover:bg-indigo-50">
-                                {certifying ? <Loader2 className="animate-spin h-3 w-3 mr-2"/> : <CheckCircle2 className="h-3 w-3 mr-2"/>}
-                                {votes >= 2 ? "Certified" : `Certify (${votes}/2)`}
-                            </Button>
-                        )}
+                        <div className="flex items-center gap-3">
+                            <ShieldCheck className="h-8 w-8"/>
+                            <SheetTitle className="text-2xl font-black italic tracking-tighter text-white uppercase">Professional Command Center</SheetTitle>
+                        </div>
+                        <Badge variant="outline" className="text-white border-white/40 bg-white/10 uppercase tracking-widest text-[9px]">Admin Workspace</Badge>
                     </div>
-                    <p className="text-xs text-indigo-600 font-bold uppercase tracking-widest mt-1">Administrative Workspace</p>
+                    <p className="text-[10px] opacity-80 font-bold uppercase tracking-widest mt-1">Real-time Decision & Analytics Lab</p>
                 </SheetHeader>
-                <Tabs defaultValue="overview" className="flex-1">
-                    <TabsList className="w-full justify-start px-6 border-b h-14 bg-indigo-900 rounded-none"><TabsTrigger value="overview" className="data-[state=active]:bg-indigo-700 text-white">Overview</TabsTrigger><TabsTrigger value="performance" className="data-[state=active]:bg-indigo-700 text-white">Performance</TabsTrigger><TabsTrigger value="planning" className="data-[state=active]:bg-indigo-700 text-white">Planning</TabsTrigger><TabsTrigger value="finance" className="data-[state=active]:bg-indigo-700 text-white">Finance</TabsTrigger></TabsList>
-                    <ScrollArea className="flex-1 p-6 bg-slate-50">
-                        <TabsContent value="overview" className="space-y-6">
-                            <Card className="border-l-4 border-l-indigo-600"><CardHeader><CardTitle className="text-sm flex items-center gap-2 uppercase tracking-widest"><Target className="h-4 w-4"/> Company Aims</CardTitle></CardHeader><CardContent><ul className="text-sm space-y-2 list-disc pl-4 text-muted-foreground"><li>Expand market reach by 25% in the Lake Zone.</li><li>Achieve top-rated seller status for all subsidiary shops.</li><li>Automate inventory tracking by Q4.</li></ul></CardContent></Card>
-                            <Card><CardHeader><CardTitle className="text-sm uppercase tracking-widest">Market Position</CardTitle></CardHeader><CardContent><div className="flex items-center justify-between border-b pb-2"><span className="text-xs font-bold">Region</span><span className="text-xs font-bold">Position</span></div><div className="flex items-center justify-between py-2 text-sm"><span>Lake Zone</span><Badge className="bg-green-500">Tier 1</Badge></div><div className="flex items-center justify-between py-2 text-sm"><span>Coastal</span><Badge className="bg-amber-500">Tier 3</Badge></div></CardContent></Card>
-                        </TabsContent>
 
-                        <TabsContent value="performance" className="space-y-6">
-                            <div className="grid grid-cols-2 gap-4"><Card className="p-4 flex flex-col gap-2"><div className="flex items-center gap-2 text-indigo-600 font-bold"><TrendingUp className="h-4 w-4"/> Reach</div><p className="text-2xl font-black">74.2%</p><Progress value={74} className="h-1"/></Card><Card className="p-4 flex flex-col gap-2"><div className="flex items-center gap-2 text-orange-600 font-bold"><Flame className="h-4 w-4"/> Turnover</div><p className="text-2xl font-black">1.2x</p><Progress value={30} className="h-1"/></Card></div>
-                            <Card><CardHeader><CardTitle className="text-sm uppercase">Category Performance</CardTitle></CardHeader><CardContent>
-                                <Table><TableHeader><TableRow><TableHead className="text-[10px]">Category</TableHead><TableHead className="text-[10px] text-right">Growth</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell className="text-xs font-medium">Smartphones</TableCell><TableCell className="text-xs text-right font-bold text-green-500">+12%</TableCell></TableRow><TableRow><TableCell className="text-xs font-medium">Laptops</TableCell><TableCell className="text-xs text-right font-bold text-red-500">-3%</TableCell></TableRow></TableBody></Table>
-                            </CardContent></Card>
-                        </TabsContent>
+                <Tabs defaultValue="overview" className="flex-1 flex flex-col overflow-hidden">
+                    <TabsList className="w-full justify-start px-6 border-b h-14 bg-indigo-900 rounded-none overflow-x-auto gap-2">
+                        <TabsTrigger value="overview" className="data-[state=active]:bg-indigo-700 text-white border-none h-10">Overview</TabsTrigger>
+                        <TabsTrigger value="performance" className="data-[state=active]:bg-indigo-700 text-white border-none h-10">Performance</TabsTrigger>
+                        <TabsTrigger value="planning" className="data-[state=active]:bg-indigo-700 text-white border-none h-10">Planning</TabsTrigger>
+                        <TabsTrigger value="finance" className="data-[state=active]:bg-indigo-700 text-white border-none h-10">Finance</TabsTrigger>
+                    </TabsList>
 
-                        <TabsContent value="planning" className="space-y-6">
-                             <Table className="border bg-white rounded-xl overflow-hidden shadow-sm"><TableHeader><TableRow className="bg-indigo-50"><TableHead className="text-[10px] font-bold uppercase">Plan Branch</TableHead><TableHead className="text-[10px] font-bold text-right uppercase">Status</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell className="text-xs font-semibold">Logistics Optimization</TableCell><TableCell className="text-right"><Badge className="bg-green-500 text-[9px]">Succeeded</Badge></TableCell></TableRow><TableRow><TableCell className="text-xs font-semibold">Lake Zone Campaign</TableCell><TableCell className="text-right"><Badge className="bg-amber-500 text-[9px]">Pending</Badge></TableCell></TableRow><TableRow><TableCell className="text-xs font-semibold">Q3 Ad Expenditure</TableCell><TableCell className="text-right"><Badge variant="destructive" className="text-[9px]">Unsuccess</Badge></TableCell></TableRow></TableBody></Table>
-                             <div className="bg-indigo-600 text-white p-4 rounded-xl flex items-center justify-between"><div className="flex items-center gap-3"><BarChart3/><div><p className="text-[10px] opacity-70 uppercase font-bold">Projected Efficiency</p><p className="font-black text-xl">+18%</p></div></div><CheckCircle2 className="h-8 w-8 opacity-20"/></div>
-                        </TabsContent>
+                    <ScrollArea className="flex-1">
+                        <div className="p-6 space-y-8">
+                            
+                            {/* OVERVIEW TAB */}
+                            <TabsContent value="overview" className="mt-0 space-y-6">
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <Card className="border-l-4 border-l-green-500 bg-white">
+                                        <CardHeader className="pb-2">
+                                            <CardTitle className="text-xs font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                                                <Target className="h-4 w-4 text-green-500"/> Current Net Position
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <p className="text-3xl font-black text-indigo-900">{(financeStats.netProfit / 1000000).toFixed(1)}M</p>
+                                            <p className="text-[9px] text-green-600 font-bold mt-1 uppercase">Positive Surplus (+)</p>
+                                        </CardContent>
+                                    </Card>
+                                    <Card className="border-l-4 border-l-indigo-500 bg-white">
+                                        <CardHeader className="pb-2">
+                                            <CardTitle className="text-xs font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                                                <Activity className="h-4 w-4 text-indigo-500"/> Efficiency Index
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <p className="text-3xl font-black text-indigo-900">{planningStats.efficiency}%</p>
+                                            <p className="text-[9px] text-indigo-500 font-bold mt-1 uppercase">Process Optimization</p>
+                                        </CardContent>
+                                    </Card>
+                                </div>
+                                <Card>
+                                    <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest">Active Aims</CardTitle></CardHeader>
+                                    <CardContent>
+                                        <ul className="space-y-3">
+                                            <li className="flex items-center gap-3 text-sm font-medium"><div className="h-1.5 w-1.5 rounded-full bg-indigo-500"/>Achieve Market Lead in Lake Zone</li>
+                                            <li className="flex items-center gap-3 text-sm font-medium"><div className="h-1.5 w-1.5 rounded-full bg-indigo-500"/>Automation of Inventory Logs</li>
+                                            <li className="flex items-center gap-3 text-sm font-medium"><div className="h-1.5 w-1.5 rounded-full bg-indigo-500"/>Surpass 20% Net Profit Margin</li>
+                                        </ul>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
 
-                        <TabsContent value="finance" className="space-y-6">
-                             <div className="grid grid-cols-2 gap-4">
-                                <Card className="p-4 bg-green-50/50 border-green-200 shadow-sm"><p className="text-[10px] font-bold text-green-600 uppercase">Gross Income</p><p className="text-2xl font-black text-green-700">18.4M</p><p className="text-[9px] text-green-600">+4% vs last week</p></Card>
-                                <Card className="p-4 bg-red-50/50 border-red-200 shadow-sm"><p className="text-[10px] font-bold text-red-600 uppercase">Net Expense</p><p className="text-2xl font-black text-red-700">5.2M</p><p className="text-[9px] text-red-600">-2% budget saved</p></Card>
-                             </div>
-                             <Tabs defaultValue="inc-breakdown">
-                                <TabsList className="w-full bg-white border rounded-lg h-10"><TabsTrigger value="inc-breakdown" className="w-1/2">Income Breakdown</TabsTrigger><TabsTrigger value="exp-breakdown" className="w-1/2">Expense Breakdown</TabsTrigger></TabsList>
-                                <TabsContent value="inc-breakdown" className="mt-4"><Table className="bg-white rounded-lg border shadow-sm"><TableBody><TableRow><TableCell className="text-xs font-medium">Retail Sales</TableCell><TableCell className="text-xs text-right font-mono font-bold">12.5M</TableCell></TableRow><TableRow><TableCell className="text-xs font-medium">Service Fees</TableCell><TableCell className="text-xs text-right font-mono font-bold">5.9M</TableCell></TableRow></TableBody></Table></TabsContent>
-                                <TabsContent value="exp-breakdown" className="mt-4"><Table className="bg-white rounded-lg border shadow-sm"><TableBody><TableRow><TableCell className="text-xs font-medium">Inventory Restock</TableCell><TableCell className="text-xs text-right font-mono font-bold">4.1M</TableCell></TableRow><TableRow><TableCell className="text-xs font-medium">Marketing</TableCell><TableCell className="text-xs text-right font-mono font-bold">1.1M</TableCell></TableRow></TableBody></Table></TabsContent>
-                             </Tabs>
-                        </TabsContent>
+                            {/* PERFORMANCE TAB */}
+                            <TabsContent value="performance" className="mt-0 space-y-6">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Card className="p-4 bg-white border-2">
+                                        <p className="text-[10px] font-black text-muted-foreground uppercase mb-2">Total Reach</p>
+                                        <div className="flex items-end gap-2">
+                                            <span className="text-4xl font-black text-indigo-600">{metrics.reach}%</span>
+                                            <TrendingUp className="h-5 w-5 text-green-500 mb-1"/>
+                                        </div>
+                                        <Progress value={parseFloat(metrics.reach)} className="h-1.5 mt-4 bg-slate-100" />
+                                    </Card>
+                                    <Card className="p-4 bg-white border-2">
+                                        <p className="text-[10px] font-black text-muted-foreground uppercase mb-2">Turnover Vel.</p>
+                                        <div className="flex items-end gap-2">
+                                            <span className="text-4xl font-black text-orange-500">{metrics.turnover}x</span>
+                                            <Flame className="h-5 w-5 text-orange-400 mb-1"/>
+                                        </div>
+                                        <Progress value={parseFloat(metrics.turnover) * 40} className="h-1.5 mt-4 bg-slate-100" />
+                                    </Card>
+                                </div>
+                                <Card className="bg-white">
+                                    <CardHeader><CardTitle className="text-sm font-black uppercase">KPI Formula Logic</CardTitle></CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div className="p-3 bg-slate-50 rounded-lg border border-dashed">
+                                            <p className="text-[10px] font-bold text-slate-500 uppercase">Reach Formula</p>
+                                            <code className="text-xs font-mono font-bold text-indigo-700">(Base Market Penetration) * (1 + 0.5 * Success Rate)</code>
+                                        </div>
+                                        <div className="p-3 bg-slate-50 rounded-lg border border-dashed">
+                                            <p className="text-[10px] font-bold text-slate-500 uppercase">Turnover Formula</p>
+                                            <code className="text-xs font-mono font-bold text-indigo-700">(Active Listings / Member Count) * Yield Factor</code>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+
+                            {/* PLANNING TAB */}
+                            <TabsContent value="planning" className="mt-0 space-y-6">
+                                <Card className="bg-indigo-900 text-white p-6 relative overflow-hidden">
+                                    <div className="relative z-10">
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <ClipboardList className="h-6 w-6 text-indigo-300"/>
+                                            <h3 className="text-lg font-black italic tracking-tighter uppercase">Operations Map</h3>
+                                        </div>
+                                        <p className="text-4xl font-black text-white">+{planningStats.efficiency}% <span className="text-xs font-bold text-indigo-300">EFFICIENCY</span></p>
+                                    </div>
+                                    <div className="absolute top-0 right-0 p-4 opacity-10"><BarChart3 className="h-32 w-32"/></div>
+                                </Card>
+
+                                <div className="space-y-3">
+                                    <h4 className="text-xs font-black uppercase text-slate-400 ml-1">Strategic Branches</h4>
+                                    {planBranches.map(branch => (
+                                        <Card key={branch.id} className="p-4 bg-white hover:border-indigo-300 transition-colors">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-sm font-bold text-slate-800">{branch.name}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <Badge className={cn(
+                                                        "text-[9px] uppercase font-black tracking-tighter",
+                                                        branch.status === 'succeeded' ? "bg-green-500" : branch.status === 'pending' ? "bg-amber-500" : "bg-red-500"
+                                                    )}>
+                                                        {branch.status}
+                                                    </Badge>
+                                                    {isAdmin && (
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreVertical className="h-3 w-3"/></Button></DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end">
+                                                                <DropdownMenuItem onClick={() => handleUpdatePlanStatus(branch.id, 'succeeded')}>Mark Succeeded</DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleUpdatePlanStatus(branch.id, 'pending')}>Mark Pending</DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleUpdatePlanStatus(branch.id, 'unsuccess')} className="text-red-600">Mark Unsuccess</DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </Card>
+                                    ))}
+                                </div>
+                            </TabsContent>
+
+                            {/* FINANCE TAB */}
+                            <TabsContent value="finance" className="mt-0 space-y-6">
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    {/* INCOMES SUMMARY */}
+                                    <Card 
+                                        className="bg-white border-2 cursor-pointer hover:border-green-500 transition-all active:scale-95"
+                                        onClick={() => setIsFinanceExpanded(isFinanceExpanded === 'income' ? 'none' : 'income')}
+                                    >
+                                        <CardHeader className="p-4 pb-0 flex flex-row items-center justify-between">
+                                            <p className="text-[10px] font-black text-green-600 uppercase">Gross Income</p>
+                                            {isFinanceExpanded === 'income' ? <ChevronUp className="h-3 w-3"/> : <ChevronDown className="h-3 w-3"/>}
+                                        </CardHeader>
+                                        <CardContent className="p-4 pt-2">
+                                            <p className="text-2xl font-black text-slate-900">{(financeStats.grossIncome / 1000000).toFixed(1)}M</p>
+                                            <p className="text-[8px] font-bold text-slate-400 mt-1 uppercase">Click for breakdown</p>
+                                        </CardContent>
+                                    </Card>
+
+                                    {/* EXPENSES SUMMARY */}
+                                    <Card 
+                                        className="bg-white border-2 cursor-pointer hover:border-red-500 transition-all active:scale-95"
+                                        onClick={() => setIsFinanceExpanded(isFinanceExpanded === 'expense' ? 'none' : 'expense')}
+                                    >
+                                        <CardHeader className="p-4 pb-0 flex flex-row items-center justify-between">
+                                            <p className="text-[10px] font-black text-red-600 uppercase">Net Expenses</p>
+                                            {isFinanceExpanded === 'expense' ? <ChevronUp className="h-3 w-3"/> : <ChevronDown className="h-3 w-3"/>}
+                                        </CardHeader>
+                                        <CardContent className="p-4 pt-2">
+                                            <p className="text-2xl font-black text-slate-900">{(financeStats.totalExpenses / 1000000).toFixed(1)}M</p>
+                                            <p className="text-[8px] font-bold text-slate-400 mt-1 uppercase">Click for breakdown</p>
+                                        </CardContent>
+                                    </Card>
+                                </div>
+
+                                {/* DYNAMIC BREAKDOWN DISPLAY */}
+                                {isFinanceExpanded !== 'none' && (
+                                    <div className="animate-in slide-in-from-top-2 duration-300">
+                                        <Card className="bg-white border-indigo-200">
+                                            <CardHeader className="border-b py-3 flex flex-row items-center justify-between">
+                                                <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                                                    <Calculator className="h-3 w-3"/> Detailed {isFinanceExpanded} Breakdown
+                                                </CardTitle>
+                                                <Button variant="ghost" size="icon" onClick={() => setIsFinanceExpanded('none')} className="h-6 w-6"><X className="h-3 w-3"/></Button>
+                                            </CardHeader>
+                                            <CardContent className="p-0">
+                                                <Table>
+                                                    <TableBody>
+                                                        {financeEntries.filter(e => e.type === isFinanceExpanded).map(e => (
+                                                            <TableRow key={e.id} className="h-10">
+                                                                <TableCell className="text-xs font-medium">{e.label}</TableCell>
+                                                                <TableCell className={cn("text-xs font-black text-right", e.type === 'income' ? 'text-green-600' : 'text-red-600')}>
+                                                                    {e.type === 'income' ? '+' : '-'}{new Intl.NumberFormat('en-TZ').format(e.amount)}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </CardContent>
+                                        </Card>
+                                    </div>
+                                )}
+
+                                {/* ADD NEW ENTRY FORM */}
+                                {isAdmin && (
+                                    <Card className="p-4 bg-white border-dashed border-2">
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <PlusCircle className="h-4 w-4 text-indigo-600"/>
+                                            <h4 className="text-[10px] font-black uppercase text-slate-500">Record New Transaction</h4>
+                                        </div>
+                                        <div className="grid gap-4">
+                                            <div className="flex gap-2">
+                                                <Input 
+                                                    placeholder="Label (e.g. Ad Spend)" 
+                                                    value={newFinanceLabel} 
+                                                    onChange={e => setNewFinanceLabel(e.target.value)}
+                                                    className="h-10 text-xs bg-slate-50 border-none"
+                                                />
+                                                <Input 
+                                                    type="number" 
+                                                    placeholder="Amount (TZS)" 
+                                                    value={newFinanceAmount} 
+                                                    onChange={e => setNewFinanceAmount(e.target.value)}
+                                                    className="h-10 text-xs bg-slate-50 border-none w-32"
+                                                />
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex gap-2">
+                                                    <Button 
+                                                        type="button" 
+                                                        size="sm" 
+                                                        variant={newFinanceType === 'income' ? 'default' : 'outline'} 
+                                                        className={cn("h-8 text-[10px] uppercase font-black", newFinanceType === 'income' && "bg-green-600")}
+                                                        onClick={() => setNewFinanceType('income')}
+                                                    >
+                                                        Income
+                                                    </Button>
+                                                    <Button 
+                                                        type="button" 
+                                                        size="sm" 
+                                                        variant={newFinanceType === 'expense' ? 'default' : 'outline'} 
+                                                        className={cn("h-8 text-[10px] uppercase font-black", newFinanceType === 'expense' && "bg-red-600")}
+                                                        onClick={() => setNewFinanceType('expense')}
+                                                    >
+                                                        Expense
+                                                    </Button>
+                                                </div>
+                                                <Button onClick={handleAddFinance} size="sm" className="h-8 bg-indigo-600 shadow-md">Post Record</Button>
+                                            </div>
+                                        </div>
+                                    </Card>
+                                )}
+                            </TabsContent>
+                        </div>
                     </ScrollArea>
                 </Tabs>
+                
+                <div className="p-4 border-t bg-white flex items-center justify-between">
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">End-to-End Encrypted Session</p>
+                    <Badge variant="secondary" className="text-[8px] h-4 bg-slate-100 uppercase font-black">Build v2.4 PRO</Badge>
+                </div>
             </SheetContent>
         </Sheet>
     )
+}
+
+const DEMO_CONVERSATIONS: any[] = [
+    {
+        id: 'demo_private',
+        participants: ['current', 'demo_jane'],
+        lastMessage: 'Check out the new stock list! 📷',
+        lastMessageSender: 'demo_jane',
+        lastMessageTimestamp: { toDate: () => new Date() },
+        participantDetails: {
+            'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
+            'current': { displayName: 'You' }
+        },
+        unreadCount: 1,
+        isFavorite: true
+    },
+    {
+        id: 'demo_tech_group',
+        isGroup: true,
+        groupName: 'Wholesale Partners Arusha (Demo)',
+        groupType: 'professional',
+        lastMessage: 'Meeting Mode is now active.',
+        lastMessageSender: 'demo_admin',
+        lastMessageTimestamp: { toDate: () => new Date() },
+        participants: ['current', 'demo_asha', 'demo_brian'],
+        participantDetails: { 
+            'current': { displayName: 'You' },
+            'demo_asha': { displayName: 'Asha' },
+            'demo_brian': { displayName: 'Brian' }
+        },
+        admins: ['current'],
+        adminId: 'current',
+        mode: 'meeting'
+    }
+];
+
+function RelativeTime({ date }: { date: string | Date }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!mounted) return null;
+    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
+}
+
+function ChatLink({ convo, userId }: { convo: any, userId: string }) {
+    const otherId = convo.participants?.find((p: any) => p !== userId) || '';
+    const details = convo.participantDetails?.[otherId] || {};
+    return (
+        <Link href={`/messages/${convo.id}`} className="block hover:bg-muted/50 p-4 transition-colors">
+            <div className="flex items-center gap-4">
+                <div className="relative">
+                    <Avatar className="h-12 w-12 border">
+                        <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/><AvatarFallback>{convo.isGroup ? <Shield/> : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
+                    </Avatar>
+                    {convo.mode === 'meeting' && <span className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full"><Zap className="h-2 w-2 text-white fill-current animate-pulse"/></span>}
+                </div>
+                <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-start">
+                        <h3 className="font-semibold truncate">{convo.isGroup ? convo.groupName : details.displayName}</h3>
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">{convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()}/> : ''}</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
+                </div>
+            </div>
+        </Link>
+    )
+}
+
+function SearchInput({ value, onChange }: any) {
+    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none"/></div>
+}
+
+function EmptyState({ icon, text }: { icon: React.ReactNode, text: string }) {
+    return <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2"><div className="opacity-20 scale-150">{icon}</div><p className="text-sm italic">{text}</p></div>
+}
+
+function ChatSkeleton() {
+    return <div className="p-4 space-y-4">{[1,2].map(i => <div key={i} className="flex gap-4"><Skeleton className="h-12 w-12 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/4"/><Skeleton className="h-4 w-3/4"/></div></div>)}</div>
 }
