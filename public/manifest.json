@@ -1,19 +1,20 @@
 {
   "name": "Simu Ze2",
-  "short_name": "SimuZe2",
-  "description": "Premium electronics marketplace and social hub for Tanzania.",
+  "short_name": "Simu Ze2",
+  "description": "Premium Electronics Marketplace & Social Hub",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fffbf7",
+  "background_color": "#fffcf9",
   "theme_color": "#d9480f",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/simuze2/192/192",
+      "src": "https://picsum.photos/seed/app-icon/192/192",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "https://picsum.photos/seed/simuze2/512/512",
+      "src": "https://picsum.photos/seed/app-icon/512/512",
       "sizes": "512x512",
       "type": "image/png"
     }
