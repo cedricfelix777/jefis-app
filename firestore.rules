@@ -22,11 +22,10 @@ service cloud.firestore {
     }
 
     match /leaderboards/{gameId}/global/{entryId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isSignedIn() && request.auth.uid == entryId;
     }
     
-    // Existing rules OMITTED for brevity but preserved in full logic
     match /phoneListings/{listingId} { allow read, write: if true; }
     match /phoneListings/{listingId}/comments/{commentId} { allow read, write: if true; }
     match /chats/{chatId} { allow read, write: if isSignedIn(); }

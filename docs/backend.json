@@ -38,6 +38,15 @@
             "players": { "type": "array" },
             "lastCardFlag": { "type": "object", "description": "Tracks which user played their 2nd to last card and when" }
         }
+    },
+    "LeaderboardEntry": {
+        "title": "LeaderboardEntry",
+        "type": "object",
+        "properties": {
+            "displayName": { "type": "string" },
+            "score": { "type": "number" },
+            "timestamp": { "type": "object" }
+        }
     }
   },
   "firestore": {
@@ -49,6 +58,10 @@
       {
         "path": "/lastCardGames/{gameId}",
         "definition": { "entityName": "LastCardGame" }
+      },
+      {
+        "path": "/leaderboards/{gameId}/global/{entryId}",
+        "definition": { "entityName": "LeaderboardEntry" }
       }
     ]
   }
