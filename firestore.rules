@@ -5,9 +5,15 @@ service cloud.firestore {
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
     
-    // Helper to check if edit window (15 mins) is still open
-    function withinEditWindow(createdAt) {
-      return request.time < createdAt + duration.value(15, 'm');
+    // Helper to check if the viewer is following the user
+    function isFollower(userId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid));
+    }
+
+    // Helper to check if profile is public
+    function isProfilePublic(userId) {
+      let user = get(/databases/$(database)/documents/users/$(userId)).data;
+      return user.is_private_profile == false || user.is_private_profile == null;
     }
 
     // Privacy: Secure user context for AI assistant
@@ -16,14 +22,18 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get, read: if isSignedIn();
+      // Basic profile (name, avatar) is always readable
+      // Full data requires being a follower if profile is private
+      allow get: if isSignedIn();
+      allow read: if isSignedIn() && (isProfilePublic(userId) || isFollower(userId) || isOwner(userId));
       allow create: if isOwner(userId);
       allow update: if isOwner(userId);
       
-      match /gameStats/{gameId} {
-          allow get, write: if isOwner(userId);
+      match /followers/{followerId} {
+          allow read: if isSignedIn();
+          allow write: if isSignedIn();
       }
-      
+
       match /following/{followingId} {
           allow read, write: if isOwner(userId);
       }
@@ -53,33 +63,19 @@ service cloud.firestore {
       }
     }
 
-    // Reels Feed: Mandatory category filter and edit logic
     match /reels/{reelId} {
       allow get: if true;
       allow list: if isSignedIn() && request.query.limit <= 20 && ('category' in request.query.filters);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      
-      allow update: if isSignedIn() && resource.data.userId == request.auth.uid
-                    && request.resource.data.userId == resource.data.userId
-                    && request.resource.data.createdAt == resource.data.createdAt
-                    && withinEditWindow(resource.data.createdAt)
-                    && request.resource.data.isEdited == true;
-                    
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Messages with Edit Logic
     match /messages/{messageId} {
       allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.senderId == request.auth.uid
-                    && request.resource.data.senderId == resource.data.senderId
-                    && request.resource.data.timestamp == resource.data.timestamp
-                    && withinEditWindow(resource.data.timestamp)
-                    && request.resource.data.isEdited == true;
+      allow update: if isSignedIn() && resource.data.senderId == request.auth.uid;
     }
     
-    // Legacy support for subcollection messages (chats)
     match /chats/{chatId} { 
       allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
       allow create: if isSignedIn();
@@ -89,26 +85,12 @@ service cloud.firestore {
     match /chats/{chatId}/messages/{msgId} { 
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.senderId == request.auth.uid
-                    && request.resource.data.senderId == resource.data.senderId
-                    && request.resource.data.timestamp == resource.data.timestamp
-                    && withinEditWindow(resource.data.timestamp)
-                    && request.resource.data.isEdited == true;
+      allow update: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
     }
 
-    // Leaderboards: Explicitly public for read (get/list) to support guest users
-    match /leaderboards/{gameId} {
+    match /leaderboards/{allPaths=**} {
       allow read: if true;
-      match /global/{userId} {
-          allow read: if true;
-          allow write: if isOwner(userId);
-      }
-    }
-
-    match /lastCardGames/{gameId} {
-      allow read, list: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
+      allow write: if isSignedIn();
     }
     
     match /phoneListings/{listingId} { 

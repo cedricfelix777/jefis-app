@@ -1,0 +1,41 @@
+
+'use server';
+
+/**
+ * @fileOverview AI flow for suggesting friendly social bios.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
+
+const BioSuggestInputSchema = z.object({
+  userActivity: z.string().describe('Summary of user activity, e.g., "Interested in luxury watches and published reels about cooking".'),
+});
+export type BioSuggestInput = z.infer<typeof BioSuggestInputSchema>;
+
+const BioSuggestOutputSchema = z.object({
+  suggestion: z.string(),
+});
+export type BioSuggestOutput = z.infer<typeof BioSuggestOutputSchema>;
+
+const bioSuggestFlow = ai.defineFlow(
+  {
+    name: 'bioSuggestFlow',
+    inputSchema: BioSuggestInputSchema,
+    outputSchema: BioSuggestOutputSchema,
+  },
+  async (input) => {
+    const response = await ai.generate({
+      model: googleAI.model('gemini-1.5-flash'),
+      system: "You are Estel's creative writing assistant. Write a warm, friendly, and short (max 150 chars) social bio for a user based on their activities. Use 1 or 2 emojis. Keep it casual and inviting.",
+      prompt: `User Activity: ${input.userActivity}`,
+    });
+
+    return { suggestion: response.text || "Just another friendly soul exploring Simu Ze2! 🌿✨" };
+  }
+);
+
+export async function suggestBio(input: BioSuggestInput): Promise<BioSuggestOutput> {
+  return bioSuggestFlow(input);
+}

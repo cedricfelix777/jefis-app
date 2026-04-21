@@ -1,6 +1,7 @@
+
 import * as React from "react";
 import Link from "next/link";
-import { MoreVertical, Bookmark } from "lucide-react";
+import { MoreVertical, Bookmark, Shield, UserCircle, Settings } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -20,12 +21,19 @@ export function MainNav() {
           <span className="sr-only">Open main menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem asChild>
-          <Link href="/feeds">Feeds</Link>
+          <Link href="/feeds" className="gap-2">Feeds</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/saved">Saved</Link>
+          <Link href="/saved" className="gap-2"><Bookmark className="h-4 w-4"/> Saved Items</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings/privacy" className="gap-2"><Shield className="h-4 w-4"/> Privacy Center</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/profile/edit" className="gap-2"><UserCircle className="h-4 w-4"/> Edit My Vibe</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
@@ -42,7 +50,7 @@ export function MainNav() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/login">Login / Sign Up</Link>
+          <Link href="/login" className="font-bold text-primary">Login / Sign Up</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
