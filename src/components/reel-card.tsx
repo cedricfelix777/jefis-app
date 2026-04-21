@@ -4,19 +4,14 @@
 import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Send, Download, Share2, ThumbsUp, Volume2, VolumeX, Play, Edit3, Save, X } from "lucide-react";
+import { Heart, MessageCircle, Send, Download, Share2, Volume2, VolumeX, Play, Edit3, Save, X, MoreVertical } from "lucide-react";
 import Link from "next/link";
-import { Card, CardContent } from "./ui/card";
 import { useState, useRef, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { Input } from "./ui/input";
-import { ScrollArea } from "./ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
-import { type Comment } from "@/lib/data";
 import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
 import { doc, serverTimestamp } from "firebase/firestore";
-import { useRouter } from "next/navigation";
-import { formatDistanceToNow, isAfter } from 'date-fns';
+import { useToast } from "@/hooks/use-toast";
+import { isAfter } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
@@ -32,14 +27,7 @@ export function ReelCard({ reel }: ReelCardProps) {
     const [editedCaption, setEditedCaption] = useState(reel.caption);
     const videoRef = useRef<HTMLVideoElement>(null);
     const { toast } = useToast();
-    const router = useRouter();
     const { user, firestore } = useFirebase();
-
-    const currentUserProfileRef = useMemoFirebase(() => {
-        if (!user) return null;
-        return doc(firestore, 'users', user.uid);
-    }, [firestore, user]);
-    const { data: currentUserProfile } = useDoc<{ bio?: string }>(currentUserProfileRef);
 
     const togglePlay = () => {
         if (videoRef.current) {
@@ -62,7 +50,6 @@ export function ReelCard({ reel }: ReelCardProps) {
     }
 
     const handleSaveCaption = async () => {
-        // Logic: 15 min window
         const createdAt = reel.createdAt ? new Date(reel.createdAt) : new Date();
         const now = new Date();
         if (isAfter(now, new Date(createdAt.getTime() + 15 * 60 * 1000))) {
@@ -90,18 +77,7 @@ export function ReelCard({ reel }: ReelCardProps) {
           ([entry]) => {
             if (entry.isIntersecting) {
               video.muted = isMuted;
-              if (video.src) {
-                const playPromise = video.play();
-                if (playPromise !== undefined) {
-                  playPromise
-                    .then(() => setIsPlaying(true))
-                    .catch(error => {
-                      if (error.name === 'AbortError' || error.name === 'NotSupportedError') {
-                        return;
-                      }
-                    });
-                }
-              }
+              video.play().then(() => setIsPlaying(true)).catch(() => {});
             } else {
               video.pause();
               setIsPlaying(false);
@@ -111,105 +87,118 @@ export function ReelCard({ reel }: ReelCardProps) {
         );
     
         observer.observe(video);
-    
-        return () => {
-          observer.unobserve(video);
-        };
+        return () => observer.unobserve(video);
     }, [isMuted]);
 
     const isOwner = user?.uid === reel.user.id;
 
     return (
-        <div className="relative h-full w-full bg-black overflow-hidden group/reel">
+        <div className="relative h-full w-full bg-black overflow-hidden group/reel flex flex-col">
             <video
                 ref={videoRef}
                 src={reel.videoUrl}
                 loop
                 playsInline
-                preload="metadata"
+                preload="auto"
                 muted={isMuted}
                 className="h-full w-full object-cover cursor-pointer"
                 onClick={togglePlay}
             />
             
-            <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-                <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60 border-white/10" onClick={toggleMute}>
+            {/* Top Right Controls */}
+            <div className="absolute top-20 right-4 z-20 flex flex-col gap-3">
+                <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10" onClick={toggleMute}>
                     {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                 </Button>
                 {isOwner && (
-                    <Button variant="secondary" size="icon" className="h-10 w-10 rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60 border-white/10" onClick={() => setIsEditing(true)}>
+                    <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10" onClick={() => setIsEditing(true)}>
                         <Edit3 className="h-5 w-5" />
                     </Button>
                 )}
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 text-white p-6 pb-8 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-                <div className="flex flex-col gap-3 max-w-[85%]">
-                    <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-3 group">
-                        <Avatar className="h-11 w-11 border-2 border-primary">
+            {/* Bottom Content Area */}
+            <div className="absolute bottom-0 left-0 right-0 p-6 pt-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10">
+                <div className="flex flex-col gap-4 max-w-[80%]">
+                    <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-3 group w-fit">
+                        <Avatar className="h-12 w-12 border-2 border-primary shadow-lg transition-transform group-hover:scale-105">
                             <AvatarImage src={reel.user.avatarUrl} alt={reel.user.name} />
                             <AvatarFallback>{reel.user.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
-                            <span className="font-bold text-sm group-hover:text-primary transition-colors">{reel.user.name}</span>
-                            <span className="text-[10px] text-white/70">Original Audio</span>
+                            <span className="font-black text-sm text-white tracking-tight group-hover:text-primary transition-colors">{reel.user.name}</span>
+                            <span className="text-[10px] uppercase font-black tracking-widest text-white/60">Original Audio</span>
                         </div>
                     </Link>
                     
                     {isEditing ? (
-                        <div className="flex flex-col gap-2 bg-black/40 p-2 rounded-lg backdrop-blur-md animate-in zoom-in-95">
+                        <div className="flex flex-col gap-3 bg-black/60 p-4 rounded-2xl backdrop-blur-2xl border border-white/10 animate-in zoom-in-95 duration-200">
                             <Textarea 
                                 value={editedCaption} 
                                 onChange={e => setEditedCaption(e.target.value)} 
-                                className="bg-transparent border-white/20 text-white text-sm" 
+                                className="bg-transparent border-none text-white text-sm min-h-[80px] p-0 focus-visible:ring-0"
+                                placeholder="Edit caption..."
+                                autoFocus
                             />
                             <div className="flex gap-2 justify-end">
-                                <Button size="sm" variant="ghost" onClick={() => setIsEditing(false)}><X className="h-3 w-3 mr-1"/> Cancel</Button>
-                                <Button size="sm" onClick={handleSaveCaption}><Save className="h-3 w-3 mr-1"/> Save</Button>
+                                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10" onClick={() => setIsEditing(false)}>Cancel</Button>
+                                <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={handleSaveCaption}><Save className="h-3.5 w-3.5 mr-1.5"/> Save</Button>
                             </div>
                         </div>
                     ) : (
-                        <p className="text-sm line-clamp-2 leading-snug">
-                            {reel.caption}
-                            {reel.isEdited && <span className="text-[9px] italic ml-2 opacity-60">(edited)</span>}
-                        </p>
+                        <div className="space-y-1">
+                            <p className="text-sm text-white leading-relaxed font-medium line-clamp-3">
+                                {reel.caption}
+                                {reel.isEdited && <span className="text-[10px] italic ml-2 opacity-50 font-normal">(edited)</span>}
+                            </p>
+                        </div>
                     )}
                 </div>
             </div>
 
-            <div className="absolute right-3 bottom-24 flex flex-col items-center gap-6 text-white z-10">
-                <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1 active:scale-90" onClick={() => {}}>
-                    <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 shadow-xl">
-                        <Heart className="h-7 w-7" />
-                    </div>
-                    <span className="text-xs font-black">{reel.likes}</span>
-                </Button>
-                <Sheet>
-                    <SheetTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-white flex-col h-auto gap-1">
-                            <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10 shadow-xl">
-                                <MessageCircle className="h-7 w-7" />
+            {/* Floating Action Buttons */}
+            <div className="absolute right-4 bottom-8 flex flex-col items-center gap-5 z-20">
+                <div className="flex flex-col items-center gap-1.5">
+                    <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
+                        <Heart className="h-6 w-6" />
+                    </Button>
+                    <span className="text-[11px] font-black text-white drop-shadow-md">{reel.likes}</span>
+                </div>
+
+                <div className="flex flex-col items-center gap-1.5">
+                    <Sheet>
+                        <SheetTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
+                                <MessageCircle className="h-6 w-6" />
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent side="bottom" className="h-[70vh] rounded-t-[2.5rem] bg-background p-0 border-t-0 overflow-hidden">
+                            <SheetHeader className="p-6 border-b">
+                                <SheetTitle className="text-xl font-black italic uppercase tracking-tighter">Comments</SheetTitle>
+                            </SheetHeader>
+                            <div className="flex flex-col items-center justify-center h-full p-8 text-muted-foreground">
+                                <MessageCircle className="h-12 w-12 mb-4 opacity-10" />
+                                <p className="text-sm font-medium">Comments coming soon...</p>
                             </div>
-                            <span className="text-xs font-black">{reel.commentsCount}</span>
-                        </Button>
-                    </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[70vh] rounded-t-3xl p-0 overflow-hidden">
-                        <SheetHeader className="p-4 border-b">
-                            <SheetTitle className="text-lg font-bold">Comments</SheetTitle>
-                        </SheetHeader>
-                    </SheetContent>
-                </Sheet>
-                <Button variant="ghost" size="icon" className="text-white">
-                    <div className="p-3 rounded-full bg-black/30 backdrop-blur-sm border border-white/10">
-                        <Share2 className="h-7 w-7" />
-                    </div>
+                        </SheetContent>
+                    </Sheet>
+                    <span className="text-[11px] font-black text-white drop-shadow-md">{reel.commentsCount}</span>
+                </div>
+
+                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
+                    <Share2 className="h-6 w-6" />
+                </Button>
+
+                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
+                    <Download className="h-6 w-6" />
                 </Button>
             </div>
 
+            {/* Play/Pause Center Indicator */}
             {!isPlaying && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-                    <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center">
-                        <Play className="h-10 w-10 text-white/80 fill-white/80" />
+                    <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center border border-white/10 animate-in zoom-in duration-200">
+                        <Play className="h-10 w-10 text-white/80 fill-white/80 ml-1" />
                     </div>
                 </div>
             )}
