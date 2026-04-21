@@ -32,11 +32,11 @@
             "turnIndex": { "type": "number" },
             "direction": { "type": "number", "description": "1 for clockwise, -1 for counter-clockwise" },
             "currentSuit": { "type": "string" },
-            "discardPile": { "type": "array", "items": { "type": "string" } },
-            "drawPile": { "type": "array", "items": { "type": "string" } },
+            "discardPile": { "type": "array", "items": { "type": "object" } },
+            "drawPile": { "type": "array", "items": { "type": "object" } },
             "penaltyStack": { "type": "number" },
             "players": { "type": "array" },
-            "lastCardFlag": { "type": "object", "description": "Tracks which user played their 2nd to last card and when" }
+            "lastCardClaimed": { "type": "object", "description": "Map of playerId to claim status" }
         }
     },
     "LeaderboardEntry": {

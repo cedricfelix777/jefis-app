@@ -7,9 +7,13 @@ import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star, Zap } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star } from 'lucide-react';
 import { useDoc } from '@/firebase';
+
+/**
+ * @fileOverview Lobby for Pattern Recall.
+ * Features solo/multiplayer selection and a global leaderboard.
+ */
 
 export default function MemoryLobbyPage() {
     const router = useRouter();
@@ -38,7 +42,7 @@ export default function MemoryLobbyPage() {
             <div className="h-screen flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                     <Loader2 className="animate-spin h-8 w-8 text-primary" />
-                    <p className="text-sm text-muted-foreground animate-pulse font-bold">Synchronizing mental grids...</p>
+                    <p className="text-sm text-muted-foreground animate-pulse font-bold uppercase tracking-widest">Synchronizing mental grids...</p>
                 </div>
             </div>
         );
@@ -50,77 +54,89 @@ export default function MemoryLobbyPage() {
                 <Button variant="ghost" onClick={() => router.push('/gaming')}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back
                 </Button>
-                <div className="bg-pink-500/10 px-4 py-2 rounded-full flex items-center gap-2">
+                <div className="bg-pink-500/10 px-4 py-2 rounded-full flex items-center gap-2 border border-pink-500/20">
                     <Trophy className="h-4 w-4 text-pink-500" />
-                    <span className="font-bold text-pink-500">BEST: {stats?.highScore || 0}</span>
+                    <span className="font-black text-pink-500 uppercase text-xs">Personal Best: {stats?.highScore || 0}</span>
                 </div>
             </div>
 
             <div className="text-center mb-12">
-                <div className="bg-pink-500/10 p-6 rounded-3xl inline-block mb-4">
+                <div className="bg-pink-500/10 p-6 rounded-3xl inline-block mb-4 relative">
                     <Brain className="h-16 w-16 text-pink-500 animate-pulse" />
                 </div>
-                <h1 className="text-4xl font-headline font-bold text-primary mb-2">Pattern Recall</h1>
-                <p className="text-muted-foreground">Train your mind by repeating visual sequences.</p>
+                <h1 className="text-4xl font-headline font-bold text-primary mb-2 uppercase tracking-tight italic">Pattern Recall</h1>
+                <p className="text-muted-foreground font-medium">Train your mind by repeating visual sequences as they grow.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Mode Selection */}
                 <div className="space-y-6">
-                    <Card className="border-pink-500/20 bg-pink-500/5 hover:shadow-lg transition-all">
+                    <Card className="border-pink-500/20 bg-pink-500/5 hover:shadow-lg transition-all group overflow-hidden">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <Play className="h-5 w-5 text-pink-500" /> Solo Marathon
+                                <Play className="h-5 w-5 text-pink-500 fill-current" /> Solo Marathon
                             </CardTitle>
-                            <CardDescription>Infinite rounds. How far can you remember?</CardDescription>
+                            <CardDescription>Infinite rounds. How far can your memory take you?</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Button className="w-full bg-pink-500 hover:bg-pink-600 font-bold" onClick={() => router.push('/gaming/memory/solo')}>
-                                Start Training
+                            <Button className="w-full bg-pink-500 hover:bg-pink-600 font-black h-12 shadow-md" onClick={() => router.push('/gaming/memory/solo')}>
+                                ENTER MARATHON
                             </Button>
                         </CardContent>
                     </Card>
 
-                    <Card className="hover:shadow-lg transition-all">
+                    <Card className="hover:shadow-lg transition-all border-blue-500/10">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Users className="h-5 w-5 text-blue-500" /> Multiplayer Duel
                             </CardTitle>
-                            <CardDescription>Race a friend to see who has the better memory.</CardDescription>
+                            <CardDescription>Race a friend to see who has the superior recall.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Button variant="outline" className="w-full border-blue-500/50 text-blue-500 hover:bg-blue-50" onClick={() => router.push('/gaming/memory/multiplayer')}>
-                                Challenge a Friend
+                            <Button variant="outline" className="w-full border-blue-500/50 text-blue-500 hover:bg-blue-50 font-bold h-12" onClick={() => router.push('/gaming/memory/multiplayer')}>
+                                CHALLENGE A FRIEND
                             </Button>
                         </CardContent>
                     </Card>
                 </div>
 
                 {/* Leaderboard */}
-                <Card className="border-2 border-primary/10">
+                <Card className="border-2 border-primary/10 bg-muted/5">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
                             Global Masters
                         </CardTitle>
+                        <CardDescription>The sharpest minds in Simu Ze2.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-3">
                         {leadError ? (
-                            <div className="text-center py-8">
-                                <p className="text-sm text-muted-foreground italic">Leaderboard temporarily offline. Keep training!</p>
+                            <div className="text-center py-10 border-2 border-dashed rounded-2xl bg-background/50">
+                                <p className="text-sm text-muted-foreground italic">Leaderboard temporarily offline.</p>
+                                <p className="text-[10px] text-muted-foreground uppercase font-bold mt-1">Keep training to claim your spot!</p>
                             </div>
                         ) : topScores && topScores.length > 0 ? (
                             topScores.map((entry, i) => (
-                                <div key={entry.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
+                                <div key={entry.id} className={cn(
+                                    "flex items-center justify-between p-3 rounded-xl border transition-all",
+                                    entry.id === user?.uid ? "bg-primary/10 border-primary/20 scale-[1.02] shadow-sm" : "bg-card border-transparent"
+                                )}>
                                     <div className="flex items-center gap-3">
-                                        <span className="font-black text-muted-foreground/50">{i + 1}</span>
-                                        <span className="font-bold truncate max-w-[120px]">{entry.displayName || 'Anonymous'}</span>
+                                        <span className={cn(
+                                            "font-black text-xs h-6 w-6 flex items-center justify-center rounded-full",
+                                            i === 0 ? "bg-yellow-400 text-yellow-900" : 
+                                            i === 1 ? "bg-slate-300 text-slate-700" :
+                                            i === 2 ? "bg-orange-300 text-orange-900" : "bg-muted text-muted-foreground"
+                                        )}>{i + 1}</span>
+                                        <span className="font-bold truncate max-w-[120px] text-sm">{entry.displayName || 'Anonymous'}</span>
                                     </div>
-                                    <span className="font-mono font-black text-primary">RD {entry.score}</span>
+                                    <span className="font-mono font-black text-primary text-sm">RD {entry.score}</span>
                                 </div>
                             ))
                         ) : (
-                            <p className="text-center text-muted-foreground py-8 italic">No scores yet. Be the first!</p>
+                            <div className="text-center py-10 border-2 border-dashed rounded-2xl">
+                                <p className="text-center text-muted-foreground py-2 italic text-sm">No masters yet. Be the first!</p>
+                            </div>
                         )}
                     </CardContent>
                 </Card>
