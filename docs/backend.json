@@ -2,67 +2,49 @@
 {
   "entities": {
     "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the Simu Ze2 application.",
       "properties": {
         "id": { "type": "string" },
         "displayName": { "type": "string" },
-        "username": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "phoneNumber": { "type": "string" },
-        "profilePictureUrl": { "type": "string", "format": "uri" },
-        "bio": { "type": "string" },
-        "city": { "type": "string" },
-        "country": { "type": "string" },
-        "accountType": { "type": "string", "enum": ["person", "company", "shop"] },
-        "gender": { "type": "string", "enum": ["male", "female", "other", "prefer-not-to-say"] },
-        "birthDate": { "type": "string", "format": "date" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "verificationStatus": { "type": "string", "enum": ["verified", "new", "unverified"] }
-      },
-      "required": ["id", "displayName", "email", "createdAt"]
+        "fcmToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     },
-    "LastCardGame": {
-        "title": "LastCardGame",
-        "type": "object",
-        "properties": {
-            "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
-            "turnIndex": { "type": "number" },
-            "direction": { "type": "number", "description": "1 for clockwise, -1 for counter-clockwise" },
-            "currentSuit": { "type": "string" },
-            "discardPile": { "type": "array", "items": { "type": "object" } },
-            "drawPile": { "type": "array", "items": { "type": "object" } },
-            "penaltyStack": { "type": "number" },
-            "players": { "type": "array" },
-            "lastCardClaimed": { "type": "object", "description": "Map of playerId to claim status" }
-        }
+    "Reel": {
+      "title": "Reel",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "category": { "type": "string", "enum": ["business", "leisure"] },
+        "timestamp": { "type": "object" }
+      }
     },
-    "LeaderboardEntry": {
-        "title": "LeaderboardEntry",
-        "type": "object",
-        "properties": {
-            "displayName": { "type": "string" },
-            "score": { "type": "number" },
-            "timestamp": { "type": "object" }
-        }
+    "Message": {
+      "title": "Message",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "poll", "location", "doc"] },
+        "timestamp": { "type": "object" }
+      }
     }
   },
   "firestore": {
     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": { "entityName": "User" }
-      },
-      {
-        "path": "/lastCardGames/{gameId}",
-        "definition": { "entityName": "LastCardGame" }
-      },
-      {
-        "path": "/leaderboards/{gameId}/global/{entryId}",
-        "definition": { "entityName": "LeaderboardEntry" }
-      }
+      { "path": "/users/{userId}", "definition": { "entityName": "User" } },
+      { "path": "/reels/{reelId}", "definition": { "entityName": "Reel" } },
+      { "path": "/messages/{msgId}", "definition": { "entityName": "Message" } },
+      { "path": "/user_context/{userId}", "description": "Private AI assistant context" }
+    ]
+  },
+  "realtime_database": {
+    "structure": [
+      { "path": "/auctions/{auctionId}", "description": "Live bidding increments (current_bid, highest_bidder_id)" }
     ]
   }
 }

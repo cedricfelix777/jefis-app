@@ -5,6 +5,11 @@ service cloud.firestore {
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
 
+    // Privacy: Secure user context for AI assistant
+    match /user_context/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
     match /users/{userId} {
       allow get, read: if isSignedIn();
       allow create: if isOwner(userId);
@@ -41,6 +46,20 @@ service cloud.firestore {
       match /transactions/{tId} {
           allow read, write: if isOwner(userId);
       }
+    }
+
+    // Reels Feed: Mandatory category filter to prevent over-fetching
+    match /reels/{reelId} {
+      allow get: if true;
+      allow list: if isSignedIn() && request.query.limit <= 20 && ('category' in request.query.filters);
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    // Messages
+    match /messages/{messageId} {
+      allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
     }
 
     // Leaderboards: Explicitly public for read (get/list) to support guest users

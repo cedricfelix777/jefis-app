@@ -1,10 +1,11 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { notFound, useRouter } from 'next/navigation';
 import { useAuction } from '@/firebase/rtdb/use-auction';
 import { useFirebase } from '@/firebase';
-import { set, ref } from 'firebase/database';
+import { set, ref, update } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,11 +107,11 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
         }
 
         setIsBidding(true);
+        // Low-latency RTDB update for high-frequency bidding
         const auctionRef = ref(database, 'auctions/' + auctionId);
         
         try {
-            await set(auctionRef, {
-                ...auction,
+            await update(auctionRef, {
                 current_bid: bidAmount,
                 highest_bidder_id: user.uid,
             });
@@ -118,7 +119,7 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
             toast({ title: 'Bid Placed!', description: `You are now the highest bidder.` });
         } catch (e: any) {
             console.error(e);
-            toast({ variant: 'destructive', title: 'Bid Failed', description: 'Your bid could not be placed. It might be too low or the auction has ended.' });
+            toast({ variant: 'destructive', title: 'Bid Failed', description: 'Your bid could not be placed. Ensure it is higher than the current bid.' });
         } finally {
             setIsBidding(false);
         }
