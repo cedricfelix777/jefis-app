@@ -40,7 +40,7 @@ import {
     MapPin,
     Smartphone,
     FileText,
-    Image as ImageIcon,
+    ImageIcon,
     Video,
     Info
 } from 'lucide-react';
@@ -273,8 +273,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 ) : (
                     <>
                         <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white" : ""}><ArrowLeft /></Button>
-                        <Link href={`/messages/${conversationId}/info`} className="flex items-center gap-3 flex-1 min-w-0 group hover:opacity-80 transition-opacity">
-                            <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm"><AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} /><AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback></Avatar>
+                        <Link href={`/messages/${conversationId}/info`} className="flex items-center gap-3 flex-1 min-w-0 group hover:opacity-80 transition-opacity cursor-pointer">
+                            <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm">
+                                <AvatarImage src={convo?.isGroup ? convo.groupAvatar : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} />
+                                <AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback>
+                            </Avatar>
                             <div className="flex-1 min-w-0">
                                 <h2 className="font-bold text-lg truncate tracking-tight">{headerTitle}</h2>
                                 <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.isGroup ? `${convo.participants.length} members` : 'Online'}</p>
