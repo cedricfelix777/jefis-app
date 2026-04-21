@@ -7,7 +7,7 @@ import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star } from 'lucide-react';
+import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star, AlertCircle } from 'lucide-react';
 import { useDoc } from '@/firebase';
 import { cn } from '@/lib/utils';
 
@@ -38,14 +38,12 @@ export default function MemoryLobbyPage() {
 
     const { data: topScores, isLoading: leadLoading, error: leadError } = useCollection<any>(leaderboardQuery);
 
-    // Only show loading if we are fetching user-specific stats. 
-    // Leaderboard errors are handled inline to prevent whole-page crashes.
     if (statsLoading) {
         return (
             <div className="h-screen flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="animate-spin h-8 w-8 text-primary" />
-                    <p className="text-sm text-muted-foreground animate-pulse font-bold uppercase tracking-widest">Synchronizing mental grids...</p>
+                    <Loader2 className="animate-spin h-8 w-8 text-pink-500" />
+                    <p className="text-sm text-muted-foreground animate-pulse font-bold uppercase tracking-widest text-pink-500">Synchronizing mental grids...</p>
                 </div>
             </div>
         );
@@ -115,6 +113,7 @@ export default function MemoryLobbyPage() {
                     <CardContent className="space-y-3">
                         {leadError ? (
                             <div className="text-center py-10 border-2 border-dashed rounded-2xl bg-background/50">
+                                <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-2 opacity-50" />
                                 <p className="text-sm text-muted-foreground italic">Leaderboard temporarily offline.</p>
                                 <p className="text-[10px] text-muted-foreground uppercase font-bold mt-1">Keep training to claim your spot!</p>
                             </div>
@@ -128,7 +127,7 @@ export default function MemoryLobbyPage() {
                             topScores.map((entry: any, i: number) => (
                                 <div key={entry.id} className={cn(
                                     "flex items-center justify-between p-3 rounded-xl border transition-all",
-                                    entry.id === user?.uid ? "bg-primary/10 border-primary/20 scale-[1.02] shadow-sm" : "bg-card border-transparent"
+                                    entry.id === user?.uid ? "bg-pink-500/10 border-pink-500/20 scale-[1.02] shadow-sm" : "bg-card border-transparent"
                                 )}>
                                     <div className="flex items-center gap-3">
                                         <span className={cn(
@@ -139,7 +138,7 @@ export default function MemoryLobbyPage() {
                                         )}>{i + 1}</span>
                                         <span className="font-bold truncate max-w-[120px] text-sm">{entry.displayName || 'Anonymous'}</span>
                                     </div>
-                                    <span className="font-mono font-black text-primary text-sm">RD {entry.score}</span>
+                                    <span className="font-mono font-black text-pink-500 text-sm">RD {entry.score}</span>
                                 </div>
                             ))
                         ) : (
