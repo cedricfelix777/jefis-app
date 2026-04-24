@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useRef, type TouchEvent } from 'react';
@@ -72,7 +71,7 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
         collection(firestore, 'phoneListings', product.id, 'comments'),
         orderBy('datePublished', 'asc')
     );
-  }, [firestore, product]);
+  }, [firestore, product?.id]);
 
   const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
 

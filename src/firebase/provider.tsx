@@ -57,6 +57,9 @@ export interface UserHookResult { // Renamed from UserAuthHookResult for consist
   userError: Error | null;
 }
 
+// Branded tracking for memoized objects to avoid mutating frozen SDK objects
+export const memoizedFirebaseObjects = new WeakSet<object>();
+
 // React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
@@ -178,13 +181,12 @@ export const useDatabase = (): Database => {
     return database;
 }
 
-type MemoFirebase <T> = T & {__memo?: boolean};
-
-export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | (MemoFirebase<T>) {
+export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   const memoized = useMemo(factory, deps);
   
-  if(typeof memoized !== 'object' || memoized === null) return memoized;
-  (memoized as MemoFirebase<T>).__memo = true;
+  if (memoized && typeof memoized === 'object') {
+    memoizedFirebaseObjects.add(memoized);
+  }
   
   return memoized;
 }
