@@ -66,19 +66,21 @@ export default function ProductDetailPage(props: { params: Promise<{ id: string 
   const [showLinkInput, setShowLinkInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const commentsCollectionRef = useMemoFirebase(() => {
+  const commentsQuery = useMemoFirebase(() => {
     if (!product || !firestore) return null;
-    return collection(firestore, 'phoneListings', product.id, 'comments');
+    return query(
+        collection(firestore, 'phoneListings', product.id, 'comments'),
+        orderBy('datePublished', 'asc')
+    );
   }, [firestore, product]);
 
-  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(
-    commentsCollectionRef ? query(commentsCollectionRef, orderBy('datePublished', 'asc')) : null
-  );
+  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
 
   if (!product) notFound();
 
   const handleSendMessage = async () => {
     if (!user) return router.push('/login');
+    const commentsCollectionRef = product && firestore ? collection(firestore, 'phoneListings', product.id, 'comments') : null;
     if ((!message.trim() && !commentFile && !linkUrl.trim()) || !commentsCollectionRef) return;
 
     setIsUploading(true);

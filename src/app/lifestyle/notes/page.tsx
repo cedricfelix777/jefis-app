@@ -68,9 +68,12 @@ export default function NotesPage() {
 
   const { data: regularFolders, isLoading: foldersLoading } = useCollection<NoteFolder>(regularFoldersQuery);
   
-  const { data: allNotes, isLoading: notesLoading } = useCollection<Note>(
-      notesCollectionRef ? query(notesCollectionRef, orderBy('lastModified', 'desc')) : null
-  );
+  const allNotesQuery = useMemoFirebase(() => {
+    if (!notesCollectionRef) return null;
+    return query(notesCollectionRef, orderBy('lastModified', 'desc'));
+  }, [notesCollectionRef]);
+
+  const { data: allNotes, isLoading: notesLoading } = useCollection<Note>(allNotesQuery);
   
   const bibleStudyFolder = useMemo<NoteFolder>(() => ({ id: BIBLE_STUDY_FOLDER_ID, name: BIBLE_STUDY_FOLDER_NAME }), []);
 

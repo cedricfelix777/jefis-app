@@ -124,7 +124,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
-    const [meetingDuration, setMeetingDuration] = useState('00:00:00');
     
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const isDemo = conversationId?.startsWith('demo_');
@@ -142,12 +141,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         return (convo as any)?.admins?.includes(myId) || (convo as any)?.adminId === myId;
     }, [convo, myId]);
 
-    const messagesCollectionRef = useMemoFirebase(() => {
+    const messagesQuery = useMemoFirebase(() => {
         if (!firestore || isDemo) return null;
-        return collection(firestore, 'chats', conversationId, 'messages');
+        return query(
+            collection(firestore, 'chats', conversationId, 'messages'),
+            orderBy('timestamp', 'asc')
+        );
     }, [firestore, conversationId, isDemo]);
 
-    const { data: realMessages } = useCollection<Message>(messagesCollectionRef ? query(messagesCollectionRef, orderBy('timestamp', 'asc')) : null);
+    const { data: realMessages } = useCollection<Message>(messagesQuery);
     const allMessages = isDemo ? [] : realMessages || [];
 
     const filteredMessages = useMemo(() => {
@@ -173,6 +175,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             return;
         }
 
+        const messagesCollectionRef = firestore && !isDemo ? collection(firestore, 'chats', conversationId, 'messages') : null;
         if (!currentUser || !messagesCollectionRef) return;
         addDocumentNonBlocking(messagesCollectionRef, {
             text: trimmed,
@@ -184,7 +187,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     };
 
     const handleStartEdit = (msg: Message) => {
-        // Rule: Only 15 mins window
         const createdAt = msg.timestamp?.toDate ? msg.timestamp.toDate() : new Date();
         const now = new Date();
         if (isAfter(now, new Date(createdAt.getTime() + 15 * 60 * 1000))) {
@@ -197,6 +199,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     };
 
     const handleUpdateMessage = async () => {
+        const messagesCollectionRef = firestore && !isDemo ? collection(firestore, 'chats', conversationId, 'messages') : null;
         if (!firestore || !editingMessageId || !messagesCollectionRef) return;
         const msgRef = doc(messagesCollectionRef, editingMessageId);
         updateDocumentNonBlocking(msgRef, {
