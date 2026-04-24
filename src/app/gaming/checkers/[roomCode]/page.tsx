@@ -270,14 +270,14 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                         "w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform",
                                         isSelected && "scale-110 shadow-primary/50 ring-4 ring-white/50",
                                         getPieceOwner(piece) === 1 
-                                            ? (gameMode === 'work' ? "bg-slate-900" : "bg-red-600")
-                                            : (gameMode === 'work' ? "bg-white border-2 border-slate-300" : "bg-orange-50"),
-                                        "bg-gradient-to-br from-white/10 to-transparent"
+                                            ? (gameMode === 'work' ? "bg-indigo-600" : "bg-rose-500")
+                                            : (gameMode === 'work' ? "bg-amber-400" : "bg-sky-400"),
+                                        "bg-gradient-to-br from-white/20 to-transparent"
                                     )}>
                                         {(piece === 3 || piece === 4) && (
                                             <Crown className={cn(
                                                 "h-1/2 w-[60%]",
-                                                getPieceOwner(piece) === 1 ? "text-white/80" : "text-red-500/80"
+                                                getPieceOwner(piece) === 1 ? "text-white/90" : "text-black/60"
                                             )} />
                                         )}
                                     </div>
@@ -288,8 +288,16 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                 </div>
 
                 <div className="flex items-center gap-6">
-                    <PlayerScore name="YOU" count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === me?.playerNum).length} color={me?.playerNum === 1 ? "red" : "white"} />
-                    <PlayerScore name={opponent?.name || 'Opponent'} count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (me?.playerNum === 1 ? 2 : 1)).length} color={me?.playerNum === 1 ? "white" : "red"} />
+                    <PlayerScore 
+                        name="YOU" 
+                        count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === me?.playerNum).length} 
+                        color={me?.playerNum === 1 ? (gameMode === 'work' ? "indigo" : "rose") : (gameMode === 'work' ? "amber" : "sky")} 
+                    />
+                    <PlayerScore 
+                        name={opponent?.name || 'Opponent'} 
+                        count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (me?.playerNum === 1 ? 2 : 1)).length} 
+                        color={me?.playerNum === 1 ? (gameMode === 'work' ? "amber" : "sky") : (gameMode === 'work' ? "indigo" : "rose")} 
+                    />
                 </div>
             </main>
 
@@ -323,12 +331,19 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
     );
 }
 
-function PlayerScore({ name, count, color }: { name: string, count: number, color: 'red' | 'white' }) {
+function PlayerScore({ name, count, color }: { name: string, count: number, color: string }) {
+    const colorClasses: Record<string, string> = {
+        indigo: "bg-indigo-600",
+        amber: "bg-amber-400",
+        rose: "bg-rose-500",
+        sky: "bg-sky-400"
+    };
+
     return (
         <div className="text-center">
             <div className={cn(
-                "h-3 w-12 rounded-full mx-auto mb-2",
-                color === 'red' ? "bg-red-500" : "bg-orange-100 border border-muted"
+                "h-3 w-12 rounded-full mx-auto mb-2 shadow-sm",
+                colorClasses[color] || "bg-muted"
             )} />
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{name}</p>
             <p className="text-3xl font-black tracking-tighter">{count}</p>
