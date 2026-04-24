@@ -1,12 +1,24 @@
+
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain, Layers, Target } from 'lucide-react';
+import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain, Layers, Target, Grid3X3 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export default function GamingZoneHub() {
     const games = [
+        {
+            id: 'checkers',
+            title: 'Classic Checkers',
+            description: 'Battle for the board in this high-stakes strategy game. Jumps are mandatory, no mercy!',
+            icon: Grid3X3,
+            href: '/gaming/checkers',
+            color: 'text-red-500',
+            bg: 'bg-red-500/5',
+            border: 'border-red-500/20',
+            isNew: true
+        },
         {
             id: 'logo-crush',
             title: 'Logo Crush',
@@ -16,7 +28,6 @@ export default function GamingZoneHub() {
             color: 'text-indigo-500',
             bg: 'bg-indigo-500/5',
             border: 'border-indigo-500/20',
-            isNew: true
         },
         {
             id: 'last-card',
