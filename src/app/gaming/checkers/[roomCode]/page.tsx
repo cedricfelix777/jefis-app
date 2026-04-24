@@ -1,13 +1,12 @@
-
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { ref, onValue, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Coffee, Briefcase, Info } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Coffee, Briefcase, Info, Bot } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -18,7 +17,8 @@ import {
     hasJumpsAvailable, 
     applyMove, 
     getValidJumps,
-    initializeBoard
+    initializeBoard,
+    getAiMove
 } from '@/lib/checkers-logic';
 import { GameChat } from '@/components/game-chat';
 
@@ -26,17 +26,41 @@ type GameMode = 'work' | 'relax';
 
 export default function CheckersRoomPage({ params }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(params);
+    const searchParams = useSearchParams();
     const { database, user } = useFirebase();
-    const [game, setGame] = useState<any>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
-    const [gameMode, setGameMode] = useState<GameMode>('relax');
-    
     const router = useRouter();
     const { toast } = useToast();
 
+    const isSolo = roomCode === 'solo';
+    const difficulty = (searchParams.get('difficulty') as 'easy' | 'medium' | 'hard') || 'medium';
+
+    const [game, setGame] = useState<any>(null);
+    const [localGame, setLocalGame] = useState<any>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
+    const [gameMode, setGameMode] = useState<GameMode>('relax');
+
+    const activeGame = isSolo ? localGame : game;
+
+    // Initialization for Solo Mode
     useEffect(() => {
-        if (!database || !roomCode) return;
+        if (isSolo) {
+            setLocalGame({
+                board: initializeBoard(),
+                turn: 1,
+                status: 'playing',
+                players: {
+                    'you': { id: 'you', name: 'You', playerNum: 1 },
+                    'ai': { id: 'ai', name: `Estel AI (${difficulty})`, playerNum: 2, isBot: true }
+                }
+            });
+            setIsLoading(false);
+        }
+    }, [isSolo, difficulty]);
+
+    // Firebase Sync for Online Mode
+    useEffect(() => {
+        if (!database || !roomCode || isSolo) return;
 
         const gameRef = ref(database, `games/checkers/${roomCode}`);
         const unsubscribe = onValue(gameRef, (snapshot) => {
@@ -50,26 +74,48 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
         });
 
         return () => off(gameRef, 'value', unsubscribe);
-    }, [database, roomCode, router, toast]);
+    }, [database, roomCode, router, toast, isSolo]);
 
-    const me = user ? game?.players?.[user.uid] : null;
+    // AI Turn Handler
+    useEffect(() => {
+        if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
+            const aiTimeout = setTimeout(() => {
+                handleAiMove();
+            }, 1000);
+            return () => clearTimeout(aiTimeout);
+        }
+    }, [isSolo, localGame?.turn, localGame?.status]);
+
+    const handleAiMove = useCallback(() => {
+        if (!localGame) return;
+        const move = getAiMove(localGame.board, 2, difficulty);
+        if (move) {
+            executeMove(move);
+        } else {
+            // No moves left for AI
+            setLocalGame((prev: any) => ({ ...prev, status: 'finished', winner: 'you' }));
+        }
+    }, [localGame, difficulty]);
+
+    const me = isSolo ? activeGame?.players['you'] : (user ? activeGame?.players?.[user.uid] : null);
     const opponent = useMemo(() => {
-        if (!user || !game?.players) return null;
-        return Object.values(game.players).find((p: any) => p.id !== user.uid) as any;
-    }, [game?.players, user?.uid]);
+        if (!activeGame?.players) return null;
+        const otherId = Object.keys(activeGame.players).find(id => id !== (isSolo ? 'you' : user?.uid));
+        return activeGame.players[otherId!];
+    }, [activeGame?.players, user?.uid, isSolo]);
 
-    const isMyTurn = game?.turn === me?.playerNum;
-    const mustJump = useMemo(() => game?.board ? hasJumpsAvailable(game.board, game.turn) : false, [game]);
+    const isMyTurn = activeGame?.turn === me?.playerNum;
+    const mustJump = useMemo(() => activeGame?.board ? hasJumpsAvailable(activeGame.board, activeGame.turn) : false, [activeGame]);
     
     const validMoves = useMemo(() => {
-        if (!isMyTurn || selectedSquare === null) return [];
-        return getValidMovesForPiece(game.board, selectedSquare, mustJump);
-    }, [selectedSquare, game, isMyTurn, mustJump]);
+        if (!isMyTurn || selectedSquare === null || !activeGame?.board) return [];
+        return getValidMovesForPiece(activeGame.board, selectedSquare, mustJump);
+    }, [selectedSquare, activeGame, isMyTurn, mustJump]);
 
     const handleSquareClick = (index: number) => {
-        if (!isMyTurn || game.status === 'finished') return;
+        if (!isMyTurn || activeGame.status === 'finished') return;
 
-        const piece = game.board[index];
+        const piece = activeGame.board[index];
         const move = validMoves.find(m => m.to === index);
 
         if (move) {
@@ -85,10 +131,8 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
     };
 
     const executeMove = async (move: Move) => {
-        if (!database) return;
-
-        const { newBoard, promoted } = applyMove(game.board, move);
-        let nextTurn = game.turn;
+        const { newBoard, promoted } = applyMove(activeGame.board, move);
+        let nextTurn = activeGame.turn;
         let nextStatus = 'playing';
         let multiJumpPossible = false;
 
@@ -97,12 +141,12 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
             const extraJumps = getValidJumps(newBoard, move.to);
             if (extraJumps.length > 0) {
                 multiJumpPossible = true;
-                toast({ title: "Keep Jumping!", description: "Another capture is available." });
+                if (isMyTurn || isSolo) toast({ title: "Keep Jumping!", description: "Another capture is available." });
             }
         }
 
         if (!multiJumpPossible) {
-            nextTurn = game.turn === 1 ? 2 : 1;
+            nextTurn = activeGame.turn === 1 ? 2 : 1;
             setSelectedSquare(null);
         } else {
             setSelectedSquare(move.to);
@@ -114,36 +158,46 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
             nextStatus = 'finished';
         }
 
-        await update(ref(database, `games/checkers/${roomCode}`), {
+        const updates = {
             board: newBoard,
             turn: nextTurn,
             status: nextStatus,
             lastMove: move,
-            winner: nextStatus === 'finished' ? user?.uid : null
-        });
+            winner: nextStatus === 'finished' ? (nextTurn === 1 ? opponent?.id : me?.id) : null
+        };
+
+        if (isSolo) {
+            setLocalGame((prev: any) => ({ ...prev, ...updates }));
+        } else if (database) {
+            await update(ref(database, `games/checkers/${roomCode}`), updates);
+        }
     };
 
     const handleReset = async () => {
-        if (!database) return;
-        await update(ref(database, `games/checkers/${roomCode}`), {
+        const fresh = {
             board: initializeBoard(),
             turn: 1,
             status: 'playing',
             winner: null,
             lastMove: null
-        });
+        };
+        if (isSolo) {
+            setLocalGame((prev: any) => ({ ...prev, ...fresh }));
+        } else if (database) {
+            await update(ref(database, `games/checkers/${roomCode}`), fresh);
+        }
         setSelectedSquare(null);
     };
 
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
-    if (!game) return null;
+    if (!activeGame) return null;
 
     return (
         <div className={cn(
             "min-h-screen transition-colors duration-700 flex flex-col p-4 pb-24",
             gameMode === 'work' ? "bg-slate-50 dark:bg-slate-950" : "bg-orange-50 dark:bg-orange-950"
         )}>
-            <GameChat roomCode={roomCode} gameType="checkers" />
+            {!isSolo && <GameChat roomCode={roomCode} gameType="checkers" />}
             
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6">
                 <Button variant="ghost" onClick={() => router.push('/gaming/checkers')}>
@@ -172,7 +226,8 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
 
             <main className="flex-1 flex flex-col items-center justify-center gap-8">
                 <div className="text-center space-y-2">
-                    <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary">
+                    <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary flex items-center justify-center gap-2">
+                        {!isMyTurn && opponent?.isBot && <Bot className="h-5 w-5 animate-pulse" />}
                         {isMyTurn ? "Your Turn" : `${opponent?.name || 'Opponent'}'s Turn`}
                     </h2>
                     {mustJump && isMyTurn && (
@@ -189,13 +244,13 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                     )}
                     style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}
                 >
-                    {game.board.map((piece: any, i: number) => {
+                    {activeGame.board.map((piece: any, i: number) => {
                         const row = Math.floor(i / 8);
                         const col = i % 8;
                         const isDark = (row + col) % 2 !== 0;
                         const isSelected = selectedSquare === i;
                         const isValidMove = validMoves.some(m => m.to === i);
-                        const isLastMove = game.lastMove?.from === i || game.lastMove?.to === i;
+                        const isLastMove = activeGame.lastMove?.from === i || activeGame.lastMove?.to === i;
 
                         return (
                             <div 
@@ -233,23 +288,23 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                 </div>
 
                 <div className="flex items-center gap-6">
-                    <PlayerScore name="YOU" count={game.board.filter((p: any) => p && getPieceOwner(p) === me?.playerNum).length} color={me?.playerNum === 1 ? "red" : "white"} />
-                    <PlayerScore name={opponent?.name || 'Opponent'} count={game.board.filter((p: any) => p && getPieceOwner(p) === (me?.playerNum === 1 ? 2 : 1)).length} color={me?.playerNum === 1 ? "white" : "red"} />
+                    <PlayerScore name="YOU" count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === me?.playerNum).length} color={me?.playerNum === 1 ? "red" : "white"} />
+                    <PlayerScore name={opponent?.name || 'Opponent'} count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (me?.playerNum === 1 ? 2 : 1)).length} color={me?.playerNum === 1 ? "white" : "red"} />
                 </div>
             </main>
 
-            {game.status === 'finished' && (
+            {activeGame.status === 'finished' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-6">
                     <Card className="max-w-sm w-full bg-background border-4 border-primary/20 p-10 text-center space-y-8 rounded-[2.5rem] shadow-2xl animate-in zoom-in-110">
                         <div className="relative inline-block">
                              <Trophy className={cn(
                                 "h-24 w-24 mx-auto",
-                                game.winner === user?.uid ? "text-yellow-500 animate-bounce" : "text-muted-foreground grayscale"
+                                activeGame.winner === (isSolo ? 'you' : user?.uid) ? "text-yellow-500 animate-bounce" : "text-muted-foreground grayscale"
                             )} />
                         </div>
                         <div>
                             <h2 className="text-5xl font-black italic uppercase tracking-tighter">
-                                {game.winner === user?.uid ? "VICTORY!" : "DEFEAT"}
+                                {activeGame.winner === (isSolo ? 'you' : user?.uid) ? "VICTORY!" : "DEFEAT"}
                             </h2>
                             <p className="text-muted-foreground font-bold mt-2">Checkmate on the checkers board!</p>
                         </div>

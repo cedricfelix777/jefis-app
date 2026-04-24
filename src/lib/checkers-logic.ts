@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Core logic for Checkers (Draughts).
  * Handles move validation, forced jumps, multi-jumps, and King promotion.
@@ -158,4 +157,110 @@ export function applyMove(board: Board, move: Move): { newBoard: Board, promoted
     }
 
     return { newBoard, promoted };
+}
+
+/**
+ * Gets all possible valid moves for a player.
+ */
+export function getAllValidMoves(board: Board, player: Player): Move[] {
+    const mustJump = hasJumpsAvailable(board, player);
+    let allMoves: Move[] = [];
+    for (let i = 0; i < 64; i++) {
+        if (board[i] && getPieceOwner(board[i]!) === player) {
+            allMoves = allMoves.concat(getValidMovesForPiece(board, i, mustJump));
+        }
+    }
+    return allMoves;
+}
+
+/**
+ * Basic AI logic for Solo Mode.
+ */
+export function getAiMove(board: Board, player: Player, difficulty: 'easy' | 'medium' | 'hard'): Move | null {
+    const moves = getAllValidMoves(board, player);
+    if (moves.length === 0) return null;
+
+    if (difficulty === 'easy') {
+        return moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    if (difficulty === 'medium') {
+        // Prioritize moves that result in a jump (already prioritized by getAllValidMoves)
+        // Then try to filter for moves that don't immediately get captured
+        const safeMoves = moves.filter(m => {
+            const { newBoard } = applyMove(board, m);
+            return !hasJumpsAvailable(newBoard, player === 1 ? 2 : 1);
+        });
+        return safeMoves.length > 0 
+            ? safeMoves[Math.floor(Math.random() * safeMoves.length)]
+            : moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    // Hard: Minimax depth 3
+    return getBestMoveMinimax(board, player, 3);
+}
+
+function evaluateBoard(board: Board, player: Player): number {
+    let score = 0;
+    for (let i = 0; i < 64; i++) {
+        const piece = board[i];
+        if (!piece) continue;
+        const owner = getPieceOwner(piece);
+        const isKing = piece > 2;
+        const val = isKing ? 15 : 10;
+        
+        // Add positional bonus for pieces moving forward
+        const row = Math.floor(i / 8);
+        const posBonus = (owner === 1) ? (7 - row) : row;
+        
+        score += (owner === player) ? (val + posBonus) : -(val + posBonus);
+    }
+    return score;
+}
+
+function minimax(board: Board, depth: number, isMaximizing: boolean, player: Player, alpha: number, beta: number): number {
+    const currentPlayer = isMaximizing ? player : (player === 1 ? 2 : 1);
+    const moves = getAllValidMoves(board, currentPlayer);
+
+    if (depth === 0 || moves.length === 0) {
+        return evaluateBoard(board, player);
+    }
+
+    if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (const move of moves) {
+            const { newBoard } = applyMove(board, move);
+            const ev = minimax(newBoard, depth - 1, false, player, alpha, beta);
+            maxEval = Math.max(maxEval, ev);
+            alpha = Math.max(alpha, ev);
+            if (beta <= alpha) break;
+        }
+        return maxEval;
+    } else {
+        let minEval = Infinity;
+        for (const move of moves) {
+            const { newBoard } = applyMove(board, move);
+            const ev = minimax(newBoard, depth - 1, true, player, alpha, beta);
+            minEval = Math.min(minEval, ev);
+            beta = Math.min(beta, ev);
+            if (beta <= alpha) break;
+        }
+        return minEval;
+    }
+}
+
+function getBestMoveMinimax(board: Board, player: Player, depth: number): Move | null {
+    const moves = getAllValidMoves(board, player);
+    let bestMove = null;
+    let bestVal = -Infinity;
+
+    for (const move of moves) {
+        const { newBoard } = applyMove(board, move);
+        const val = minimax(newBoard, depth - 1, false, player, -Infinity, Infinity);
+        if (val > bestVal) {
+            bestVal = val;
+            bestMove = move;
+        }
+    }
+    return bestMove;
 }

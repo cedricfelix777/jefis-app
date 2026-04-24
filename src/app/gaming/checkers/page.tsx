@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -9,14 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Trophy, Plus, Users, Loader2, ArrowLeft, Gamepad2 } from 'lucide-react';
+import { Trophy, Plus, Users, Loader2, ArrowLeft, Gamepad2, User, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { initializeBoard } from '@/lib/checkers-logic';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function CheckersLobby() {
     const [joinCode, setJoinCode] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
+    const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
     const { database, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
@@ -25,7 +26,8 @@ export default function CheckersLobby() {
 
     const handleCreateRoom = async () => {
         if (!user || !database) {
-            toast({ variant: 'destructive', title: 'Please login to play' });
+            toast({ variant: 'destructive', title: 'Please login to host matches' });
+            router.push('/login');
             return;
         }
 
@@ -89,8 +91,12 @@ export default function CheckersLobby() {
         }
     };
 
+    const startSoloGame = () => {
+        router.push(`/gaming/checkers/solo?difficulty=${difficulty}`);
+    }
+
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
             <Button variant="ghost" className="mb-8" onClick={() => router.push('/gaming')}>
                 <ArrowLeft className="mr-2 h-4 w-4" /> Exit
             </Button>
@@ -99,27 +105,58 @@ export default function CheckersLobby() {
                 <div className="bg-primary/10 p-4 rounded-full inline-block mb-4">
                     <Gamepad2 className="h-12 w-12 text-primary" />
                 </div>
-                <h1 className="text-4xl font-headline font-bold text-primary mb-2">Checkers</h1>
-                <p className="text-muted-foreground">Classic battle of strategy. Captures are mandatory!</p>
+                <h1 className="text-4xl font-headline font-bold text-primary mb-2 uppercase tracking-tight italic">Classic Checkers</h1>
+                <p className="text-muted-foreground">Strategic diagonal combat. Captures are mandatory!</p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6 w-full">
-                <Card className="hover:shadow-md transition-shadow border-primary/20">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
+                {/* SOLO MODE */}
+                <Card className="hover:shadow-lg transition-all border-primary/20 bg-primary/5">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <Plus className="h-5 w-5 text-primary" />
-                            Host Game
+                            <User className="h-5 w-5 text-primary" />
+                            Solo Practice
                         </CardTitle>
-                        <CardDescription>Start a new match</CardDescription>
+                        <CardDescription>Play against Estel AI (No login required)</CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <Button className="w-full h-12" onClick={handleCreateRoom} disabled={isCreating}>
-                            {isCreating ? <Loader2 className="animate-spin mr-2" /> : null}
-                            Create Room
+                    <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                            <Label>Difficulty Level</Label>
+                            <Select value={difficulty} onValueChange={(v: any) => setDifficulty(v)}>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="easy">Easy (Learning)</SelectItem>
+                                    <SelectItem value="medium">Medium (Competitive)</SelectItem>
+                                    <SelectItem value="hard">Hard (Master)</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <Button className="w-full h-12 font-black italic tracking-tighter uppercase" onClick={startSoloGame}>
+                            Start Demo Match
                         </Button>
                     </CardContent>
                 </Card>
 
+                {/* HOST MODE */}
+                <Card className="hover:shadow-md transition-shadow">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Plus className="h-5 w-5 text-primary" />
+                            Host Online
+                        </CardTitle>
+                        <CardDescription>Challenge a friend in real-time</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button variant="outline" className="w-full h-12 font-bold" onClick={handleCreateRoom} disabled={isCreating}>
+                            {isCreating ? <Loader2 className="animate-spin mr-2" /> : null}
+                            Create Private Room
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                {/* JOIN MODE */}
                 <Card className="hover:shadow-md transition-shadow">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
