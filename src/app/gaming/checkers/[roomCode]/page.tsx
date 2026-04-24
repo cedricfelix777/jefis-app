@@ -270,8 +270,8 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                         "w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform",
                                         isSelected && "scale-110 shadow-primary/50 ring-4 ring-white/50",
                                         getPieceOwner(piece) === 1 
-                                            ? (gameMode === 'work' ? "bg-indigo-600" : "bg-rose-500")
-                                            : (gameMode === 'work' ? "bg-amber-400" : "bg-sky-400"),
+                                            ? "bg-red-600" 
+                                            : "bg-yellow-400",
                                         "bg-gradient-to-br from-white/20 to-transparent"
                                     )}>
                                         {(piece === 3 || piece === 4) && (
@@ -291,12 +291,12 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                     <PlayerScore 
                         name="YOU" 
                         count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === me?.playerNum).length} 
-                        color={me?.playerNum === 1 ? (gameMode === 'work' ? "indigo" : "rose") : (gameMode === 'work' ? "amber" : "sky")} 
+                        color={me?.playerNum === 1 ? "red" : "yellow"} 
                     />
                     <PlayerScore 
                         name={opponent?.name || 'Opponent'} 
                         count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (me?.playerNum === 1 ? 2 : 1)).length} 
-                        color={me?.playerNum === 1 ? (gameMode === 'work' ? "amber" : "sky") : (gameMode === 'work' ? "indigo" : "rose")} 
+                        color={me?.playerNum === 1 ? "yellow" : "red"} 
                     />
                 </div>
             </main>
@@ -333,10 +333,8 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
 
 function PlayerScore({ name, count, color }: { name: string, count: number, color: string }) {
     const colorClasses: Record<string, string> = {
-        indigo: "bg-indigo-600",
-        amber: "bg-amber-400",
-        rose: "bg-rose-500",
-        sky: "bg-sky-400"
+        red: "bg-red-600",
+        yellow: "bg-yellow-400",
     };
 
     return (
