@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -226,7 +227,10 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
 
             <main className="flex-1 flex flex-col items-center justify-center gap-8">
                 <div className="text-center space-y-2">
-                    <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary flex items-center justify-center gap-2">
+                    <h2 className={cn(
+                        "text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2",
+                        activeGame.turn === 1 ? "text-red-500" : "text-yellow-500"
+                    )}>
                         {!isMyTurn && opponent?.isBot && <Bot className="h-5 w-5 animate-pulse" />}
                         {isMyTurn ? "Your Turn" : `${opponent?.name || 'Opponent'}'s Turn`}
                     </h2>
@@ -251,6 +255,9 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                         const isSelected = selectedSquare === i;
                         const isValidMove = validMoves.some(m => m.to === i);
                         const isLastMove = activeGame.lastMove?.from === i || activeGame.lastMove?.to === i;
+                        
+                        // Interaction colors match player turn
+                        const interactionColor = activeGame.turn === 1 ? "ring-red-500/60 bg-red-500/10" : "ring-yellow-400/60 bg-yellow-400/10";
 
                         return (
                             <div 
@@ -261,14 +268,17 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                     isDark 
                                         ? (gameMode === 'work' ? "bg-slate-700" : "bg-emerald-950") 
                                         : (gameMode === 'work' ? "bg-slate-200" : "bg-orange-100"),
-                                    isValidMove && "ring-4 ring-inset ring-primary/60 bg-primary/20",
-                                    isLastMove && "ring-2 ring-inset ring-yellow-400/40"
+                                    isValidMove && cn("ring-4 ring-inset", interactionColor),
+                                    isLastMove && "ring-2 ring-inset ring-amber-500/40"
                                 )}
                             >
                                 {piece && (
                                     <div className={cn(
                                         "w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform",
-                                        isSelected && "scale-110 shadow-primary/50 ring-4 ring-white/50",
+                                        isSelected && cn(
+                                            "scale-110 ring-4 ring-white/50",
+                                            getPieceOwner(piece) === 1 ? "shadow-red-500/50" : "shadow-yellow-400/50"
+                                        ),
                                         getPieceOwner(piece) === 1 
                                             ? "bg-red-500" 
                                             : "bg-yellow-400",
@@ -281,6 +291,12 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                             )} />
                                         )}
                                     </div>
+                                )}
+                                {isValidMove && (
+                                    <div className={cn(
+                                        "absolute h-3 w-3 rounded-full opacity-50",
+                                        activeGame.turn === 1 ? "bg-red-500" : "bg-yellow-400"
+                                    )} />
                                 )}
                             </div>
                         );
