@@ -270,7 +270,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                         "w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform",
                                         isSelected && "scale-110 shadow-primary/50 ring-4 ring-white/50",
                                         getPieceOwner(piece) === 1 
-                                            ? "bg-red-600" 
+                                            ? "bg-red-500" 
                                             : "bg-yellow-400",
                                         "bg-gradient-to-br from-white/20 to-transparent"
                                     )}>
@@ -333,7 +333,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
 
 function PlayerScore({ name, count, color }: { name: string, count: number, color: string }) {
     const colorClasses: Record<string, string> = {
-        red: "bg-red-600",
+        red: "bg-red-500",
         yellow: "bg-yellow-400",
     };
 
