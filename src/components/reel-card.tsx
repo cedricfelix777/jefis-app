@@ -4,7 +4,7 @@
 import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Edit3, Save, FastForward, Rewind } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Edit3, Save, FastForward, Rewind, Bookmark, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -15,6 +15,7 @@ import { isAfter } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Textarea } from "./ui/textarea";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
 interface ReelCardProps {
     reel: Reel;
@@ -27,7 +28,11 @@ export function ReelCard({ reel }: ReelCardProps) {
     const [editedCaption, setEditedCaption] = useState(reel.caption);
     const [progress, setProgress] = useState(0);
     const [seekFeedback, setSeekFeedback] = useState<'forward' | 'back' | null>(null);
+    const [liked, setLiked] = useState(false);
     
+    const [savedReels, setSavedReels] = useLocalStorage<string[]>('saved-reels', []);
+    const isSaved = savedReels.includes(reel.id);
+
     const videoRef = useRef<HTMLVideoElement>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
     
@@ -83,6 +88,25 @@ export function ReelCard({ reel }: ReelCardProps) {
             setIsMuted(!isMuted);
         }
     }
+
+    const handleSaveToggle = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (isSaved) {
+            setSavedReels(savedReels.filter(id => id !== reel.id));
+            toast({ title: "Removed from Saved" });
+        } else {
+            setSavedReels([...savedReels, reel.id]);
+            toast({ title: "Saved to Collection! 🔖" });
+        }
+    };
+
+    const handleLikeToggle = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setLiked(!liked);
+        if (!liked) {
+            if (window.navigator.vibrate) window.navigator.vibrate(50);
+        }
+    };
 
     const handleSaveCaption = async () => {
         const createdAt = reel.createdAt ? new Date(reel.createdAt) : new Date();
@@ -182,7 +206,7 @@ export function ReelCard({ reel }: ReelCardProps) {
             </div>
 
             {/* Bottom Content Area */}
-            <div className="absolute bottom-0 left-0 right-0 p-6 pt-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10">
+            <div className="absolute bottom-0 left-0 right-0 p-6 pt-20 bg-gradient-to-t from-black/90 via-black/20 to-transparent z-10">
                 <div className="flex flex-col gap-4 max-w-[80%]">
                     <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-3 group w-fit">
                         <Avatar className="h-12 w-12 border-2 border-primary shadow-lg transition-transform group-hover:scale-105">
@@ -223,10 +247,18 @@ export function ReelCard({ reel }: ReelCardProps) {
             {/* Floating Action Buttons */}
             <div className="absolute right-4 bottom-12 flex flex-col items-center gap-5 z-20">
                 <div className="flex flex-col items-center gap-1.5">
-                    <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">
-                        <Heart className="h-6 w-6" />
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn(
+                            "h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-all",
+                            liked && "text-red-500 border-red-500/50"
+                        )}
+                        onClick={handleLikeToggle}
+                    >
+                        <Heart className={cn("h-6 w-6", liked && "fill-current")} />
                     </Button>
-                    <span className="text-[11px] font-black text-white drop-shadow-md">{reel.likes}</span>
+                    <span className="text-[11px] font-black text-white drop-shadow-md">{reel.likes + (liked ? 1 : 0)}</span>
                 </div>
 
                 <div className="flex flex-col items-center gap-1.5">
@@ -242,11 +274,26 @@ export function ReelCard({ reel }: ReelCardProps) {
                             </SheetHeader>
                             <div className="flex flex-col items-center justify-center h-full p-8 text-muted-foreground">
                                 <MessageCircle className="h-12 w-12 mb-4 opacity-10" />
-                                <p className="text-sm font-medium">Comments coming soon...</p>
+                                <p className="text-sm font-medium italic">Join the conversation... 🌿</p>
                             </div>
                         </SheetContent>
                     </Sheet>
                     <span className="text-[11px] font-black text-white drop-shadow-md">{reel.commentsCount}</span>
+                </div>
+
+                <div className="flex flex-col items-center gap-1.5">
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn(
+                            "h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-all",
+                            isSaved && "text-yellow-400 border-yellow-400/50"
+                        )}
+                        onClick={handleSaveToggle}
+                    >
+                        <Bookmark className={cn("h-6 w-6", isSaved && "fill-current")} />
+                    </Button>
+                    <span className="text-[11px] font-black text-white drop-shadow-md">{isSaved ? "Saved" : "Save"}</span>
                 </div>
 
                 <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10 shadow-2xl active:scale-90 transition-transform">

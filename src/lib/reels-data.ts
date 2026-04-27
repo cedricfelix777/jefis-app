@@ -6,7 +6,6 @@ import type { Comment } from './data';
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
 const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageHint || '';
 
-
 export type Reel = {
     id: string;
     videoUrl: string;
@@ -33,12 +32,12 @@ const now = new Date();
 
 export const allReels: Reel[] = [
     {
-        id: 'business-reel-1',
+        id: 'reel-v-1',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-        caption: 'See the Pixel 8 Pro in action! Smooth, fast, and an incredible camera.',
-        likes: 1203,
-        commentsCount: 45,
-        createdAt: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
+        caption: 'Unboxing the new Pixel 8 Pro! The camera AI is actually insane. 📸✨ #tech #unboxing',
+        likes: 1540,
+        commentsCount: 88,
+        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
         type: 'business',
         category: 'phone',
         user: {
@@ -54,28 +53,28 @@ export const allReels: Reel[] = [
         comments: [],
     },
     {
-        id: 'social-reel-1',
+        id: 'reel-v-2',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-        caption: 'Having a great time exploring the city!',
-        likes: 543,
-        commentsCount: 22,
-        createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
+        caption: 'Morning vibes in Arusha! Exploring the hidden gems of the city. 🌿🏙️ #travel #tanzania',
+        likes: 892,
+        commentsCount: 34,
+        createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
         type: 'social',
         user: {
             id: 'seller-2',
-            name: 'Tech Savvy',
+            name: 'Asha Tech',
             avatarUrl: findImage('user-2'),
             avatarHint: findImageHint('user-2'),
         },
         comments: [],
     },
     {
-        id: 'business-reel-2',
+        id: 'reel-v-3',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
-        caption: 'The MacBook Air M2 is perfect for work on the go. Ultra-light, ultra-powerful.',
-        likes: 2567,
-        commentsCount: 123,
-        createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
+        caption: 'The MacBook Air M2 is finally here. Productivity has never looked this sleek. 💻🚀 #apple #macbook',
+        likes: 3200,
+        commentsCount: 156,
+        createdAt: new Date(now.getTime() - 10 * 60 * 60 * 1000).toISOString(),
         type: 'business',
         category: 'pc',
         user: {
@@ -91,28 +90,28 @@ export const allReels: Reel[] = [
         comments: [],
     },
     {
-        id: 'social-reel-2',
+        id: 'reel-v-4',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-        caption: 'Just a beautiful sunset.',
-        likes: 987,
-        commentsCount: 15,
-        createdAt: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
+        caption: 'Dreaming of a digital future. #animation #art #vibes',
+        likes: 450,
+        commentsCount: 12,
+        createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
         type: 'social',
         user: {
             id: 'seller-4',
-            name: 'Fast Phones',
+            name: 'Brian Fast',
             avatarUrl: findImage('user-4'),
             avatarHint: findImageHint('user-4'),
         },
         comments: [],
     },
     {
-        id: 'business-reel-3',
+        id: 'reel-v-5',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
-        caption: 'This RAV4 handles any road with ease. Come for a test drive!',
-        likes: 842,
-        commentsCount: 30,
-        createdAt: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
+        caption: 'Testing the Toyota RAV4 off-road capabilities. This machine handles everything! 🚙💨 #cars #toyota',
+        likes: 2100,
+        commentsCount: 67,
+        createdAt: new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString(),
         type: 'business',
         category: 'car',
         user: {
