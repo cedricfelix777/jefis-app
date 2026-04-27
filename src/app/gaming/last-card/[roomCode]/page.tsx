@@ -1,13 +1,13 @@
 
 'use client';
 
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, RefreshCcw, BellRing, UserCircle2, Zap, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Card as CardContainer, CardContent } from '@/components/ui/card';
+import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, UserCircle2, Layers } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card as CardType, Suit, isPlayable, SUIT_LABELS, getBotMove, shuffle } from '@/lib/last-card-logic';
@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 
 export default function LastCardGamePage({ params }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(params);
+    const searchParams = useSearchParams();
+    const isLocal = searchParams.get('local') === 'true';
     const { firestore, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
@@ -24,17 +26,42 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
     const [isLoading, setIsLoading] = useState(true);
     const [isWildPicking, setIsWildPicking] = useState(false);
     const [wildRank, setWildRank] = useState<any>(null);
-    const [lastCardPenaltyTimer, setLastCardPenaltyTimer] = useState<NodeJS.Timeout | null>(null);
+
+    // Get current user ID (Firebase UID or Local Guest ID)
+    const myId = useMemo(() => {
+        if (user) return user.uid;
+        if (typeof window !== 'undefined') {
+            let gid = localStorage.getItem('lastcard_guest_id');
+            if (!gid) {
+                gid = 'guest-' + Date.now();
+                localStorage.setItem('lastcard_guest_id', gid);
+            }
+            return gid;
+        }
+        return 'temp-id';
+    }, [user]);
 
     const isMyTurn = useMemo(() => {
-        if (!game || !user) return false;
-        return game.players[game.turnIndex].id === user.uid;
-    }, [game, user]);
+        if (!game) return false;
+        return game.players[game.turnIndex].id === myId;
+    }, [game, myId]);
 
     const topCard = useMemo(() => game?.discardPile[game.discardPile.length - 1] as CardType, [game]);
-    const myPlayer = useMemo(() => game?.players.find((p: any) => p.id === user?.uid), [game, user]);
+    const myPlayer = useMemo(() => game?.players.find((p: any) => p.id === myId), [game, myId]);
 
+    // Data Sync Logic
     useEffect(() => {
+        if (isLocal) {
+            const localData = localStorage.getItem(`game_${roomCode}`);
+            if (localData) {
+                setGame(JSON.parse(localData));
+            } else {
+                router.push('/gaming/last-card');
+            }
+            setIsLoading(false);
+            return;
+        }
+
         if (!firestore || !roomCode) return;
         const unsubscribe = onSnapshot(doc(firestore, 'lastCardGames', roomCode), (doc) => {
             if (doc.exists()) {
@@ -45,9 +72,9 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
             setIsLoading(false);
         });
         return () => unsubscribe();
-    }, [firestore, roomCode, router]);
+    }, [firestore, roomCode, router, isLocal]);
 
-    // Bot Logic
+    // Bot Turn Logic
     useEffect(() => {
         if (game?.status === 'playing' && game.players[game.turnIndex].isBot) {
             const botTimeout = setTimeout(() => {
@@ -57,87 +84,100 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
         }
     }, [game?.turnIndex, game?.status]);
 
-    const handleBotTurn = async () => {
+    const updateGameState = async (updatedGame: any) => {
+        if (isLocal) {
+            setGame(updatedGame);
+            localStorage.setItem(`game_${roomCode}`, JSON.stringify(updatedGame));
+            return;
+        }
+
         if (!firestore) return;
+        const gameRef = doc(firestore, 'lastCardGames', roomCode);
+        await setDoc(gameRef, updatedGame, { merge: true });
+    };
+
+    const handleBotTurn = async () => {
         const bot = game.players[game.turnIndex];
         const move = getBotMove(bot.hand, topCard, game.currentSuit, game.penaltyStack);
 
         if (move) {
-            await handlePlayCard(move, bot.id, 'H'); // Bots pick Hearts by default for simplicity
+            await handlePlayCard(move, bot.id, 'H'); 
         } else {
             await handleDrawCard(bot.id);
         }
     };
 
     const handlePlayCard = async (card: CardType, playerId: string, wildSuit: Suit = 'H') => {
+        const performPlay = (g: any) => {
+            const player = g.players.find((p: any) => p.id === playerId);
+            const isSpecial = ['2', 'J', '7', '8', 'Joker'].includes(card.rank);
+            
+            if (player.hand.length === 1 && isSpecial) {
+                throw new Error("CANNOT_FINISH_ON_ACTION");
+            }
+
+            player.hand = player.hand.filter((c: CardType) => c.id !== card.id);
+            g.discardPile.push(card);
+            g.currentSuit = (card.rank === 'J' || card.rank === 'Joker') ? wildSuit : card.suit;
+
+            let skipNext = false;
+            if (card.rank === '7') skipNext = true;
+            if (card.rank === '8') g.direction *= -1;
+            if (card.rank === '2') g.penaltyStack += 2;
+            if (card.rank === 'Joker') g.penaltyStack += 5;
+
+            if (player.hand.length === 0) {
+                g.status = 'finished';
+                g.winner = { id: player.id, name: player.name };
+            } else {
+                let nextIdx = (g.turnIndex + g.direction + g.players.length) % g.players.length;
+                if (skipNext) {
+                    nextIdx = (nextIdx + g.direction + g.players.length) % g.players.length;
+                }
+                g.turnIndex = nextIdx;
+            }
+
+            if (player.hand.length === 1) {
+                g.lastCardClaimed = g.lastCardClaimed || {};
+                g.lastCardClaimed[playerId] = { timestamp: Date.now(), claimed: false };
+            }
+
+            return g;
+        };
+
+        if (isLocal) {
+            try {
+                const updated = performPlay(JSON.parse(JSON.stringify(game)));
+                updateGameState(updated);
+            } catch (e: any) {
+                if (e.message === "CANNOT_FINISH_ON_ACTION") {
+                    toast({ variant: 'destructive', title: 'Rule Violation', description: 'Draw 1 card to continue.' });
+                    handleDrawCard(playerId);
+                }
+            }
+            return;
+        }
+
         if (!firestore) return;
         try {
             await runTransaction(firestore, async (transaction) => {
                 const gameRef = doc(firestore, 'lastCardGames', roomCode);
                 const gSnap = await transaction.get(gameRef);
                 if (!gSnap.exists()) return;
-                const g = gSnap.data();
-
-                const player = g.players.find((p: any) => p.id === playerId);
-                const isSpecial = ['2', 'J', '7', '8', 'Joker'].includes(card.rank);
-                
-                // Finish rule check
-                if (player.hand.length === 1 && isSpecial) {
-                    throw new Error("CANNOT_FINISH_ON_ACTION");
-                }
-
-                // Update Hand
-                player.hand = player.hand.filter((c: CardType) => c.id !== card.id);
-
-                // Update Pile
-                g.discardPile.push(card);
-                g.currentSuit = (card.rank === 'J' || card.rank === 'Joker') ? wildSuit : card.suit;
-
-                // Action Logic
-                let skipNext = false;
-                if (card.rank === '7') skipNext = true;
-                if (card.rank === '8') g.direction *= -1;
-                if (card.rank === '2') g.penaltyStack += 2;
-                if (card.rank === 'Joker') g.penaltyStack += 5;
-
-                // Turn Advancement
-                if (player.hand.length === 0) {
-                    g.status = 'finished';
-                    g.winner = player;
-                } else {
-                    let nextIdx = (g.turnIndex + g.direction + g.players.length) % g.players.length;
-                    if (skipNext) {
-                        nextIdx = (nextIdx + g.direction + g.players.length) % g.players.length;
-                    }
-                    g.turnIndex = nextIdx;
-                }
-
-                // Last Card Flagging
-                if (player.hand.length === 1) {
-                    g.lastCardClaimed[playerId] = { timestamp: Date.now(), caught: false };
-                }
-
+                const g = performPlay(gSnap.data());
                 transaction.update(gameRef, g);
             });
         } catch (e: any) {
-            if (e.message === "CANNOT_FINISH_ON_ACTION") {
-                toast({ variant: 'destructive', title: 'Action Card Rule', description: 'You cannot finish the game with an action card! Draw 1 and continue.' });
+             if (e.message === "CANNOT_FINISH_ON_ACTION") {
+                toast({ variant: 'destructive', title: 'Rule Violation', description: 'You cannot finish on an action card! +1 card.' });
                 handleDrawCard(playerId);
             }
         }
     };
 
     const handleDrawCard = async (playerId: string) => {
-        if (!firestore) return;
-        await runTransaction(firestore, async (transaction) => {
-            const gameRef = doc(firestore, 'lastCardGames', roomCode);
-            const gSnap = await transaction.get(gameRef);
-            if (!gSnap.exists()) return;
-            const g = gSnap.data();
-
+        const performDraw = (g: any) => {
             const player = g.players.find((p: any) => p.id === playerId);
-            
-            // Replenish draw pile if empty
             if (g.drawPile.length === 0) {
                 const top = g.discardPile.pop();
                 g.drawPile = shuffle(g.discardPile);
@@ -148,55 +188,48 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
             const newCards = g.drawPile.splice(0, drawCount);
             player.hand.push(...newCards);
             g.penaltyStack = 0;
-
-            // Turn moves to next unless penalty was applied
             g.turnIndex = (g.turnIndex + g.direction + g.players.length) % g.players.length;
+            return g;
+        };
 
+        if (isLocal) {
+            const updated = performDraw(JSON.parse(JSON.stringify(game)));
+            updateGameState(updated);
+            return;
+        }
+
+        if (!firestore) return;
+        await runTransaction(firestore, async (transaction) => {
+            const gameRef = doc(firestore, 'lastCardGames', roomCode);
+            const gSnap = await transaction.get(gameRef);
+            if (!gSnap.exists()) return;
+            const g = performDraw(gSnap.data());
             transaction.update(gameRef, g);
         });
     };
 
     const handleClaimLastCard = async () => {
-        if (!firestore || !user || !game) return;
-        const gameRef = doc(firestore, 'lastCardGames', roomCode);
-        const updated = { ...game };
-        updated.lastCardClaimed[user.uid].claimed = true;
-        await runTransaction(firestore, async (t) => t.update(gameRef, updated));
-        toast({ title: "Safe!", description: "You claimed your last card." });
-    };
-
-    const handleCatchPlayer = async (targetId: string) => {
-        if (!firestore) return;
-        await runTransaction(firestore, async (transaction) => {
-            const gameRef = doc(firestore, 'lastCardGames', roomCode);
-            const gSnap = await transaction.get(gameRef);
-            const g = gSnap.data();
-            
-            const p = g.players.find((p: any) => p.id === targetId);
-            const status = g.lastCardClaimed[targetId];
-            
-            if (status && !status.claimed && Date.now() - status.timestamp > 3000) {
-                 const penalty = g.drawPile.splice(0, 2);
-                 p.hand.push(...penalty);
-                 delete g.lastCardClaimed[targetId];
-                 transaction.update(gameRef, g);
-            }
-        });
-        toast({ title: "Caught!", description: "They forgot to say Last Card! +2 penalty." });
+        const updated = JSON.parse(JSON.stringify(game));
+        if (updated.lastCardClaimed?.[myId]) {
+            updated.lastCardClaimed[myId].claimed = true;
+            updateGameState(updated);
+            toast({ title: "Safe!", description: "You claimed your last card." });
+        }
     };
 
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-green-950"><Loader2 className="animate-spin text-white h-12 w-12" /></div>;
+    if (!game) return null;
 
     return (
-        <div className="min-h-screen bg-green-900 text-white flex flex-col p-4 pb-24 overflow-hidden select-none">
+        <div className="min-h-screen bg-green-900 text-white flex flex-col p-4 pb-24 overflow-hidden select-none relative">
             {/* Header */}
-            <header className="flex items-center justify-between py-2 border-b border-white/10 mb-8">
+            <header className="flex items-center justify-between py-2 border-b border-white/10 mb-8 z-20">
                 <Button variant="ghost" onClick={() => router.back()} className="text-white hover:bg-white/10">
-                    <ArrowLeft className="mr-2 h-4" /> Quit
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Quit
                 </Button>
                 <div className="text-center">
                     <h2 className="text-xl font-black italic uppercase tracking-tighter text-yellow-400">LAST CARD</h2>
-                    <p className="text-[10px] font-bold opacity-60 uppercase">Room: {roomCode}</p>
+                    <p className="text-[10px] font-bold opacity-60 uppercase">Room: {roomCode} {isLocal && '(Local)'}</p>
                 </div>
                 <div className="bg-black/20 px-3 py-1 rounded-full flex items-center gap-2">
                     <Zap className={cn("h-4 w-4", game.penaltyStack > 0 ? "text-red-500 animate-bounce" : "text-blue-400")} />
@@ -206,12 +239,11 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
 
             {/* Players Table */}
             <div className="flex-1 relative flex flex-col items-center justify-center gap-12">
-                {/* Opponents */}
                 <div className="flex gap-4 flex-wrap justify-center w-full">
                     {game.players.map((p: any, idx: number) => {
-                        if (p.id === user?.uid) return null;
+                        if (p.id === myId) return null;
                         const isCurrent = game.turnIndex === idx;
-                        const needsToClaim = game.lastCardClaimed[p.id] && !game.lastCardClaimed[p.id].claimed;
+                        const needsToClaim = game.lastCardClaimed?.[p.id] && !game.lastCardClaimed[p.id].claimed;
                         return (
                             <div key={p.id} className="relative flex flex-col items-center group">
                                 <Avatar className={cn(
@@ -225,22 +257,14 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                                     {p.hand.length}
                                 </div>
                                 <p className="text-[10px] font-bold mt-2 uppercase">{p.name}</p>
-                                
-                                {needsToClaim && (
-                                    <Button size="sm" variant="destructive" className="absolute -bottom-8 h-6 text-[8px] uppercase font-black px-2 animate-pulse" onClick={() => handleCatchPlayer(p.id)}>
-                                        CATCH!
-                                    </Button>
-                                )}
                             </div>
                         );
                     })}
                 </div>
 
-                {/* Center Pile */}
-                <div className="flex items-center gap-8">
-                    {/* Draw Pile */}
+                <div className="flex items-center gap-8 z-10">
                     <button 
-                        onClick={() => isMyTurn && handleDrawCard(user!.uid)}
+                        onClick={() => isMyTurn && handleDrawCard(myId)}
                         className={cn(
                             "w-24 h-36 rounded-xl border-4 border-white/20 bg-green-800 flex flex-col items-center justify-center transition-all active:scale-95 shadow-2xl relative",
                             isMyTurn && "ring-4 ring-blue-500/50 hover:bg-green-700"
@@ -251,7 +275,6 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                         <span className="absolute bottom-2 font-mono text-xs opacity-50">{game.drawPile.length}</span>
                     </button>
 
-                    {/* Discard Pile */}
                     <div className="relative group">
                         <div className="absolute -inset-4 bg-yellow-400/20 blur-xl rounded-full animate-pulse opacity-0 group-hover:opacity-100 transition-opacity" />
                         <CardUI card={topCard} size="lg" />
@@ -261,17 +284,16 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                     </div>
                 </div>
 
-                {/* Direction Indicator */}
                 <div className={cn(
-                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-20",
+                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-10",
                     game.direction === 1 ? "animate-spin" : "animate-spin reverse"
-                )} style={{ animationDuration: '10s' }}>
-                    <RotateCcw className="h-48 w-48" />
+                )} style={{ animationDuration: '15s' }}>
+                    <RotateCcw className="h-64 w-64" />
                 </div>
             </div>
 
             {/* My Hand */}
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-black/40 backdrop-blur-xl border-t border-white/10 flex flex-col items-center gap-4">
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-black/60 backdrop-blur-2xl border-t border-white/10 flex flex-col items-center gap-4 z-30 pb-10">
                 <div className="flex gap-2 overflow-x-auto w-full pb-4 scrollbar-hide px-8">
                     {myPlayer?.hand.map((c: CardType) => {
                         const playable = isMyTurn && isPlayable(c, topCard, game.currentSuit, game.penaltyStack);
@@ -284,7 +306,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                                             setWildRank(c);
                                             setIsWildPicking(true);
                                         } else {
-                                            handlePlayCard(c, user!.uid);
+                                            handlePlayCard(c, myId);
                                         }
                                     }
                                 }}
@@ -300,14 +322,13 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                     })}
                 </div>
 
-                {/* Controls Area */}
                 <div className="flex gap-4 w-full max-w-md">
-                    {game.lastCardClaimed[user?.uid || ''] && !game.lastCardClaimed[user?.uid || ''].claimed && (
+                    {game.lastCardClaimed?.[myId] && !game.lastCardClaimed[myId].claimed && (
                         <Button className="flex-1 h-14 rounded-full text-lg font-black italic tracking-tighter bg-yellow-400 text-black hover:bg-yellow-300 animate-bounce shadow-xl" onClick={handleClaimLastCard}>
                             LAST CARD!
                         </Button>
                     )}
-                    {isMyTurn && (
+                    {isMyTurn && !game.lastCardClaimed?.[myId]?.claimed && (
                         <div className="bg-blue-500/20 px-6 py-2 rounded-full border border-blue-500/50 flex items-center justify-center w-full animate-in slide-in-from-bottom duration-500">
                              <span className="font-black italic uppercase text-blue-400 text-sm tracking-widest">Your Turn</span>
                         </div>
@@ -315,7 +336,6 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                 </div>
             </div>
 
-            {/* Wild Suit Picker */}
             <Dialog open={isWildPicking} onOpenChange={setIsWildPicking}>
                 <DialogContent className="bg-green-950 border-white/20 text-white max-w-xs">
                     <DialogHeader><DialogTitle className="text-center italic font-black">PICK A SUIT</DialogTitle></DialogHeader>
@@ -326,7 +346,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                                 variant="outline" 
                                 className="h-20 text-2xl"
                                 onClick={() => {
-                                    handlePlayCard(wildRank, user!.uid, s);
+                                    handlePlayCard(wildRank, myId, s);
                                     setIsWildPicking(false);
                                 }}
                             >
@@ -337,7 +357,6 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                 </DialogContent>
             </Dialog>
 
-            {/* Winner Overlay */}
             {game.status === 'finished' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md animate-in fade-in duration-1000">
                     <div className="text-center space-y-8 p-12 bg-green-800 rounded-[3rem] border-4 border-yellow-400 shadow-2xl scale-110">
