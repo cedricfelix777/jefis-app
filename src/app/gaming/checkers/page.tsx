@@ -8,16 +8,28 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Trophy, Plus, Users, Loader2, ArrowLeft, Gamepad2, User, Star } from 'lucide-react';
+import { Trophy, Plus, Users, Loader2, ArrowLeft, Gamepad2, User, Star, Palette, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { initializeBoard } from '@/lib/checkers-logic';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+
+const PIECE_COLORS = [
+    { id: 'red', class: 'bg-red-600', label: 'Crimson' },
+    { id: 'blue', class: 'bg-blue-600', label: 'Cobalt' },
+    { id: 'emerald', class: 'bg-emerald-600', label: 'Emerald' },
+    { id: 'purple', class: 'bg-purple-600', label: 'Royal' },
+    { id: 'amber', class: 'bg-amber-400', label: 'Gold' },
+    { id: 'pink', class: 'bg-pink-500', label: 'Rose' },
+];
 
 export default function CheckersLobby() {
     const [joinCode, setJoinCode] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
     const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+    const [selectedColor, setSelectedColor] = useState('red');
+    
     const { database, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
@@ -42,6 +54,10 @@ export default function CheckersLobby() {
                 status: 'waiting',
                 turn: 1,
                 board: initializeBoard(),
+                playerColors: {
+                    p1: selectedColor,
+                    p2: selectedColor === 'red' ? 'amber' : 'red' // Default distinct
+                },
                 players: {
                     [user.uid]: {
                         id: user.uid,
@@ -92,7 +108,7 @@ export default function CheckersLobby() {
     };
 
     const startSoloGame = () => {
-        router.push(`/gaming/checkers/solo?difficulty=${difficulty}`);
+        router.push(`/gaming/checkers/solo?difficulty=${difficulty}&color=${selectedColor}`);
     }
 
     return (
@@ -107,6 +123,34 @@ export default function CheckersLobby() {
                 </div>
                 <h1 className="text-4xl font-headline font-bold text-primary mb-2 uppercase tracking-tight italic">Classic Checkers</h1>
                 <p className="text-muted-foreground">Strategic diagonal combat. Captures are mandatory!</p>
+            </div>
+
+            <div className="max-w-md mx-auto mb-12">
+                <Card className="bg-muted/30 border-dashed border-2">
+                    <CardHeader className="text-center pb-2">
+                        <CardTitle className="text-sm flex items-center justify-center gap-2">
+                            <Palette className="h-4 w-4" /> Personalize Your Pieces
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex justify-center gap-3">
+                            {PIECE_COLORS.map(color => (
+                                <button
+                                    key={color.id}
+                                    onClick={() => setSelectedColor(color.id)}
+                                    className={cn(
+                                        "h-10 w-10 rounded-full border-4 transition-all relative flex items-center justify-center",
+                                        color.class,
+                                        selectedColor === color.id ? "border-primary scale-110 shadow-lg ring-2 ring-primary/20" : "border-white/10 opacity-60 hover:opacity-100"
+                                    )}
+                                >
+                                    {selectedColor === color.id && <Check className="h-4 w-4 text-white" />}
+                                </button>
+                            ))}
+                        </div>
+                        <p className="text-[10px] text-center mt-4 uppercase font-black tracking-widest text-muted-foreground">Selected: {PIECE_COLORS.find(c => c.id === selectedColor)?.label}</p>
+                    </CardContent>
+                </Card>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
