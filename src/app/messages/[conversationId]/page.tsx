@@ -7,51 +7,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, arrayUnion, Timestamp, arrayRemove, where } from 'firebase/firestore';
-import { differenceInSeconds, format, isAfter, subMinutes } from 'date-fns';
+import { collection, doc, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import { format, isAfter } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
-    Smile, 
     Users, 
     Search, 
     LogOut,
-    Zap,
-    MessageCircle,
-    Briefcase,
-    Target,
-    CheckCircle2,
-    Gamepad2,
-    Hash,
-    Scissors,
-    UserCheck,
-    UserMinus,
-    ShieldCheck,
-    Loader2,
     MoreVertical,
-    TrendingUp,
-    BarChart3,
-    PieChart as PieIcon,
-    Flame,
+    Gamepad2,
     Plus,
-    X,
     MapPin,
-    Smartphone,
-    FileText,
     ImageIcon,
-    Video,
-    Info,
-    Trash2,
-    UserX,
-    Flag,
-    PlusCircle,
-    ChevronDown,
-    ChevronUp,
-    Calculator,
-    Activity,
-    ClipboardList,
     Edit3
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -64,25 +34,12 @@ import {
     DropdownMenuSeparator,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from '@/components/ui/badge';
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
-    DialogFooter,
-    DialogDescription,
 } from "@/components/ui/dialog";
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-} from "@/components/ui/sheet";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from 'next/link';
 
 type Message = {
@@ -121,7 +78,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
-    const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     
@@ -137,9 +93,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const convo = isDemo ? null : realConvo;
 
     const myId = currentUser?.uid || 'current';
-    const isAdmin = useMemo(() => {
-        return (convo as any)?.admins?.includes(myId) || (convo as any)?.adminId === myId;
-    }, [convo, myId]);
 
     const messagesQuery = useMemoFirebase(() => {
         if (!firestore || isDemo) return null;
@@ -220,14 +173,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         router.push(`/gaming/${game}/${roomCode}`);
     };
 
-    const toggleMode = (mode: 'discussion' | 'meeting') => {
-        if (!isAdmin || !firestore) return;
-        updateDocumentNonBlocking(doc(firestore, 'chats', conversationId), { 
-            mode,
-            meetingStartedAt: mode === 'meeting' ? serverTimestamp() : null
-        });
-    };
-
     const handleShareLocation = () => {
         if (!navigator.geolocation) return toast({ variant: 'destructive', title: "GPS Not Supported" });
         navigator.geolocation.getCurrentPosition(
@@ -270,8 +215,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><Gamepad2 className="h-5 w-5"/></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuLabel>Invite to Play</DropdownMenuLabel>
-                                    <DropdownMenuItem onClick={() => handleGameInvite('rps')} className="gap-2"><Scissors className="h-4 w-4"/> Rock Paper Scissors</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleGameInvite('tictactoe')} className="gap-2"><Hash className="h-4 w-4"/> X and O</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleGameInvite('rps')} className="gap-2">Rock Paper Scissors</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleGameInvite('tictactoe')} className="gap-2">X and O</DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             <DropdownMenu>
@@ -351,7 +296,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </form>
             </footer>
 
-            <ProfessionalToolbox isOpen={isToolboxOpen} onOpenChange={setIsToolboxOpen} convo={convo} isAdmin={isAdmin}/>
             <Dialog open={isMembersDialogOpen} onOpenChange={setIsMembersDialogOpen}>
                 <DialogContent><DialogHeader><DialogTitle>Members</DialogTitle></DialogHeader></DialogContent>
             </Dialog>
@@ -367,5 +311,3 @@ function AttachmentOption({ icon, label, color, onClick }: { icon: React.ReactNo
         </button>
     )
 }
-
-function ProfessionalToolbox({ isOpen, onOpenChange, convo, isAdmin }: any) { return null; }
