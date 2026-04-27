@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Layers, User, Users, Play, ArrowLeft, Loader2, Settings2, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { createDeck, shuffle } from '@/lib/last-card-logic';
+import { cn } from '@/lib/utils';
 
 export default function LastCardLobby() {
     const [joinCode, setJoinCode] = useState('');
