@@ -52,7 +52,9 @@ const RING_MAP: Record<string, string> = {
 };
 
 export default function CheckersRoomPage({ params }: { params: Promise<{ roomCode: string }> }) {
+    // Correctly unwrap params for Next.js 15
     const { roomCode } = React.use(params);
+    
     const searchParams = useSearchParams();
     const { database, user } = useFirebase();
     const router = useRouter();

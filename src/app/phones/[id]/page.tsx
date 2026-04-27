@@ -49,7 +49,9 @@ function RelativeTime({ date }: { date: string | Date }) {
 }
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  // Correctly unwrap params for Next.js 15
   const { id } = React.use(params);
+  
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user, storage } = useFirebase();
