@@ -1,4 +1,3 @@
-
 'use client';
 
 import { allReels } from "@/lib/reels-data";
@@ -8,6 +7,11 @@ import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 import { PlayCircle, Video, Users, Bookmark } from "lucide-react";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
+
+/**
+ * @fileOverview Refreshed Reels Row.
+ * Features vertical 9:16 cards for consistent aesthetic across feeds.
+ */
 
 export function ReelsRow({ type }: { type: 'business' | 'social' }) {
     const reelsToShow = useMemo(() => {
@@ -34,7 +38,7 @@ export function ReelsRow({ type }: { type: 'business' | 'social' }) {
             <ScrollArea className="w-full">
                 <div className="flex space-x-5 pb-6">
                     {reelsToShow.map(reel => (
-                        <Link href="/reels" key={reel.id} className="w-48 sm:w-56 flex-shrink-0 group">
+                        <Link href="/reels" key={reel.id} className="w-48 sm:w-52 flex-shrink-0 group">
                             <Card className="overflow-hidden border-2 border-transparent group-hover:border-primary/20 transition-all rounded-[1.5rem] shadow-md hover:shadow-xl">
                                 <CardHeader className="p-0 relative aspect-[9/16] w-full bg-black">
                                     <video
@@ -50,29 +54,22 @@ export function ReelsRow({ type }: { type: 'business' | 'social' }) {
                                         }}
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                                    
                                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                        <div className="h-14 w-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20">
-                                            <PlayCircle className="h-8 w-8 text-white" />
-                                        </div>
+                                        <PlayCircle className="h-10 w-10 text-white opacity-80" />
                                     </div>
-
                                     {reel.product && (
-                                        <div className="absolute top-3 left-3 bg-primary/90 text-white text-[10px] font-black uppercase tracking-tighter px-3 py-1 rounded-full shadow-lg">
-                                            Business
+                                        <div className="absolute top-3 left-3 bg-primary/90 text-white text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+                                            Ad
                                         </div>
                                     )}
-                                    <div className="absolute bottom-3 right-3 text-white/60">
-                                        <Bookmark className="h-4 w-4" />
-                                    </div>
                                 </CardHeader>
                                 <CardContent className="p-4 bg-card">
-                                    <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{reel.caption}</p>
+                                    <p className="text-xs font-bold truncate">{reel.caption}</p>
                                     <div className="flex items-center gap-2 mt-2">
-                                        <div className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary uppercase">
+                                        <div className="h-4 w-4 rounded-full bg-primary/10 flex items-center justify-center text-[8px] font-black text-primary uppercase">
                                             {reel.user.name[0]}
                                         </div>
-                                        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest truncate">{reel.user.name}</p>
+                                        <p className="text-[9px] text-muted-foreground font-bold uppercase truncate">{reel.user.name}</p>
                                     </div>
                                 </CardContent>
                             </Card>
