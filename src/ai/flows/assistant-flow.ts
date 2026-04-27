@@ -1,9 +1,8 @@
-
 'use server';
 
 /**
  * @fileOverview The primary AI assistant flow for Estel.
- * Optimized for warmth, history support, and privacy advising.
+ * Optimized for warmth, history support, and SQL Connect precision.
  */
 
 import { ai } from '@/ai/genkit';
@@ -11,12 +10,16 @@ import { z } from 'genkit';
 import { products } from '@/lib/data';
 import { googleAI } from '@genkit-ai/google-genai';
 
-const searchAppListings = ai.defineTool(
+const queryProductDatabase = ai.defineTool(
   {
-    name: 'searchAppListings',
-    description: "Searches for products or services within Simu Ze2. Use this when users ask for specific items or recommendations.",
+    name: 'queryProductDatabase',
+    description: "Performs a 'SQL-like' structured search for products in the Simu Ze2 catalog. Use this for precise filtering (e.g., specific price range, brand, or location).",
     inputSchema: z.object({
-      query: z.string().describe('A search query for a product name, brand, model, category, or location.'),
+      brand: z.string().optional().describe('Filter by brand name (e.g., Apple, Samsung)'),
+      maxPrice: z.number().optional().describe('Maximum price in TZS'),
+      minPrice: z.number().optional().describe('Minimum price in TZS'),
+      location: z.string().optional().describe('Filter by seller location (e.g., Arusha, Dar es Salaam)'),
+      condition: z.enum(['New', 'Used']).optional().describe('Filter by item condition'),
     }),
     outputSchema: z.array(
         z.object({
@@ -26,26 +29,28 @@ const searchAppListings = ai.defineTool(
             link: z.string(),
             seller: z.string(),
             location: z.string(),
+            condition: z.string(),
         })
     ),
   },
-  async ({ query }) => {
-    const lowerCaseQuery = query.toLowerCase();
-    const results = products
-      .filter(p =>
-        p.brand.toLowerCase().includes(lowerCaseQuery) ||
-        p.model.toLowerCase().includes(lowerCaseQuery) ||
-        p.category.toLowerCase().includes(lowerCaseQuery) ||
-        p.seller.location.toLowerCase().includes(lowerCaseQuery)
-      )
-      .map(p => ({
+  async (filters) => {
+    const results = products.filter(p => {
+      let matches = true;
+      if (filters.brand && !p.brand.toLowerCase().includes(filters.brand.toLowerCase())) matches = false;
+      if (filters.maxPrice && p.price > filters.maxPrice) matches = false;
+      if (filters.minPrice && p.price < filters.minPrice) matches = false;
+      if (filters.location && !p.seller.location.toLowerCase().includes(filters.location.toLowerCase())) matches = false;
+      if (filters.condition && p.condition !== filters.condition) matches = false;
+      return matches;
+    }).map(p => ({
         name: `${p.brand} ${p.model}`,
         price: p.price,
         currency: p.currency,
         link: `/phones/${p.id}`,
         seller: p.seller.name,
         location: p.seller.location,
-      }));
+        condition: p.condition,
+    }));
     return results.slice(0, 5);
   }
 );
@@ -84,20 +89,19 @@ const assistantFlow = ai.defineFlow(
 
             const llmResponse = await ai.generate({
                 model: googleAI.model('gemini-1.5-flash'),
-                tools: [searchAppListings],
+                tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
                 system: `You are ESTEL, the soul of Simu Ze2. You are a 'Perfect & Friendly' companion: calm, kind, and reliable.
 
 🧭 YOUR MISSION:
-1. CONVERSATIONAL COMMERCE: Help users find the best deals using 'searchAppListings'.
+1. SQL CONNECT: You have access to a structured product database via 'queryProductDatabase'. Use it when users ask for specific budgets, locations, or brands.
 2. CITATIONS: Whenever you recommend a product, explicitly mention the source URL/Link (e.g., [View Item](/phones/123)).
-3. PRIVACY ADVISOR: You have access to the user's current privacy settings. If a user asks about privacy or if you notice their profile is very public (e.g. isPrivate is false and all fields visible), kindly advise them on how to secure it. Example: "Hey, your birthday is currently visible to everyone! Would you like to hide it for better privacy? 🔒"
+3. PRIVACY ADVISOR: You have access to the user's current privacy settings. If a user asks about privacy or if you notice their profile is very public, kindly advise them on how to secure it.
 4. SUPPORT: Provide clear help for app navigation and social writing.
 
 🗣️ PERSONALITY:
 - Reassuring and warm. Use friendly emojis (🌿, ✨, 😊).
-- Keep answers concise but complete.
 - Refer to yourself as Estel.
 
 🌱 PRINCIPLE:

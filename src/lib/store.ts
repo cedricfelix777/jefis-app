@@ -1,7 +1,7 @@
-
 'use client';
 
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 type MediaFile = {
     file: Blob;
@@ -30,3 +30,61 @@ export const useLifeSyncStore = create<LifeSyncState>((set) => ({
   noteFromTask: null,
   setNoteFromTask: (noteFromTask) => set({ noteFromTask }),
 }));
+
+export type ChatMessage = {
+  role: 'user' | 'bot';
+  text: string;
+};
+
+export type ChatSession = {
+  id: string;
+  title: string;
+  timestamp: number;
+  messages: ChatMessage[];
+};
+
+type ChatStore = {
+  sessions: ChatSession[];
+  currentSessionId: string | null;
+  addSession: (title: string) => string;
+  updateSession: (id: string, messages: ChatMessage[]) => void;
+  deleteSession: (id: string) => void;
+  setCurrentSessionId: (id: string | null) => void;
+};
+
+export const useChatStore = create<ChatStore>()(
+  persist(
+    (set) => ({
+      sessions: [],
+      currentSessionId: null,
+      addSession: (title) => {
+        const id = Math.random().toString(36).substring(7);
+        set((state) => ({
+          sessions: [
+            { id, title, timestamp: Date.now(), messages: [] },
+            ...state.sessions,
+          ],
+          currentSessionId: id,
+        }));
+        return id;
+      },
+      updateSession: (id, messages) => {
+        set((state) => ({
+          sessions: state.sessions.map((s) =>
+            s.id === id ? { ...s, messages } : s
+          ),
+        }));
+      },
+      deleteSession: (id) => {
+        set((state) => ({
+          sessions: state.sessions.filter((s) => s.id !== id),
+          currentSessionId: state.currentSessionId === id ? null : state.currentSessionId,
+        }));
+      },
+      setCurrentSessionId: (id) => set({ currentSessionId: id }),
+    }),
+    {
+      name: 'estel-chat-history',
+    }
+  )
+);
