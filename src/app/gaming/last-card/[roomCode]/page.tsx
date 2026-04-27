@@ -2,22 +2,29 @@
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card as CardContainer, CardContent } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, UserCircle2, Layers } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, UserCircle2, Layers, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card as CardType, Suit, isPlayable, SUIT_LABELS, getBotMove, shuffle } from '@/lib/last-card-logic';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-export default function LastCardGamePage({ params }: { params: Promise<{ roomCode: string }> }) {
-    const { roomCode } = React.use(params);
-    const searchParams = useSearchParams();
-    const isLocal = searchParams.get('local') === 'true';
+export default function LastCardGamePage({ 
+    params: paramsPromise, 
+    searchParams: searchParamsPromise 
+}: { 
+    params: Promise<{ roomCode: string }>,
+    searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+    const { roomCode } = React.use(paramsPromise);
+    const searchParams = React.use(searchParamsPromise);
+    const isLocal = searchParams.local === 'true';
+    
     const { firestore, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
@@ -79,7 +86,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
         if (game?.status === 'playing' && game.players[game.turnIndex].isBot) {
             const botTimeout = setTimeout(() => {
                 handleBotTurn();
-            }, 1500);
+            }, 2000); // Slightly longer for "thinking" feel
             return () => clearTimeout(botTimeout);
         }
     }, [game?.turnIndex, game?.status]);
@@ -97,11 +104,14 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
     };
 
     const handleBotTurn = async () => {
+        if (!game) return;
         const bot = game.players[game.turnIndex];
         const move = getBotMove(bot.hand, topCard, game.currentSuit, game.penaltyStack);
 
         if (move) {
-            await handlePlayCard(move, bot.id, 'H'); 
+            const possibleSuits: Suit[] = ['H', 'D', 'C', 'S'];
+            const randomSuit = possibleSuits[Math.floor(Math.random() * 4)];
+            await handlePlayCard(move, bot.id, randomSuit); 
         } else {
             await handleDrawCard(bot.id);
         }
@@ -109,9 +119,16 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
 
     const handlePlayCard = async (card: CardType, playerId: string, wildSuit: Suit = 'H') => {
         const performPlay = (g: any) => {
+            // Strict Turn Enforcement
+            if (g.players[g.turnIndex].id !== playerId) {
+                console.warn("Out of turn attempt blocked.");
+                return g;
+            }
+
             const player = g.players.find((p: any) => p.id === playerId);
             const isSpecial = ['2', 'J', '7', '8', 'Joker'].includes(card.rank);
             
+            // House Rule: Cannot finish on an action card
             if (player.hand.length === 1 && isSpecial) {
                 throw new Error("CANNOT_FINISH_ON_ACTION");
             }
@@ -151,7 +168,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                 updateGameState(updated);
             } catch (e: any) {
                 if (e.message === "CANNOT_FINISH_ON_ACTION") {
-                    toast({ variant: 'destructive', title: 'Rule Violation', description: 'Draw 1 card to continue.' });
+                    toast({ variant: 'destructive', title: 'Rule Violation', description: 'Cannot finish on action card! +1 card.' });
                     handleDrawCard(playerId);
                 }
             }
@@ -177,6 +194,9 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
 
     const handleDrawCard = async (playerId: string) => {
         const performDraw = (g: any) => {
+            // Strict Turn Enforcement
+            if (g.players[g.turnIndex].id !== playerId) return g;
+
             const player = g.players.find((p: any) => p.id === playerId);
             if (g.drawPile.length === 0) {
                 const top = g.discardPile.pop();
@@ -239,11 +259,11 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
 
             {/* Players Table */}
             <div className="flex-1 relative flex flex-col items-center justify-center gap-12">
+                {/* Opponents List */}
                 <div className="flex gap-4 flex-wrap justify-center w-full">
                     {game.players.map((p: any, idx: number) => {
                         if (p.id === myId) return null;
                         const isCurrent = game.turnIndex === idx;
-                        const needsToClaim = game.lastCardClaimed?.[p.id] && !game.lastCardClaimed[p.id].claimed;
                         return (
                             <div key={p.id} className="relative flex flex-col items-center group">
                                 <Avatar className={cn(
@@ -256,18 +276,22 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                                 <div className="absolute -top-2 -right-2 bg-primary px-2 py-0.5 rounded-full text-[10px] font-black">
                                     {p.hand.length}
                                 </div>
-                                <p className="text-[10px] font-bold mt-2 uppercase">{p.name}</p>
+                                <p className={cn("text-[10px] font-bold mt-2 uppercase", isCurrent ? "text-yellow-400" : "opacity-60")}>
+                                    {p.name} {isCurrent && "• TURN"}
+                                </p>
                             </div>
                         );
                     })}
                 </div>
 
                 <div className="flex items-center gap-8 z-10">
+                    {/* Draw Pile */}
                     <button 
                         onClick={() => isMyTurn && handleDrawCard(myId)}
+                        disabled={!isMyTurn}
                         className={cn(
                             "w-24 h-36 rounded-xl border-4 border-white/20 bg-green-800 flex flex-col items-center justify-center transition-all active:scale-95 shadow-2xl relative",
-                            isMyTurn && "ring-4 ring-blue-500/50 hover:bg-green-700"
+                            isMyTurn ? "ring-4 ring-blue-500/50 hover:bg-green-700 cursor-pointer" : "opacity-50 cursor-not-allowed"
                         )}
                     >
                         <Layers className="h-10 w-10 opacity-20" />
@@ -275,6 +299,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                         <span className="absolute bottom-2 font-mono text-xs opacity-50">{game.drawPile.length}</span>
                     </button>
 
+                    {/* Discard Pile (Top Card) */}
                     <div className="relative group">
                         <div className="absolute -inset-4 bg-yellow-400/20 blur-xl rounded-full animate-pulse opacity-0 group-hover:opacity-100 transition-opacity" />
                         <CardUI card={topCard} size="lg" />
@@ -284,6 +309,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                     </div>
                 </div>
 
+                {/* Rotating direction indicator */}
                 <div className={cn(
                     "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-10",
                     game.direction === 1 ? "animate-spin" : "animate-spin reverse"
@@ -292,8 +318,16 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                 </div>
             </div>
 
-            {/* My Hand */}
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-black/60 backdrop-blur-2xl border-t border-white/10 flex flex-col items-center gap-4 z-30 pb-10">
+            {/* My Hand - Selection UI */}
+            <div className={cn(
+                "fixed bottom-0 left-0 right-0 p-4 transition-all duration-500 z-30 pb-10 border-t border-white/10",
+                isMyTurn ? "bg-black/80 backdrop-blur-2xl" : "bg-black/40 backdrop-blur-md grayscale-[0.3]"
+            )}>
+                <div className="flex items-center justify-between mb-4 px-4">
+                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Your Private Hand ({myPlayer?.hand.length} cards)</p>
+                    {isMyTurn && <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-yellow-400 animate-ping" /> <span className="text-[10px] font-black uppercase text-yellow-400">Your Action</span></div>}
+                </div>
+                
                 <div className="flex gap-2 overflow-x-auto w-full pb-4 scrollbar-hide px-8">
                     {myPlayer?.hand.map((c: CardType) => {
                         const playable = isMyTurn && isPlayable(c, topCard, game.currentSuit, game.penaltyStack);
@@ -308,12 +342,14 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                                         } else {
                                             handlePlayCard(c, myId);
                                         }
+                                    } else if (isMyTurn) {
+                                        toast({ variant: 'destructive', title: "Invalid Move", description: "This card doesn't match suit or rank." });
                                     }
                                 }}
                                 className={cn(
                                     "transition-all duration-300 hover:-translate-y-4 shrink-0",
                                     !playable && "opacity-40 grayscale-[0.5] scale-90",
-                                    playable && "ring-4 ring-yellow-400 ring-offset-4 ring-offset-black rounded-xl z-10"
+                                    playable && "ring-4 ring-yellow-400 ring-offset-4 ring-offset-black rounded-xl z-10 scale-105 shadow-2xl"
                                 )}
                             >
                                 <CardUI card={c} />
@@ -322,16 +358,11 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                     })}
                 </div>
 
-                <div className="flex gap-4 w-full max-w-md">
+                <div className="flex gap-4 w-full max-w-md mx-auto">
                     {game.lastCardClaimed?.[myId] && !game.lastCardClaimed[myId].claimed && (
                         <Button className="flex-1 h-14 rounded-full text-lg font-black italic tracking-tighter bg-yellow-400 text-black hover:bg-yellow-300 animate-bounce shadow-xl" onClick={handleClaimLastCard}>
                             LAST CARD!
                         </Button>
-                    )}
-                    {isMyTurn && !game.lastCardClaimed?.[myId]?.claimed && (
-                        <div className="bg-blue-500/20 px-6 py-2 rounded-full border border-blue-500/50 flex items-center justify-center w-full animate-in slide-in-from-bottom duration-500">
-                             <span className="font-black italic uppercase text-blue-400 text-sm tracking-widest">Your Turn</span>
-                        </div>
                     )}
                 </div>
             </div>
@@ -344,7 +375,7 @@ export default function LastCardGamePage({ params }: { params: Promise<{ roomCod
                             <Button 
                                 key={s} 
                                 variant="outline" 
-                                className="h-20 text-2xl"
+                                className="h-20 text-2xl border-white/10 hover:bg-white/10"
                                 onClick={() => {
                                     handlePlayCard(wildRank, myId, s);
                                     setIsWildPicking(false);
