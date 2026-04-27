@@ -229,13 +229,13 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                 <div className="text-center space-y-2">
                     <h2 className={cn(
                         "text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2",
-                        activeGame.turn === 1 ? "text-red-500" : "text-yellow-500"
+                        activeGame.turn === 1 ? "text-red-600" : "text-yellow-500"
                     )}>
                         {!isMyTurn && opponent?.isBot && <Bot className="h-5 w-5 animate-pulse" />}
                         {isMyTurn ? "Your Turn" : `${opponent?.name || 'Opponent'}'s Turn`}
                     </h2>
                     {mustJump && isMyTurn && (
-                        <div className="flex items-center justify-center gap-2 text-red-500 font-bold text-xs uppercase animate-pulse">
+                        <div className="flex items-center justify-center gap-2 text-red-600 font-bold text-xs uppercase animate-pulse">
                             <Info className="h-3 w-3" /> Capture Mandatory!
                         </div>
                     )}
@@ -269,7 +269,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                         ? (gameMode === 'work' ? "bg-slate-700" : "bg-emerald-950") 
                                         : (gameMode === 'work' ? "bg-slate-200" : "bg-orange-100"),
                                     isValidMove && cn("ring-4 ring-inset", interactionColor),
-                                    isLastMove && "ring-2 ring-inset ring-amber-500/40"
+                                    isLastMove && "ring-2 ring-inset ring-blue-400/60"
                                 )}
                             >
                                 {piece && (
@@ -280,7 +280,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                             getPieceOwner(piece) === 1 ? "shadow-red-500/50" : "shadow-yellow-400/50"
                                         ),
                                         getPieceOwner(piece) === 1 
-                                            ? "bg-red-500" 
+                                            ? "bg-red-600" 
                                             : "bg-yellow-400",
                                         "bg-gradient-to-br from-white/20 to-transparent"
                                     )}>
@@ -295,7 +295,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                 {isValidMove && (
                                     <div className={cn(
                                         "absolute h-3 w-3 rounded-full opacity-50",
-                                        activeGame.turn === 1 ? "bg-red-500" : "bg-yellow-400"
+                                        activeGame.turn === 1 ? "bg-red-600" : "bg-yellow-400"
                                     )} />
                                 )}
                             </div>
@@ -330,7 +330,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                             <h2 className="text-5xl font-black italic uppercase tracking-tighter">
                                 {activeGame.winner === (isSolo ? 'you' : user?.uid) ? "VICTORY!" : "DEFEAT"}
                             </h2>
-                            <p className="text-muted-foreground font-bold mt-2">Checkmate on the checkers board!</p>
+                            <p className="text-muted-foreground font-bold mt-2">The board is cleared!</p>
                         </div>
                         <div className="grid gap-3">
                             <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary" onClick={handleReset}>
@@ -349,7 +349,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
 
 function PlayerScore({ name, count, color }: { name: string, count: number, color: string }) {
     const colorClasses: Record<string, string> = {
-        red: "bg-red-500",
+        red: "bg-red-600",
         yellow: "bg-yellow-400",
     };
 
