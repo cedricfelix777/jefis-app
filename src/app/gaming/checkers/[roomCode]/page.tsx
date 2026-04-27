@@ -109,7 +109,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
         if (!database || !roomCode || isSolo) return;
 
         const gameRef = ref(database, `games/checkers/${roomCode}`);
-        const unsubscribe = onSnapshot(gameRef, (snapshot) => {
+        const unsubscribe = onValue(gameRef, (snapshot) => {
             if (snapshot.exists()) {
                 setGame(snapshot.val());
             } else {

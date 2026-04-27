@@ -48,8 +48,8 @@ function RelativeTime({ date }: { date: string | Date }) {
     return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
 }
 
-export default function ProductDetailPage(props: { params: Promise<{ id: string }> }) {
-  const { id } = React.use(props.params);
+export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = React.use(params);
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const { firestore, user, storage } = useFirebase();

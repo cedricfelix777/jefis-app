@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -43,9 +42,8 @@ type UserProfile = {
     };
 };
 
-export default function ProfilePage() {
-    const params = useParams();
-    const userId = params.userId as string;
+export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
+    const { userId } = React.use(params);
     const { firestore, user: currentUser } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
