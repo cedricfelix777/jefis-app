@@ -30,6 +30,9 @@ export function MainNav() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
+          <Link href="/settings" className="gap-2"><Settings className="h-4 w-4"/> App Settings</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/settings/privacy" className="gap-2"><Shield className="h-4 w-4"/> Privacy Center</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

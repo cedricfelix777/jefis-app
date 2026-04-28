@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth, useUser } from "@/firebase";
+import { Settings } from "lucide-react";
 
 export function UserNav() {
   const { user, isUserLoading } = useUser();
@@ -59,8 +60,15 @@ export function UserNav() {
           <DropdownMenuItem asChild>
             <Link href="/publish">Publish Item</Link>
           </DropdownMenuItem>
-          <DropdownMenuItem>My Listings</DropdownMenuItem>
-          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={`/profile/${user.uid}`}>My Profile</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              <span>Settings</span>
+            </Link>
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>
@@ -70,5 +78,3 @@ export function UserNav() {
     </DropdownMenu>
   );
 }
-
-    
