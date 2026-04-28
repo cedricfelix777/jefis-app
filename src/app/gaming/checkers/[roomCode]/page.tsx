@@ -52,9 +52,7 @@ const RING_MAP: Record<string, string> = {
 };
 
 export default function CheckersRoomPage({ params }: { params: Promise<{ roomCode: string }> }) {
-    // Correctly unwrap params for Next.js 15
     const { roomCode } = React.use(params);
-    
     const searchParams = useSearchParams();
     const { database, user } = useFirebase();
     const router = useRouter();
@@ -72,13 +70,12 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
 
     const activeGame = isSolo ? localGame : game;
 
-    // Background patterns seeded by room code
     const patternStyle = useMemo(() => {
         const seed = roomCode.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
         const patterns = [
-            "radial-gradient(circle at 2px 2px, rgba(255,255,255,0.05) 1px, transparent 0)", // Dots
-            "linear-gradient(135deg, rgba(255,255,255,0.02) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.02) 75%, transparent 75%, transparent)", // Stripes
-            "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)" // Grid
+            "radial-gradient(circle at 2px 2px, rgba(255,255,255,0.05) 1px, transparent 0)",
+            "linear-gradient(135deg, rgba(255,255,255,0.02) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.02) 75%, transparent 75%, transparent)",
+            "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)"
         ];
         return { 
             backgroundImage: patterns[seed % patterns.length],
@@ -86,16 +83,16 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
         };
     }, [roomCode]);
 
-    // Initialization for Solo Mode
     useEffect(() => {
         if (isSolo) {
+            const estelColor = p1Color === 'amber' ? 'red' : 'amber';
             setLocalGame({
                 board: initializeBoard(),
                 turn: 1,
                 status: 'playing',
                 playerColors: {
                     p1: p1Color,
-                    p2: p1Color === 'red' ? 'amber' : (p1Color === 'amber' ? 'blue' : 'red')
+                    p2: estelColor
                 },
                 players: {
                     'you': { id: 'you', name: 'You', playerNum: 1 },
@@ -106,7 +103,6 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
         }
     }, [isSolo, p1Color]);
 
-    // Firebase Sync for Online Mode
     useEffect(() => {
         if (!database || !roomCode || isSolo) return;
 
@@ -124,7 +120,6 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
         return () => off(gameRef, 'value', unsubscribe);
     }, [database, roomCode, router, toast, isSolo]);
 
-    // AI Turn Handler
     useEffect(() => {
         if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
             const aiTimeout = setTimeout(() => {
@@ -279,7 +274,9 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                 <div className="text-center space-y-2">
                     <h2 className={cn(
                         "text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2",
-                        activeGame.turn === 1 ? (p1ColorKey === 'amber' ? 'text-amber-400' : `text-${p1ColorKey}-500`) : (p2ColorKey === 'amber' ? 'text-amber-400' : `text-${p2ColorKey}-500`)
+                        activeGame.turn === 1 
+                            ? (p1ColorKey === 'amber' ? 'text-amber-400' : `text-${p1ColorKey}-500`) 
+                            : (p2ColorKey === 'amber' ? 'text-amber-400' : `text-${p2ColorKey}-500`)
                     )}>
                         {!isMyTurn && opponent?.isBot && <Bot className="h-5 w-5 animate-pulse" />}
                         {isMyTurn ? "Your Turn" : `${opponent?.name || 'Opponent'}'s Turn`}
@@ -316,7 +313,7 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                 className={cn(
                                     "relative flex items-center justify-center cursor-pointer transition-all duration-300",
                                     isDark 
-                                        ? (gameMode === 'work' ? "bg-slate-800" : "bg-emerald-950") 
+                                        ? (gameMode === 'work' ? "bg-slate-800 shadow-inner" : "bg-emerald-950 shadow-inner") 
                                         : (gameMode === 'work' ? "bg-slate-200" : "bg-emerald-50"),
                                     isValidMove && cn("ring-4 ring-inset z-10", interactionColor),
                                     isLastMove && "ring-2 ring-inset ring-blue-400/60"
@@ -335,7 +332,9 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                                         {(piece === 3 || piece === 4) && (
                                             <Crown className={cn(
                                                 "h-1/2 w-[60%]",
-                                                getPieceOwner(piece) === 1 ? (p1ColorKey === 'amber' ? 'text-black/60' : 'text-white/90') : (p2ColorKey === 'amber' ? 'text-black/60' : 'text-white/90')
+                                                getPieceOwner(piece) === 1 
+                                                    ? (p1ColorKey === 'amber' ? 'text-black/60' : 'text-white/90') 
+                                                    : (p2ColorKey === 'amber' ? 'text-black/60' : 'text-white/90')
                                             )} />
                                         )}
                                     </div>
