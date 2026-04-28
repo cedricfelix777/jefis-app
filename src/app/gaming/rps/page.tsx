@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Scissors, Plus, Users, Loader2, ArrowLeft } from 'lucide-react';
+import { Scissors, Plus, Users, Loader2, ArrowLeft, Info, Hand, Square } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
 
 export default function RPSLobbyPage() {
     const [joinCode, setJoinCode] = useState('');
@@ -101,9 +102,33 @@ export default function RPSLobbyPage() {
                 <div className="bg-primary/10 p-4 rounded-full inline-block mb-4">
                     <Scissors className="h-12 w-12 text-primary" />
                 </div>
-                <h1 className="text-4xl font-headline font-bold text-primary mb-2">Rock Paper Scissors</h1>
-                <p className="text-muted-foreground">Multiplayer Battle</p>
+                <h1 className="text-4xl font-headline font-bold text-primary mb-2 uppercase tracking-tighter italic">Rock Paper Scissors</h1>
+                <p className="text-muted-foreground">The classic battle of wits. Choose your hand!</p>
             </div>
+
+            {/* Instruction Card */}
+            <Card className="mb-8 border-amber-500/20 overflow-hidden">
+                <div className="relative h-40 w-full bg-amber-900">
+                    <Image 
+                        src="https://picsum.photos/seed/rps-hands/600/300" 
+                        alt="Hand gestures" 
+                        fill 
+                        className="object-cover opacity-40" 
+                        data-ai-hint="hand gestures"
+                    />
+                </div>
+                <CardHeader>
+                    <CardTitle className="text-sm font-bold flex items-center gap-2 uppercase tracking-widest text-amber-600">
+                        <Info className="h-4 w-4" />
+                        Quick Guide
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-3 gap-2 text-center text-[10px] font-black uppercase text-muted-foreground">
+                    <div className="space-y-1"><Square className="h-6 w-6 mx-auto text-amber-500" /><span>Rock beats Scissors</span></div>
+                    <div className="space-y-1"><Hand className="h-6 w-6 mx-auto text-amber-500" /><span>Paper beats Rock</span></div>
+                    <div className="space-y-1"><Scissors className="h-6 w-6 mx-auto text-amber-500" /><span>Scissors beats Paper</span></div>
+                </CardContent>
+            </Card>
 
             <div className="grid md:grid-cols-2 gap-6 w-full">
                 <Card className="hover:shadow-md transition-shadow border-primary/20">
@@ -116,8 +141,7 @@ export default function RPSLobbyPage() {
                     </CardHeader>
                     <CardContent>
                         <Button className="w-full" onClick={handleCreateRoom} disabled={isCreating}>
-                            {isCreating ? <Loader2 className="animate-spin mr-2" /> : null}
-                            Generate Code
+                            {isCreating ? <Loader2 className="animate-spin mr-2" /> : "Generate Code"}
                         </Button>
                     </CardContent>
                 </Card>
@@ -142,8 +166,7 @@ export default function RPSLobbyPage() {
                             />
                         </div>
                         <Button variant="outline" className="w-full" onClick={handleJoinRoom} disabled={isJoining || joinCode.length < 6}>
-                            {isJoining ? <Loader2 className="animate-spin mr-2" /> : null}
-                            Join Game
+                            {isJoining ? <Loader2 className="animate-spin mr-2" /> : "Join Game"}
                         </Button>
                     </CardContent>
                 </Card>

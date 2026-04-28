@@ -1,129 +1,127 @@
+
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Keyboard, Zap, MousePointer2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Keyboard, Zap, MousePointer2, Smartphone, Gamepad2, ShoppingBag, Video, MessagesSquare } from 'lucide-react';
+import Link from 'next/link';
 
-const instructions = [
+const generalInstructions = [
     {
-      title: "Navigating the App",
-      content: "Use the bottom navigation bar to switch between the main sections: Home, Reels, Publish, Socialize, and Messages. On the Home, Reels, and Socialize pages, you can also swipe left or right to move between them for quick navigation.",
+      title: "Navigation & Discovery",
+      icon: <Smartphone className="h-5 w-5 text-primary" />,
+      content: "Swipe left or right on the main feed to switch between Home, Reels, and Socialize. Use the top category bar to filter products like Phones, Cars, or Gadgets.",
     },
     {
-      title: "Exploring the Home Feed",
-      content: "The Home feed is your marketplace. Use the category tabs at the top (Phones, Cars, Events, etc.) to filter what you see. Some categories have sub-category filters below them for more specific browsing. Scroll down to discover product listings and rows of Business Reels.",
+      title: "Buying & Selling",
+      icon: <ShoppingBag className="h-5 w-5 text-primary" />,
+      content: "Tap 'Publish' then 'List an Item' to start selling. When buying, use the 'Message' or 'Call' buttons on a product page to connect directly with verified sellers.",
     },
     {
-      title: "Publishing Your Content",
-      content: "Tap the central 'Publish' button on the bottom bar. You'll have three options:\n- List an Item: Sell products in the marketplace. Fill in details, add photos, and set your price.\n- Publish a Reel: Create a short video. You can tag it as a 'Business Reel' to promote a product or a 'Social Reel' to share with followers.\n- Create a Social Post: Share text-based updates, photos, or documents on the 'Socialize' feed.",
+      title: "Interactive Reels",
+      icon: <Video className="h-5 w-5 text-primary" />,
+      content: "Watch immersive full-screen videos in the Reels tab. Double-tap the sides to seek 10s, use the Bookmark icon to save for later, and follow creators to see more.",
     },
     {
-      title: "Watching & Interacting with Reels",
-      content: "The 'Reels' tab is a vertical, full-screen video feed. It contains both Business and Social reels. Swipe up and down to watch. You can like, comment on, share, or download any reel using the buttons on the side.",
-    },
-    {
-      title: "Socializing with the Community",
-      content: "The 'Socialize' tab is for connecting with others. Here you'll find posts from users you follow and other community members. You can interact by liking, commenting, and sharing posts. You'll also find rows of Social Reels here.",
-    },
-    {
-        title: "Interacting with Posts and Products",
-        content: "On any product or post, you can use the action buttons to:\n- Like: Show your appreciation.\n- Comment: Ask questions or share your thoughts.\n- Share: Send the post to others.\n- Save: Bookmark items or posts to view later in the 'Saved' section (accessible from the main menu)."
-    },
-    {
-      title: "Communicating with Others",
-      content: "On a product or profile page, you can tap 'Message' to start a private chat. All your conversations are stored in the 'Messages' tab. You can also make audio or video calls directly from a product page or the call history tab in your messages.",
-    },
-    {
-        title: "Using the Lifestyle Tools",
-        content: "Tap the ✨ icon on the home screen to access your personal Lifestyle Tools. This includes:\n- Budgeting: Track your daily income and expenses.\n- Scheduler: Plan your tasks and set reminders.\n- Notes: Write and organize your personal or Bible study notes."
-    },
-    {
-        title: "Getting Help from Estel, your AI Assistant",
-        content: "Tap the floating robot icon to chat with Estel. You can ask for product recommendations, get help summarizing conversations, or receive suggestions for writing posts. Estel is here to make your app experience smoother."
+      title: "Smart Assistant (Estel)",
+      icon: <Zap className="h-5 w-5 text-primary" />,
+      content: "Chat with Estel for precision product searches using SQL Connect. She can find items within your budget, help draft your social bio, or give app tips.",
     },
   ];
 
 export default function HowToUsePage() {
     return (
       <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-12">
-        <div>
-            <h1 className="text-4xl font-headline font-bold mb-4 text-primary">How to Use Simu Ze2</h1>
-            <p className="text-lg text-muted-foreground">
-                Welcome! Here's a quick guide to help you get the most out of the app with ease and speed.
+        <div className="text-center md:text-left">
+            <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Master Simu Ze2</h1>
+            <p className="text-lg text-muted-foreground mt-2 max-w-2xl">
+                The high-performance guide to navigating our marketplace and social ecosystem.
             </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-            <Card className="bg-primary/5 border-primary/20">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Keyboard className="h-5 w-5 text-primary" />
-                        Power Shortcuts
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                    <div className="flex justify-between border-b pb-1"><span>Go Home</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">H</kbd></div>
-                    <div className="flex justify-between border-b pb-1"><span>Watch Reels</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">R</kbd></div>
-                    <div className="flex justify-between border-b pb-1"><span>Publish Content</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">P</kbd></div>
-                    <div className="flex justify-between border-b pb-1"><span>Social Feed</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">S</kbd></div>
-                    <div className="flex justify-between border-b pb-1"><span>Messages</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">M</kbd></div>
-                    <div className="flex justify-between border-b pb-1"><span>Ask Estel (AI)</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">A</kbd></div>
-                    <div className="flex justify-between border-b pb-1"><span>Focus Search</span> <kbd className="bg-muted px-1.5 rounded border shadow-sm">/</kbd></div>
-                </CardContent>
-            </Card>
+        <div className="grid md:grid-cols-2 gap-8">
+            {/* Quick Start Guide */}
+            <div className="space-y-6">
+                <h2 className="text-2xl font-bold uppercase tracking-tight flex items-center gap-3">
+                    <Zap className="h-6 w-6 text-primary fill-primary/10" />
+                    Quick Start
+                </h2>
+                <div className="space-y-4">
+                    {generalInstructions.map((item, idx) => (
+                        <Card key={idx} className="border-primary/10 hover:shadow-md transition-shadow">
+                            <CardHeader className="p-5 flex flex-row items-center gap-4 space-y-0">
+                                <div className="h-10 w-10 rounded-full bg-primary/5 flex items-center justify-center shrink-0">
+                                    {item.icon}
+                                </div>
+                                <div>
+                                    <CardTitle className="text-base font-bold">{item.title}</CardTitle>
+                                    <CardDescription className="text-xs mt-1 leading-relaxed">{item.content}</CardDescription>
+                                </div>
+                            </CardHeader>
+                        </Card>
+                    ))}
+                </div>
+            </div>
 
-            <Card className="bg-accent/5 border-accent/20">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Zap className="h-5 w-5 text-accent" />
-                        Master the Gestures
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 text-sm">
-                    <div className="flex gap-3">
-                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
-                        <div>
-                            <p className="font-bold">Swipe-to-Reply</p>
-                            <p className="text-muted-foreground">Swipe any message or comment to the right until you feel a "click" to instantly start a reply.</p>
+            {/* Power User Section */}
+            <div className="space-y-8">
+                <Card className="bg-slate-900 text-white border-none shadow-2xl overflow-hidden rounded-[2rem]">
+                    <CardHeader className="p-8">
+                        <CardTitle className="flex items-center gap-3 text-xl italic uppercase tracking-tighter">
+                            <Keyboard className="h-6 w-6 text-primary" />
+                            Keyboard Shortcuts
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-8 pb-8 space-y-3">
+                        <div className="flex justify-between items-center py-2 border-b border-white/10 text-sm">
+                            <span className="opacity-60">Search Focus</span>
+                            <kbd className="bg-white/10 px-2 py-1 rounded font-mono text-primary font-bold">/</kbd>
                         </div>
-                    </div>
-                    <div className="flex gap-3">
-                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
-                        <div>
-                            <p className="font-bold">Two-Finger Tap to Save</p>
-                            <p className="text-muted-foreground">Tap any business ad with two fingers to add it to your Saved list with a cool animation.</p>
+                        <div className="flex justify-between items-center py-2 border-b border-white/10 text-sm">
+                            <span className="opacity-60">Go Home</span>
+                            <kbd className="bg-white/10 px-2 py-1 rounded font-mono text-primary font-bold">H</kbd>
                         </div>
-                    </div>
-                    <div className="flex gap-3">
-                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
-                        <div>
-                            <p className="font-bold">Double-Tap to Like</p>
-                            <p className="text-muted-foreground">Quickly double-tap any product or post card to add a like.</p>
+                        <div className="flex justify-between items-center py-2 border-b border-white/10 text-sm">
+                            <span className="opacity-60">Watch Reels</span>
+                            <kbd className="bg-white/10 px-2 py-1 rounded font-mono text-primary font-bold">R</kbd>
                         </div>
-                    </div>
-                    <div className="flex gap-3">
-                        <MousePointer2 className="h-4 w-4 text-accent shrink-0 mt-1" />
-                        <div>
-                            <p className="font-bold">Swipe Left/Right</p>
-                            <p className="text-muted-foreground">Swipe anywhere on main feeds to switch sections (Home, Reels, etc.).</p>
+                        <div className="flex justify-between items-center py-2 border-b border-white/10 text-sm">
+                            <span className="opacity-60">Open Messages</span>
+                            <kbd className="bg-white/10 px-2 py-1 rounded font-mono text-primary font-bold">M</kbd>
                         </div>
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+
+                <Card className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-[2rem]">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-3 text-xl italic uppercase tracking-tighter text-primary">
+                            <Gamepad2 className="h-6 w-6" />
+                            Gaming Zone
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                            Take a break with our multiplayer games. Earn <span className="font-bold text-primary">XP</span> in X and O, race friends in <span className="font-bold text-primary">Circuit Speed-Runs</span>, or challenge bots in <span className="font-bold text-primary">Checkers</span>.
+                        </p>
+                        <Button className="w-full rounded-xl" asChild>
+                            <Link href="/gaming">Visit Gaming Zone</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
-        
-        <div>
-            <h2 className="text-2xl font-bold mb-6">General Instructions</h2>
-            <Accordion type="single" collapsible defaultValue="item-0" className="w-full">
-                {instructions.map((item, index) => (
-                    <AccordionItem value={`item-${index}`} key={index}>
-                        <AccordionTrigger className="text-xl font-semibold">{item.title}</AccordionTrigger>
-                        <AccordionContent className="space-y-4 pt-2">
-                            <p className="text-base text-foreground/80 leading-relaxed whitespace-pre-line">{item.content}</p>
-                        </AccordionContent>
-                    </AccordionItem>
-                ))}
-            </Accordion>
+
+        <div className="bg-muted/30 p-10 rounded-[3rem] border-2 border-dashed text-center">
+            <h2 className="text-3xl font-black italic uppercase tracking-tighter mb-4">Mastered everything?</h2>
+            <p className="text-muted-foreground mb-8 max-w-md mx-auto">Start exploring the community or list your first item today.</p>
+            <div className="flex flex-wrap justify-center gap-4">
+                <Button size="lg" className="rounded-full px-8 h-14 text-lg font-bold" asChild>
+                    <Link href="/">Browse Items</Link>
+                </Button>
+                <Button size="lg" variant="outline" className="rounded-full px-8 h-14 text-lg font-bold" asChild>
+                    <Link href="/publish">Publish Content</Link>
+                </Button>
+            </div>
         </div>
       </div>
     );

@@ -7,8 +7,9 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Zap, Trophy, Lock, Play, ArrowLeft, Users, Loader2 } from 'lucide-react';
+import { Zap, Trophy, Lock, Play, ArrowLeft, Users, Loader2, Info, RotateCw, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
@@ -45,6 +46,44 @@ export default function CircuitLobbyPage() {
                 <h1 className="text-4xl font-headline font-bold text-primary mb-2">Circuit Connect</h1>
                 <p className="text-muted-foreground">Restore power to the grid by connecting the terminals.</p>
             </div>
+
+            {/* Instructions Card */}
+            <Card className="mb-12 border-primary/20 overflow-hidden">
+                <div className="grid md:grid-cols-2">
+                    <div className="relative h-full min-h-[200px] bg-slate-900">
+                        <Image 
+                            src="https://picsum.photos/seed/circuit-board/800/400" 
+                            alt="Circuit Board" 
+                            fill 
+                            className="object-cover opacity-50" 
+                            data-ai-hint="circuit board"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <Zap className="h-16 w-16 text-primary fill-primary/20" />
+                        </div>
+                    </div>
+                    <div className="p-8 space-y-6">
+                        <h2 className="text-2xl font-bold flex items-center gap-2 uppercase tracking-tighter">
+                            <Info className="h-6 w-6 text-primary" />
+                            How to Connect
+                        </h2>
+                        <ul className="space-y-4 text-sm text-muted-foreground">
+                            <li className="flex gap-3">
+                                <RotateCw className="h-5 w-5 text-primary shrink-0" />
+                                <span><span className="font-bold text-foreground">Rotate:</span> Tap any tile to rotate it by 90 degrees.</span>
+                            </li>
+                            <li className="flex gap-3">
+                                <Zap className="h-5 w-5 text-primary shrink-0" />
+                                <span><span className="font-bold text-foreground">Flow:</span> Power flows from the <span className="text-yellow-500 font-bold uppercase">Source</span> terminal through connected tiles.</span>
+                            </li>
+                            <li className="flex gap-3">
+                                <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+                                <span><span className="font-bold text-foreground">Objective:</span> Connect the source to the <span className="text-blue-500 font-bold uppercase">Sink</span> terminal to restore power and complete the level.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
                 <Card className="md:col-span-2 border-primary/20 bg-primary/5">
@@ -93,7 +132,7 @@ export default function CircuitLobbyPage() {
                             "The fastest engineer wins the contract!"
                         </div>
                         <Button variant="secondary" className="w-full bg-white text-blue-600 font-bold" onClick={() => router.push('/gaming/circuit/multiplayer')}>
-                            Enter Competitive Arena
+                            Competitive Arena
                         </Button>
                     </CardContent>
                 </Card>

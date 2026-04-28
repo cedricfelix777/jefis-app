@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -8,10 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Layers, User, Users, Play, ArrowLeft, Loader2, Settings2, ShieldAlert } from 'lucide-react';
+import { Layers, User, Users, Play, ArrowLeft, Loader2, Settings2, ShieldAlert, Info, Zap, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { createDeck, shuffle } from '@/lib/last-card-logic';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 export default function LastCardLobby() {
     const [joinCode, setJoinCode] = useState('');
@@ -108,6 +110,54 @@ export default function LastCardLobby() {
             </div>
 
             <div className="grid gap-8">
+                {/* Instructions Section */}
+                <Card className="border-emerald-500/20 overflow-hidden">
+                    <div className="relative h-40 w-full bg-emerald-900">
+                        <Image 
+                            src="https://picsum.photos/seed/cards-rules/600/300" 
+                            alt="Playing Cards" 
+                            fill 
+                            className="object-cover opacity-60" 
+                            data-ai-hint="playing cards"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                             <Layers className="h-12 w-12 text-white/80" />
+                        </div>
+                    </div>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Info className="h-5 w-5 text-emerald-500" />
+                            Rules of the Game
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid sm:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <p className="text-xs font-black uppercase text-emerald-600">The Goal</p>
+                                <p className="text-sm text-muted-foreground">Be the first to get rid of all your cards. Match the top card by Rank or Suit.</p>
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-xs font-black uppercase text-red-600 flex items-center gap-1">
+                                    <Zap className="h-3 w-3" /> Action Cards
+                                </p>
+                                <ul className="text-[11px] text-muted-foreground leading-tight space-y-1">
+                                    <li><span className="font-bold">2:</span> Next player draws 2 cards (Stacks!)</li>
+                                    <li><span className="font-bold">7:</span> Skip the next player's turn.</li>
+                                    <li><span className="font-bold">8:</span> Reverse play direction.</li>
+                                    <li><span className="font-bold">J / Joker:</span> Change the active suit.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <Alert className="bg-emerald-50 border-emerald-100">
+                            <AlertTriangle className="h-4 w-4 text-emerald-600" />
+                            <AlertTitle className="text-xs font-bold uppercase text-emerald-800">Critical Rule</AlertTitle>
+                            <AlertDescription className="text-[11px] text-emerald-700">
+                                You cannot finish on an Action Card! If you play a 2, 7, 8, J, or Joker as your last card, you must draw a card and keep playing.
+                            </AlertDescription>
+                        </Alert>
+                    </CardContent>
+                </Card>
+
                 <Card className="border-primary/20 bg-primary/5">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-primary">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -8,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Trophy, Plus, Users, Loader2, ArrowLeft, Gamepad2, User, Star, Palette, Check } from 'lucide-react';
+import { Trophy, Plus, Users, Loader2, ArrowLeft, Gamepad2, User, Star, Palette, Check, Info, MousePointer2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { initializeBoard } from '@/lib/checkers-logic';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 const PIECE_COLORS = [
     { id: 'red', class: 'bg-red-600', label: 'Crimson' },
@@ -125,30 +127,75 @@ export default function CheckersLobby() {
                 <p className="text-muted-foreground">Strategic diagonal combat. Captures are mandatory!</p>
             </div>
 
-            <div className="max-w-md mx-auto mb-12">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                {/* Instructions Section */}
+                <Card className="border-primary/20 overflow-hidden">
+                    <div className="relative h-48 w-full bg-slate-900">
+                        <Image 
+                            src="https://picsum.photos/seed/checkers-rules/600/300" 
+                            alt="Checkers Board" 
+                            fill 
+                            className="object-cover opacity-60" 
+                            data-ai-hint="checkers board"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <Info className="h-12 w-12 text-white/80" />
+                        </div>
+                    </div>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Info className="h-5 w-5 text-primary" />
+                            How to Play
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <ul className="space-y-2 text-sm text-muted-foreground">
+                            <li className="flex gap-2">
+                                <span className="font-bold text-primary">1.</span>
+                                <span>Move pieces diagonally forward to dark squares only.</span>
+                            </li>
+                            <li className="flex gap-2 text-red-500 font-bold">
+                                <span className="font-bold">2.</span>
+                                <span>Captures are mandatory! If you can jump an opponent, you must.</span>
+                            </li>
+                            <li className="flex gap-2">
+                                <span className="font-bold text-primary">3.</span>
+                                <span>Reach the back row to become a King. Kings can move and jump backwards.</span>
+                            </li>
+                            <li className="flex gap-2">
+                                <span className="font-bold text-primary">4.</span>
+                                <span>Win by capturing all opponent pieces or blocking all their moves.</span>
+                            </li>
+                        </ul>
+                    </CardContent>
+                </Card>
+
+                {/* Customization Section */}
                 <Card className="bg-muted/30 border-dashed border-2">
                     <CardHeader className="text-center pb-2">
                         <CardTitle className="text-sm flex items-center justify-center gap-2">
                             <Palette className="h-4 w-4" /> Personalize Your Pieces
                         </CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="flex flex-col justify-center h-full gap-8">
                         <div className="flex justify-center gap-3">
                             {PIECE_COLORS.map(color => (
                                 <button
                                     key={color.id}
                                     onClick={() => setSelectedColor(color.id)}
                                     className={cn(
-                                        "h-10 w-10 rounded-full border-4 transition-all relative flex items-center justify-center",
+                                        "h-12 w-12 rounded-full border-4 transition-all relative flex items-center justify-center",
                                         color.class,
                                         selectedColor === color.id ? "border-primary scale-110 shadow-lg ring-2 ring-primary/20" : "border-white/10 opacity-60 hover:opacity-100"
                                     )}
                                 >
-                                    {selectedColor === color.id && <Check className="h-4 w-4 text-white" />}
+                                    {selectedColor === color.id && <Check className="h-5 w-5 text-white" />}
                                 </button>
                             ))}
                         </div>
-                        <p className="text-[10px] text-center mt-4 uppercase font-black tracking-widest text-muted-foreground">Selected: {PIECE_COLORS.find(c => c.id === selectedColor)?.label}</p>
+                        <p className="text-xs text-center uppercase font-black tracking-widest text-primary">
+                            Playing as: {PIECE_COLORS.find(c => c.id === selectedColor)?.label}
+                        </p>
                     </CardContent>
                 </Card>
             </div>
@@ -178,7 +225,7 @@ export default function CheckersLobby() {
                             </Select>
                         </div>
                         <Button className="w-full h-12 font-black italic tracking-tighter uppercase" onClick={startSoloGame}>
-                            Start Demo Match
+                            Start Practice
                         </Button>
                     </CardContent>
                 </Card>

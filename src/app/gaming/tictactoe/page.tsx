@@ -9,12 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Hash, Plus, Users, User, Loader2, ArrowLeft, Trophy, Star, Globe, Zap } from 'lucide-react';
+import { Hash, Plus, Users, User, Loader2, ArrowLeft, Trophy, Star, Globe, Zap, Info, X, Circle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { products } from '@/lib/data';
+import Image from 'next/image';
 
 const levels = [
     { id: '1', name: 'Kariakoo', difficulty: 'Easy', color: 'bg-green-500', points: 10 },
@@ -165,14 +166,48 @@ export default function TicTacToeLobbyPage() {
                 <div className="bg-blue-500/10 p-4 rounded-full inline-block mb-4">
                     <Hash className="h-12 w-12 text-blue-500" />
                 </div>
-                <h1 className="text-4xl font-headline font-bold text-primary mb-2">X and O</h1>
+                <h1 className="text-4xl font-headline font-bold text-primary mb-2 uppercase tracking-tighter italic">X and O</h1>
                 <p className="text-muted-foreground">Conquer the city levels and earn XP</p>
             </div>
 
+            <Card className="mb-12 border-blue-500/20 overflow-hidden">
+                <div className="grid md:grid-cols-2">
+                    <div className="relative h-full min-h-[200px] bg-slate-900">
+                        <Image 
+                            src="https://picsum.photos/seed/tictactoe-logic/600/300" 
+                            alt="Grid Logic" 
+                            fill 
+                            className="object-cover opacity-50" 
+                            data-ai-hint="grid pattern"
+                        />
+                    </div>
+                    <div className="p-8 space-y-4">
+                        <h2 className="text-2xl font-bold flex items-center gap-2 uppercase tracking-tighter text-blue-600">
+                            <Info className="h-6 w-6" />
+                            How to Play
+                        </h2>
+                        <ul className="space-y-2 text-sm text-muted-foreground">
+                            <li className="flex gap-2">
+                                <X className="h-4 w-4 text-blue-500 shrink-0" />
+                                <span>Place three of your marks in a horizontal, vertical, or diagonal row to win.</span>
+                            </li>
+                            <li className="flex gap-2">
+                                <Circle className="h-4 w-4 text-blue-500 shrink-0" />
+                                <span>Earn <span className="font-bold text-foreground">XP points</span> for every AI level you conquer in Solo Mode.</span>
+                            </li>
+                            <li className="flex gap-2">
+                                <Globe className="h-4 w-4 text-blue-500 shrink-0" />
+                                <span>Challenge anyone online with <span className="font-bold text-foreground">Quick Match</span> or host a private room.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </Card>
+
             <Tabs defaultValue="solo" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-8">
-                    <TabsTrigger value="solo" className="gap-2"><User className="h-4 w-4"/> Solo Mode</TabsTrigger>
-                    <TabsTrigger value="multiplayer" className="gap-2"><Users className="h-4 w-4"/> 2-Player Mode</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 mb-8 h-12 p-1 bg-muted/50 rounded-full">
+                    <TabsTrigger value="solo" className="gap-2 rounded-full"><User className="h-4 w-4"/> Solo Mode</TabsTrigger>
+                    <TabsTrigger value="multiplayer" className="gap-2 rounded-full"><Users className="h-4 w-4"/> 2-Player Mode</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="solo">
@@ -183,14 +218,14 @@ export default function TicTacToeLobbyPage() {
                                 <CardHeader className="pb-2">
                                     <div className="flex justify-between items-start">
                                         <div>
-                                            <CardTitle>{lvl.name}</CardTitle>
+                                            <CardTitle className="font-black italic uppercase tracking-tighter">{lvl.name}</CardTitle>
                                             <CardDescription>Level {lvl.id} • {lvl.difficulty}</CardDescription>
                                         </div>
-                                        <Badge variant="outline" className="font-bold text-primary">+{lvl.points} XP</Badge>
+                                        <Badge variant="outline" className="font-black text-primary">+{lvl.points} XP</Badge>
                                     </div>
                                 </CardHeader>
                                 <CardContent className="mt-auto">
-                                    <Button className="w-full" onClick={() => startSoloGame(lvl.id)}>Battle AI</Button>
+                                    <Button className="w-full rounded-xl font-bold" onClick={() => startSoloGame(lvl.id)}>Battle AI</Button>
                                 </CardContent>
                             </Card>
                         ))}
@@ -198,40 +233,40 @@ export default function TicTacToeLobbyPage() {
                 </TabsContent>
 
                 <TabsContent value="multiplayer" className="space-y-6">
-                    <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 border-none text-white overflow-hidden relative">
+                    <Card className="bg-gradient-to-r from-blue-600 to-indigo-600 border-none text-white overflow-hidden relative rounded-[2rem] p-4">
                         <div className="absolute top-0 right-0 p-4 opacity-10"><Globe className="h-32 w-32" /></div>
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Zap className="h-6 w-6 text-yellow-400 fill-yellow-400" />Quick Match</CardTitle>
-                            <CardDescription className="text-blue-100">Find and play with other players online.</CardDescription>
+                            <CardTitle className="flex items-center gap-2 text-2xl font-black italic uppercase tracking-tighter"><Zap className="h-6 w-6 text-yellow-400 fill-yellow-400" />Quick Match</CardTitle>
+                            <CardDescription className="text-blue-100">Find and play with other players online instantly.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Button 
-                                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-bold h-12 shadow-lg"
+                                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-black italic uppercase tracking-widest h-14 rounded-2xl shadow-lg"
                                 onClick={handleFindMatch}
                                 disabled={isSearching}
                             >
-                                {isSearching ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Find Online Match"}
+                                {isSearching ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Enter Online Arena"}
                             </Button>
                         </CardContent>
                     </Card>
 
                     <div className="grid md:grid-cols-2 gap-6 w-full">
-                        <Card className="hover:shadow-md transition-shadow border-blue-500/20">
+                        <Card className="hover:shadow-md transition-shadow border-blue-500/20 rounded-[2rem]">
                             <CardHeader>
-                                <CardTitle className="text-sm uppercase tracking-wider">Create Private Room</CardTitle>
+                                <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Private Match</CardTitle>
                                 <CardDescription>Invite a friend using a unique code</CardDescription>
                             </CardHeader>
                             <CardContent>
-                                <Button className="w-full bg-blue-500 hover:bg-blue-600" onClick={() => handleCreateRoom(false)} disabled={isCreating}>
-                                    {isCreating ? <Loader2 className="animate-spin mr-2" /> : "Generate Code"}
+                                <Button className="w-full bg-blue-500 hover:bg-blue-600 h-12 rounded-xl" onClick={() => handleCreateRoom(false)} disabled={isCreating}>
+                                    {isCreating ? <Loader2 className="animate-spin mr-2" /> : "Generate Private Code"}
                                 </Button>
                             </CardContent>
                         </Card>
 
-                        <Card className="hover:shadow-md transition-shadow">
+                        <Card className="hover:shadow-md transition-shadow border-blue-500/20 rounded-[2rem]">
                             <CardHeader>
-                                <CardTitle className="text-sm uppercase tracking-wider">Join Using Code</CardTitle>
-                                <CardDescription>Enter a 6-digit friend's code</CardDescription>
+                                <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Join Battle</CardTitle>
+                                <CardDescription>Enter a friend's room code</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Input 
@@ -239,9 +274,9 @@ export default function TicTacToeLobbyPage() {
                                     value={joinCode} 
                                     onChange={(e) => setJoinCode(e.target.value)}
                                     maxLength={6}
-                                    className="text-center font-mono text-xl tracking-widest h-12"
+                                    className="text-center font-mono text-xl tracking-widest h-12 bg-muted/30 border-none rounded-xl"
                                 />
-                                <Button variant="outline" className="w-full h-12" onClick={() => joinRoomWithCode(joinCode)} disabled={isJoining || joinCode.length < 6}>
+                                <Button variant="outline" className="w-full h-12 rounded-xl border-blue-200" onClick={() => joinRoomWithCode(joinCode)} disabled={isJoining || joinCode.length < 6}>
                                     {isJoining ? <Loader2 className="animate-spin mr-2" /> : "Join Game"}
                                 </Button>
                             </CardContent>
