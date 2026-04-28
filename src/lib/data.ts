@@ -3,6 +3,15 @@ import { PlaceHolderImages } from './placeholder-images';
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
 const findImageHint = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageHint || '';
 
+export type JefisTagType = 'Sale' | 'Discount' | 'Promotion' | 'Markdown';
+
+export type JefisTag = {
+  id: string;
+  type: JefisTagType;
+  expiryDate: string;
+  details: string;
+};
+
 export type Product = {
   id: string;
   category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors' | 'Services';
@@ -29,6 +38,7 @@ export type Product = {
   description: string;
   postedAt: string;
   likes: number;
+  jefisTags?: JefisTag[];
 };
 
 export type Comment = {
@@ -501,7 +511,7 @@ export const products: Product[] = [
     condition: 'New',
     status: 'available',
     color: 'Midnight',
-    description: 'Brand new MacBook Air with the powerful M2 chip. Lightweight, fast, and perfect for students or professionals.',
+    description: 'Brand new MacBook Air with the powerful M2 chip. Lightweight, fast, and perfect for professionals.',
     postedAt: '2024-07-27T12:00:00Z',
     likes: 18,
   },

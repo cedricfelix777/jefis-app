@@ -1,45 +1,29 @@
+
 'use client';
 
-import React, { useEffect, useState, useRef, type TouchEvent } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { type Comment as CommentType, products } from "@/lib/data";
-import { collection, serverTimestamp, query, orderBy, doc, where } from "firebase/firestore";
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { type Comment as CommentType, products, type JefisTag, type JefisTagType } from "@/lib/data";
+import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { MapPin, Phone as PhoneIcon, Send, Laptop, Star, Smartphone, Heart, Share2, UserPlus, Check, MessageSquare, ThumbsUp, PhoneCall, Home, Wrench, ShoppingCart, Trash2, Archive, Car, Briefcase, Video, Image as ImageIcon, Link as LinkIcon, Pin, X, Play, ExternalLink, Reply, Info, ArrowLeft, MoreHorizontal } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, Tag, Calendar as CalendarIcon, Info, X, Trash2, Plus } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-  } from "@/components/ui/alert-dialog"
 import { VerificationBadge } from '@/components/verification-badge';
 import { UserActionsMenu } from '@/components/user-actions-menu';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -49,74 +33,59 @@ function RelativeTime({ date }: { date: string | Date }) {
 }
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  // Correctly unwrap params for Next.js 15
   const { id } = React.use(params);
-  
-  const product = products.find((p) => p.id === id);
   const router = useRouter();
-  const { firestore, user, storage } = useFirebase();
   const { toast } = useToast();
+  const { firestore, user, storage } = useFirebase();
+
+  // Firestore Data Hook
+  const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
+  const { data: dbProduct, isLoading: isProductLoading } = useDoc<any>(productDocRef);
+
+  // Fallback to static data if not in Firestore (demo compatibility)
+  const product = useMemo(() => dbProduct || products.find(p => p.id === id), [dbProduct, id]);
 
   const [message, setMessage] = useState("");
-  const [liked, setLiked] = useState(false);
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [commentFile, setCommentFile] = useState<File | null>(null);
-  const [commentFilePreview, setCommentFilePreview] = useState<string | null>(null);
-  const [linkUrl, setLinkUrl] = useState("");
-  const [showLinkInput, setShowLinkInput] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [activeTag, setActiveTag] = useState<JefisTag | null>(null);
+  
+  // Tag Editor State
+  const [showAddTag, setShowAddTag] = useState(false);
+  const [newTagType, setNewTagType] = useState<JefisTagType>('Sale');
+  const [newTagExpiry, setNewTagExpiry] = useState('');
+  const [newTagDetails, setNewTagDetails] = useState('');
 
   const commentsQuery = useMemoFirebase(() => {
-    if (!product || !firestore) return null;
+    if (!id || !firestore) return null;
     return query(
-        collection(firestore, 'phoneListings', product.id, 'comments'),
+        collection(firestore, 'phoneListings', id, 'comments'),
         orderBy('datePublished', 'asc')
     );
-  }, [firestore, product?.id]);
+  }, [firestore, id]);
 
-  const { data: comments, isLoading: commentsLoading } = useCollection<CommentType>(commentsQuery);
+  const { data: comments } = useCollection<CommentType>(commentsQuery);
 
-  if (!product) notFound();
+  if (!product && !isProductLoading) notFound();
+
+  const isOwner = user?.uid === product?.userId || user?.uid === product?.seller?.id;
 
   const handleSendMessage = async () => {
     if (!user) return router.push('/login');
-    const commentsCollectionRef = product && firestore ? collection(firestore, 'phoneListings', product.id, 'comments') : null;
-    if ((!message.trim() && !commentFile && !linkUrl.trim()) || !commentsCollectionRef) return;
+    const commentsCollectionRef = id && firestore ? collection(firestore, 'phoneListings', id, 'comments') : null;
+    if (!message.trim() || !commentsCollectionRef) return;
 
     setIsUploading(true);
     try {
-        let mediaUrl = "";
-        let mediaType: 'image' | 'video' | undefined;
-
-        if (commentFile) {
-            const fileRef = ref(storage, `comment-media/${product.id}/${Date.now()}-${commentFile.name}`);
-            const uploadResult = await uploadBytes(fileRef, commentFile);
-            mediaUrl = await getDownloadURL(uploadResult.ref);
-            mediaType = commentFile.type.startsWith('video/') ? 'video' : 'image';
-        }
-
         await addDocumentNonBlocking(commentsCollectionRef, {
             text: message,
             userId: user.uid,
             userName: user.displayName || "Anonymous",
             userAvatar: user.photoURL || "",
-            phoneListingId: product.id,
+            phoneListingId: id,
             datePublished: serverTimestamp(),
-            parentCommentId: replyingTo,
             likes: 0,
-            mediaUrl,
-            mediaType,
-            linkUrl: linkUrl.trim() || undefined,
-            isPinned: false,
         });
-
         setMessage("");
-        setReplyingTo(null);
-        setCommentFile(null);
-        setCommentFilePreview(null);
-        setLinkUrl("");
-        setShowLinkInput(false);
         toast({ title: "Comment published!" });
     } catch (e) {
         toast({ variant: 'destructive', title: 'Error', description: 'Could not post comment.' });
@@ -125,7 +94,40 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     }
   }
 
-  const isOwner = user?.uid === product.seller.id;
+  const handleAddJefisTag = async () => {
+    if (!newTagExpiry || !newTagDetails || !productDocRef) return;
+    const newTag: JefisTag = {
+        id: Math.random().toString(36).substring(7),
+        type: newTagType,
+        expiryDate: newTagExpiry,
+        details: newTagDetails
+    };
+    const updatedTags = [...(product.jefisTags || []), newTag];
+    updateDocumentNonBlocking(productDocRef, { jefisTags: updatedTags });
+    toast({ title: "Jefis Tag Added ✨" });
+    setShowAddTag(false);
+    setNewTagExpiry('');
+    setNewTagDetails('');
+  };
+
+  const handleDeleteJefisTag = (tagId: string) => {
+      if (!productDocRef) return;
+      const updatedTags = (product.jefisTags || []).filter((t: JefisTag) => t.id !== tagId);
+      updateDocumentNonBlocking(productDocRef, { jefisTags: updatedTags });
+      toast({ title: "Tag Deleted" });
+  };
+
+  const getTagColor = (type: JefisTagType) => {
+      switch (type) {
+          case 'Sale': return 'bg-orange-600';
+          case 'Discount': return 'bg-blue-600';
+          case 'Promotion': return 'bg-green-600';
+          case 'Markdown': return 'bg-purple-600';
+          default: return 'bg-primary';
+      }
+  }
+
+  if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
 
   return (
     <div className="container max-w-7xl mx-auto py-6 md:py-12 px-4 pb-32 animate-in fade-in duration-500">
@@ -134,43 +136,107 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <ArrowLeft className="h-4 w-4" /> Back
         </Button>
         <div className="flex items-center gap-2">
+            {isOwner && (
+                <Dialog open={showAddTag} onOpenChange={setShowAddTag}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" className="rounded-full gap-2 border-primary/20 text-primary">
+                            <Tag className="h-4 w-4" /> Manage Jefis Tags
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="rounded-[2.5rem]">
+                        <DialogHeader>
+                            <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Add Jefis Tag</DialogTitle>
+                            <DialogDescription>Attach dynamic labels to your listing image.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase">Tag Type</Label>
+                                <Select value={newTagType} onValueChange={(v: any) => setNewTagType(v)}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Sale">Sale</SelectItem>
+                                        <SelectItem value="Discount">Discount</SelectItem>
+                                        <SelectItem value="Promotion">Promotion</SelectItem>
+                                        <SelectItem value="Markdown">Markdown</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase">Expiry Date</Label>
+                                <Input type="date" value={newTagExpiry} onChange={e => setNewTagExpiry(e.target.value)} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase">Offer Details</Label>
+                                <Input placeholder="e.g. Buy 1 Get 1 Free!" value={newTagDetails} onChange={e => setNewTagDetails(e.target.value)} />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button className="w-full rounded-xl h-12" onClick={handleAddJefisTag}>Attach Digital Label</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
             <Button variant="outline" size="icon" className="rounded-full" onClick={() => {}}>
                 <Share2 className="h-4 w-4" />
             </Button>
-            <UserActionsMenu reportedUserId={product.seller.id} />
+            <UserActionsMenu reportedUserId={product.userId || product.seller.id} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-16">
-        {/* Gallery Section */}
+        {/* Gallery Section with Jefis Tags Overlay */}
         <div className="lg:col-span-7 space-y-6">
-            <Carousel className="w-full">
-                <CarouselContent>
-                    {product.imageUrls.map((url, index) => (
-                        <CarouselItem key={index}>
-                            <div className="relative aspect-square sm:aspect-video lg:aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl border-4 border-muted/30">
-                                <Image
-                                    src={url}
-                                    alt={`${product.brand} ${product.model}`}
-                                    fill
-                                    priority={index === 0}
-                                    className="object-cover"
-                                    data-ai-hint={product.imageHints[index]}
-                                />
-                            </div>
-                        </CarouselItem>
-                    ))}
-                </CarouselContent>
-                {product.imageUrls.length > 1 && (
-                    <div className="hidden sm:block">
-                        <CarouselPrevious className="left-6 h-12 w-12 bg-background/80 backdrop-blur" />
-                        <CarouselNext className="right-6 h-12 w-12 bg-background/80 backdrop-blur" />
-                    </div>
-                )}
-            </Carousel>
+            <div className="relative group">
+                <Carousel className="w-full">
+                    <CarouselContent>
+                        {product.imageUrls?.map((url: string, index: number) => (
+                            <CarouselItem key={index}>
+                                <div className="relative aspect-square sm:aspect-video lg:aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl border-4 border-muted/30 bg-muted">
+                                    <Image
+                                        src={url}
+                                        alt={`${product.brand} ${product.model}`}
+                                        fill
+                                        priority={index === 0}
+                                        className="object-cover"
+                                    />
+                                    {/* Jefis Tags Overlay */}
+                                    <div className="absolute top-6 left-6 flex flex-col gap-3 z-30 pointer-events-auto">
+                                        {product.jefisTags?.map((tag: JefisTag) => (
+                                            <div key={tag.id} className="flex items-center gap-1 group/tag">
+                                                <Button 
+                                                    className={cn("h-9 rounded-full px-5 font-black uppercase italic tracking-tighter text-[10px] shadow-2xl border-2 border-white/20 animate-in slide-in-from-left-4 transition-all hover:scale-110", getTagColor(tag.type))}
+                                                    onClick={() => setActiveTag(tag)}
+                                                >
+                                                    {tag.type}
+                                                </Button>
+                                                {isOwner && (
+                                                    <Button 
+                                                        variant="destructive" 
+                                                        size="icon" 
+                                                        className="h-6 w-6 rounded-full opacity-0 group-hover/tag:opacity-100 transition-opacity" 
+                                                        onClick={() => handleDeleteJefisTag(tag.id)}
+                                                    >
+                                                        <X className="h-3 w-3" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    {product.imageUrls?.length > 1 && (
+                        <div className="hidden sm:block">
+                            <CarouselPrevious className="left-6 h-12 w-12 bg-background/80 backdrop-blur" />
+                            <CarouselNext className="right-6 h-12 w-12 bg-background/80 backdrop-blur" />
+                        </div>
+                    )}
+                </Carousel>
+            </div>
             
             <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
-                {product.imageUrls.map((url, index) => (
+                {product.imageUrls?.map((url: string, index: number) => (
                     <div key={index} className="h-20 w-20 rounded-xl overflow-hidden flex-shrink-0 border-2 border-primary/20">
                         <Image src={url} alt="Thumbnail" width={80} height={80} className="h-full w-full object-cover" />
                     </div>
@@ -184,10 +250,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                 <Badge variant="outline" className="rounded-full border-primary/20 text-primary">{product.category}</Badge>
                 <span className="mx-1">•</span>
-                <RelativeTime date={product.postedAt} />
-                {product.status === 'sold-out' && (
-                    <Badge variant="destructive" className="ml-auto rounded-full font-black">Sold Out</Badge>
-                )}
+                <RelativeTime date={product.postedAt?.toDate ? product.postedAt.toDate() : product.postedAt} />
             </div>
             
             <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter text-foreground leading-[0.9]">
@@ -196,14 +259,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             </h1>
             
             <p className="text-3xl font-black text-primary tracking-tighter">
-              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency, maximumFractionDigits: 0 }).format(product.price)}
+              {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency || 'TZS', maximumFractionDigits: 0 }).format(product.price)}
             </p>
-            
-            <div className="flex flex-wrap gap-3 pt-2">
-                <Badge variant="secondary" className="h-8 px-4 font-bold text-xs uppercase shadow-sm">Condition: {product.condition}</Badge>
-                <Badge variant="secondary" className="h-8 px-4 font-bold text-xs uppercase shadow-sm">Color: {product.color}</Badge>
-                <Badge variant="secondary" className="h-8 px-4 font-bold text-xs uppercase shadow-sm">Storage: {product.storage}</Badge>
-            </div>
           </div>
           
           <p className="text-lg leading-relaxed text-foreground/80 font-medium">
@@ -213,65 +270,66 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           <Card className="rounded-[2rem] border-none bg-muted/40 shadow-inner p-2">
             <CardHeader className='flex-row items-center justify-between p-6 pb-2'>
               <div className="flex items-center gap-3">
-                <Link href={`/profile/${product.seller.id}`} className="group relative">
-                    <Avatar className="h-14 w-14 border-4 border-background shadow-lg transition-transform group-hover:scale-105">
-                        <AvatarImage src={product.seller.avatarUrl} />
-                        <AvatarFallback>{product.seller.name[0]}</AvatarFallback>
-                    </Avatar>
-                    <div className="absolute -bottom-1 -right-1 bg-green-500 h-4 w-4 rounded-full border-2 border-background" />
-                </Link>
+                <Avatar className="h-14 w-14 border-4 border-background shadow-lg">
+                    <AvatarImage src={product.seller?.avatarUrl} />
+                    <AvatarFallback>{(product.seller?.name || 'S')[0]}</AvatarFallback>
+                </Avatar>
                 <div>
-                    <Link href={`/profile/${product.seller.id}`} className="font-black italic uppercase tracking-tighter text-lg hover:text-primary transition-colors block">
-                        {product.seller.name}
-                    </Link>
-                    <VerificationBadge status={product.seller.verificationStatus} />
+                    <h4 className="font-black italic uppercase tracking-tighter text-lg">{product.seller?.name || 'Verified Seller'}</h4>
+                    <VerificationBadge status={product.seller?.verificationStatus || 'verified'} />
                 </div>
               </div>
-              {!isOwner && (
-                  <Button variant="outline" size="sm" className="rounded-full font-bold uppercase text-[10px] tracking-widest h-8 px-4">
-                    Follow
-                  </Button>
-              )}
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               <div className="flex items-center gap-3 text-sm font-bold opacity-70">
                 <MapPin className="h-4 w-4 text-primary" />
-                <span>Located in {product.seller.location}</span>
+                <span>{product.location || product.seller?.location}</span>
               </div>
               <div className="grid grid-cols-2 gap-3 mt-4">
-                  <Button className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-xl bg-primary" onClick={() => router.push(`/messages/${[user?.uid, product.seller.id].sort().join('_')}`)}>
+                  <Button className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-xl bg-primary" onClick={() => router.push(`/messages/${[user?.uid, (product.userId || product.seller.id)].sort().join('_')}`)}>
                     <MessageSquare className="mr-2 h-5 w-5" /> Message
                   </Button>
-                  <Button variant="secondary" className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-md bg-background border-2" onClick={() => window.location.href = `tel:${product.seller.contact}`}>
+                  <Button variant="secondary" className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-md bg-background border-2" onClick={() => window.location.href = `tel:${product.contact || product.seller?.contact}`}>
                     <PhoneIcon className="mr-2 h-5 w-5" /> Call
                   </Button>
               </div>
             </CardContent>
           </Card>
-          
-          {isOwner && (
-             <div className="bg-red-500/5 border-2 border-dashed border-red-500/20 p-6 rounded-[2rem] space-y-4">
-                <p className="text-xs font-black uppercase text-red-500 tracking-widest text-center">Seller Management Zone</p>
-                <div className="grid grid-cols-2 gap-4">
-                    <Button size="lg" className="rounded-xl font-bold">Mark Sold</Button>
-                    <Button size="lg" variant="destructive" className="rounded-xl font-bold">Delete Post</Button>
-                </div>
-             </div>
-          )}
         </div>
       </div>
+
+      {/* Jefis Tag Details Popup */}
+      <Dialog open={!!activeTag} onOpenChange={(open) => !open && setActiveTag(null)}>
+          <DialogContent className="rounded-[3rem] p-0 overflow-hidden border-none shadow-2xl">
+              <div className={cn("p-12 text-center text-white space-y-6", activeTag ? getTagColor(activeTag.type) : "bg-primary")}>
+                  <div className="bg-white/20 h-16 w-16 rounded-3xl mx-auto flex items-center justify-center backdrop-blur-md">
+                      <Tag className="h-8 w-8 text-white" />
+                  </div>
+                  <div>
+                      <h2 className="text-6xl font-black italic uppercase tracking-tighter">{activeTag?.type}</h2>
+                      <p className="text-white/80 font-bold uppercase tracking-widest text-sm mt-2">Active Digital Label</p>
+                  </div>
+                  <div className="bg-black/10 p-6 rounded-[2rem] border border-white/10">
+                      <p className="text-xl font-bold leading-relaxed">"{activeTag?.details}"</p>
+                  </div>
+                  <div className="flex items-center justify-center gap-3 bg-white text-black px-6 py-3 rounded-full w-fit mx-auto shadow-xl">
+                      <CalendarIcon className="h-4 w-4" />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Offers Ends: {activeTag?.expiryDate}</span>
+                  </div>
+              </div>
+              <div className="p-4 bg-background flex justify-center">
+                  <Button variant="ghost" className="font-bold text-muted-foreground uppercase text-xs" onClick={() => setActiveTag(null)}>Close Details</Button>
+              </div>
+          </DialogContent>
+      </Dialog>
       
       <Separator className="my-16" />
 
       <section id="comments" className="max-w-4xl mx-auto space-y-12">
-        <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-black italic uppercase tracking-tighter">Community <span className="text-primary">Chat</span></h2>
-            <Badge variant="outline" className="rounded-full px-4">{comments?.length || 0} Responses</Badge>
-        </div>
-
+        <h2 className="text-3xl font-black italic uppercase tracking-tighter">Community <span className="text-primary">Chat</span></h2>
         <div className="space-y-8">
           {comments?.map(comment => (
-            <div key={comment.id} className="flex gap-4 group">
+            <div key={comment.id} className="flex gap-4">
                 <Avatar className="h-10 w-10 border-2 border-primary/10">
                     <AvatarImage src={comment.userAvatar} />
                     <AvatarFallback>{comment.userName[0]}</AvatarFallback>
@@ -289,16 +347,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
         <div className="bg-background/80 backdrop-blur-xl border-t fixed bottom-16 md:bottom-20 left-0 right-0 p-4 z-40">
             <div className="max-w-4xl mx-auto flex items-center gap-3">
-                <Avatar className="h-10 w-10 hidden sm:block">
-                    <AvatarImage src={user?.photoURL || undefined} />
-                </Avatar>
                 <Input 
-                    placeholder="Ask a question about this item..." 
+                    placeholder="Ask a question..." 
                     className="rounded-full h-12 bg-muted/50 border-none px-6" 
                     value={message}
                     onChange={e => setMessage(e.target.value)}
                 />
-                <Button size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg" onClick={handleSendMessage}>
+                <Button size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg" onClick={handleSendMessage} disabled={isUploading}>
                     <Send className="h-5 w-5" />
                 </Button>
             </div>
