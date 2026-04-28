@@ -1,3 +1,4 @@
+
 'use client';
 
 import { type Reel } from "@/lib/reels-data";
@@ -6,14 +7,9 @@ import { Button } from "./ui/button";
 import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Edit3, Save, FastForward, Rewind, Bookmark, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { useFirebase } from "@/firebase";
-import { doc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { isAfter } from 'date-fns';
 import { cn } from "@/lib/utils";
-import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { Textarea } from "./ui/textarea";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 
 /**
@@ -28,8 +24,6 @@ interface ReelCardProps {
 export function ReelCard({ reel }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
-    const [isEditing, setIsEditing] = useState(false);
-    const [editedCaption, setEditedCaption] = useState(reel.caption);
     const [progress, setProgress] = useState(0);
     const [seekFeedback, setSeekFeedback] = useState<'forward' | 'back' | null>(null);
     const [liked, setLiked] = useState(false);
@@ -41,18 +35,16 @@ export function ReelCard({ reel }: ReelCardProps) {
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
     
     const { toast } = useToast();
-    const { user, firestore } = useFirebase();
+    const { user } = useFirebase();
 
     const togglePlay = () => {
         const video = videoRef.current;
         if (!video) return;
 
-        if (isPlaying) {
+        if (!video.paused) {
             video.pause();
             setIsPlaying(false);
         } else {
-            // Browsers allow play if muted or after user interaction
-            video.muted = isMuted;
             video.play()
                 .then(() => setIsPlaying(true))
                 .catch(err => console.warn("Playback prevented:", err));
@@ -113,9 +105,13 @@ export function ReelCard({ reel }: ReelCardProps) {
         const observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
-              // Always start muted to ensure auto-play is allowed by browser
-              video.muted = true;
-              video.play().then(() => setIsPlaying(true)).catch(() => {});
+              video.muted = isMuted;
+              video.play().then(() => setIsPlaying(true)).catch(() => {
+                  // Fallback for strict browser policies: play muted if unmuted play fails
+                  video.muted = true;
+                  setIsMuted(true);
+                  video.play().then(() => setIsPlaying(true)).catch(() => {});
+              });
             } else {
               video.pause();
               setIsPlaying(false);
@@ -137,9 +133,7 @@ export function ReelCard({ reel }: ReelCardProps) {
             video.removeEventListener('timeupdate', handleTimeUpdate);
             observer.unobserve(video);
         };
-    }, []);
-
-    const isOwner = user?.uid === reel.user.id;
+    }, [isMuted]);
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden group/reel flex flex-col">
@@ -149,6 +143,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                 loop
                 playsInline
                 muted={isMuted}
+                preload="auto"
                 className="h-full w-full object-cover cursor-pointer"
                 onClick={handleVideoInteraction}
             />

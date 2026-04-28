@@ -1,3 +1,4 @@
+
 'use client';
 
 import { ReelCard } from "@/components/reel-card";
@@ -32,8 +33,8 @@ export default function ReelsPage() {
     }, [firestoreReels]);
 
     return (
-        <div className="relative -mt-40 h-[calc(100vh-4rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black shadow-2xl border-x border-white/5">
-            {/* Immersive Top Badge */}
+        <div className="relative -mt-40 h-[calc(100vh-4rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black shadow-2xl border-x border-white/5 z-0">
+            {/* Immersive Top Badge - Pushed below the absolute top header */}
             <div className="absolute top-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Recommended</span>

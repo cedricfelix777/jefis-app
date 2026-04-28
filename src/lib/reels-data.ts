@@ -34,10 +34,10 @@ export const allReels: Reel[] = [
     {
         id: 'reel-v-1',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-        caption: 'Unboxing the new Pixel 8 Pro! The camera AI is actually insane. 📸✨ #tech #unboxing',
-        likes: 1540,
-        commentsCount: 88,
-        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+        caption: 'Checking out the latest flagship features! 📱✨ #SimuZe2 #TechReviews',
+        likes: 2450,
+        commentsCount: 124,
+        createdAt: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
         type: 'business',
         category: 'phone',
         user: {
@@ -55,10 +55,10 @@ export const allReels: Reel[] = [
     {
         id: 'reel-v-2',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-        caption: 'Morning vibes in Arusha! Exploring the hidden gems of the city. 🌿🏙️ #travel #tanzania',
-        likes: 892,
-        commentsCount: 34,
-        createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
+        caption: 'Relaxing weekend vibes in Dar! 🌊🏙️ #Tanzania #Vibes',
+        likes: 1200,
+        commentsCount: 45,
+        createdAt: new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString(),
         type: 'social',
         user: {
             id: 'seller-2',
@@ -71,10 +71,10 @@ export const allReels: Reel[] = [
     {
         id: 'reel-v-3',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
-        caption: 'The MacBook Air M2 is finally here. Productivity has never looked this sleek. 💻🚀 #apple #macbook',
-        likes: 3200,
-        commentsCount: 156,
-        createdAt: new Date(now.getTime() - 10 * 60 * 60 * 1000).toISOString(),
+        caption: 'Performance meets portability. The M2 is a beast! 💻🚀',
+        likes: 4100,
+        commentsCount: 230,
+        createdAt: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
         type: 'business',
         category: 'pc',
         user: {
@@ -92,10 +92,10 @@ export const allReels: Reel[] = [
     {
         id: 'reel-v-4',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-        caption: 'Dreaming of a digital future. #animation #art #vibes',
-        likes: 450,
-        commentsCount: 12,
-        createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
+        caption: 'The future of digital storytelling. #Art #Animation',
+        likes: 670,
+        commentsCount: 18,
+        createdAt: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
         type: 'social',
         user: {
             id: 'seller-4',
@@ -108,10 +108,10 @@ export const allReels: Reel[] = [
     {
         id: 'reel-v-5',
         videoUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
-        caption: 'Testing the Toyota RAV4 off-road capabilities. This machine handles everything! 🚙💨 #cars #toyota',
-        likes: 2100,
-        commentsCount: 67,
-        createdAt: new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString(),
+        caption: 'Pure power on the road. The RAV4 is ready for anything! 🚙💨',
+        likes: 3100,
+        commentsCount: 89,
+        createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
         type: 'business',
         category: 'car',
         user: {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { allReels } from "@/lib/reels-data";
@@ -47,6 +48,7 @@ export function ReelsRow({ type }: { type: 'business' | 'social' }) {
                                         playsInline
                                         muted
                                         loop
+                                        preload="metadata"
                                         onMouseOver={e => e.currentTarget.play()}
                                         onMouseOut={e => {
                                             e.currentTarget.pause();
