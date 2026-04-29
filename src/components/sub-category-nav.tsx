@@ -1,12 +1,26 @@
-
-
 'use client';
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { carSubCategories, serviceSubCategories, phoneSubCategories, pcSubCategories, gadgetSubCategories, clothesSubCategories, shoeSubCategories, applianceSubCategories, furnitureSubCategories, hardwareSubCategories, type SubCategory } from "@/lib/data";
+import { 
+  carSubCategories, 
+  serviceSubCategories, 
+  phoneSubCategories, 
+  pcSubCategories, 
+  gadgetSubCategories, 
+  clothesSubCategories, 
+  shoeSubCategories, 
+  applianceSubCategories, 
+  furnitureSubCategories, 
+  hardwareSubCategories, 
+  constructionSubCategories,
+  decorativeSubCategories,
+  staysEatsSubCategories,
+  consultingSubCategories,
+  type SubCategory 
+} from "@/lib/data";
 import { useMemo } from "react";
 
 export function SubCategoryNav() {
@@ -16,37 +30,23 @@ export function SubCategoryNav() {
   const currentSubCategoryQuery = searchParams.get('subCategory') || '';
 
   const subCategories: Record<string, SubCategory> | null = useMemo(() => {
-    if (currentCategoryQuery === 'services') {
-      return serviceSubCategories;
+    switch (currentCategoryQuery) {
+      case 'services': return serviceSubCategories;
+      case 'phone': return phoneSubCategories;
+      case 'pc': return pcSubCategories;
+      case 'gadget': return gadgetSubCategories;
+      case 'clothes': return clothesSubCategories;
+      case 'shoes': return shoeSubCategories;
+      case 'appliance': return applianceSubCategories;
+      case 'furniture': return furnitureSubCategories;
+      case 'hardware': return hardwareSubCategories;
+      case 'car': return carSubCategories;
+      case 'construction': return constructionSubCategories;
+      case 'decoratives': return decorativeSubCategories;
+      case 'stays-eats': return staysEatsSubCategories;
+      case 'consulting': return consultingSubCategories;
+      default: return null;
     }
-    if (currentCategoryQuery === 'phone') {
-      return phoneSubCategories;
-    }
-    if (currentCategoryQuery === 'pc') {
-      return pcSubCategories;
-    }
-    if (currentCategoryQuery === 'gadget') {
-      return gadgetSubCategories;
-    }
-    if (currentCategoryQuery === 'clothes') {
-      return clothesSubCategories;
-    }
-    if (currentCategoryQuery === 'shoes') {
-      return shoeSubCategories;
-    }
-    if (currentCategoryQuery === 'appliance') {
-      return applianceSubCategories;
-    }
-    if (currentCategoryQuery === 'furniture') {
-        return furnitureSubCategories;
-    }
-    if (currentCategoryQuery === 'hardware') {
-      return hardwareSubCategories;
-    }
-    if (currentCategoryQuery === 'car') {
-      return carSubCategories;
-    }
-    return null;
   }, [currentCategoryQuery]);
 
   if (pathname !== '/' || !subCategories) {
@@ -64,7 +64,7 @@ export function SubCategoryNav() {
   }
 
   return (
-    <div className="border-t">
+    <div className="border-t bg-muted/5">
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="container flex items-center h-11 space-x-4 text-xs">
           {Object.values(subCategories).map((category) => (
@@ -72,10 +72,10 @@ export function SubCategoryNav() {
               key={category.query}
               href={`/?${createQueryString('subCategory', category.query)}`}
               className={cn(
-                "px-2.5 py-1 rounded-full transition-colors whitespace-nowrap border",
+                "px-3 py-1.5 rounded-full transition-all whitespace-nowrap border font-bold uppercase tracking-tighter",
                 currentSubCategoryQuery === category.query || (!currentSubCategoryQuery && category.query === '')
-                  ? "bg-secondary text-secondary-foreground border-transparent" 
-                  : "hover:bg-muted/50"
+                  ? "bg-primary text-primary-foreground border-transparent shadow-sm" 
+                  : "hover:bg-muted/50 text-muted-foreground border-border/50"
               )}
             >
               {category.name}
@@ -86,7 +86,3 @@ export function SubCategoryNav() {
     </div>
   );
 }
-
-    
-
-    

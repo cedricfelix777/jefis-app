@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -13,8 +12,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, X, Tag, Calendar as CalendarIcon, Info, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { Upload, X, Tag, Calendar as CalendarIcon, Info, Plus, Loader2 } from "lucide-react";
+import { useRef, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Image from "next/image";
@@ -24,7 +23,20 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { compressImage, checkFileConstraints } from "@/lib/compression";
-import { type JefisTag, type JefisTagType } from "@/lib/data";
+import { 
+  type JefisTag, 
+  type JefisTagType, 
+  constructionSubCategories, 
+  decorativeSubCategories, 
+  staysEatsSubCategories, 
+  consultingSubCategories,
+  phoneSubCategories,
+  carSubCategories,
+  pcSubCategories,
+  applianceSubCategories,
+  serviceSubCategories,
+  gadgetSubCategories
+} from "@/lib/data";
 
 type LocationState = {
     text: string;
@@ -55,6 +67,22 @@ export default function PublishItemPage() {
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
   const router = useRouter();
+
+  const subCategoryOptions = useMemo(() => {
+    switch (selectedCategory) {
+      case 'construction': return Object.values(constructionSubCategories).filter(s => s.query !== '');
+      case 'decoratives': return Object.values(decorativeSubCategories).filter(s => s.query !== '');
+      case 'stays-eats': return Object.values(staysEatsSubCategories).filter(s => s.query !== '');
+      case 'consulting': return Object.values(consultingSubCategories).filter(s => s.query !== '');
+      case 'phone': return Object.values(phoneSubCategories).filter(s => s.query !== '');
+      case 'car': return Object.values(carSubCategories).filter(s => s.query !== '');
+      case 'pc': return Object.values(pcSubCategories).filter(s => s.query !== '');
+      case 'appliance': return Object.values(applianceSubCategories).filter(s => s.query !== '');
+      case 'services': return Object.values(serviceSubCategories).filter(s => s.query !== '');
+      case 'gadget': return Object.values(gadgetSubCategories).filter(s => s.query !== '');
+      default: return [];
+    }
+  }, [selectedCategory]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -164,27 +192,46 @@ export default function PublishItemPage() {
             <CardDescription>Attract customers with Jefis Tags and high-quality media.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-8 p-8">
-            <div className="grid gap-2">
-              <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Primary Category</Label>
-              <Select name="category" required onValueChange={setSelectedCategory}>
-                <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"><SelectValue placeholder="Select category" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="phone">Phone</SelectItem>
-                  <SelectItem value="car">Cars & Motors</SelectItem>
-                  <SelectItem value="pc">PC / Laptop</SelectItem>
-                  <SelectItem value="appliance">Home Appliance</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Primary Category</Label>
+                <Select name="category" required onValueChange={setSelectedCategory}>
+                  <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="construction">Construction</SelectItem>
+                    <SelectItem value="decoratives">Decoratives</SelectItem>
+                    <SelectItem value="stays-eats">Stays & Eats</SelectItem>
+                    <SelectItem value="consulting">Consulting</SelectItem>
+                    <SelectItem value="phone">Phones</SelectItem>
+                    <SelectItem value="car">Cars & Motors</SelectItem>
+                    <SelectItem value="pc">PC / Laptop</SelectItem>
+                    <SelectItem value="appliance">Home Appliance</SelectItem>
+                    <SelectItem value="services">General Services</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Sub-Category (Optional)</Label>
+                <Select name="subCategory">
+                  <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"><SelectValue placeholder="Select sub-category" /></SelectTrigger>
+                  <SelectContent>
+                    {subCategoryOptions.map(opt => (
+                      <SelectItem key={opt.query} value={opt.query}>{opt.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Brand</Label>
-                <Input name="brand" placeholder="e.g. Apple" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Listing Title / Brand</Label>
+                <Input name="brand" placeholder="e.g. Modern Sofa" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Model</Label>
-                <Input name="model" placeholder="e.g. iPhone 15" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Model / Specific Type</Label>
+                <Input name="model" placeholder="e.g. L-Shaped" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
               </div>
             </div>
 
@@ -265,24 +312,24 @@ export default function PublishItemPage() {
             </div>
 
             <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Listing Description</Label>
-                <Textarea name="description" placeholder="Sell the features! What makes this unique?" className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4" />
+                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Description / Services Offered</Label>
+                <Textarea name="description" placeholder="Describe your business or product details..." className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4" />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Asking Price (TZS)</Label>
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Price / Starting From (TZS)</Label>
                     <Input name="price" type="number" placeholder="0.00" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
                 </div>
                 <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">WhatsApp / Call</Label>
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact WhatsApp / Phone</Label>
                     <Input name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
                 </div>
             </div>
           </CardContent>
           <CardFooter className="p-8 bg-muted/10 border-t">
             <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
-              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Post Business Listing"}
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Publish to Simu Ze2"}
             </Button>
           </CardFooter>
         </Card>

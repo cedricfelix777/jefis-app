@@ -4,11 +4,15 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Construction, Palette, Utensils, Briefcase } from "lucide-react";
 
 export const mainCategories = [
   { name: "All", query: "" },
   { name: "For You", query: "for-you", icon: Sparkles },
+  { name: "Construction", query: "construction", icon: Construction },
+  { name: "Decoratives", query: "decoratives", icon: Palette },
+  { name: "Stays & Eats", query: "stays-eats", icon: Utensils },
+  { name: "Consulting", query: "consulting", icon: Briefcase },
   { name: "Events", query: "events" },
   { name: "Phones", query: "phone" },
   { name: "Cars & Motors", query: "car" },

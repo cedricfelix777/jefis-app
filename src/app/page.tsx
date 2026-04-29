@@ -1,4 +1,3 @@
-
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 import { events } from "@/lib/events-data";
@@ -11,7 +10,7 @@ import { TickerTape } from "@/components/ticker-tape";
 
 /**
  * @fileOverview The Home page of Simu Ze2.
- * Highly responsive grid and interactive feeds.
+ * Highly responsive grid and interactive feeds with horizontal category support.
  */
 
 export default async function Home({
@@ -36,6 +35,10 @@ export default async function Home({
       categoryMatches = product.category.toLowerCase() === 'pc' || product.category.toLowerCase() === 'laptop';
     } else if (mainCategoryQuery === 'gadget') {
       categoryMatches = product.category.toLowerCase() === 'gadget' || product.category.toLowerCase() === 'accessory';
+    } else if (mainCategoryQuery === 'construction') {
+      categoryMatches = product.category.toLowerCase() === 'construction' || product.category.toLowerCase() === 'hardware';
+    } else if (mainCategoryQuery === 'decoratives') {
+      categoryMatches = product.category.toLowerCase() === 'decoratives' || product.category.toLowerCase() === 'furniture';
     } else {
       categoryMatches = product.category.toLowerCase().includes(mainCategoryQuery);
     }
@@ -50,10 +53,9 @@ export default async function Home({
       product.category.toLowerCase().includes(mainCategoryQuery) ||
       (product.subCategory && product.subCategory.toLowerCase().includes(mainCategoryQuery));
 
+    // If a specific sub-category is clicked, we prioritize the strict match
     if (subCategoryQuery) {
-        if (['services', 'phone', 'pc', 'gadget', 'clothes'].includes(mainCategoryQuery)) {
-             return categoryMatches && subCategoryMatches;
-        }
+        return categoryMatches && subCategoryMatches;
     }
     
     if (mainCategoryQuery) {

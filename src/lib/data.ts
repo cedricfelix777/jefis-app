@@ -14,7 +14,7 @@ export type JefisTag = {
 
 export type Product = {
   id: string;
-  category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors' | 'Services';
+  category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors' | 'Services' | 'Construction' | 'Decoratives' | 'Stays & Eats' | 'Consulting';
   subCategory?: string;
   brand: string;
   model: string;
@@ -160,6 +160,36 @@ export const hardwareSubCategories: Record<string, SubCategory> = {
   'storage-organizers': { name: 'Storage & Organizers', query: 'storage-organizers' },
 };
 
+export const constructionSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Construction', query: '' },
+  'tools': { name: 'Tools', query: 'tools' },
+  'materials': { name: 'Materials', query: 'materials' },
+  'equipment': { name: 'Equipment', query: 'equipment' },
+};
+
+export const decorativeSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Decoratives', query: '' },
+  'salons': { name: 'Salons', query: 'salons' },
+  'barbers': { name: 'Barber Shops', query: 'barbers' },
+  'interiors': { name: 'Interiors', query: 'interiors' },
+};
+
+export const staysEatsSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Stays & Eats', query: '' },
+  'restaurants': { name: 'Restaurants', query: 'restaurants' },
+  'hotels': { name: 'Hotels', query: 'hotels' },
+  'bars': { name: 'Bars', query: 'bars' },
+  'lounges': { name: 'Lounges', query: 'lounges' },
+  'guesthouses': { name: 'Guesthouses', query: 'guesthouses' },
+};
+
+export const consultingSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Consulting', query: '' },
+  'auditing': { name: 'Auditing', query: 'auditing' },
+  'health': { name: 'Health', query: 'health' },
+  'construction-consult': { name: 'Construction', query: 'construction-consult' },
+  'tax-clearance': { name: 'Tax Clearance', query: 'tax-clearance' },
+};
 
 export const serviceSubCategories: Record<string, SubCategory> = {
   'hospitals-clinics': { name: 'Hospitals & Clinics', query: 'hospitals-clinics' },
