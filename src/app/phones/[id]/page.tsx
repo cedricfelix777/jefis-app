@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useRef, useMemo } from 'react';
@@ -24,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
@@ -38,7 +38,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { toast } = useToast();
   const { firestore, user, storage } = useFirebase();
 
-  // Firestore Data Hook
+  // Firestore Data Hook for real-time updates of the product itself (labels etc)
   const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
   const { data: dbProduct, isLoading: isProductLoading } = useDoc<any>(productDocRef);
 
@@ -102,7 +102,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         expiryDate: newTagExpiry,
         details: newTagDetails
     };
-    const updatedTags = [...(product.jefisTags || []), newTag];
+    const currentTags = product.jefisTags || [];
+    const updatedTags = [...currentTags, newTag];
     updateDocumentNonBlocking(productDocRef, { jefisTags: updatedTags });
     toast({ title: "Jefis Tag Added ✨" });
     setShowAddTag(false);
