@@ -11,7 +11,7 @@ import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/no
 import { type Comment as CommentType, products, type JefisTag, type JefisTagType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, Tag, Calendar as CalendarIcon, Info, X, Trash2, Plus } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, Tag, Calendar as CalendarIcon, Info, X, Trash2, Plus, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { formatDistanceToNow } from 'date-fns';
@@ -40,7 +40,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   // Firestore Data Hook for real-time updates of the product itself (labels etc)
   const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
-  const { data: dbProduct, isLoading: isProductLoading } = useDoc<any>(productDocRef);
+  
+  // Wrapped useDoc with error catching
+  const { data: dbProduct, isLoading: isProductLoading, error: productError } = useDoc<any>(productDocRef);
+
+  // If useDoc throws an error (e.g., permission denied), Next.js catches it in error.tsx
+  if (productError) {
+      throw productError;
+  }
 
   // Fallback to static data if not in Firestore (demo compatibility)
   const product = useMemo(() => dbProduct || products.find(p => p.id === id), [dbProduct, id]);
@@ -65,7 +72,15 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   const { data: comments } = useCollection<CommentType>(commentsQuery);
 
-  if (!product && !isProductLoading) notFound();
+  // Trigger notFound() if loading is done and no product is found
+  useEffect(() => {
+      if (!isProductLoading && !product) {
+          notFound();
+      }
+  }, [isProductLoading, product]);
+
+  if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+  if (!product) return null; // Let useEffect trigger notFound
 
   const isOwner = user?.uid === product?.userId || user?.uid === product?.seller?.id;
 
@@ -127,8 +142,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           default: return 'bg-primary';
       }
   }
-
-  if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
 
   return (
     <div className="container max-w-7xl mx-auto py-6 md:py-12 px-4 pb-32 animate-in fade-in duration-500">
@@ -287,10 +300,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 <span>{product.location || product.seller?.location}</span>
               </div>
               <div className="grid grid-cols-2 gap-3 mt-4">
-                  <Button className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-xl bg-primary" onClick={() => router.push(`/messages/${[user?.uid, (product.userId || product.seller.id)].sort().join('_')}`)}>
+                  <Button className="rounded-2xl h-14 text-lg font-black italic uppercase tracking-tighter uppercase shadow-xl bg-primary" onClick={() => router.push(`/messages/${[user?.uid, (product.userId || product.seller.id)].sort().join('_')}`)}>
                     <MessageSquare className="mr-2 h-5 w-5" /> Message
                   </Button>
-                  <Button variant="secondary" className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase shadow-md bg-background border-2" onClick={() => window.location.href = `tel:${product.contact || product.seller?.contact}`}>
+                  <Button variant="secondary" className="rounded-2xl h-14 text-lg font-black italic uppercase tracking-tighter uppercase shadow-md bg-background border-2" onClick={() => window.location.href = `tel:${product.contact || product.seller?.contact}`}>
                     <PhoneIcon className="mr-2 h-5 w-5" /> Call
                   </Button>
               </div>
