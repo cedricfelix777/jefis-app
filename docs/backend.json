@@ -11,6 +11,32 @@
         "createdAt": { "type": "string", "format": "date-time" }
       }
     },
+    "Seller": {
+      "title": "Seller",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "verifiedStatus": { "type": "boolean" },
+        "totalSales": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "joinedAt": { "type": "object" }
+      }
+    },
+    "Review": {
+      "title": "Review",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+        "text": { "type": "string" },
+        "timestamp": { "type": "object" }
+      }
+    },
     "Reel": {
       "title": "Reel",
       "type": "object",
@@ -41,6 +67,8 @@
   "firestore": {
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
+      { "path": "/sellers/{sellerId}", "definition": { "entityName": "Seller" } },
+      { "path": "/sellers/{sellerId}/reviews/{reviewId}", "definition": { "entityName": "Review" } },
       { "path": "/reels/{reelId}", "definition": { "entityName": "Reel" } },
       { "path": "/chats/{chatId}/messages/{msgId}", "definition": { "entityName": "Message" } },
       { "path": "/user_context/{userId}", "description": "Private AI assistant context" }

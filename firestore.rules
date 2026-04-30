@@ -22,9 +22,7 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Basic profile is readable for "Locked" UI
       allow get: if isSignedIn();
-      // Detailed read requires follower status if profile is private
       allow read: if isSignedIn() && (isProfilePublic(userId) || isFollower(userId) || isOwner(userId));
       allow create: if isOwner(userId);
       allow update: if isOwner(userId);
@@ -37,29 +35,16 @@ service cloud.firestore {
       match /following/{followingId} {
           allow read, write: if isOwner(userId);
       }
-      
-      match /notifications/{notifId} {
-          allow read, write: if isOwner(userId);
-      }
+    }
 
-      match /blocked/{blockedId} {
-          allow read, write: if isOwner(userId);
-      }
-      
-      match /noteFolders/{folderId} {
-          allow read, write: if isOwner(userId);
-      }
-      
-      match /notes/{noteId} {
-          allow read, write: if isOwner(userId);
-      }
-      
-      match /tasks/{taskId} {
-          allow read, write: if isOwner(userId);
-      }
-      
-      match /transactions/{tId} {
-          allow read, write: if isOwner(userId);
+    match /sellers/{sellerId} {
+      allow read: if true;
+      allow write: if false; // System managed or admin
+
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
+        allow update, delete: if false;
       }
     }
 
