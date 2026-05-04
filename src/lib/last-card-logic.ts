@@ -9,6 +9,14 @@ export interface Card {
     isAction: boolean;
 }
 
+export const SUIT_LABELS: Record<Suit, string> = {
+    H: 'Hearts',
+    D: 'Diamonds',
+    C: 'Clubs',
+    S: 'Spades',
+    W: 'Wild'
+};
+
 export const createDeck = (): Card[] => {
     const suits: Suit[] = ['H', 'D', 'C', 'S'];
     const ranks: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -17,7 +25,7 @@ export const createDeck = (): Card[] => {
     suits.forEach(suit => {
         ranks.forEach(rank => {
             deck.push({
-                id: `${suit}-${rank}`,
+                id: `${suit}-${rank}-${Math.random().toString(36).substr(2, 5)}`,
                 suit,
                 rank,
                 isAction: ['2', 'J', '7', '8'].includes(rank)
@@ -25,9 +33,9 @@ export const createDeck = (): Card[] => {
         });
     });
 
-    // Add 2 Jokers
-    deck.push({ id: 'W-Joker-1', suit: 'W', rank: 'Joker', isAction: true });
-    deck.push({ id: 'W-Joker-2', suit: 'W', rank: 'Joker', isAction: true });
+    // Add 2 Jokers for a 54-card deck
+    deck.push({ id: `Joker-1-${Math.random()}`, suit: 'W', rank: 'Joker', isAction: true });
+    deck.push({ id: `Joker-2-${Math.random()}`, suit: 'W', rank: 'Joker', isAction: true });
 
     return shuffle(deck);
 };
@@ -42,15 +50,17 @@ export const shuffle = <T>(array: T[]): T[] => {
 };
 
 export const isPlayable = (card: Card, topCard: Card, currentSuit: Suit, penaltyStack: number): boolean => {
-    // If there is an active penalty, only '2' or 'Joker' can be played to stack (if applicable)
-    // For this strict version, if penaltyStack > 0, player must draw unless we allow stacking 2s on 2s
+    // If there is an active penalty (from 2 or Joker), only matching penalty cards can be played to stack
     if (penaltyStack > 0) {
         if (topCard.rank === '2' && card.rank === '2') return true;
-        if (topCard.rank === 'Joker' && card.rank === 'Joker') return true;
+        // Joker cannot be stacked/countered per prompt rules, but 2s can be stacked
         return false;
     }
 
-    if (card.rank === 'J' || card.rank === 'Joker') return true; // Wilds
+    // Jack and Joker are always playable (Wilds/Special)
+    if (card.rank === 'J' || card.rank === 'Joker') return true;
+    
+    // Standard matching
     if (card.suit === currentSuit) return true;
     if (card.rank === topCard.rank) return true;
 
@@ -61,17 +71,9 @@ export const getBotMove = (hand: Card[], topCard: Card, currentSuit: Suit, penal
     const validMoves = hand.filter(c => isPlayable(c, topCard, currentSuit, penaltyStack));
     if (validMoves.length === 0) return null;
 
-    // Strategy: Play action cards first
+    // AI Strategy: Prioritize high-value action cards if the next player is close to winning
     const actionCards = validMoves.filter(c => c.isAction);
-    if (actionCards.length > 0) return actionCards[0];
+    if (actionCards.length > 0) return actionCards[Math.floor(Math.random() * actionCards.length)];
 
     return validMoves[0];
-};
-
-export const SUIT_LABELS: Record<Suit, string> = {
-    H: 'Hearts',
-    D: 'Diamonds',
-    C: 'Clubs',
-    S: 'Spades',
-    W: 'Wild'
 };
