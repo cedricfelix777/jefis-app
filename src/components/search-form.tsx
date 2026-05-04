@@ -5,6 +5,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Input } from "./ui/input";
 import { Search } from "lucide-react";
 import type { FormEvent } from "react";
+import { LocationFilter } from "./location-filter";
 
 export function SearchForm() {
   const searchParams = useSearchParams();
@@ -32,7 +33,7 @@ export function SearchForm() {
     const formData = new FormData(e.currentTarget);
     const searchQuery = formData.get("search") as string;
     
-    // Preserve existing category/subcategory params when performing a text search
+    // Preserve existing category/subcategory/location params when performing a text search
     const params = new URLSearchParams(searchParams.toString());
     
     // The search logic will differ based on the page
@@ -52,14 +53,17 @@ export function SearchForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="relative w-full">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-      <Input
-        name="search"
-        placeholder={placeholder}
-        className="pl-10"
-        defaultValue={defaultSearch}
-      />
-    </form>
+    <div className="flex items-center gap-2 w-full">
+      <form onSubmit={handleSubmit} className="relative flex-1">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          name="search"
+          placeholder={placeholder}
+          className="pl-10 rounded-full"
+          defaultValue={defaultSearch}
+        />
+      </form>
+      <LocationFilter />
+    </div>
   );
 }
