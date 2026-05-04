@@ -9,8 +9,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp } from 'firebase/firestore';
-import { format, isAfter } from 'date-fns';
+import { collection, doc, orderBy, query, serverTimestamp, where, getDocs, updateDoc, onSnapshot } from 'firebase/firestore';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { format } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
@@ -22,7 +23,16 @@ import {
     Plus,
     MapPin,
     ImageIcon,
-    Edit3
+    FileText,
+    Download,
+    User,
+    BarChart3,
+    Grid3X3,
+    Mic,
+    Loader2,
+    X,
+    ExternalLink,
+    Check
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -39,18 +49,41 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
+    DialogFooter,
 } from "@/components/ui/dialog";
 import Link from 'next/link';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 type Message = {
     id: string;
     text?: string;
     senderId: string;
     timestamp: any;
+    type: 'text' | 'location' | 'media' | 'document' | 'contact' | 'audio' | 'poll' | 'table';
+    // Specialized fields
+    lat?: number;
+    lng?: number;
+    address?: string;
     mediaUrl?: string;
-    mediaType?: string;
-    isEdited?: boolean;
-    lastEditedAt?: any;
+    mediaType?: 'image' | 'video';
+    fileName?: string;
+    fileSize?: string;
+    fileType?: string;
+    contactName?: string;
+    contactPhone?: string;
+    contactAvatar?: string;
+    contactUserId?: string;
+    duration?: number;
+    question?: string;
+    options?: { text: string; votes: number }[];
+    votedBy?: { [uid: string]: number[] };
+    allowMultiple?: boolean;
+    cols?: number;
+    rows?: number;
+    headers?: string[];
+    cells?: { [key: string]: { text: string; lastEditedBy: string } };
 };
 
 type ConversationData = {
@@ -60,55 +93,57 @@ type ConversationData = {
     groupAvatar?: string;
     participants: string[];
     participantDetails?: { [key: string]: { displayName: string, profilePictureUrl?: string } };
-    groupType?: 'socializing' | 'professional';
-    mode?: 'discussion' | 'meeting';
-    meetingStartedAt?: any;
-    adminId?: string;
-    admins?: string[];
 };
 
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
     const router = useRouter();
     const { toast } = useToast();
-    const { firestore, user: currentUser } = useFirebase();
+    const { firestore, storage, user: currentUser } = useFirebase();
     
     const [messageText, setMessageText] = useState('');
-    const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
-    const [searchQuery, setSearchQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
-    const [isMembersDialogOpen, setIsMembersDialogOpen] = useState(false);
-    const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     
+    // Attachment States
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [isUploading, setIsUploading] = useState(false);
+    
+    // Poll Modal
+    const [isPollOpen, setIsPollOpen] = useState(false);
+    const [pollQuestion, setPollQuestion] = useState('');
+    const [pollOptions, setPollOptions] = useState(['', '']);
+    const [pollMulti, setPollMulti] = useState(false);
+
+    // Table Modal
+    const [isTableOpen, setIsTableOpen] = useState(false);
+    const [tableRows, setTableRows] = useState(2);
+    const [tableCols, setTableCols] = useState(2);
+
+    // Contact Modal
+    const [isContactOpen, setIsContactOpen] = useState(false);
+    const [contactSearch, setContactSearch] = useState('');
+    const [foundContacts, setFoundContacts] = useState<any[]>([]);
+
     const scrollAreaRef = useRef<HTMLDivElement>(null);
-    const isDemo = conversationId?.startsWith('demo_');
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const docInputRef = useRef<HTMLInputElement>(null);
+    const audioInputRef = useRef<HTMLInputElement>(null);
 
-    const convoDocRef = useMemoFirebase(() => {
-        if (!firestore || !conversationId || isDemo) return null;
-        return doc(firestore, 'chats', conversationId);
-    }, [firestore, conversationId, isDemo]);
-
-    const { data: realConvo } = useDoc<ConversationData>(convoDocRef);
-    const convo = isDemo ? null : realConvo;
-
+    const convoDocRef = useMemoFirebase(() => (firestore ? doc(firestore, 'chats', conversationId) : null), [firestore, conversationId]);
+    const { data: convo } = useDoc<ConversationData>(convoDocRef);
     const myId = currentUser?.uid || 'current';
 
     const messagesQuery = useMemoFirebase(() => {
-        if (!firestore || isDemo) return null;
-        return query(
-            collection(firestore, 'chats', conversationId, 'messages'),
-            orderBy('timestamp', 'asc')
-        );
-    }, [firestore, conversationId, isDemo]);
-
-    const { data: realMessages } = useCollection<Message>(messagesQuery);
-    const allMessages = isDemo ? [] : realMessages || [];
+        if (!firestore) return null;
+        return query(collection(firestore, 'chats', conversationId, 'messages'), orderBy('timestamp', 'asc'));
+    }, [firestore, conversationId]);
+    const { data: allMessages } = useCollection<Message>(messagesQuery);
 
     const filteredMessages = useMemo(() => {
-        if (!searchQuery.trim()) return allMessages;
-        const term = searchQuery.toLowerCase();
-        return allMessages.filter(msg => msg.text?.toLowerCase().includes(term));
+        if (!searchQuery.trim()) return allMessages || [];
+        return allMessages?.filter(m => m.text?.toLowerCase().includes(searchQuery.toLowerCase())) || [];
     }, [allMessages, searchQuery]);
 
     useEffect(() => {
@@ -118,196 +153,400 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         }
     }, [filteredMessages]);
 
-    const handleSendMessage = (e?: FormEvent) => {
-        e?.preventDefault();
-        const trimmed = messageText.trim();
-        if (!trimmed) return;
-        
-        if (editingMessageId) {
-            handleUpdateMessage();
-            return;
-        }
-
-        const messagesCollectionRef = firestore && !isDemo ? collection(firestore, 'chats', conversationId, 'messages') : null;
-        if (!currentUser || !messagesCollectionRef) return;
-        addDocumentNonBlocking(messagesCollectionRef, {
-            text: trimmed,
+    const handleSend = async (payload: Partial<Message>) => {
+        if (!firestore || !currentUser) return;
+        const msgRef = collection(firestore, 'chats', conversationId, 'messages');
+        await addDocumentNonBlocking(msgRef, {
+            ...payload,
             senderId: currentUser.uid,
             timestamp: serverTimestamp(),
-            isEdited: false
         });
         setMessageText('');
-    };
-
-    const handleStartEdit = (msg: Message) => {
-        const createdAt = msg.timestamp?.toDate ? msg.timestamp.toDate() : new Date();
-        const now = new Date();
-        if (isAfter(now, new Date(createdAt.getTime() + 15 * 60 * 1000))) {
-            toast({ variant: 'destructive', title: "Edit Expired", description: "Messages can only be edited within 15 minutes." });
-            return;
-        }
-        
-        setEditingMessageId(msg.id);
-        setMessageText(msg.text || '');
-    };
-
-    const handleUpdateMessage = async () => {
-        const messagesCollectionRef = firestore && !isDemo ? collection(firestore, 'chats', conversationId, 'messages') : null;
-        if (!firestore || !editingMessageId || !messagesCollectionRef) return;
-        const msgRef = doc(messagesCollectionRef, editingMessageId);
-        updateDocumentNonBlocking(msgRef, {
-            text: messageText,
-            isEdited: true,
-            lastEditedAt: serverTimestamp()
-        });
-        setEditingMessageId(null);
-        setMessageText('');
-        toast({ title: "Message updated" });
-    }
-
-    const handleGameInvite = (game: 'rps' | 'tictactoe') => {
-        const roomCode = Math.floor(100000 + Math.random() * 900000).toString();
-        const inviteText = `🎮 Let's play ${game === 'rps' ? 'Rock Paper Scissors' : 'X and O'}! Join my room: ${roomCode}`;
-        setMessageText(inviteText);
-        handleSendMessage();
-        router.push(`/gaming/${game}/${roomCode}`);
     };
 
     const handleShareLocation = () => {
-        if (!navigator.geolocation) return toast({ variant: 'destructive', title: "GPS Not Supported" });
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                const text = `📍 My current location: https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
-                setMessageText(text);
-                handleSendMessage();
+        if (!navigator.geolocation) return toast({ variant: 'destructive', title: "GPS Error" });
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+            const { latitude: lat, longitude: lng } = pos.coords;
+            let address = "Unknown Location";
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+                const data = await res.json();
+                address = data.display_name;
+            } catch (e) {}
+            handleSend({ type: 'location', lat, lng, address });
+            setIsPlusMenuOpen(false);
+        });
+    };
+
+    const uploadFile = (file: File, folder: string, type: 'media' | 'document' | 'audio') => {
+        if (!storage || !currentUser) return;
+        if (file.size > 25 * 1024 * 1024) return toast({ variant: 'destructive', title: "File too large (Max 25MB)" });
+
+        setIsUploading(true);
+        const fileName = `${Date.now()}_${file.name}`;
+        const storageRef = ref(storage, `chats/${conversationId}/${folder}/${fileName}`);
+        const uploadTask = uploadBytesResumable(storageRef, file);
+
+        uploadTask.on('state_changed', 
+            (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
+            (err) => { setIsUploading(false); toast({ variant: 'destructive', title: "Upload Failed" }); },
+            async () => {
+                const url = await getDownloadURL(uploadTask.snapshot.ref);
+                if (type === 'media') {
+                    handleSend({ type: 'media', mediaUrl: url, mediaType: file.type.startsWith('video') ? 'video' : 'image' });
+                } else if (type === 'document') {
+                    handleSend({ type: 'document', fileName: file.name, fileUrl: url, fileSize: (file.size / 1024 / 1024).toFixed(2) + 'MB', fileType: file.name.split('.').pop() });
+                } else {
+                    const audio = new Audio(URL.createObjectURL(file));
+                    audio.onloadedmetadata = () => {
+                        handleSend({ type: 'audio', fileName: file.name, audioUrl: url, duration: audio.duration });
+                    };
+                }
+                setIsUploading(false);
                 setIsPlusMenuOpen(false);
-            },
-            () => toast({ variant: 'destructive', title: "Permission Denied", description: "Please enable GPS in settings." })
+            }
         );
     };
 
-    const headerTitle = convo?.isGroup ? (convo.groupName || 'Group') : (convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.displayName || 'Chat');
-    const isMeeting = convo?.mode === 'meeting';
+    const handleSearchContacts = async (q: string) => {
+        setContactSearch(q);
+        if (q.length < 2 || !firestore) return;
+        const usersRef = collection(firestore, 'users');
+        const snap = await getDocs(query(usersRef, where('displayName', '>=', q), where('displayName', '<=', q + '\uf8ff')));
+        setFoundContacts(snap.docs.map(d => ({ ...d.data(), id: d.id })));
+    };
+
+    const handleCreatePoll = () => {
+        if (!pollQuestion.trim() || pollOptions.some(o => !o.trim())) return;
+        handleSend({
+            type: 'poll',
+            question: pollQuestion,
+            options: pollOptions.map(o => ({ text: o, votes: 0 })),
+            allowMultiple: pollMulti,
+            votedBy: {}
+        });
+        setIsPollOpen(false);
+        setPollQuestion('');
+        setPollOptions(['', '']);
+    };
+
+    const handleCreateTable = () => {
+        const cells: any = {};
+        for(let r=0; r<tableRows; r++) for(let c=0; c<tableCols; c++) cells[`${r}-${c}`] = { text: '', lastEditedBy: '' };
+        handleSend({
+            type: 'table',
+            rows: tableRows,
+            cols: tableCols,
+            headers: Array(tableCols).fill('Header'),
+            cells
+        });
+        setIsTableOpen(false);
+    };
+
+    const handleVote = async (msg: Message, optIdx: number) => {
+        if (!currentUser || !firestore) return;
+        const votedBy = { ...msg.votedBy };
+        const myVotes = votedBy[currentUser.uid] || [];
+        
+        if (myVotes.includes(optIdx)) return;
+        if (!msg.allowMultiple && myVotes.length > 0) return;
+
+        myVotes.push(optIdx);
+        votedBy[currentUser.uid] = myVotes;
+        
+        const newOptions = [...(msg.options || [])];
+        newOptions[optIdx].votes += 1;
+
+        const msgRef = doc(firestore, 'chats', conversationId, 'messages', msg.id);
+        await updateDoc(msgRef, { options: newOptions, votedBy });
+    };
+
+    const updateCell = (msgId: string, cellKey: string, text: string) => {
+        if (!firestore || !currentUser) return;
+        const msgRef = doc(firestore, 'chats', conversationId, 'messages', msgId);
+        updateDoc(msgRef, { [`cells.${cellKey}`]: { text, lastEditedBy: currentUser.displayName } });
+    };
 
     return (
-        <div className={cn("container max-w-2xl mx-auto p-0 flex flex-col h-full transition-colors duration-500", isMeeting ? "bg-indigo-950/10" : "bg-background")}>
-            <header className={cn("flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4", isMeeting ? "bg-indigo-900 text-white border-indigo-800" : "bg-background border-border")}>
-                {isSearching ? (
-                    <div className="flex items-center gap-2 w-full">
-                        <Button variant="ghost" size="icon" onClick={() => { setIsSearching(false); setSearchQuery(''); }} className={isMeeting ? "text-white" : ""}><ArrowLeft /></Button>
-                        <Input placeholder="Search chat..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="rounded-full bg-muted/50 border-none" autoFocus />
-                    </div>
-                ) : (
-                    <>
-                        <Button variant="ghost" size="icon" onClick={() => router.back()} className={isMeeting ? "text-white" : ""}><ArrowLeft /></Button>
-                        <Link href={`/messages/${conversationId}/info`} className="flex items-center gap-3 flex-1 min-w-0 group hover:opacity-80 transition-opacity cursor-pointer">
-                            <Avatar className="h-10 w-10 border-2 border-primary/20 shadow-sm">
-                                <AvatarImage src={convo?.isGroup ? convo.groupAvatar : (convo as any)?.participantDetails?.[Object.keys((convo as any)?.participantDetails || {}).find(k => k !== myId) || '']?.profilePictureUrl} />
-                                <AvatarFallback>{headerTitle?.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 min-w-0">
-                                <h2 className="font-bold text-lg truncate tracking-tight">{headerTitle}</h2>
-                                <p className={cn("text-[10px] uppercase font-black tracking-widest", isMeeting ? "text-indigo-300" : "text-green-500")}>{convo?.participants ? `${convo.participants.length} members` : 'Online'}</p>
-                            </div>
-                        </Link>
-                        <div className="flex items-center gap-1">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><Gamepad2 className="h-5 w-5"/></Button></DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuLabel>Invite to Play</DropdownMenuLabel>
-                                    <DropdownMenuItem onClick={() => handleGameInvite('rps')} className="gap-2">Rock Paper Scissors</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleGameInvite('tictactoe')} className="gap-2">X and O</DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className={isMeeting ? "text-white" : ""}><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuItem onClick={() => setIsSearching(true)} className="gap-2"><Search className="h-4 w-4"/> Search</DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={() => setIsMembersDialogOpen(true)} className="gap-2"><Users className="h-4 w-4"/> Members</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)} className="text-destructive font-bold gap-2">
-                                        <LogOut className="h-4 w-4"/> {convo?.isGroup ? 'Leave Group' : 'Delete Chat'}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    </>
-                )}
+        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background">
+            <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 bg-background">
+                <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft /></Button>
+                <div className="flex-1 min-w-0">
+                    <h2 className="font-bold text-lg truncate">{convo?.isGroup ? convo.groupName : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.displayName}</h2>
+                    <p className="text-[10px] uppercase font-black text-green-500">Active Now</p>
+                </div>
+                <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className="h-5 w-5"/></Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)}>Info</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive font-bold">Leave Group</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </header>
 
+            {isSearching && (
+                <div className="p-2 border-b bg-muted/30">
+                    <Input placeholder="Search in chat..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="rounded-full h-9" autoFocus />
+                </div>
+            )}
+
             <ScrollArea className="flex-1" ref={scrollAreaRef}>
-                <div className="space-y-4 p-4">
+                <div className="space-y-6 p-4">
                     {filteredMessages.map(msg => (
-                        <div key={msg.id} className={cn("flex flex-col gap-1 group", msg.senderId === myId ? "items-end" : "items-start")}>
-                            <div className={cn("rounded-2xl p-3 text-sm max-w-[85%] shadow-sm relative", 
-                                msg.senderId === myId 
-                                    ? "bg-primary text-primary-foreground rounded-tr-none" 
-                                    : "bg-muted rounded-tl-none"
-                            )}>
-                                <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
-                                <div className="flex items-center justify-end gap-1 mt-1 opacity-60">
-                                    {msg.isEdited && <span className="text-[8px] italic uppercase font-bold">(edited)</span>}
-                                    <span className="text-[9px] font-mono">
-                                        {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : 'Now'}
-                                    </span>
-                                </div>
-                                {msg.senderId === myId && (
-                                    <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-6 w-6 absolute -left-8 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        onClick={() => handleStartEdit(msg)}
-                                    >
-                                        <Edit3 className="h-3 w-3" />
-                                    </Button>
-                                )}
-                            </div>
+                        <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
+                            <MessageBubble msg={msg} isMe={msg.senderId === myId} onVote={handleVote} onCellEdit={updateCell} />
                         </div>
                     ))}
                 </div>
             </ScrollArea>
 
-            <footer className="p-4 border-t bg-background">
-                {editingMessageId && (
-                    <div className="bg-muted px-4 py-2 text-xs flex items-center justify-between rounded-t-xl animate-in slide-in-from-bottom-2">
-                        <span className="font-bold flex items-center gap-2"><Edit3 className="h-3 w-3"/> Editing message</span>
-                        <Button variant="ghost" size="sm" className="h-4 text-[10px]" onClick={() => { setEditingMessageId(null); setMessageText(''); }}>Cancel</Button>
+            {isUploading && (
+                <div className="p-4 border-t bg-muted/10">
+                    <div className="flex items-center justify-between text-xs font-bold uppercase mb-2">
+                        <span>Sending File...</span>
+                        <span>{Math.round(uploadProgress)}%</span>
                     </div>
-                )}
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                    <Progress value={uploadProgress} className="h-1" />
+                </div>
+            )}
+
+            <footer className="p-4 border-t bg-background">
+                <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ type: 'text', text: messageText }); }} className="flex items-center gap-2">
                     <DropdownMenu open={isPlusMenuOpen} onOpenChange={setIsPlusMenuOpen}>
                         <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform", isPlusMenuOpen && "rotate-45")}><Plus className="h-6 w-6"/></Button>
+                            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform", isPlusMenuOpen && "rotate-45")}><Plus /></Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent side="top" align="start" className="w-64 p-2 grid grid-cols-2 gap-2">
-                            <AttachmentOption icon={<MapPin/>} label="Location" color="bg-green-500" onClick={handleShareLocation}/>
-                            <AttachmentOption icon={<ImageIcon/>} label="Photos" color="bg-purple-500" onClick={() => {}}/>
+                        <DropdownMenuContent side="top" align="start" className="grid grid-cols-4 gap-2 p-4 w-[320px]">
+                            <AttachmentAction icon={<MapPin/>} label="Location" color="bg-green-500" onClick={handleShareLocation} />
+                            <AttachmentAction icon={<ImageIcon/>} label="Media" color="bg-purple-500" onClick={() => fileInputRef.current?.click()} />
+                            <AttachmentAction icon={<FileText/>} label="Docs" color="bg-blue-500" onClick={() => docInputRef.current?.click()} />
+                            <AttachmentAction icon={<User/>} label="Contact" color="bg-orange-500" onClick={() => setIsContactOpen(true)} />
+                            <AttachmentAction icon={<Mic/>} label="Audio" color="bg-red-500" onClick={() => audioInputRef.current?.click()} />
+                            <AttachmentAction icon={<BarChart3/>} label="Poll" color="bg-indigo-500" onClick={() => setIsPollOpen(true)} />
+                            <AttachmentAction icon={<Grid3X3/>} label="Table" color="bg-slate-700" onClick={() => setIsTableOpen(true)} />
                         </DropdownMenuContent>
                     </DropdownMenu>
                     
-                    <Input 
-                        value={messageText} 
-                        onChange={e => setMessageText(e.target.value)} 
-                        placeholder={editingMessageId ? "Edit your message..." : "Type a message..."} 
-                        className="rounded-full border-none h-11 bg-muted/50" 
-                    />
-                    
+                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Type a message..." className="rounded-full border-none h-11 bg-muted/50" />
                     <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg"><Send className="h-5 w-5"/></Button>
                 </form>
             </footer>
 
-            <Dialog open={isMembersDialogOpen} onOpenChange={setIsMembersDialogOpen}>
-                <DialogContent><DialogHeader><DialogTitle>Members</DialogTitle></DialogHeader></DialogContent>
+            <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" multiple onChange={e => e.target.files && uploadFile(e.target.files[0], 'media', 'media')} />
+            <input type="file" ref={docInputRef} className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onChange={e => e.target.files && uploadFile(e.target.files[0], 'documents', 'document')} />
+            <input type="file" ref={audioInputRef} className="hidden" accept="audio/*" onChange={e => e.target.files && uploadFile(e.target.files[0], 'audio', 'audio')} />
+
+            {/* Modals */}
+            <Dialog open={isPollOpen} onOpenChange={setIsPollOpen}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Create Poll</DialogTitle></DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <Input placeholder="Ask a question..." value={pollQuestion} onChange={e => setPollQuestion(e.target.value)} maxLength={200} />
+                        {pollOptions.map((opt, i) => (
+                            <div key={i} className="flex gap-2">
+                                <Input placeholder={`Option ${i+1}`} value={opt} onChange={e => {
+                                    const next = [...pollOptions];
+                                    next[i] = e.target.value;
+                                    setPollOptions(next);
+                                }} />
+                                {pollOptions.length > 2 && <Button variant="ghost" size="icon" onClick={() => setPollOptions(pollOptions.filter((_, idx) => idx !== i))}><X/></Button>}
+                            </div>
+                        ))}
+                        {pollOptions.length < 6 && <Button variant="outline" className="w-full" onClick={() => setPollOptions([...pollOptions, ''])}>Add Option</Button>}
+                        <div className="flex items-center justify-between">
+                            <Label>Allow multiple answers</Label>
+                            <Switch checked={pollMulti} onCheckedChange={setPollMulti} />
+                        </div>
+                    </div>
+                    <DialogFooter><Button onClick={handleCreatePoll}>Send Poll</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isTableOpen} onOpenChange={setIsTableOpen}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Collaborative Table</DialogTitle></DialogHeader>
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                        <div className="space-y-2"><Label>Rows (1-4)</Label><Input type="number" min={1} max={4} value={tableRows} onChange={e => setTableRows(parseInt(e.target.value))} /></div>
+                        <div className="space-y-2"><Label>Cols (1-4)</Label><Input type="number" min={1} max={4} value={tableCols} onChange={e => setTableCols(parseInt(e.target.value))} /></div>
+                    </div>
+                    <DialogFooter><Button onClick={handleCreateTable}>Create</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isContactOpen} onOpenChange={setIsContactOpen}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Share Contact</DialogTitle></DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <Input placeholder="Search member name..." value={contactSearch} onChange={e => handleSearchContacts(e.target.value)} />
+                        <ScrollArea className="h-64">
+                            {foundContacts.map(c => (
+                                <div key={c.id} className="flex items-center justify-between p-3 hover:bg-muted rounded-xl cursor-pointer" onClick={() => {
+                                    handleSend({ type: 'contact', contactName: c.displayName, contactUserId: c.id, contactAvatar: c.profilePictureUrl, contactPhone: c.phone || 'N/A' });
+                                    setIsContactOpen(false);
+                                }}>
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-10 w-10"><AvatarImage src={c.profilePictureUrl}/><AvatarFallback>{c.displayName[0]}</AvatarFallback></Avatar>
+                                        <div><p className="font-bold">{c.displayName}</p><p className="text-xs text-muted-foreground">{c.phone || 'No phone set'}</p></div>
+                                    </div>
+                                    <Check className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100" />
+                                </div>
+                            ))}
+                        </ScrollArea>
+                    </div>
+                </DialogContent>
             </Dialog>
         </div>
-    )
+    );
 }
 
-function AttachmentOption({ icon, label, color, onClick }: { icon: React.ReactNode, label: string, color: string, onClick: () => void }) {
+function AttachmentAction({ icon, label, color, onClick }: any) {
     return (
-        <button onClick={onClick} className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-muted transition-colors">
-            <div className={cn("h-10 w-10 rounded-full flex items-center justify-center text-white shadow-sm", color)}>{icon}</div>
-            <span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
+        <button onClick={onClick} className="flex flex-col items-center gap-2 group">
+            <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center text-white shadow-md transition-transform group-hover:scale-110", color)}>{icon}</div>
+            <span className="text-[10px] font-black uppercase text-muted-foreground">{label}</span>
         </button>
-    )
+    );
+}
+
+function MessageBubble({ msg, isMe, onVote, onCellEdit }: any) {
+    const time = msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...';
+
+    const renderContent = () => {
+        switch (msg.type) {
+            case 'location':
+                return (
+                    <div className="space-y-2">
+                        <div className="relative rounded-lg overflow-hidden border">
+                            <img src={`https://static-maps.yandex.ru/1.x/?ll=${msg.lng},${msg.lat}&size=300,150&z=15&l=map`} alt="Map" className="w-full h-auto" />
+                            <div className="absolute inset-0 bg-black/5" />
+                        </div>
+                        <p className="text-xs font-medium">{msg.address}</p>
+                        <Button variant="outline" size="sm" className="w-full gap-2 rounded-xl" asChild>
+                            <a href={`https://maps.google.com/?q=${msg.lat},${msg.lng}`} target="_blank"><ExternalLink className="h-3 w-3"/> Open in Maps</a>
+                        </Button>
+                    </div>
+                );
+            case 'media':
+                return msg.mediaType === 'image' ? (
+                    <div className="rounded-lg overflow-hidden cursor-zoom-in border" onClick={() => window.open(msg.mediaUrl, '_blank')}>
+                        <img src={msg.mediaUrl} alt="Shared media" className="w-full h-auto max-h-96 object-cover" />
+                    </div>
+                ) : (
+                    <video src={msg.mediaUrl} controls className="rounded-lg w-full max-h-96 border" />
+                );
+            case 'document':
+                const colors: any = { pdf: 'text-red-500', xls: 'text-green-600', doc: 'text-blue-500', ppt: 'text-orange-500' };
+                return (
+                    <div className="flex items-center gap-3 p-2 bg-muted/20 rounded-lg border">
+                        <FileText className={cn("h-8 w-8", colors[msg.fileType] || 'text-muted-foreground')} />
+                        <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold truncate">{msg.fileName}</p>
+                            <p className="text-[10px] opacity-60">{msg.fileSize} • {msg.fileType?.toUpperCase()}</p>
+                        </div>
+                        <Button variant="ghost" size="icon" asChild><a href={msg.fileUrl} download><Download className="h-4 w-4"/></a></Button>
+                    </div>
+                );
+            case 'contact':
+                return (
+                    <Card className="border-none shadow-none bg-background/40 p-4 space-y-4">
+                        <div className="flex items-center gap-3">
+                            <Avatar className="h-12 w-12"><AvatarImage src={msg.contactAvatar}/><AvatarFallback>{msg.contactName[0]}</AvatarFallback></Avatar>
+                            <div><p className="font-bold">{msg.contactName}</p><p className="text-xs text-muted-foreground">{msg.contactPhone}</p></div>
+                        </div>
+                        <div className="flex gap-2">
+                            <Button size="sm" className="flex-1 rounded-xl" asChild><Link href={`/messages/${msg.contactUserId}`}>Message</Link></Button>
+                            <Button size="sm" variant="outline" className="flex-1 rounded-xl" asChild><Link href={`/profile/${msg.contactUserId}`}>View Profile</Link></Button>
+                        </div>
+                    </Card>
+                );
+            case 'audio':
+                return (
+                    <div className="space-y-2 p-1">
+                        <div className="flex items-center gap-2 mb-1">
+                            <Mic className="h-3 w-3 text-red-500" />
+                            <span className="text-[10px] font-bold truncate max-w-[120px]">{msg.fileName}</span>
+                        </div>
+                        <audio src={msg.audioUrl} controls className="h-8 w-full" />
+                    </div>
+                );
+            case 'poll':
+                const totalVotes = msg.options?.reduce((a: any, b: any) => a + b.votes, 0) || 0;
+                return (
+                    <div className="space-y-4">
+                        <p className="font-black text-lg italic tracking-tight">{msg.question}</p>
+                        <div className="space-y-2">
+                            {msg.options?.map((opt: any, i: number) => {
+                                const pct = totalVotes > 0 ? (opt.votes / totalVotes) * 100 : 0;
+                                return (
+                                    <div key={i} className="relative">
+                                        <Button variant="outline" className="w-full justify-between h-12 rounded-xl relative overflow-hidden group border-muted/50" onClick={() => onVote(msg, i)}>
+                                            <div className="absolute left-0 top-0 bottom-0 bg-primary/10 transition-all duration-1000" style={{ width: `${pct}%` }} />
+                                            <span className="relative z-10 font-bold">{opt.text}</span>
+                                            <span className="relative z-10 font-mono text-[10px] opacity-60">{opt.votes}</span>
+                                        </Button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <p className="text-[10px] font-black uppercase opacity-40 text-center">{totalVotes} Total Votes</p>
+                    </div>
+                );
+            case 'table':
+                return (
+                    <div className="overflow-x-auto p-1 bg-background/20 rounded-lg">
+                        <table className="w-full border-collapse">
+                            <thead>
+                                <tr>{msg.headers?.map((h: string, i: number) => <th key={i} className="p-2 border bg-muted/40 text-[10px] font-black uppercase text-left">{h}</th>)}</tr>
+                            </thead>
+                            <tbody>
+                                {[...Array(msg.rows)].map((_, r) => (
+                                    <tr key={r}>
+                                        {[...Array(msg.cols)].map((_, c) => {
+                                            const cellKey = `${r}-${c}`;
+                                            const cell = msg.cells?.[cellKey];
+                                            return (
+                                                <td key={c} className="p-0 border group relative">
+                                                    <div 
+                                                        contentEditable 
+                                                        suppressContentEditableWarning
+                                                        onBlur={(e) => onCellEdit(msg.id, cellKey, e.currentTarget.innerText)}
+                                                        className="p-2 min-w-[60px] text-xs focus:bg-primary/5 outline-none whitespace-pre-wrap"
+                                                    >
+                                                        {cell?.text}
+                                                    </div>
+                                                    {cell?.lastEditedBy && (
+                                                        <div className="absolute bottom-full left-0 bg-black text-white text-[8px] p-1 rounded opacity-0 group-hover:opacity-100 whitespace-nowrap z-50 pointer-events-none">
+                                                            Edited by: {cell.lastEditedBy}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                            );
+                                        })}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                );
+            default:
+                return <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>;
+        }
+    };
+
+    return (
+        <div className={cn(
+            "rounded-2xl p-4 text-sm max-w-[90%] shadow-sm relative transition-all",
+            isMe ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-muted rounded-tl-none",
+            (msg.type === 'poll' || msg.type === 'table') && "min-w-[280px]"
+        )}>
+            {renderContent()}
+            <div className={cn("flex items-center justify-end gap-1 mt-2", isMe ? "text-white/60" : "text-muted-foreground/60")}>
+                <span className="text-[9px] font-mono font-black">{time}</span>
+            </div>
+        </div>
+    );
 }

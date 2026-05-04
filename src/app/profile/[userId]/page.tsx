@@ -3,15 +3,14 @@
 
 import React, { useMemo } from 'react';
 import { notFound, useRouter } from 'next/navigation';
-import { collection, doc, query, where, serverTimestamp, orderBy } from 'firebase/firestore';
+import { collection, doc, query, where, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, Check, MessageCircle, ShoppingBag, Star, Clock, Info } from 'lucide-react';
+import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Calendar } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product, Review, Seller } from '@/lib/data';
-import { useToast } from '@/hooks/use-toast';
 import { VerificationBadge } from '@/components/verification-badge';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { formatDistanceToNow, format } from 'date-fns';
@@ -20,16 +19,14 @@ import { cn } from "@/lib/utils";
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
     const { firestore, user: currentUser } = useFirebase();
-    const { toast } = useToast();
     const router = useRouter();
 
     const userDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'users', userId) : null), [firestore, userId]);
     const sellerDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'sellers', userId) : null), [firestore, userId]);
 
-    const { data: userProfile } = useDoc<any>(userDocRef);
+    const { data: userProfile, isLoading: isUserLoading } = useDoc<any>(userDocRef);
     const { data: dbSeller } = useDoc<Seller>(sellerDocRef);
 
-    // Dynamic aggregated profile
     const profile = useMemo(() => ({
         id: userId,
         displayName: userProfile?.displayName || dbSeller?.displayName || 'Merchant',
@@ -38,7 +35,8 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         rating: dbSeller?.averageRating || 0,
         totalSales: dbSeller?.totalSales || 0,
         reviewCount: dbSeller?.reviewCount || 0,
-        joinedAt: userProfile?.createdAt?.toDate ? userProfile.createdAt.toDate() : dbSeller?.joinedAt,
+        city: userProfile?.city || dbSeller?.location || 'Unknown City',
+        joinedAt: userProfile?.createdAt?.toDate ? userProfile.createdAt.toDate() : (dbSeller?.joinedAt ? new Date(dbSeller.joinedAt) : null),
     }), [userId, userProfile, dbSeller]);
 
     const listingsQuery = useMemoFirebase(() => {
@@ -53,7 +51,8 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
     }, [firestore, userId]);
     const { data: reviews } = useCollection<Review>(reviewsQuery);
 
-    if (!userProfile && !dbSeller && !areListingsLoading) return notFound();
+    if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+    if (!userProfile && !dbSeller) return notFound();
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-12 animate-in fade-in duration-700">
@@ -66,12 +65,17 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                     <div className="flex-1 text-center md:text-left space-y-4">
                         <div>
                             <h1 className="text-5xl font-black italic uppercase tracking-tighter mb-2">{profile.displayName}</h1>
-                            <VerificationBadge status={profile.verifiedStatus} isLarge />
+                            <div className="flex items-center justify-center md:justify-start gap-2">
+                                <VerificationBadge status={profile.verifiedStatus} isLarge />
+                                <Badge variant="outline" className="rounded-full gap-1 border-primary/20">
+                                    <MapPin className="h-3 w-3" /> {profile.city}
+                                </Badge>
+                            </div>
                         </div>
                         <div className="flex flex-wrap justify-center md:justify-start gap-4">
                             <StatBadge icon={<Star className="fill-yellow-500 text-yellow-500" />} label="Rating" value={`${profile.rating} (${profile.reviewCount})`} />
                             <StatBadge icon={<ShoppingBag className="text-blue-500" />} label="Sales" value={profile.totalSales} />
-                            <StatBadge icon={<Clock className="text-muted-foreground" />} label="Member Since" value={profile.joinedAt ? format(new Date(profile.joinedAt), 'MMM yyyy') : 'Recently'} />
+                            <StatBadge icon={<Clock className="text-muted-foreground" />} label="Member Since" value={profile.joinedAt ? format(profile.joinedAt, 'MMM yyyy') : 'Recently'} />
                         </div>
                     </div>
                     <div className="flex gap-3">
@@ -89,17 +93,15 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
 
             <Tabs defaultValue="listings" className="w-full">
                 <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto mb-10 h-14 rounded-full bg-muted/50 p-1">
-                    <TabsTrigger value="listings" className="rounded-full font-black uppercase tracking-tighter">Business ({listings?.length || 0})</TabsTrigger>
+                    <TabsTrigger value="listings" className="rounded-full font-black uppercase tracking-tighter">Listings ({listings?.length || 0})</TabsTrigger>
                     <TabsTrigger value="reviews" className="rounded-full font-black uppercase tracking-tighter">Reviews ({reviews?.length || 0})</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="listings">
-                    {areListingsLoading ? <div className="grid sm:grid-cols-2 gap-8"><div className="h-64 bg-muted animate-pulse rounded-3xl" /></div> : (
-                        <div className="grid sm:grid-cols-2 gap-8">
-                            {listings?.map(l => <ProductCard key={l.id} product={l} />)}
-                            {(!listings || listings.length === 0) && <div className="col-span-full py-24 text-center italic opacity-30 font-bold">No active listings yet.</div>}
-                        </div>
-                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                        {listings?.map(l => <ProductCard key={l.id} product={l} />)}
+                        {(!listings || listings.length === 0) && <div className="col-span-full py-24 text-center italic opacity-30 font-bold">No active business listings yet.</div>}
+                    </div>
                 </TabsContent>
 
                 <TabsContent value="reviews" className="space-y-6">
@@ -120,7 +122,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                             <p className="text-sm font-medium italic opacity-80 leading-relaxed">"{r.text}"</p>
                         </Card>
                     ))}
-                    {(!reviews || reviews.length === 0) && <div className="py-24 text-center italic opacity-30 font-bold">No community feedback yet.</div>}
+                    {(!reviews || reviews.length === 0) && <div className="py-24 text-center italic opacity-30 font-bold">No community reviews yet.</div>}
                 </TabsContent>
             </Tabs>
         </div>
@@ -137,4 +139,20 @@ function StatBadge({ icon, label, value }: any) {
             </div>
         </div>
     )
+}
+
+function Badge({ children, variant, className }: { children: React.ReactNode, variant?: any, className?: string }) {
+    return (
+        <div className={cn(
+            "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors",
+            variant === 'outline' ? 'text-foreground' : 'bg-primary text-primary-foreground',
+            className
+        )}>
+            {children}
+        </div>
+    );
+}
+
+function Loader2({ className }: any) {
+    return <svg className={cn("animate-spin h-8 w-8 text-primary", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }
