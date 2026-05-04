@@ -1,5 +1,9 @@
+/**
+ * @fileOverview Refined core logic for Last Card.
+ * Supports a full 54-card deck and official house rules.
+ */
 
-export type Suit = 'H' | 'D' | 'C' | 'S' | 'W'; // Hearts, Diamonds, Clubs, Spades, Wild
+export type Suit = 'H' | 'D' | 'C' | 'S';
 export type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K' | 'Joker';
 
 export interface Card {
@@ -13,8 +17,14 @@ export const SUIT_LABELS: Record<Suit, string> = {
     H: 'Hearts',
     D: 'Diamonds',
     C: 'Clubs',
-    S: 'Spades',
-    W: 'Wild'
+    S: 'Spades'
+};
+
+export const SUIT_SYMBOLS: Record<Suit, string> = {
+    H: '♥',
+    D: '♦',
+    C: '♣',
+    S: '♠'
 };
 
 export const createDeck = (): Card[] => {
@@ -25,7 +35,7 @@ export const createDeck = (): Card[] => {
     suits.forEach(suit => {
         ranks.forEach(rank => {
             deck.push({
-                id: `${suit}-${rank}-${Math.random().toString(36).substr(2, 5)}`,
+                id: `${suit}-${rank}-${Math.random().toString(36).substring(2, 7)}`,
                 suit,
                 rank,
                 isAction: ['2', 'J', '7', '8'].includes(rank)
@@ -33,9 +43,9 @@ export const createDeck = (): Card[] => {
         });
     });
 
-    // Add 2 Jokers for a 54-card deck
-    deck.push({ id: `Joker-1-${Math.random()}`, suit: 'W', rank: 'Joker', isAction: true });
-    deck.push({ id: `Joker-2-${Math.random()}`, suit: 'W', rank: 'Joker', isAction: true });
+    // Add 2 Jokers
+    deck.push({ id: `Joker-1-${Math.random()}`, suit: 'S', rank: 'Joker', isAction: true });
+    deck.push({ id: `Joker-2-${Math.random()}`, suit: 'H', rank: 'Joker', isAction: true });
 
     return shuffle(deck);
 };
@@ -50,30 +60,22 @@ export const shuffle = <T>(array: T[]): T[] => {
 };
 
 export const isPlayable = (card: Card, topCard: Card, currentSuit: Suit, penaltyStack: number): boolean => {
-    // If there is an active penalty (from 2 or Joker), only matching penalty cards can be played to stack
+    // If there is an active penalty
     if (penaltyStack > 0) {
         if (topCard.rank === '2' && card.rank === '2') return true;
-        // Joker cannot be stacked/countered per prompt rules, but 2s can be stacked
+        // Joker penalty cannot be stacked or countered
         return false;
     }
 
-    // Jack and Joker are always playable (Wilds/Special)
-    if (card.rank === 'J' || card.rank === 'Joker') return true;
+    // Joker is always playable if no penalty is active
+    if (card.rank === 'Joker') return true;
     
-    // Standard matching
+    // Jack is a free-play wildcard
+    if (card.rank === 'J') return true;
+
+    // Normal matching
     if (card.suit === currentSuit) return true;
     if (card.rank === topCard.rank) return true;
 
     return false;
-};
-
-export const getBotMove = (hand: Card[], topCard: Card, currentSuit: Suit, penaltyStack: number): Card | null => {
-    const validMoves = hand.filter(c => isPlayable(c, topCard, currentSuit, penaltyStack));
-    if (validMoves.length === 0) return null;
-
-    // AI Strategy: Prioritize high-value action cards if the next player is close to winning
-    const actionCards = validMoves.filter(c => c.isAction);
-    if (actionCards.length > 0) return actionCards[Math.floor(Math.random() * actionCards.length)];
-
-    return validMoves[0];
 };
