@@ -35,6 +35,14 @@ service cloud.firestore {
       match /following/{followingId} {
           allow read, write: if isOwner(userId);
       }
+
+      // User-specific application data
+      match /gameProgress/{gameId} { allow read, write: if isOwner(userId); }
+      match /gameStats/{gameId} { allow read, write: if isOwner(userId); }
+      match /transactions/{transactionId} { allow read, write: if isOwner(userId); }
+      match /tasks/{taskId} { allow read, write: if isOwner(userId); }
+      match /noteFolders/{folderId} { allow read, write: if isOwner(userId); }
+      match /notes/{noteId} { allow read, write: if isOwner(userId); }
     }
 
     match /sellers/{sellerId} {
@@ -65,27 +73,31 @@ service cloud.firestore {
       allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
       allow create: if isSignedIn();
       allow update: if isSignedIn() && request.auth.uid in resource.data.participants;
-    }
-    
-    match /chats/{chatId}/messages/{msgId} { 
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+
+      match /messages/{msgId} { 
+        allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+        allow update: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      }
     }
 
-    match /leaderboards/{allPaths=**} {
+    // Leaderboards: Publicly readable scores for community engagement
+    match /leaderboards/{leaderboardId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      match /scores/{scoreId} {
+        allow read: if true;
+        allow write: if isSignedIn();
+      }
     }
-    
+
     match /phoneListings/{listingId} { 
       allow read: if true;
       allow create, update, delete: if isSignedIn(); 
-    }
-    
-    match /phoneListings/{listingId}/comments/{commentId} { 
-      allow read: if true;
-      allow write: if isSignedIn(); 
+
+      match /comments/{commentId} { 
+        allow read: if true;
+        allow write: if isSignedIn(); 
+      }
     }
     
     match /socialPosts/{postId} { 
@@ -99,6 +111,14 @@ service cloud.firestore {
     
     match /reports/{reportId} { 
       allow create: if isSignedIn(); 
+    }
+
+    // Multiplayer game rooms
+    match /games/{gameType}/rooms/{roomCode} {
+        allow read, write: if isSignedIn();
+        match /chat/{msgId} {
+            allow read, write: if isSignedIn();
+        }
     }
   }
 }
