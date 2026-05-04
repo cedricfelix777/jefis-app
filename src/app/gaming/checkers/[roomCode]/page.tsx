@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -25,29 +26,29 @@ import { GameChat } from '@/components/game-chat';
 type GameMode = 'work' | 'relax';
 
 const COLOR_MAP: Record<string, string> = {
-    red: 'bg-red-600',
+    red: 'bg-rose-700', // Crimson
     blue: 'bg-blue-600',
     emerald: 'bg-emerald-600',
     purple: 'bg-purple-600',
-    amber: 'bg-amber-400',
+    amber: 'bg-yellow-400', // Yellow/Gold
     pink: 'bg-pink-500'
 };
 
 const SHADOW_MAP: Record<string, string> = {
-    red: 'shadow-red-600/50',
+    red: 'shadow-rose-600/50',
     blue: 'shadow-blue-600/50',
     emerald: 'shadow-emerald-600/50',
     purple: 'shadow-purple-600/50',
-    amber: 'shadow-amber-400/50',
+    amber: 'shadow-yellow-400/50',
     pink: 'shadow-pink-500/50'
 };
 
 const RING_MAP: Record<string, string> = {
-    red: 'ring-red-600/60 bg-red-600/10',
+    red: 'ring-rose-600/60 bg-rose-600/10',
     blue: 'ring-blue-600/60 bg-blue-600/10',
     emerald: 'ring-emerald-600/60 bg-emerald-600/10',
     purple: 'ring-purple-600/60 bg-purple-600/10',
-    amber: 'ring-amber-400/60 bg-amber-400/10',
+    amber: 'ring-yellow-400/60 bg-yellow-400/10',
     pink: 'ring-pink-500/60 bg-pink-500/10'
 };
 
@@ -275,8 +276,8 @@ export default function CheckersRoomPage({ params }: { params: Promise<{ roomCod
                     <h2 className={cn(
                         "text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2",
                         activeGame.turn === 1 
-                            ? (p1ColorKey === 'amber' ? 'text-amber-400' : `text-${p1ColorKey}-500`) 
-                            : (p2ColorKey === 'amber' ? 'text-amber-400' : `text-${p2ColorKey}-500`)
+                            ? (p1ColorKey === 'amber' ? 'text-yellow-400' : (p1ColorKey === 'red' ? 'text-rose-500' : `text-${p1ColorKey}-500`)) 
+                            : (p2ColorKey === 'amber' ? 'text-yellow-400' : (p2ColorKey === 'red' ? 'text-rose-500' : `text-${p2ColorKey}-500`))
                     )}>
                         {!isMyTurn && opponent?.isBot && <Bot className="h-5 w-5 animate-pulse" />}
                         {isMyTurn ? "Your Turn" : `${opponent?.name || 'Opponent'}'s Turn`}

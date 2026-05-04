@@ -7,16 +7,26 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { products, type Comment as CommentType, type Review } from "@/lib/data";
-import { collection, serverTimestamp, query, orderBy, doc } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar } from "lucide-react";
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { products, type Comment as CommentType, type JefisTag, type JefisTagType } from "@/lib/data";
+import { collection, serverTimestamp, query, orderBy, doc, updateDoc } from "firebase/firestore";
+import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info } from "lucide-react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { formatDistanceToNow, format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { VerificationBadge } from '@/components/verification-badge';
 import { cn } from "@/lib/utils";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -32,16 +42,29 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const product = useMemo(() => dbProduct || products.find(p => p.id === id), [dbProduct, id]);
   const [commentText, setCommentText] = useState("");
 
+  // Jefis Tag Management State
+  const [isTagMgrOpen, setIsTagMgrOpen] = useState(false);
+  const [newTagType, setNewTagType] = useState<JefisTagType>('Sale');
+  const [newTagExpiry, setNewTagExpiry] = useState('');
+  const [newTagDetails, setNewTagDetails] = useState('');
+
   const commentsQuery = useMemoFirebase(() => {
     if (!id || !firestore) return null;
     return query(collection(firestore, 'phoneListings', id, 'comments'), orderBy('datePublished', 'asc'));
   }, [firestore, id]);
   const { data: comments } = useCollection<CommentType>(commentsQuery);
 
-  if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
-  if (!product) return notFound();
+  useEffect(() => {
+    if (!isProductLoading && !product) {
+      notFound();
+    }
+  }, [isProductLoading, product]);
+
+  if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+  if (!product) return null;
 
   const isHighValue = ['Cars and Motors', 'PC'].includes(product.category);
+  const isOwner = user?.uid === product.userId;
   const seller = product.seller;
 
   const handlePostComment = async () => {
@@ -57,6 +80,28 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     });
     setCommentText("");
     toast({ title: "Comment posted!" });
+  };
+
+  const handleAddTag = async () => {
+    if (!productDocRef || !newTagExpiry || !newTagDetails) return;
+    const currentTags = product.jefisTags || [];
+    const updatedTags = [...currentTags, {
+        id: Math.random().toString(36).substring(7),
+        type: newTagType,
+        expiryDate: newTagExpiry,
+        details: newTagDetails
+    }];
+    await updateDoc(productDocRef, { jefisTags: updatedTags });
+    setNewTagExpiry('');
+    setNewTagDetails('');
+    toast({ title: "Tag Added! ✨" });
+  };
+
+  const handleDeleteTag = async (tagId: string) => {
+    if (!productDocRef) return;
+    const updatedTags = (product.jefisTags || []).filter((t: any) => t.id !== tagId);
+    await updateDoc(productDocRef, { jefisTags: updatedTags });
+    toast({ title: "Tag Removed" });
   };
 
   return (
@@ -78,12 +123,102 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </div>
       )}
 
-      <Button variant="ghost" onClick={() => router.back()} className="mb-8 rounded-full h-12 px-6 gap-2"><ArrowLeft className="h-4 w-4" /> Back to Market</Button>
+      <div className="flex justify-between items-center mb-8">
+        <Button variant="ghost" onClick={() => router.back()} className="rounded-full h-12 px-6 gap-2"><ArrowLeft className="h-4 w-4" /> Back to Market</Button>
+        {isOwner && (
+            <Dialog open={isTagMgrOpen} onOpenChange={setIsTagMgrOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" className="rounded-full h-12 px-6 border-primary/20 text-primary font-black uppercase tracking-tighter italic gap-2">
+                        <Tag className="h-4 w-4" /> Manage Jefis Tags
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md rounded-[2rem]">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Business Labels</DialogTitle>
+                    </DialogHeader>
+                    <div className="py-6 space-y-6">
+                        <div className="bg-muted/40 p-4 rounded-3xl space-y-4">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">New Label</p>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Select value={newTagType} onValueChange={(v: any) => setNewTagType(v)}>
+                                    <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Sale">Sale</SelectItem>
+                                        <SelectItem value="Discount">Discount</SelectItem>
+                                        <SelectItem value="Promotion">Promotion</SelectItem>
+                                        <SelectItem value="Markdown">Markdown</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <Input type="date" value={newTagExpiry} onChange={e => setNewTagExpiry(e.target.value)} className="rounded-xl" />
+                            </div>
+                            <Input placeholder="Offer details (e.g. 15% off)" value={newTagDetails} onChange={e => setNewTagDetails(e.target.value)} className="rounded-xl" />
+                            <Button className="w-full rounded-xl gap-2" onClick={handleAddTag} disabled={!newTagExpiry || !newTagDetails}><Plus className="h-4 w-4"/> Attach Label</Button>
+                        </div>
+
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Active Labels ({product.jefisTags?.length || 0})</p>
+                            <div className="space-y-2">
+                                {product.jefisTags?.map((tag: JefisTag) => (
+                                    <div key={tag.id} className="flex items-center justify-between p-3 bg-muted/20 rounded-2xl border">
+                                        <div>
+                                            <p className="text-xs font-black uppercase text-primary">{tag.type}</p>
+                                            <p className="text-xs font-medium">{tag.details}</p>
+                                        </div>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/5" onClick={() => handleDeleteTag(tag.id)}><X className="h-4 w-4"/></Button>
+                                    </div>
+                                ))}
+                                {(!product.jefisTags || product.jefisTags.length === 0) && <p className="text-center py-4 text-xs italic opacity-40">No labels attached yet.</p>}
+                            </div>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-7">
             <div className="relative aspect-square sm:aspect-video rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 bg-muted">
                 <Image src={product.imageUrls?.[0] || PLACEHOLDER_IMAGE} alt={product.model} fill className="object-cover" />
+                
+                {/* Jefis Tags Overlay */}
+                <div className="absolute top-6 left-6 flex flex-wrap gap-2 z-10">
+                    {product.jefisTags?.map((tag: any) => (
+                        <Dialog key={tag.id}>
+                            <DialogTrigger asChild>
+                                <button className={cn(
+                                    "px-4 py-2 rounded-full text-[10px] font-black uppercase italic tracking-tighter shadow-xl transition-all hover:scale-110 active:scale-95 border-2 border-white/20 backdrop-blur-md",
+                                    tag.type === 'Sale' ? "bg-orange-500/90 text-white" :
+                                    tag.type === 'Discount' ? "bg-blue-600/90 text-white" :
+                                    tag.type === 'Promotion' ? "bg-green-600/90 text-white" : "bg-purple-600/90 text-white"
+                                )}>
+                                    {tag.type}
+                                </button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-xs rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden">
+                                <div className={cn(
+                                    "p-6 text-white text-center space-y-2",
+                                    tag.type === 'Sale' ? "bg-orange-500" :
+                                    tag.type === 'Discount' ? "bg-blue-600" :
+                                    tag.type === 'Promotion' ? "bg-green-600" : "bg-purple-600"
+                                )}>
+                                    <Tag className="mx-auto h-8 w-8 mb-2" />
+                                    <h3 className="text-2xl font-black italic uppercase tracking-tighter">{tag.type} OFFER</h3>
+                                </div>
+                                <div className="p-8 space-y-6">
+                                    <div className="bg-muted/50 p-5 rounded-2xl border border-dashed text-center">
+                                        <p className="text-sm font-bold italic leading-relaxed">"{tag.details}"</p>
+                                    </div>
+                                    <div className="flex items-center justify-center gap-3 text-xs font-black uppercase tracking-widest text-muted-foreground">
+                                        <Calendar className="h-4 w-4 text-primary" />
+                                        <span>Ends: {tag.expiryDate}</span>
+                                    </div>
+                                    <Button className="w-full rounded-xl font-black uppercase tracking-tighter" onClick={() => router.push(`/messages/${seller?.id}`)}>Claim Offer</Button>
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+                    ))}
+                </div>
             </div>
         </div>
 

@@ -126,6 +126,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [contactSearch, setContactSearch] = useState('');
     const [foundContacts, setFoundContacts] = useState<any[]>([]);
 
+    // Debounce state for table edits
+    const [pendingEdit, setPendingEdit] = useState<{msgId: string, cellKey: string, text: string} | null>(null);
+
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const docInputRef = useRef<HTMLInputElement>(null);
@@ -152,6 +155,18 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             if (viewport) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'auto' });
         }
     }, [filteredMessages]);
+
+    // Table Debounce Effect
+    useEffect(() => {
+        if (!pendingEdit) return;
+        const timer = setTimeout(() => {
+            if (!firestore || !currentUser) return;
+            const msgRef = doc(firestore, 'chats', conversationId, 'messages', pendingEdit.msgId);
+            updateDoc(msgRef, { [`cells.${pendingEdit.cellKey}`]: { text: pendingEdit.text, lastEditedBy: currentUser.displayName } });
+            setPendingEdit(null);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [pendingEdit, firestore, currentUser, conversationId]);
 
     const handleSend = async (payload: Partial<Message>) => {
         if (!firestore || !currentUser) return;
@@ -262,12 +277,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         await updateDoc(msgRef, { options: newOptions, votedBy });
     };
 
-    const updateCell = (msgId: string, cellKey: string, text: string) => {
-        if (!firestore || !currentUser) return;
-        const msgRef = doc(firestore, 'chats', conversationId, 'messages', msgId);
-        updateDoc(msgRef, { [`cells.${cellKey}`]: { text, lastEditedBy: currentUser.displayName } });
-    };
-
     return (
         <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background">
             <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 bg-background">
@@ -298,7 +307,12 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <div className="space-y-6 p-4">
                     {filteredMessages.map(msg => (
                         <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
-                            <MessageBubble msg={msg} isMe={msg.senderId === myId} onVote={handleVote} onCellEdit={updateCell} />
+                            <MessageBubble 
+                                msg={msg} 
+                                isMe={msg.senderId === myId} 
+                                onVote={handleVote} 
+                                onCellEdit={(msgId: string, cellKey: string, text: string) => setPendingEdit({ msgId, cellKey, text })} 
+                            />
                         </div>
                     ))}
                 </div>
@@ -513,7 +527,7 @@ function MessageBubble({ msg, isMe, onVote, onCellEdit }: any) {
                                                     <div 
                                                         contentEditable 
                                                         suppressContentEditableWarning
-                                                        onBlur={(e) => onCellEdit(msg.id, cellKey, e.currentTarget.innerText)}
+                                                        onInput={(e) => onCellEdit(msg.id, cellKey, e.currentTarget.innerText)}
                                                         className="p-2 min-w-[60px] text-xs focus:bg-primary/5 outline-none whitespace-pre-wrap"
                                                     >
                                                         {cell?.text}
