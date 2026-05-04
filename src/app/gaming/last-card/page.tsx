@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -215,7 +214,7 @@ export default function LastCardLobby() {
                     </CardContent>
                 </Card>
 
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid md:grid-cols-2 gap-6 w-full">
                     <Card className="hover:shadow-lg transition-all cursor-pointer group border-2 border-primary/10" onClick={() => handleStartGame('solo')}>
                         <CardHeader>
                             <User className="h-10 w-10 text-primary mb-2 group-hover:scale-110 transition-transform" />

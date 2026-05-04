@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -7,10 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products, type Comment as CommentType, type JefisTag, type JefisTagType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, updateDoc } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { formatDistanceToNow, format } from 'date-fns';
@@ -37,7 +36,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { firestore, user } = useFirebase();
 
   const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
-  const { data: dbProduct, isLoading: isProductLoading } = useDoc<any>(productDocRef);
+  const { data: dbProduct, isLoading: isProductLoading, error: productError } = useDoc<any>(productDocRef);
 
   const product = useMemo(() => dbProduct || products.find(p => p.id === id), [dbProduct, id]);
   const [commentText, setCommentText] = useState("");
@@ -55,13 +54,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { data: comments } = useCollection<CommentType>(commentsQuery);
 
   useEffect(() => {
-    if (!isProductLoading && !product) {
+    // If loading finished and we have an error or no product, call notFound
+    if (!isProductLoading && (!product || productError)) {
       notFound();
     }
-  }, [isProductLoading, product]);
+  }, [isProductLoading, product, productError]);
 
   if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
-  if (!product) return null;
+  if (!product || productError) return null;
 
   const isHighValue = ['Cars and Motors', 'PC'].includes(product.category);
   const isOwner = user?.uid === product.userId;
@@ -71,37 +71,49 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     if (!user) return router.push('/login');
     if (!commentText.trim()) return;
     
-    await addDocumentNonBlocking(collection(firestore!, 'phoneListings', id, 'comments'), {
-        text: commentText,
-        userId: user.uid,
-        userName: user.displayName || "Anonymous",
-        userAvatar: user.photoURL || "",
-        datePublished: serverTimestamp(),
-    });
-    setCommentText("");
-    toast({ title: "Comment posted!" });
+    try {
+        await addDocumentNonBlocking(collection(firestore!, 'phoneListings', id, 'comments'), {
+            text: commentText,
+            userId: user.uid,
+            userName: user.displayName || "Anonymous",
+            userAvatar: user.photoURL || "",
+            datePublished: serverTimestamp(),
+        });
+        setCommentText("");
+        toast({ title: "Comment posted!" });
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Could not post comment" });
+    }
   };
 
   const handleAddTag = async () => {
     if (!productDocRef || !newTagExpiry || !newTagDetails) return;
-    const currentTags = product.jefisTags || [];
-    const updatedTags = [...currentTags, {
-        id: Math.random().toString(36).substring(7),
-        type: newTagType,
-        expiryDate: newTagExpiry,
-        details: newTagDetails
-    }];
-    await updateDoc(productDocRef, { jefisTags: updatedTags });
-    setNewTagExpiry('');
-    setNewTagDetails('');
-    toast({ title: "Tag Added! ✨" });
+    try {
+        const currentTags = product.jefisTags || [];
+        const updatedTags = [...currentTags, {
+            id: Math.random().toString(36).substring(7),
+            type: newTagType,
+            expiryDate: newTagExpiry,
+            details: newTagDetails
+        }];
+        await updateDoc(productDocRef, { jefisTags: updatedTags });
+        setNewTagExpiry('');
+        setNewTagDetails('');
+        toast({ title: "Tag Added! ✨" });
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Failed to update tags" });
+    }
   };
 
   const handleDeleteTag = async (tagId: string) => {
     if (!productDocRef) return;
-    const updatedTags = (product.jefisTags || []).filter((t: any) => t.id !== tagId);
-    await updateDoc(productDocRef, { jefisTags: updatedTags });
-    toast({ title: "Tag Removed" });
+    try {
+        const updatedTags = (product.jefisTags || []).filter((t: any) => t.id !== tagId);
+        await updateDoc(productDocRef, { jefisTags: updatedTags });
+        toast({ title: "Tag Removed" });
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Failed to delete tag" });
+    }
   };
 
   return (
@@ -308,8 +320,4 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       </div>
     </div>
   );
-}
-
-function Loader2({ className }: any) {
-    return <svg className={cn("animate-spin h-10 w-10 text-primary", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }
