@@ -1,13 +1,23 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, Gamepad2, User, Trophy, RefreshCcw, Info, Crown } from 'lucide-react';
+import { ArrowLeft, Gamepad2, User, Trophy, RefreshCcw, Info, Crown, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { initializeBoard, getValidMoves, applyMove, getAiMove, getPieceOwner, type Board, type Move } from '@/lib/checkers-logic';
+import { 
+    initializeBoard, 
+    getValidMoves, 
+    applyMove, 
+    getAiMove, 
+    getPieceOwner, 
+    hasJumpsAvailable,
+    getValidJumps,
+    type Board, 
+    type Move 
+} from '@/lib/checkers-logic';
+import { toast } from '@/hooks/use-toast';
 
 export default function CheckersGame() {
     const [status, setStatus] = useState<'lobby' | 'playing' | 'finished'>('lobby');
@@ -17,10 +27,12 @@ export default function CheckersGame() {
     const [winner, setWinner] = useState<number | null>(null);
     const router = useRouter();
 
+    const mustJump = useMemo(() => hasJumpsAvailable(board, turn), [board, turn]);
+
     const validMoves = useMemo(() => {
-        if (selectedSquare === null || turn !== 1) return [];
+        if (selectedSquare === null || turn !== 1 || status !== 'playing') return [];
         return getValidMoves(board, selectedSquare);
-    }, [selectedSquare, board, turn]);
+    }, [selectedSquare, board, turn, status]);
 
     const handleSquareClick = (index: number) => {
         if (status !== 'playing' || turn !== 1) return;
@@ -34,6 +46,11 @@ export default function CheckersGame() {
         }
 
         if (piece && getPieceOwner(piece) === 1) {
+            // Check if this piece can jump when a jump is mandatory
+            if (mustJump && getValidJumps(board, index).length === 0) {
+                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump!" });
+                return;
+            }
             setSelectedSquare(index);
         } else {
             setSelectedSquare(null);
@@ -41,13 +58,32 @@ export default function CheckersGame() {
     };
 
     const executeMove = (move: Move) => {
-        const nextBoard = applyMove(board, move);
-        setBoard(nextBoard);
-        setSelectedSquare(null);
-        setTurn(prev => (prev === 1 ? 2 : 1));
+        const { newBoard, promoted } = applyMove(board, move);
+        let nextTurn = turn;
+        let nextSelected: number | null = null;
+        let chainReaction = false;
 
-        // Check for victory
-        const hasOpponentPieces = nextBoard.some(p => p && getPieceOwner(p) === (turn === 1 ? 2 : 1));
+        // Check for multi-jump if captured and NOT promoted
+        if (move.captured !== undefined && !promoted) {
+            const extraJumps = getValidJumps(newBoard, move.to);
+            if (extraJumps.length > 0) {
+                chainReaction = true;
+                nextSelected = move.to;
+                if (turn === 1) toast({ title: "Keep Jumping!", description: "Another capture is available." });
+            }
+        }
+
+        if (!chainReaction) {
+            nextTurn = turn === 1 ? 2 : 1;
+            nextSelected = null;
+        }
+
+        setBoard(newBoard);
+        setTurn(nextTurn);
+        setSelectedSquare(nextSelected);
+
+        // Check for victory (no pieces left for opponent)
+        const hasOpponentPieces = newBoard.some(p => p && getPieceOwner(p) === (nextTurn === 1 ? 2 : 1));
         if (!hasOpponentPieces) {
             setStatus('finished');
             setWinner(turn);
@@ -58,10 +94,11 @@ export default function CheckersGame() {
     useEffect(() => {
         if (status === 'playing' && turn === 2) {
             const timer = setTimeout(() => {
-                const move = getAiMove(board);
+                const move = getAiMove(board, 2, 'medium');
                 if (move) {
                     executeMove(move);
                 } else {
+                    // AI has no moves, player wins
                     setStatus('finished');
                     setWinner(1);
                 }
@@ -85,10 +122,10 @@ export default function CheckersGame() {
                     <Card className="border-primary/20 bg-primary/5">
                         <CardHeader><CardTitle className="flex items-center gap-2 uppercase tracking-tighter"><Info className="h-5 w-5" /> Rules</CardTitle></CardHeader>
                         <CardContent className="text-left text-sm space-y-2 font-medium opacity-80">
-                            <li>Move pieces diagonally forward on dark squares.</li>
-                            <li>Jump over opponent pieces to capture them.</li>
+                            <li>Jumps are mandatory if available!</li>
+                            <li>"Sucking Down": Capture as many as you can in one turn.</li>
                             <li>Reach the back row to promote to a KING.</li>
-                            <li>Kings can move and jump backwards.</li>
+                            <li>Kings move and jump backwards.</li>
                         </CardContent>
                     </Card>
                     <Card className="flex flex-col justify-center items-center p-8 bg-card shadow-2xl rounded-[2.5rem] border-2 border-primary/10">
@@ -105,16 +142,23 @@ export default function CheckersGame() {
         <div className="container max-w-5xl mx-auto py-8 px-4 pb-32 flex flex-col items-center">
             <header className="w-full flex items-center justify-between mb-12">
                 <Button variant="ghost" onClick={() => setStatus('lobby')}><ArrowLeft className="mr-2 h-4 w-4" /> Quit Game</Button>
-                <div className="flex items-center gap-4 bg-muted/50 px-6 py-2 rounded-full border shadow-inner">
-                    <div className={cn("flex items-center gap-2", turn === 1 ? "text-primary scale-110 font-black" : "opacity-40")}>
-                        <div className="h-3 w-3 rounded-full bg-red-600" /> YOU
+                <div className="flex flex-col items-center">
+                    <div className="flex items-center gap-4 bg-muted/50 px-6 py-2 rounded-full border shadow-inner">
+                        <div className={cn("flex items-center gap-2 transition-all", turn === 1 ? "text-rose-600 scale-110 font-black" : "opacity-40")}>
+                            <div className="h-3 w-3 rounded-full bg-rose-700 shadow-sm" /> YOU
+                        </div>
+                        <div className="h-4 w-px bg-border" />
+                        <div className={cn("flex items-center gap-2 transition-all", turn === 2 ? "text-yellow-600 scale-110 font-black" : "opacity-40")}>
+                            {turn === 2 && <Bot className="h-4 w-4 animate-pulse" />} ESTEL AI <div className="h-3 w-3 rounded-full bg-yellow-400 shadow-sm" />
+                        </div>
                     </div>
-                    <div className="h-4 w-px bg-border" />
-                    <div className={cn("flex items-center gap-2", turn === 2 ? "text-blue-600 scale-110 font-black" : "opacity-40")}>
-                        ESTEL AI <div className="h-3 w-3 rounded-full bg-slate-900" />
-                    </div>
+                    {mustJump && turn === 1 && (
+                        <p className="text-[10px] font-black uppercase text-red-500 mt-2 animate-pulse flex items-center gap-1">
+                            <Info className="h-3 w-3" /> Capture Mandatory!
+                        </p>
+                    )}
                 </div>
-                <Button variant="outline" size="icon" onClick={() => { setBoard(initializeBoard()); setTurn(1); }}><RefreshCcw /></Button>
+                <Button variant="outline" size="icon" onClick={() => { setBoard(initializeBoard()); setTurn(1); setWinner(null); }}><RefreshCcw /></Button>
             </header>
 
             <div className="relative group p-4 bg-slate-800 rounded-[2.5rem] shadow-[0_40px_100px_rgba(0,0,0,0.4)] border-[12px] border-slate-700">
@@ -132,18 +176,18 @@ export default function CheckersGame() {
                                 onClick={() => isDark && handleSquareClick(i)}
                                 className={cn(
                                     "relative flex items-center justify-center cursor-pointer transition-all",
-                                    isDark ? "bg-slate-700" : "bg-slate-200",
+                                    isDark ? "bg-slate-700 shadow-inner" : "bg-slate-200",
                                     isValidMove && "bg-green-500/20 shadow-[inset_0_0_20px_rgba(34,197,94,0.4)]",
-                                    isSelected && "bg-primary/20"
+                                    isSelected && "bg-primary/20 z-10"
                                 )}
                             >
                                 {piece && (
                                     <div className={cn(
                                         "w-[80%] h-[80%] rounded-full shadow-2xl flex items-center justify-center transition-transform",
-                                        getPieceOwner(piece) === 1 ? "bg-gradient-to-br from-red-500 to-red-700 border-4 border-white/20" : "bg-gradient-to-br from-slate-800 to-black border-4 border-white/10",
+                                        getPieceOwner(piece) === 1 ? "bg-gradient-to-br from-rose-500 to-rose-800 border-4 border-white/20" : "bg-gradient-to-br from-yellow-300 to-yellow-600 border-4 border-black/10",
                                         isSelected && "scale-110 ring-4 ring-white/50"
                                     )}>
-                                        {(piece === 3 || piece === 4) && <Crown className="h-1/2 w-1/2 text-white/50" />}
+                                        {(piece === 3 || piece === 4) && <Crown className={cn("h-1/2 w-1/2", getPieceOwner(piece) === 1 ? "text-white/60" : "text-black/40")} />}
                                     </div>
                                 )}
                                 {isValidMove && <div className="absolute h-3 w-3 rounded-full bg-green-500 animate-ping" />}
@@ -161,7 +205,7 @@ export default function CheckersGame() {
                             {winner === 1 ? "VICTORY!" : "DEFEAT"}
                         </h2>
                         <p className="text-muted-foreground font-bold mb-10 leading-tight">The board has been conquered. What's your next move?</p>
-                        <Button size="lg" className="w-full h-16 rounded-2xl text-xl font-black uppercase" onClick={() => { setBoard(initializeBoard()); setStatus('playing'); setTurn(1); }}>Play Again</Button>
+                        <Button size="lg" className="w-full h-16 rounded-2xl text-xl font-black uppercase" onClick={() => { setBoard(initializeBoard()); setStatus('playing'); setTurn(1); setWinner(null); }}>Play Again</Button>
                     </Card>
                 </div>
             )}

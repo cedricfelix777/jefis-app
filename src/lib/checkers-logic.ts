@@ -35,7 +35,8 @@ export function getPieceOwner(piece: PieceType): Player {
  */
 export function hasJumpsAvailable(board: Board, player: Player): boolean {
     for (let i = 0; i < 64; i++) {
-        if (board[i] && getPieceOwner(board[i]!) === player) {
+        const piece = board[i];
+        if (piece && getPieceOwner(piece) === player) {
             if (getValidJumps(board, i).length > 0) return true;
         }
     }
@@ -126,11 +127,22 @@ export function getValidMovesForPiece(board: Board, index: number, mustJump: boo
 }
 
 /**
+ * Helper for components that just need all valid moves for a piece.
+ */
+export function getValidMoves(board: Board, index: number): Move[] {
+    const piece = board[index];
+    if (!piece) return [];
+    const player = getPieceOwner(piece);
+    const mustJump = hasJumpsAvailable(board, player);
+    return getValidMovesForPiece(board, index, mustJump);
+}
+
+/**
  * Applies a move and checks for promotion.
  */
 export function applyMove(board: Board, move: Move): { newBoard: Board, promoted: boolean } {
     const newBoard = [...board];
-    let piece = newBoard[move.from]!;
+    const piece = newBoard[move.from]!;
     let promoted = false;
 
     newBoard[move.to] = piece;
@@ -188,8 +200,8 @@ export function getAiMove(board: Board, player: Player = 2, difficulty: 'easy' |
         const row = Math.floor(m.to / 8);
         return (player === 2 && row === 7) || (player === 1 && row === 0);
     });
-    if (promotionMove && difficulty === 'hard') return promotionMove;
+    if (promotionMove && (difficulty === 'hard' || difficulty === 'medium')) return promotionMove;
 
-    // 3. Center control or random
+    // 3. Random valid move
     return allValidMoves[Math.floor(Math.random() * allValidMoves.length)];
 }
