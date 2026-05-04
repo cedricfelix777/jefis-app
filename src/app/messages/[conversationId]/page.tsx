@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
@@ -62,7 +61,6 @@ type Message = {
     senderId: string;
     timestamp: any;
     type: 'text' | 'location' | 'media' | 'document' | 'contact' | 'audio' | 'poll' | 'table';
-    // Specialized fields
     lat?: number;
     lng?: number;
     address?: string;
@@ -105,28 +103,22 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isSearching, setIsSearching] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
-    
-    // Attachment States
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
     
-    // Poll Modal
     const [isPollOpen, setIsPollOpen] = useState(false);
     const [pollQuestion, setPollQuestion] = useState('');
     const [pollOptions, setPollOptions] = useState(['', '']);
     const [pollMulti, setPollMulti] = useState(false);
 
-    // Table Modal
     const [isTableOpen, setIsTableOpen] = useState(false);
     const [tableRows, setTableRows] = useState(2);
     const [tableCols, setTableCols] = useState(2);
 
-    // Contact Modal
     const [isContactOpen, setIsContactOpen] = useState(false);
     const [contactSearch, setContactSearch] = useState('');
     const [foundContacts, setFoundContacts] = useState<any[]>([]);
 
-    // Debounce state for table edits
     const [pendingEdit, setPendingEdit] = useState<{msgId: string, cellKey: string, text: string} | null>(null);
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -134,14 +126,37 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const docInputRef = useRef<HTMLInputElement>(null);
     const audioInputRef = useRef<HTMLInputElement>(null);
 
-    const convoDocRef = useMemoFirebase(() => (firestore ? doc(firestore, 'chats', conversationId) : null), [firestore, conversationId]);
-    const { data: convo } = useDoc<ConversationData>(convoDocRef);
+    const isDemo = conversationId?.startsWith('demo_');
     const myId = currentUser?.uid || 'current';
 
+    const convoDocRef = useMemoFirebase(() => {
+        if (!firestore || !conversationId || isDemo) return null;
+        return doc(firestore, 'chats', conversationId);
+    }, [firestore, conversationId, isDemo]);
+
+    const { data: dbConvo, isLoading: isConvoLoading } = useDoc<ConversationData>(convoDocRef);
+
+    const convo = useMemo(() => {
+        if (isDemo) {
+            return {
+                id: 'demo_private',
+                isGroup: conversationId.includes('group'),
+                groupName: 'Sample Group Chat',
+                participants: [myId, 'demo_jane'],
+                participantDetails: {
+                    'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
+                    [myId]: { displayName: 'You', profilePictureUrl: currentUser?.photoURL || 'https://picsum.photos/seed/me/200' }
+                }
+            };
+        }
+        return dbConvo;
+    }, [isDemo, dbConvo, conversationId, myId, currentUser]);
+
     const messagesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || isDemo) return null;
         return query(collection(firestore, 'chats', conversationId, 'messages'), orderBy('timestamp', 'asc'));
-    }, [firestore, conversationId]);
+    }, [firestore, conversationId, isDemo]);
+    
     const { data: allMessages } = useCollection<Message>(messagesQuery);
 
     const filteredMessages = useMemo(() => {
@@ -156,9 +171,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         }
     }, [filteredMessages]);
 
-    // Table Debounce Effect
     useEffect(() => {
-        if (!pendingEdit) return;
+        if (!pendingEdit || isDemo) return;
         const timer = setTimeout(() => {
             if (!firestore || !currentUser) return;
             const msgRef = doc(firestore, 'chats', conversationId, 'messages', pendingEdit.msgId);
@@ -166,9 +180,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             setPendingEdit(null);
         }, 500);
         return () => clearTimeout(timer);
-    }, [pendingEdit, firestore, currentUser, conversationId]);
+    }, [pendingEdit, firestore, currentUser, conversationId, isDemo]);
 
     const handleSend = async (payload: Partial<Message>) => {
+        if (isDemo) {
+            toast({ title: "Demo Mode", description: "In-chat interactions are disabled for samples." });
+            return;
+        }
         if (!firestore || !currentUser) return;
         const msgRef = collection(firestore, 'chats', conversationId, 'messages');
         await addDocumentNonBlocking(msgRef, {
@@ -195,6 +213,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     };
 
     const uploadFile = (file: File, folder: string, type: 'media' | 'document' | 'audio') => {
+        if (isDemo) return toast({ title: "Demo Mode", description: "File uploads are disabled." });
         if (!storage || !currentUser) return;
         if (file.size > 25 * 1024 * 1024) return toast({ variant: 'destructive', title: "File too large (Max 25MB)" });
 
@@ -260,6 +279,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     };
 
     const handleVote = async (msg: Message, optIdx: number) => {
+        if (isDemo) return;
         if (!currentUser || !firestore) return;
         const votedBy = { ...msg.votedBy };
         const myVotes = votedBy[currentUser.uid] || [];
@@ -282,8 +302,12 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 bg-background">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft /></Button>
                 <div className="flex-1 min-w-0">
-                    <h2 className="font-bold text-lg truncate">{convo?.isGroup ? convo.groupName : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.displayName}</h2>
-                    <p className="text-[10px] uppercase font-black text-green-500">Active Now</p>
+                    <h2 className="font-bold text-lg truncate">
+                        {convo?.isGroup ? convo.groupName : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.displayName}
+                    </h2>
+                    <p className="text-[10px] uppercase font-black text-green-500">
+                        {isDemo ? 'Demo Session' : 'Active Now'}
+                    </p>
                 </div>
                 <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className="h-5 w-5"/></Button>
@@ -291,7 +315,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)}>Info</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive font-bold">Leave Group</DropdownMenuItem>
+                            {!isDemo && <DropdownMenuItem className="text-destructive font-bold">Leave Group</DropdownMenuItem>}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
@@ -305,6 +329,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
             <ScrollArea className="flex-1" ref={scrollAreaRef}>
                 <div className="space-y-6 p-4">
+                    {isDemo && (
+                        <div className="text-center py-8 opacity-40 italic text-sm">
+                            No real history for this sample chat.
+                        </div>
+                    )}
                     {filteredMessages.map(msg => (
                         <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
                             <MessageBubble 
