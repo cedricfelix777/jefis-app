@@ -116,6 +116,79 @@ export const gadgetSubCategories: Record<string, SubCategory> = {
   'security-safety': { name: 'Security & Safety', query: 'security-safety' },
 };
 
+export const constructionSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Construction', query: '' },
+  'tools': { name: 'Tools', query: 'tools' },
+  'materials': { name: 'Materials', query: 'materials' },
+  'equipment': { name: 'Equipment', query: 'equipment' },
+};
+
+export const decorativeSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Decoratives', query: '' },
+  'salons': { name: 'Salons', query: 'salons' },
+  'barber-shops': { name: 'Barber Shops', query: 'barber-shops' },
+  'interiors': { name: 'Interiors', query: 'interiors' },
+};
+
+export const staysEatsSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Stays & Eats', query: '' },
+  'restaurants': { name: 'Restaurants', query: 'restaurants' },
+  'hotels': { name: 'Hotels', query: 'hotels' },
+  'bars': { name: 'Bars', query: 'bars' },
+  'lounges': { name: 'Lounges', query: 'lounges' },
+  'guesthouses': { name: 'Guesthouses', query: 'guesthouses' },
+};
+
+export const consultingSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Consulting', query: '' },
+  'auditing': { name: 'Auditing', query: 'auditing' },
+  'health': { name: 'Health', query: 'health' },
+  'construction-consulting': { name: 'Construction', query: 'construction-consulting' },
+  'tax-clearance': { name: 'Tax Clearance', query: 'tax-clearance' },
+};
+
+export const serviceSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Services', query: '' },
+  'cleaning': { name: 'Cleaning', query: 'cleaning' },
+  'delivery': { name: 'Delivery', query: 'delivery' },
+  'maintenance': { name: 'Maintenance', query: 'maintenance' },
+};
+
+export const clothesSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Clothes', query: '' },
+  'men': { name: 'Men', query: 'men' },
+  'women': { name: 'Women', query: 'women' },
+  'kids': { name: 'Kids', query: 'kids' },
+};
+
+export const shoeSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Shoes', query: '' },
+  'sneakers': { name: 'Sneakers', query: 'sneakers' },
+  'formal': { name: 'Formal', query: 'formal' },
+  'boots': { name: 'Boots', query: 'boots' },
+};
+
+export const applianceSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Appliances', query: '' },
+  'fridge': { name: 'Fridge', query: 'fridge' },
+  'washing-machine': { name: 'Washing Machine', query: 'washing-machine' },
+  'microwave': { name: 'Microwave', query: 'microwave' },
+};
+
+export const furnitureSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Furniture', query: '' },
+  'sofas': { name: 'Sofas', query: 'sofas' },
+  'beds': { name: 'Beds', query: 'beds' },
+  'tables': { name: 'Tables', query: 'tables' },
+};
+
+export const hardwareSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Hardware', query: '' },
+  'plumbing': { name: 'Plumbing', query: 'plumbing' },
+  'electrical': { name: 'Electrical', query: 'electrical' },
+  'paint': { name: 'Paint', query: 'paint' },
+};
+
 export const products: Product[] = [
   {
     id: '1',
