@@ -1,6 +1,7 @@
 /**
  * @fileOverview Advanced core logic for Checkers.
- * Supports mandatory jumps, multi-jumps (chain reactions), and King abilities.
+ * Supports mandatory jumps, multi-jumps (chain reactions), King abilities,
+ * and "Flying Kings" (sliding movement/captures).
  */
 
 export type Player = 1 | 2; // 1: Red (Bottom), 2: Amber/Black (Top)
@@ -45,6 +46,7 @@ export function hasJumpsAvailable(board: Board, player: Player): boolean {
 
 /**
  * Returns only capturing jumps for a specific piece.
+ * Supports "Flying Kings" logic (long-range jumping).
  */
 export function getValidJumps(board: Board, index: number): Move[] {
     const piece = board[index];
@@ -55,32 +57,58 @@ export function getValidJumps(board: Board, index: number): Move[] {
     const { r, c } = { r: Math.floor(index / 8), c: index % 8 };
     const jumps: Move[] = [];
 
-    // Jumps are 2 steps away
     const dirs = [
         { dr: -1, dc: -1 }, { dr: -1, dc: 1 },
         { dr: 1, dc: -1 }, { dr: 1, dc: 1 }
     ];
 
     for (const { dr, dc } of dirs) {
-        // Regular pieces can only jump forward
         if (!isKing) {
+            // Regular pieces jump 2 steps
             if (owner === 1 && dr > 0) continue;
             if (owner === 2 && dr < 0) continue;
-        }
 
-        const enemyRow = r + dr;
-        const enemyCol = c + dc;
-        const targetRow = r + dr * 2;
-        const targetCol = c + dc * 2;
+            const enemyRow = r + dr;
+            const enemyCol = c + dc;
+            const targetRow = r + dr * 2;
+            const targetCol = c + dc * 2;
 
-        if (targetRow < 0 || targetRow > 7 || targetCol < 0 || targetCol > 7) continue;
+            if (targetRow >= 0 && targetRow <= 7 && targetCol >= 0 && targetCol <= 7) {
+                const enemyIdx = enemyRow * 8 + enemyCol;
+                const targetIdx = targetRow * 8 + targetCol;
+                const enemyPiece = board[enemyIdx];
+                if (enemyPiece && getPieceOwner(enemyPiece) !== owner && board[targetIdx] === null) {
+                    jumps.push({ from: index, to: targetIdx, captured: enemyIdx });
+                }
+            }
+        } else {
+            // Flying Kings can jump over an enemy at a distance
+            let foundEnemy = false;
+            let enemyIdx = -1;
 
-        const enemyIdx = enemyRow * 8 + enemyCol;
-        const targetIdx = targetRow * 8 + targetCol;
+            for (let dist = 1; dist < 8; dist++) {
+                const nr = r + dr * dist;
+                const nc = c + dc * dist;
+                if (nr < 0 || nr > 7 || nc < 0 || nc > 7) break;
 
-        const enemyPiece = board[enemyIdx];
-        if (enemyPiece && getPieceOwner(enemyPiece) !== owner && board[targetIdx] === null) {
-            jumps.push({ from: index, to: targetIdx, captured: enemyIdx });
+                const currIdx = nr * 8 + nc;
+                const currPiece = board[currIdx];
+
+                if (!foundEnemy) {
+                    if (currPiece === null) continue;
+                    if (getPieceOwner(currPiece) === owner) break; // Blocked by own piece
+                    // Found an enemy
+                    foundEnemy = true;
+                    enemyIdx = currIdx;
+                } else {
+                    // After finding an enemy, we must land on empty squares
+                    if (currPiece !== null) break; // Blocked by another piece
+                    jumps.push({ from: index, to: currIdx, captured: enemyIdx });
+                    // International/Flying rules usually allow landing anywhere after the jump
+                    // Standard prompt implies sliding movement, but usually jumps land directly behind.
+                    // We'll allow sliding after jump for a full "Flying King" feel.
+                }
+            }
         }
     }
     return jumps;
@@ -88,6 +116,7 @@ export function getValidJumps(board: Board, index: number): Move[] {
 
 /**
  * Returns valid moves for a piece, respecting the "Must Jump" rule.
+ * Supports "Flying Kings" logic (sliding movement).
  */
 export function getValidMovesForPiece(board: Board, index: number, mustJump: boolean): Move[] {
     const piece = board[index];
@@ -95,9 +124,8 @@ export function getValidMovesForPiece(board: Board, index: number, mustJump: boo
     
     const jumps = getValidJumps(board, index);
     if (jumps.length > 0) return jumps;
-    if (mustJump) return []; // Piece cannot jump, but another one can
+    if (mustJump) return []; 
 
-    // Simple moves (only if no jumps are available anywhere)
     const owner = getPieceOwner(piece);
     const isKing = piece > 2;
     const { r, c } = { r: Math.floor(index / 8), c: index % 8 };
@@ -110,17 +138,30 @@ export function getValidMovesForPiece(board: Board, index: number, mustJump: boo
 
     for (const { dr, dc } of dirs) {
         if (!isKing) {
+            // Regular pieces move 1 step forward
             if (owner === 1 && dr > 0) continue;
             if (owner === 2 && dr < 0) continue;
-        }
 
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
+                const targetIdx = nr * 8 + nc;
+                if (board[targetIdx] === null) {
+                    moves.push({ from: index, to: targetIdx });
+                }
+            }
+        } else {
+            // Flying Kings can slide along diagonals
+            for (let dist = 1; dist < 8; dist++) {
+                const nr = r + dr * dist;
+                const nc = c + dc * dist;
+                if (nr < 0 || nr > 7 || nc < 0 || nc > 7) break;
 
-        const targetIdx = nr * 8 + nc;
-        if (board[targetIdx] === null) {
-            moves.push({ from: index, to: targetIdx });
+                const targetIdx = nr * 8 + nc;
+                if (board[targetIdx] !== null) break; // Path blocked
+                
+                moves.push({ from: index, to: targetIdx });
+            }
         }
     }
     return moves;
@@ -163,7 +204,7 @@ export function applyMove(board: Board, move: Move): { newBoard: Board, promoted
 }
 
 /**
- * Enhanced AI logic considering multi-jumps and mandatory captures.
+ * Enhanced AI logic considering multi-jumps, mandatory captures, and sliding kings.
  */
 export function getAiMove(board: Board, player: Player = 2, difficulty: 'easy' | 'medium' | 'hard' = 'medium'): Move | null {
     const mustJump = hasJumpsAvailable(board, player);
@@ -184,8 +225,8 @@ export function getAiMove(board: Board, player: Player = 2, difficulty: 'easy' |
     }
 
     // Medium/Hard Heuristics:
-    // 1. Prioritize jumps that lead to more jumps
     if (mustJump) {
+        // Prioritize jumps that lead to more jumps
         const jumpScoring = allValidMoves.map(m => {
             const { newBoard } = applyMove(board, m);
             const extraJumps = getValidJumps(newBoard, m.to);
@@ -195,13 +236,25 @@ export function getAiMove(board: Board, player: Player = 2, difficulty: 'easy' |
         return jumpScoring[0].move;
     }
 
-    // 2. King promotion moves
-    const promotionMove = allValidMoves.find(m => {
-        const row = Math.floor(m.to / 8);
-        return (player === 2 && row === 7) || (player === 1 && row === 0);
-    });
-    if (promotionMove && (difficulty === 'hard' || difficulty === 'medium')) return promotionMove;
+    // Prioritize promotion or king mobility
+    const bestMoves = allValidMoves.sort((a, b) => {
+        const aPiece = board[a.from]!;
+        const bPiece = board[b.from]!;
+        const aIsKing = aPiece > 2;
+        const bIsKing = bPiece > 2;
+        
+        // Kings value sliding to center/attack positions
+        if (aIsKing && !bIsKing) return -1;
+        if (!aIsKing && bIsKing) return 1;
 
-    // 3. Random valid move
-    return allValidMoves[Math.floor(Math.random() * allValidMoves.length)];
+        // Non-kings value promotion
+        const rowA = Math.floor(a.to / 8);
+        const rowB = Math.floor(b.to / 8);
+        const distA = player === 2 ? 7 - rowA : rowA;
+        const distB = player === 2 ? 7 - rowB : rowB;
+
+        return distA - distB;
+    });
+
+    return bestMoves[0];
 }
