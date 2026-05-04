@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from "next/image";
@@ -12,19 +11,21 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, HardDrive, Shirt, Home, Wrench, ShoppingCart, Car, Briefcase, XCircle, Bookmark, FolderHeart, Zap, CheckCircle2 } from "lucide-react";
+import { Heart, Laptop, MapPin, Smartphone, Star, Car, Home, Bookmark } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { useState, useEffect, useRef, type TouchEvent } from "react";
+import { useState, useEffect, useRef } from "react";
+
+const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
 function RelativeTime({ date }: { date: string | Date }) {
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
-    if (!mounted) return null;
+    if (!mounted || !date) return null;
     return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
 }
 
@@ -66,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
         e.stopPropagation();
         toast({
             title: "Liked!",
-            description: `You double-tapped to like ${product.brand} ${product.model}`,
+            description: `You liked ${product.brand} ${product.model}`,
         });
     }
     lastTap.current = now;
@@ -87,6 +88,10 @@ export function ProductCard({ product }: ProductCardProps) {
     }
   }
 
+  const imageToDisplay = product.imageUrls && product.imageUrls.length > 0 
+    ? product.imageUrls[0] 
+    : PLACEHOLDER_IMAGE;
+
   return (
     <div className="relative h-full flex flex-col">
         <Link href={`/phones/${product.id}`} className="group flex-1" onClick={handleDoubleTap}>
@@ -98,7 +103,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <CardHeader className="p-0">
             <div className="relative aspect-square sm:aspect-[4/3] md:aspect-square w-full">
                 <Image
-                src={product.imageUrls[0]}
+                src={imageToDisplay}
                 alt={`${product.brand} ${product.model}`}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -106,7 +111,6 @@ export function ProductCard({ product }: ProductCardProps) {
                     "object-cover transition-transform duration-700 ease-in-out group-hover:scale-110",
                     product.status === 'sold-out' && 'grayscale'
                     )}
-                data-ai-hint={product.imageHints[0]}
                 />
                 
                 <div className="absolute top-3 right-3 flex flex-col gap-2 z-10">
@@ -130,7 +134,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     {getCategoryIcon()}
                     <span className="truncate max-w-[100px]">{product.subCategory || product.category}</span>
                 </div>
-                <RelativeTime date={product.postedAt} />
+                {product.postedAt && <RelativeTime date={product.postedAt} />}
             </div>
             
             <CardTitle className="text-lg font-headline font-bold leading-tight line-clamp-1 group-hover:text-primary transition-colors">
@@ -140,27 +144,26 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-xl font-black text-primary tracking-tighter">
                 {new Intl.NumberFormat('en-TZ', { 
                     style: 'currency', 
-                    currency: product.currency,
+                    currency: product.currency || 'TZS',
                     maximumFractionDigits: 0 
                 }).format(product.price)}
             </p>
 
-            {/* Seller Trust Row */}
             <div className="pt-2 border-t flex items-center justify-between">
-                <div className="flex items-center gap-2">
+                <Link href={`/profile/${product.seller?.id || product.userId}`} className="flex items-center gap-2 group/seller" onClick={(e) => e.stopPropagation()}>
                     <Avatar className="h-6 w-6 border">
-                        <AvatarImage src={product.seller.avatarUrl} />
-                        <AvatarFallback className="text-[10px]">{product.seller.name[0]}</AvatarFallback>
+                        <AvatarImage src={product.seller?.avatarUrl} />
+                        <AvatarFallback className="text-[10px]">{product.seller?.name ? product.seller.name[0] : 'S'}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
-                        <span className="text-[10px] font-bold truncate max-w-[80px]">{product.seller.name}</span>
+                        <span className="text-[10px] font-bold truncate max-w-[80px] group-hover/seller:text-primary transition-colors">{product.seller?.name || 'Seller'}</span>
                         <div className="flex items-center gap-1">
                             <Star className="h-2 w-2 text-yellow-500 fill-current" />
-                            <span className="text-[8px] font-black">{product.seller.rating || 'N/A'}</span>
+                            <span className="text-[8px] font-black">{product.seller?.rating || 'N/A'}</span>
                         </div>
                     </div>
-                </div>
-                {product.seller.verificationStatus === 'verified' && (
+                </Link>
+                {product.seller?.verificationStatus === 'verified' && (
                     <Badge className="bg-green-500 text-[8px] h-4 px-1.5 font-black uppercase">Verified</Badge>
                 )}
             </div>
@@ -169,11 +172,11 @@ export function ProductCard({ product }: ProductCardProps) {
             <CardFooter className="p-4 pt-0 flex items-center justify-between">
                 <div className="flex items-center text-[10px] font-medium text-muted-foreground/80">
                     <MapPin className="mr-1 h-3 w-3 text-primary" />
-                    <span>{product.seller.location}</span>
+                    <span>{product.seller?.location || 'Tanzania'}</span>
                 </div>
                 <div className="flex items-center gap-1">
                     <Heart className="h-3 w-3 text-destructive fill-destructive" />
-                    <span className="text-[10px] font-black">{product.likes}</span>
+                    <span className="text-[10px] font-black">{product.likes || 0}</span>
                 </div>
             </CardFooter>
         </Card>

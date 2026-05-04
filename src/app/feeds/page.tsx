@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProductCard } from '@/components/product-card';
 import { SocialPostCard } from '@/components/social-post-card';
@@ -8,16 +8,21 @@ import { ReelCard } from '@/components/reel-card';
 import { products } from '@/lib/data';
 import { socialPosts } from '@/lib/social-data';
 import { allReels } from '@/lib/reels-data';
-import { useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
-import { Flame, Users, Compass, Sparkles, UserPlus, ArrowRight } from 'lucide-react';
+import { useUser, useCollection, useMemoFirebase, useFirebase } from '@/firebase';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Flame, Users, Compass, Sparkles, UserPlus, ArrowRight, Check } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function FeedsPage() {
   const { user, firestore } = useUser();
+  const { toast } = useToast();
+  const router = useRouter();
 
   const followingCollectionRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -31,7 +36,6 @@ export default function FeedsPage() {
     return following.map(f => f.id);
   }, [following]);
 
-  // For You: AI-like mix of everything
   const forYouFeed = useMemo(() => {
     const combined = [
       ...products.map(p => ({ ...p, type: 'product', date: new Date(p.postedAt) })),
@@ -41,38 +45,21 @@ export default function FeedsPage() {
     return combined.sort((a, b) => b.date.getTime() - a.date.getTime());
   }, []);
 
-  // Following: Only people you follow
-  const followingFeed = useMemo(() => {
-    if (isFollowingLoading || !followingIds.length) return [];
+  const handleFollowToggle = async (sellerId: string) => {
+    if (!user || !firestore) return router.push('/login');
     
-    const followedProducts = products.filter(p => followingIds.includes(p.seller.id));
-    const followedSocialPosts = socialPosts.filter(p => followingIds.includes(p.userId));
-    const followedReels = allReels.filter(r => followingIds.includes(r.user.id));
+    const followDocRef = doc(firestore, 'users', user.uid, 'following', sellerId);
+    const isAlreadyFollowing = followingIds.includes(sellerId);
 
-    const combined = [
-      ...followedProducts.map(p => ({ ...p, type: 'product', date: new Date(p.postedAt) })),
-      ...followedSocialPosts.map(p => ({ ...p, type: 'social', date: new Date(p.createdAt) })),
-      ...followedReels.map(r => ({ ...r, type: 'reel', date: new Date(r.createdAt) }))
-    ];
-    return combined.sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [followingIds, isFollowingLoading]);
+    if (isAlreadyFollowing) {
+        deleteDocumentNonBlocking(followDocRef);
+        toast({ title: "Unfollowed" });
+    } else {
+        setDocumentNonBlocking(followDocRef, { timestamp: serverTimestamp() }, {});
+        toast({ title: "Following! 🌿" });
+    }
+  };
 
-  // Discover: Content from users you DON'T follow yet (Suggestions)
-  const discoverFeed = useMemo(() => {
-    const suggestedProducts = products.filter(p => !followingIds.includes(p.seller.id) && p.seller.id !== user?.uid);
-    const suggestedSocialPosts = socialPosts.filter(p => !followingIds.includes(p.userId) && p.userId !== user?.uid);
-    const suggestedReels = allReels.filter(r => !followingIds.includes(r.user.id) && r.user.id !== user?.uid);
-
-    const combined = [
-      ...suggestedProducts.map(p => ({ ...p, type: 'product', date: new Date(p.postedAt) })),
-      ...suggestedSocialPosts.map(p => ({ ...p, type: 'social', date: new Date(p.createdAt) })),
-      ...suggestedReels.map(r => ({ ...r, type: 'reel', date: new Date(r.createdAt) }))
-    ];
-    // Shuffle slightly for discovery feel
-    return combined.sort((a, b) => 0.5 - Math.random());
-  }, [followingIds, user?.uid]);
-
-  // User Suggestions
   const suggestedUsers = useMemo(() => {
     const allUsers = products.map(p => p.seller);
     const uniqueUsers = Array.from(new Map(allUsers.map(u => [u.id, u])).values());
@@ -120,17 +107,15 @@ export default function FeedsPage() {
               <div className="space-y-8 mt-6">
                 {isFollowingLoading ? (
                     <p className="text-muted-foreground text-center">Loading your circle...</p>
-                ) : followingFeed.length > 0 ? (
-                    followingFeed.map((item: any) => (
+                ) : followingIds.length > 0 ? (
+                    forYouFeed.filter(item => followingIds.includes(item.userId || item.seller?.id)).map((item: any) => (
                         <FeedItem key={`follow-${item.type}-${item.id}`} item={item} />
                     ))
                 ) : (
                     <div className="text-center py-20 text-muted-foreground">
                         <Users className="mx-auto h-12 w-12 opacity-20" />
                         <h3 className="mt-4 text-lg font-semibold">Your Circle is Quiet</h3>
-                        <p className="mt-2 text-sm">
-                            Follow sellers and creators to see their business listings and reels here.
-                        </p>
+                        <p className="mt-2 text-sm">Follow creators to see their content here.</p>
                     </div>
                 )}
               </div>
@@ -146,7 +131,6 @@ export default function FeedsPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-xs text-muted-foreground mb-4">Discover new products and accounts you might like based on trending activity.</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                        {suggestedUsers.map(suggested => (
                          <div key={suggested.id} className="flex items-center justify-between p-2 rounded-lg bg-background border">
@@ -157,7 +141,7 @@ export default function FeedsPage() {
                               </Avatar>
                               <span className="text-xs font-bold truncate">{suggested.name}</span>
                             </Link>
-                            <Button size="sm" variant="ghost" className="h-7 text-[10px] px-2 text-primary">
+                            <Button size="sm" variant="ghost" className="h-7 text-[10px] px-2 text-primary" onClick={() => handleFollowToggle(suggested.id)}>
                               Follow
                             </Button>
                          </div>
@@ -165,16 +149,11 @@ export default function FeedsPage() {
                     </div>
                   </CardContent>
                 </Card>
-
-                {discoverFeed.map((item: any) => (
-                  <FeedItem key={`discover-${item.type}-${item.id}`} item={item} />
-                ))}
               </div>
             </TabsContent>
           </Tabs>
         </div>
 
-        {/* Sidebar Suggestions */}
         <div className="hidden lg:block space-y-6">
           <Card>
             <CardHeader>
@@ -196,7 +175,7 @@ export default function FeedsPage() {
                       <p className="text-[10px] text-muted-foreground truncate">{suggested.location}</p>
                     </div>
                   </Link>
-                  <Button size="sm" variant="outline" className="h-8 text-xs border-primary/50 text-primary hover:bg-primary/5">
+                  <Button size="sm" variant="outline" className="h-8 text-xs border-primary/50 text-primary hover:bg-primary/5" onClick={() => handleFollowToggle(suggested.id)}>
                     Follow
                   </Button>
                 </div>
@@ -204,15 +183,6 @@ export default function FeedsPage() {
               <Button variant="link" className="w-full text-xs text-muted-foreground h-auto p-0 mt-2" asChild>
                 <Link href="/socialize">View more creators <ArrowRight className="ml-1 h-3 w-3" /></Link>
               </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-indigo-500/10 to-primary/10 border-none">
-            <CardContent className="p-6 text-center">
-              <Sparkles className="h-10 w-10 text-primary mx-auto mb-4" />
-              <h3 className="font-bold text-sm">Become a Verified Seller</h3>
-              <p className="text-xs text-muted-foreground mt-2 mb-4">Increase your visibility and build trust with the community.</p>
-              <Button size="sm" className="w-full text-[10px] uppercase tracking-wider font-bold">Apply Now</Button>
             </CardContent>
           </Card>
         </div>

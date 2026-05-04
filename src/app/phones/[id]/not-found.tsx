@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { SearchX, ArrowLeft, Home } from 'lucide-react';
+import { SearchX, Home } from 'lucide-react';
 import Link from 'next/link';
 
 export default function PhoneNotFound() {
@@ -19,14 +19,11 @@ export default function PhoneNotFound() {
         </CardHeader>
         <CardContent className="pb-12 space-y-10">
           <p className="text-lg text-muted-foreground font-medium max-w-sm mx-auto leading-relaxed">
-            The listing you are looking for doesn't exist or has been removed from the Simu Ze2 marketplace.
+            The listing you are looking for doesn't exist or has been removed from the marketplace.
           </p>
           <div className="flex flex-col gap-4 max-w-xs mx-auto">
-            <Button className="rounded-2xl h-14 text-lg font-black italic tracking-tighter uppercase bg-primary shadow-xl shadow-primary/20" asChild>
+            <Button className="rounded-2xl h-14 text-lg font-black italic uppercase tracking-tighter uppercase bg-primary shadow-xl shadow-primary/20" asChild>
                 <Link href="/"><Home className="mr-2 h-5 w-5" /> Marketplace</Link>
-            </Button>
-            <Button variant="ghost" className="font-bold text-muted-foreground hover:text-primary transition-colors" asChild>
-                <Link href="/socialize">Check Social Feed</Link>
             </Button>
           </div>
         </CardContent>

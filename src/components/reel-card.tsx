@@ -1,21 +1,15 @@
-
 'use client';
 
 import { type Reel } from "@/lib/reels-data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Edit3, Save, FastForward, Rewind, Bookmark, MoreHorizontal } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-
-/**
- * @fileOverview Robust Reel Component.
- * Optimized for auto-play and full-screen vertical interaction.
- */
 
 interface ReelCardProps {
     reel: Reel;
@@ -27,6 +21,7 @@ export function ReelCard({ reel }: ReelCardProps) {
     const [progress, setProgress] = useState(0);
     const [seekFeedback, setSeekFeedback] = useState<'forward' | 'back' | null>(null);
     const [liked, setLiked] = useState(false);
+    const [videoError, setVideoError] = useState(false);
     
     const [savedReels, setSavedReels] = useLocalStorage<string[]>('saved-reels', []);
     const isSaved = savedReels.includes(reel.id);
@@ -35,11 +30,10 @@ export function ReelCard({ reel }: ReelCardProps) {
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
     
     const { toast } = useToast();
-    const { user } = useFirebase();
 
     const togglePlay = () => {
         const video = videoRef.current;
-        if (!video) return;
+        if (!video || videoError) return;
 
         if (!video.paused) {
             video.pause();
@@ -100,14 +94,13 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     useEffect(() => {
         const video = videoRef.current;
-        if (!video) return;
+        if (!video || videoError) return;
     
         const observer = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
               video.muted = isMuted;
               video.play().then(() => setIsPlaying(true)).catch(() => {
-                  // Fallback for strict browser policies: play muted if unmuted play fails
                   video.muted = true;
                   setIsMuted(true);
                   video.play().then(() => setIsPlaying(true)).catch(() => {});
@@ -133,7 +126,17 @@ export function ReelCard({ reel }: ReelCardProps) {
             video.removeEventListener('timeupdate', handleTimeUpdate);
             observer.unobserve(video);
         };
-    }, [isMuted]);
+    }, [isMuted, videoError]);
+
+    if (videoError) {
+        return (
+            <div className="h-full w-full bg-slate-900 flex flex-col items-center justify-center text-white gap-4 p-8 text-center">
+                <AlertCircle className="h-12 w-12 text-slate-500" />
+                <p className="text-sm font-bold uppercase tracking-widest opacity-60">Video unavailable</p>
+                <p className="text-xs text-slate-400">This reel couldn't be loaded from the storage bucket.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden group/reel flex flex-col">
@@ -146,9 +149,9 @@ export function ReelCard({ reel }: ReelCardProps) {
                 preload="auto"
                 className="h-full w-full object-cover cursor-pointer"
                 onClick={handleVideoInteraction}
+                onError={() => setVideoError(true)}
             />
             
-            {/* Feedback Overlays */}
             {seekFeedback && (
                 <div className={cn(
                     "absolute top-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-50 duration-200",
@@ -161,14 +164,12 @@ export function ReelCard({ reel }: ReelCardProps) {
                 </div>
             )}
 
-            {/* Sidebar Controls */}
             <div className="absolute top-4 right-4 z-20 flex flex-col gap-3">
                 <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-black/30 backdrop-blur-xl text-white border border-white/10" onClick={toggleMute}>
                     {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                 </Button>
             </div>
 
-            {/* Overlay Gradient Content */}
             <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-black/20 to-transparent z-10">
                 <div className="flex flex-col gap-4 max-w-[85%]">
                     <Link href={`/profile/${reel.user.id}`} className="flex items-center gap-3 group w-fit">
@@ -182,7 +183,6 @@ export function ReelCard({ reel }: ReelCardProps) {
                 </div>
             </div>
 
-            {/* Floating Actions */}
             <div className="absolute right-4 bottom-12 flex flex-col items-center gap-6 z-20">
                 <ActionBtn icon={<Heart className={liked ? "fill-current" : ""} />} label={reel.likes + (liked ? 1 : 0)} onClick={() => setLiked(!liked)} active={liked} />
                 <ActionBtn icon={<MessageCircle />} label={reel.commentsCount} onClick={() => {}} />
@@ -190,8 +190,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                 <ActionBtn icon={<Share2 />} label="Share" onClick={() => {}} />
             </div>
 
-            {/* Play Pause Indicator */}
-            {!isPlaying && !seekFeedback && (
+            {!isPlaying && !seekFeedback && !videoError && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center border border-white/10 animate-in zoom-in duration-200">
                         <Play className="h-10 w-10 text-white/80 fill-white/80 ml-1" />
@@ -199,9 +198,8 @@ export function ReelCard({ reel }: ReelCardProps) {
                 </div>
             )}
 
-            {/* Progress Bar */}
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 z-30">
-                <div className="h-full bg-primary transition-all duration-100 ease-linear" style={{ width: `${progress}%` }} />
+                <div className="h-full bg-primary transition-all duration-100" style={{ width: `${progress}%` }} />
             </div>
         </div>
     )
