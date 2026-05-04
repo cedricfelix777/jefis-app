@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Loader2, ArrowLeft, Brain, Trophy, RefreshCcw, Sparkles, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { getGridSize, getFlashSpeed, generateNextTile, GRID_COLORS } from '@/lib/memory-game-logic';
+import { getGridSize, getFlashSpeed, generateNextTile, GRID_COLORS, playTileSound } from '@/lib/memory-game-logic';
 
 export default function MemorySoloPage() {
     const { user, firestore } = useFirebase();
@@ -22,114 +22,108 @@ export default function MemorySoloPage() {
     const [playerIndex, setPlayerIndex] = useState(0);
     const [status, setStatus] = useState<'idle' | 'showing' | 'playing' | 'gameOver' | 'success'>('idle');
     const [activeTile, setActiveTile] = useState<number | null>(null);
-    const [highScore, setHighScore] = useState(0);
+    const [personalBest, setPersonalBest] = useState(0);
+    const [newPB, setNewPB] = useState(false);
     const isComponentMounted = useRef(true);
 
-    const gridSize = getGridSize(round);
-    const totalTiles = gridSize * gridSize;
-
-    // Load High Score
     useEffect(() => {
-        const loadStats = async () => {
+        const loadPB = async () => {
             if (!user || !firestore) return;
-            const snap = await getDoc(doc(firestore, 'users', user.uid, 'gameStats', 'memory'));
-            if (snap.exists()) setHighScore(snap.data().highScore || 0);
+            const snap = await getDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'patternRecall'));
+            if (snap.exists()) setPersonalBest(snap.data().personalBest || 0);
         };
-        loadStats();
+        loadPB();
         return () => { isComponentMounted.current = false; };
     }, [user, firestore]);
 
     const startGame = useCallback(() => {
-        const firstTile = generateNextTile(getGridSize(1));
+        const gridSize = getGridSize(1);
+        const firstTile = generateNextTile(gridSize);
         setRound(1);
         setSequence([firstTile]);
         setPlayerIndex(0);
+        setNewPB(false);
         setStatus('showing');
     }, []);
 
-    // Playback Logic
     useEffect(() => {
         if (status === 'showing') {
             let i = 0;
             const speed = getFlashSpeed(round);
+            const gridSize = getGridSize(round);
             
-            const interval = setInterval(() => {
+            const timer = setInterval(() => {
                 if (!isComponentMounted.current) return;
                 
                 if (i < sequence.length) {
-                    setActiveTile(sequence[i]);
-                    // Clear after a short delay
+                    const tileIdx = sequence[i];
+                    setActiveTile(tileIdx);
+                    if (round > 10) playTileSound(tileIdx, gridSize);
+                    
                     setTimeout(() => {
                         if (isComponentMounted.current) setActiveTile(null);
-                    }, speed * 0.7);
+                    }, speed * 0.6);
                     i++;
                 } else {
-                    clearInterval(interval);
+                    clearInterval(timer);
                     setStatus('playing');
                 }
             }, speed);
             
-            return () => clearInterval(interval);
+            return () => clearInterval(timer);
         }
     }, [status, sequence, round]);
 
     const handleTileClick = (index: number) => {
         if (status !== 'playing' || activeTile !== null) return;
 
-        // Feedback
+        const gridSize = getGridSize(round);
         setActiveTile(index);
+        if (round > 10) playTileSound(index, gridSize);
         setTimeout(() => setActiveTile(null), 150);
 
         if (index === sequence[playerIndex]) {
-            // Correct
             if (playerIndex === sequence.length - 1) {
-                // Round Complete
                 setStatus('success');
-                setTimeout(() => nextRound(), 800);
+                setTimeout(() => {
+                    const nextR = round + 1;
+                    setRound(nextR);
+                    setSequence(prev => [...prev, generateNextTile(getGridSize(nextR))]);
+                    setPlayerIndex(0);
+                    setStatus('showing');
+                }, 800);
             } else {
                 setPlayerIndex(prev => prev + 1);
             }
         } else {
-            // Mistake
             handleGameOver();
         }
     };
 
-    const nextRound = () => {
-        const nextR = round + 1;
-        const newTile = generateNextTile(getGridSize(nextR));
-        setRound(nextR);
-        setSequence(prev => [...prev, newTile]);
-        setPlayerIndex(0);
-        setStatus('showing');
-    };
-
     const handleGameOver = async () => {
         setStatus('gameOver');
-        const finalScore = round;
+        const score = round;
         
         if (user && firestore) {
-            const newHighScore = Math.max(highScore, finalScore);
-            setHighScore(newHighScore);
-            
-            const statsRef = doc(firestore, 'users', user.uid, 'gameStats', 'memory');
-            await setDoc(statsRef, {
-                highScore: newHighScore,
-                totalGames: (highScore ? 1 : 1), // Simplified
-                lastPlayed: serverTimestamp()
-            }, { merge: true });
+            if (score > personalBest) {
+                setPersonalBest(score);
+                setNewPB(true);
+                await setDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'patternRecall'), {
+                    personalBest: score,
+                    lastPlayed: serverTimestamp()
+                }, { merge: true });
 
-            // Leaderboard update
-            if (finalScore > 5) { // Only log meaningful scores
-                const leadRef = doc(firestore, 'leaderboards', 'memory', 'global', user.uid);
-                await setDoc(leadRef, {
+                await setDoc(doc(firestore, 'leaderboards', 'patternRecall', 'scores', user.uid), {
+                    userId: user.uid,
                     displayName: user.displayName || 'Anonymous',
-                    score: finalScore,
+                    score: score,
                     timestamp: serverTimestamp()
                 });
             }
         }
     };
+
+    const gridSize = getGridSize(round);
 
     return (
         <div className={cn(
@@ -137,20 +131,20 @@ export default function MemorySoloPage() {
             status === 'gameOver' ? "bg-red-950/20" : "bg-background"
         )}>
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 relative z-10">
-                <Button variant="ghost" onClick={() => router.push('/gaming/memory')} className="hover:bg-muted">
+                <Button variant="ghost" onClick={() => router.push('/gaming/memory')} className="hover:bg-muted rounded-full">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Quit
                 </Button>
                 <div className="text-center">
                     <h2 className="text-2xl font-black italic uppercase tracking-tighter text-pink-500">
                         ROUND {round}
                     </h2>
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                        {status === 'showing' ? "Watch Carefully" : "Your Turn"}
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-black">
+                        {status === 'showing' ? "Watch sequence" : (status === 'playing' ? "Your turn" : "Grid Offline")}
                     </p>
                 </div>
                 <div className="flex flex-col items-end">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground">High Score</span>
-                    <span className="font-mono font-black text-xl text-primary">{highScore}</span>
+                    <span className="text-[10px] font-black uppercase text-muted-foreground">PB</span>
+                    <span className="font-mono font-black text-xl text-primary">{personalBest}</span>
                 </div>
             </header>
 
@@ -161,17 +155,17 @@ export default function MemorySoloPage() {
                              <Brain className="h-24 w-24 text-pink-500 opacity-20" />
                              <Sparkles className="absolute -top-2 -right-2 h-8 w-8 text-yellow-400 animate-pulse" />
                         </div>
-                        <h2 className="text-4xl font-black italic uppercase tracking-tighter">Ready?</h2>
-                        <p className="text-muted-foreground max-w-xs mx-auto">Follow the pattern as it grows. Speed increases every few rounds!</p>
-                        <Button size="lg" className="h-16 px-12 rounded-full text-xl bg-pink-500 hover:bg-pink-600 shadow-xl shadow-pink-500/20" onClick={startGame}>
-                            Start Marathon
+                        <h2 className="text-4xl font-black italic uppercase tracking-tighter">Enter Marathon</h2>
+                        <p className="text-muted-foreground max-w-xs mx-auto font-medium">Follow the sequence. Speed increases and grid expands as you progress!</p>
+                        <Button size="lg" className="h-16 px-12 rounded-full text-xl bg-pink-500 hover:bg-pink-600 shadow-xl shadow-pink-500/20 font-black italic uppercase tracking-tighter" onClick={startGame}>
+                            Start Training
                         </Button>
                     </div>
                 ) : (
                     <div 
                         className={cn(
-                            "grid gap-3 p-4 rounded-3xl border-4 transition-all duration-300 shadow-2xl",
-                            status === 'showing' ? "bg-muted/50 border-muted" : "bg-card border-primary/20",
+                            "grid gap-3 p-4 rounded-3xl border-4 transition-all duration-300 shadow-2xl bg-card",
+                            status === 'showing' ? "border-muted" : "border-pink-500/20",
                             status === 'gameOver' && "animate-shake border-red-500"
                         )}
                         style={{ 
@@ -180,14 +174,15 @@ export default function MemorySoloPage() {
                             aspectRatio: '1/1'
                         }}
                     >
-                        {Array.from({ length: totalTiles }).map((_, i) => (
+                        {Array.from({ length: gridSize * gridSize }).map((_, i) => (
                             <button
                                 key={i}
                                 onClick={() => handleTileClick(i)}
+                                disabled={status !== 'playing' || activeTile !== null}
                                 className={cn(
                                     "rounded-2xl transition-all duration-150 relative overflow-hidden",
                                     activeTile === i 
-                                        ? cn(GRID_COLORS[i % GRID_COLORS.length], "scale-95 shadow-[0_0_30px_rgba(255,255,255,0.4)] brightness-125") 
+                                        ? cn(GRID_COLORS[i % GRID_COLORS.length], "scale-95 shadow-[0_0_40px_rgba(255,255,255,0.6)] brightness-125 z-10") 
                                         : "bg-muted hover:bg-muted/80"
                                 )}
                             />
@@ -199,26 +194,23 @@ export default function MemorySoloPage() {
             {status === 'gameOver' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-6 animate-in fade-in duration-500">
                     <Card className="max-w-sm w-full bg-background p-10 text-center space-y-8 rounded-3xl border-4 border-red-500/20 shadow-2xl scale-110">
+                        {newPB && (
+                            <div className="bg-yellow-400 text-yellow-950 font-black italic uppercase text-xs py-1.5 px-4 rounded-full w-fit mx-auto animate-bounce tracking-widest shadow-lg">
+                                New Personal Best! 🎉
+                            </div>
+                        )}
                         <div>
                              <AlertTriangle className="h-20 w-20 text-red-500 mx-auto mb-4" />
-                             <h2 className="text-5xl font-black italic uppercase tracking-tighter text-red-500">MISTAKE!</h2>
-                             <p className="text-muted-foreground font-bold mt-2">You reached Round {round}</p>
+                             <h2 className="text-5xl font-black italic uppercase tracking-tighter text-red-500 leading-none">MISTAKE!</h2>
+                             <p className="text-muted-foreground font-bold mt-4 uppercase tracking-widest text-sm">Failed on Round {round}</p>
                         </div>
                         
-                        <div className="bg-muted p-4 rounded-2xl border">
-                            <p className="text-xs font-black uppercase text-muted-foreground mb-1">Session Summary</p>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm font-bold">Sequence Length</span>
-                                <span className="text-xl font-black">{sequence.length}</span>
-                            </div>
-                        </div>
-
                         <div className="grid gap-3">
-                            <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary" onClick={startGame}>
+                            <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary font-black italic uppercase tracking-tighter" onClick={startGame}>
                                 <RefreshCcw className="h-6 w-6" /> Try Again
                             </Button>
-                            <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/gaming/memory')}>
-                                Exit to Hub
+                            <Button variant="ghost" className="w-full text-muted-foreground font-black uppercase italic tracking-tighter" onClick={() => router.push('/gaming/memory')}>
+                                Exit to Lobby
                             </Button>
                         </div>
                     </Card>
