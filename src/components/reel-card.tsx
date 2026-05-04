@@ -1,3 +1,4 @@
+
 'use client';
 
 import { type Reel } from "@/lib/reels-data";
@@ -14,6 +15,11 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 interface ReelCardProps {
     reel: Reel;
 }
+
+/**
+ * @fileOverview Immersive Reel Component.
+ * Optimized with error handling and dynamic profile routing.
+ */
 
 export function ReelCard({ reel }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -101,6 +107,7 @@ export function ReelCard({ reel }: ReelCardProps) {
             if (entry.isIntersecting) {
               video.muted = isMuted;
               video.play().then(() => setIsPlaying(true)).catch(() => {
+                  // Fallback for strict browser policies
                   video.muted = true;
                   setIsMuted(true);
                   video.play().then(() => setIsPlaying(true)).catch(() => {});
@@ -130,10 +137,10 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     if (videoError) {
         return (
-            <div className="h-full w-full bg-slate-900 flex flex-col items-center justify-center text-white gap-4 p-8 text-center">
+            <div className="h-full w-full bg-slate-900 flex flex-col items-center justify-center text-white gap-4 p-8 text-center border-x border-white/5">
                 <AlertCircle className="h-12 w-12 text-slate-500" />
                 <p className="text-sm font-bold uppercase tracking-widest opacity-60">Video unavailable</p>
-                <p className="text-xs text-slate-400">This reel couldn't be loaded from the storage bucket.</p>
+                <p className="text-xs text-slate-400">This content couldn't be streamed. Swipe for the next Reel.</p>
             </div>
         );
     }

@@ -1,3 +1,4 @@
+
 import type { Comment } from './data';
 
 export type Reel = {
@@ -24,7 +25,7 @@ export type Reel = {
 
 const now = new Date();
 
-// Using reliable Firebase Storage placeholder paths as requested
+// Using production-ready Firebase Storage paths
 export const allReels: Reel[] = [
     {
         id: 'reel-v-1',

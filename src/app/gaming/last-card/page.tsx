@@ -9,18 +9,29 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Layers, User, Users, Play, ArrowLeft, Loader2, Settings2, ShieldAlert, Info, Zap, AlertTriangle } from 'lucide-react';
+import { Layers, User, Users, Play, ArrowLeft, Loader2, Settings2, Info, Zap, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { createDeck, shuffle } from '@/lib/last-card-logic';
+import { createDeck } from '@/lib/last-card-logic';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+/**
+ * @fileOverview Lobby for Last Card game.
+ * Hardened with robust null-checks and error handling to prevent 500 errors.
+ */
 
 export default function LastCardLobby() {
     const [joinCode, setJoinCode] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [startCards, setStartCards] = useState(5);
     const [botCount, setBotCount] = useState(1);
-    const { firestore, user } = useFirebase();
+    
+    // Safety check for Firebase context
+    const firebase = useFirebase();
+    const firestore = firebase?.firestore;
+    const user = firebase?.user;
+    
     const router = useRouter();
     const { toast } = useToast();
 
@@ -33,65 +44,69 @@ export default function LastCardLobby() {
         }
 
         setIsCreating(true);
-        const code = generateCode();
-        const deck = createDeck();
-        
-        // Deal cards
-        const myName = user?.displayName || 'Player 1';
-        const myAvatar = user?.photoURL || 'https://picsum.photos/seed/guest/200';
-        const myId = user?.uid || 'guest-' + Date.now();
-
-        const players = [{
-            id: myId,
-            name: myName,
-            avatar: myAvatar,
-            hand: deck.splice(0, startCards),
-            isBot: false
-        }];
-
-        if (mode === 'solo') {
-            for (let i = 0; i < botCount; i++) {
-                players.push({
-                    id: `bot-${i + 1}`,
-                    name: `Estel Bot ${i + 1}`,
-                    avatar: `https://picsum.photos/seed/bot${i}/200`,
-                    hand: deck.splice(0, startCards),
-                    isBot: true
-                });
+        try {
+            const code = generateCode();
+            const deck = createDeck();
+            
+            if (!deck || deck.length === 0) {
+                throw new Error("Failed to generate game deck.");
             }
-        }
 
-        const gameData = {
-            code,
-            status: mode === 'solo' ? 'playing' : 'waiting',
-            turnIndex: 0,
-            direction: 1,
-            currentSuit: deck[deck.length - 1].suit,
-            discardPile: [deck.pop()!],
-            drawPile: deck,
-            penaltyStack: 0,
-            players,
-            createdAt: Date.now(), // Use standard TS for non-logged in stability
-            lastCardClaimed: {},
-            hostId: myId,
-            mode
-        };
+            const myName = user?.displayName || 'Player 1';
+            const myAvatar = user?.photoURL || 'https://picsum.photos/seed/guest/200';
+            const myId = user?.uid || 'guest-' + Date.now();
 
-        if (user && firestore) {
-            try {
+            const players = [{
+                id: myId,
+                name: myName,
+                avatar: myAvatar,
+                hand: deck.splice(0, startCards),
+                isBot: false
+            }];
+
+            if (mode === 'solo') {
+                for (let i = 0; i < botCount; i++) {
+                    players.push({
+                        id: `bot-${i + 1}`,
+                        name: `Estel Bot ${i + 1}`,
+                        avatar: `https://picsum.photos/seed/bot${i}/200`,
+                        hand: deck.splice(0, startCards),
+                        isBot: true
+                    });
+                }
+            }
+
+            const gameData = {
+                code,
+                status: mode === 'solo' ? 'playing' : 'waiting',
+                turnIndex: 0,
+                direction: 1,
+                currentSuit: deck[deck.length - 1]?.suit || 'H',
+                discardPile: [deck.pop()!],
+                drawPile: deck,
+                penaltyStack: 0,
+                players,
+                createdAt: Date.now(),
+                lastCardClaimed: {},
+                hostId: myId,
+                mode
+            };
+
+            if (user && firestore) {
                 await setDoc(doc(firestore, 'lastCardGames', code), {
                     ...gameData,
                     createdAt: serverTimestamp()
                 });
                 router.push(`/gaming/last-card/${code}`);
-            } catch (e) {
-                toast({ variant: 'destructive', title: 'Failed to create game' });
-                setIsCreating(false);
+            } else {
+                // Local Session Simulation for Guests
+                localStorage.setItem(`game_${code}`, JSON.stringify(gameData));
+                router.push(`/gaming/last-card/${code}?local=true`);
             }
-        } else {
-            // Local Session Simulation for Guests
-            localStorage.setItem(`game_${code}`, JSON.stringify(gameData));
-            router.push(`/gaming/last-card/${code}?local=true`);
+        } catch (e: any) {
+            console.error("Game Creation Error:", e);
+            toast({ variant: 'destructive', title: 'Failed to create game', description: e.message || "An unexpected error occurred." });
+            setIsCreating(false);
         }
     };
 
