@@ -13,46 +13,50 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth, useUser, useFirestore, setDocumentNonBlocking } from "@/firebase";
-import { initiateAnonymousSignIn, initiateEmailSignIn } from "@/firebase/non-blocking-login";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
 import { doc, serverTimestamp } from "firebase/firestore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Separator } from "@/components/ui/separator";
-
-const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
-      <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z" />
-      <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z" />
-      <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.222,0-9.617-3.26-11.283-7.94l-6.522,5.025C9.505,39.556,16.227,44,24,44z" />
-      <path fill="#1976D2" d="M43.611,20.083L43.595,20L24,20v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C42.02,35.622,44,30.032,44,24C44,22.659,43.862,21.35,43.611,20.083z" />
-    </svg>
-  );
-
+import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
+  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = (e: FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    initiateEmailSignIn(auth, email, password);
-    router.push("/");
+    if (!auth) return;
+    setIsLoading(true);
+    
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      // Set a dummy cookie for the middleware prototype
+      document.cookie = "session=true; path=/";
+      router.push("/");
+      toast({ title: "Welcome back! 🌿" });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Login Failed", description: "Invalid email or password." });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleGoogleSignIn = async () => {
     if (!auth || !firestore) return;
-    const provider = new GoogleAuthProvider();
     try {
+      const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       
-      // Create user document in Firestore if it doesn't exist (merge to be safe)
       const userDocRef = doc(firestore, 'users', user.uid);
       await setDocumentNonBlocking(userDocRef, {
         id: user.uid,
@@ -62,125 +66,61 @@ export default function LoginPage() {
         createdAt: serverTimestamp(),
       }, { merge: true });
 
+      document.cookie = "session=true; path=/";
       router.push("/");
+      toast({ title: "Successfully logged in with Google ✨" });
     } catch (error) {
       console.error("Google Sign-In Error:", error);
     }
   };
 
-  const handleGuestSignIn = () => {
-    if (!auth) return;
-    initiateAnonymousSignIn(auth);
-    router.push("/");
-  }
-
-  const handleLogout = () => {
-    auth.signOut();
-    router.push("/");
-  }
-
-  if (isUserLoading) {
-    return (
-        <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
-            <Card className="w-full max-w-sm">
-                <CardHeader>
-                    <CardTitle className="text-2xl font-headline">Loading...</CardTitle>
-                </CardHeader>
-            </Card>
-        </div>
-    )
-  }
-
-  if (user) {
-    return (
-        <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle className="text-2xl font-headline">You are already logged in</CardTitle>
-            <CardDescription>
-                You are logged in as {user.isAnonymous ? 'a guest' : user.email}.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" onClick={handleLogout}>Log out</Button>
-            <Button className="w-full" variant="outline" asChild>
-                <Link href="/">Go to Home</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-    )
-  }
+  if (isUserLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
   return (
-    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-2xl font-headline">Login</CardTitle>
+    <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center p-4">
+      <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden">
+        <CardHeader className="bg-primary/5 pb-8">
+          <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Sign In</CardTitle>
           <CardDescription>
-            Enter your details below to login to your account.
+            Join the Simu Ze2 marketplace ecosystem.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
-            <Button className="w-full" onClick={handleGuestSignIn} variant="secondary">Continue as Guest</Button>
-            <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                    Or with email
-                    </span>
-                </div>
-            </div>
+        <CardContent className="grid gap-4 p-8">
             <form onSubmit={handleLogin} className="grid gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input 
-                        id="email" 
-                        type="email" 
-                        placeholder="m@example.com" 
-                        required 
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
+                    <Input id="email" type="email" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl h-11" />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input 
-                        id="password" 
-                        type="password" 
-                        required 
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
+                    <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl h-11" />
                 </div>
-                <Button className="w-full" type="submit">Sign in</Button>
+                <Button className="w-full h-12 rounded-xl font-bold" type="submit" disabled={isLoading}>
+                    {isLoading ? "Authenticating..." : "Sign In"}
+                </Button>
             </form>
-        </CardContent>
-         <div className="relative mb-6">
-            <div className="absolute inset-0 flex items-center">
-                <Separator />
+            <div className="relative my-4">
+                <div className="absolute inset-0 flex items-center"><Separator /></div>
+                <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">Or continue with</span></div>
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                Or
-                </span>
-            </div>
-        </div>
-        <CardFooter className="flex flex-col gap-4">
-            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-                <GoogleIcon className="mr-2 h-4 w-4" />
-                Sign in with Google
+            <Button variant="outline" className="w-full h-12 rounded-xl" onClick={handleGoogleSignIn}>
+                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c1.61-3.21 2.51-7.48 2.51-11.36z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.16H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.84l3.66-2.75z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.16l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                Google
             </Button>
-            <div className="text-center text-sm">
-              Don&apos;t have an account?{" "}
-              <Link href="/signup" className="underline">
-                Sign up
-              </Link>
-            </div>
+        </CardContent>
+        <CardFooter className="bg-muted/30 p-6 flex flex-col gap-2">
+            <p className="text-center text-xs text-muted-foreground">
+                By signing in, you agree to our <Link href="/terms" className="underline hover:text-primary">Terms of Service</Link>.
+            </p>
+            <p className="text-center text-sm">
+              New here? <Link href="/signup" className="underline font-bold text-primary">Create an account</Link>
+            </p>
         </CardFooter>
       </Card>
     </div>
   );
+}
+
+function Loader2({ className }: any) {
+    return <svg className={cn("animate-spin h-8 w-8 text-primary", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }

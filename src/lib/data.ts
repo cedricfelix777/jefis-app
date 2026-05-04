@@ -13,6 +13,29 @@ export type JefisTag = {
   details: string;
 };
 
+export type Seller = {
+    id: string;
+    displayName: string;
+    avatarUrl: string;
+    avatarHint: string;
+    verifiedStatus: boolean;
+    totalSales: number;
+    averageRating: number;
+    reviewCount: number;
+    joinedAt: string;
+    location: string;
+    contact: string;
+};
+
+export type Review = {
+  id: string;
+  buyerId: string;
+  buyerName: string;
+  rating: number;
+  text: string;
+  timestamp: any;
+};
+
 export type Product = {
   id: string;
   category: 'Phone' | 'Laptop' | 'Accessory' | 'Appliance' | 'Furniture' | 'Clothes' | 'Shoes' | 'Hardware' | 'PC' | 'Gadget' | 'Cars and Motors' | 'Services' | 'Construction' | 'Decoratives' | 'Stays & Eats' | 'Consulting';
@@ -21,18 +44,8 @@ export type Product = {
   model: string;
   price: number;
   currency: string;
-  seller: {
-    id:string;
-    name: string;
-    location: string;
-    contact: string;
-    avatarUrl: string;
-    avatarHint: string;
-    verificationStatus: 'verified' | 'new' | 'unverified';
-    rating?: number;
-    totalSales?: number;
-    joinedAt?: string;
-  };
+  userId?: string;
+  seller: Seller;
   imageUrls: string[];
   imageHints: string[];
   storage: string;
@@ -43,15 +56,6 @@ export type Product = {
   postedAt: string;
   likes: number;
   jefisTags?: JefisTag[];
-};
-
-export type Review = {
-  id: string;
-  buyerId: string;
-  buyerName: string;
-  rating: number;
-  text: string;
-  timestamp: string;
 };
 
 export type Comment = {
@@ -81,6 +85,75 @@ export type SubCategory = {
   name: string;
   query: string;
 }
+
+// ... SubCategory exports (omitted for brevity, assume they exist)
+
+export const products: Product[] = [
+  {
+    id: '1',
+    category: 'Phone',
+    brand: 'Pixel',
+    model: '8 Pro',
+    price: 1900000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-3',
+      displayName: 'Gadget World',
+      location: 'Dar es Salaam',
+      contact: '+255712345678',
+      avatarUrl: findImage('user-3'),
+      avatarHint: findImageHint('user-3'),
+      verifiedStatus: true,
+      averageRating: 4.9,
+      reviewCount: 124,
+      totalSales: 450,
+      joinedAt: '2023-01-15'
+    },
+    imageUrls: [findImage('phone-1-a'), findImage('phone-1-b'), findImage('phone-1-c')],
+    imageHints: [findImageHint('phone-1-a'), findImageHint('phone-1-b'), findImageHint('phone-1-c')],
+    storage: '256GB',
+    condition: 'Used',
+    status: 'available',
+    color: 'Obsidian',
+    description: 'The latest Pixel phone with the best camera and AI features. Barely used, in pristine condition.',
+    postedAt: '2024-07-29T10:00:00Z',
+    likes: 25,
+  },
+  {
+    id: '14',
+    category: 'Cars and Motors',
+    subCategory: 'cars',
+    brand: 'Toyota',
+    model: 'RAV4',
+    price: 45000000,
+    currency: 'TZS',
+    seller: {
+      id: 'seller-2',
+      displayName: 'Auto Deals TZ',
+      location: 'Mwanza',
+      contact: '+255723456789',
+      avatarUrl: findImage('user-2'),
+      avatarHint: findImageHint('user-2'),
+      verifiedStatus: true,
+      averageRating: 4.7,
+      reviewCount: 42,
+      totalSales: 89,
+      joinedAt: '2022-11-20'
+    },
+    imageUrls: [
+      'https://picsum.photos/seed/car1/800/600',
+      'https://picsum.photos/seed/car1-interior/800/600'
+    ],
+    imageHints: ['suv car', 'car interior'],
+    storage: '2018 Model',
+    condition: 'Used',
+    status: 'available',
+    color: 'Pearl White',
+    description: 'A reliable and fuel-efficient Toyota RAV4. Perfect for city and upcountry drives.',
+    postedAt: '2024-07-30T08:00:00Z',
+    likes: 58,
+  }
+];
 
 export const carSubCategories: Record<string, SubCategory> = {
   'all': { name: 'All Vehicles', query: '' },
@@ -188,98 +261,3 @@ export const hardwareSubCategories: Record<string, SubCategory> = {
   'electrical': { name: 'Electrical', query: 'electrical' },
   'paint': { name: 'Paint', query: 'paint' },
 };
-
-export const products: Product[] = [
-  {
-    id: '1',
-    category: 'Phone',
-    brand: 'Pixel',
-    model: '8 Pro',
-    price: 1900000,
-    currency: 'TZS',
-    seller: {
-      id: 'seller-3',
-      name: 'Gadget World',
-      location: 'Dar es Salaam',
-      contact: '+255712345678',
-      avatarUrl: findImage('user-3'),
-      avatarHint: findImageHint('user-3'),
-      verificationStatus: 'verified',
-      rating: 4.9,
-      totalSales: 450,
-      joinedAt: '2023-01-15'
-    },
-    imageUrls: [findImage('phone-1-a'), findImage('phone-1-b'), findImage('phone-1-c')],
-    imageHints: [findImageHint('phone-1-a'), findImageHint('phone-1-b'), findImageHint('phone-1-c')],
-    storage: '256GB',
-    condition: 'Used',
-    status: 'available',
-    color: 'Obsidian',
-    description: 'The latest Pixel phone with the best camera and AI features. Barely used, in pristine condition.',
-    postedAt: '2024-07-29T10:00:00Z',
-    likes: 25,
-  },
-  {
-    id: '14',
-    category: 'Cars and Motors',
-    subCategory: 'cars',
-    brand: 'Toyota',
-    model: 'RAV4',
-    price: 45000000,
-    currency: 'TZS',
-    seller: {
-      id: 'seller-2',
-      name: 'Auto Deals TZ',
-      location: 'Mwanza',
-      contact: '+255723456789',
-      avatarUrl: findImage('user-2'),
-      avatarHint: findImageHint('user-2'),
-      verificationStatus: 'verified',
-      rating: 4.7,
-      totalSales: 89,
-      joinedAt: '2022-11-20'
-    },
-    imageUrls: [
-      'https://picsum.photos/seed/car1/800/600',
-      'https://picsum.photos/seed/car1-interior/800/600',
-      'https://picsum.photos/seed/car1-side/800/600'
-    ],
-    imageHints: ['suv car', 'car interior', 'suv side'],
-    storage: '2018 Model',
-    condition: 'Used',
-    status: 'available',
-    color: 'Pearl White',
-    description: 'A reliable and fuel-efficient Toyota RAV4. Well-maintained with full service history. Perfect for city and upcountry drives.',
-    postedAt: '2024-07-30T08:00:00Z',
-    likes: 58,
-  },
-  {
-    id: '7',
-    category: 'PC',
-    brand: 'Apple',
-    model: 'MacBook Air M2',
-    price: 3200000,
-    currency: 'TZS',
-    seller: {
-      id: 'seller-1',
-      name: 'Apple Resellers TZ',
-      location: 'Arusha',
-      contact: '+255734567890',
-      avatarUrl: findImage('user-1'),
-      avatarHint: findImageHint('user-1'),
-      verificationStatus: 'verified',
-      rating: 4.8,
-      totalSales: 210,
-      joinedAt: '2023-05-10'
-    },
-    imageUrls: [findImage('laptop-1')],
-    imageHints: [findImageHint('laptop-1')],
-    storage: '256GB',
-    condition: 'New',
-    status: 'available',
-    color: 'Midnight',
-    description: 'Brand new MacBook Air with the powerful M2 chip. Lightweight, fast, and perfect for professionals.',
-    postedAt: '2024-07-27T12:00:00Z',
-    likes: 18,
-  }
-];
