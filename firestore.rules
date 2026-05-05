@@ -43,6 +43,7 @@ service cloud.firestore {
       match /tasks/{taskId} { allow read, write: if isOwner(userId); }
       match /noteFolders/{folderId} { allow read, write: if isOwner(userId); }
       match /notes/{noteId} { allow read, write: if isOwner(userId); }
+      match /blocked/{blockedId} { allow read, write: if isOwner(userId); }
     }
 
     match /sellers/{sellerId} {
@@ -82,11 +83,12 @@ service cloud.firestore {
     }
 
     // Leaderboards: Publicly readable scores for community engagement
-    match /leaderboards/{allPaths=**} {
+    match /leaderboards/{leaderboardId} {
       allow read: if true;
-    }
-    match /leaderboards/{leaderboardId}/scores/{userId} {
-      allow write: if isOwner(userId);
+      match /scores/{scoreId} {
+        allow read: if true;
+        allow write: if isOwner(scoreId);
+      }
     }
 
     match /phoneListings/{listingId} { 
@@ -118,6 +120,16 @@ service cloud.firestore {
         match /chat/{msgId} {
             allow read, write: if isSignedIn();
         }
+    }
+
+    // Checkers Rooms
+    match /checkers_rooms/{roomCode} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Last Card Rooms
+    match /lastcard_rooms/{roomCode} {
+      allow read, write: if isSignedIn();
     }
   }
 }
