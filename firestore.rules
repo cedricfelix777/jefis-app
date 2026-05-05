@@ -82,12 +82,12 @@ service cloud.firestore {
     }
 
     // Leaderboards: Publicly readable scores for community engagement
-    match /leaderboards/{leaderboardId} {
+    match /leaderboards/{allPaths=**} {
       allow read: if true;
-      match /scores/{scoreId} {
-        allow read: if true;
-        allow write: if isOwner(scoreId);
-      }
+    }
+    
+    match /leaderboards/{leaderboardId}/scores/{scoreId} {
+      allow write: if isOwner(scoreId);
     }
 
     match /phoneListings/{listingId} { 
