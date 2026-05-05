@@ -1,214 +1,234 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, Gamepad2, User, Trophy, RefreshCcw, Info, Crown, Bot } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { 
-    initializeBoard, 
-    getValidMoves, 
-    applyMove, 
-    getAiMove, 
-    getPieceOwner, 
-    hasJumpsAvailable,
-    getValidJumps,
-    type Board, 
-    type Move 
-} from '@/lib/checkers-logic';
-import { toast } from '@/hooks/use-toast';
+    ArrowLeft, 
+    Gamepad2, 
+    User, 
+    Users, 
+    Plus, 
+    Trophy, 
+    Check, 
+    Copy, 
+    Zap, 
+    Loader2, 
+    ShieldAlert,
+    Brain,
+    Rocket
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, setDoc, getDoc, collection, query, where } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { Progress } from '@/components/ui/progress';
 
-export default function CheckersGame() {
-    const [status, setStatus] = useState<'lobby' | 'playing' | 'finished'>('lobby');
-    const [board, setBoard] = useState<Board>(initializeBoard());
-    const [turn, setTurn] = useState<1 | 2>(1); // 1: Player, 2: AI
-    const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
-    const [winner, setWinner] = useState<number | null>(null);
+const difficultyTiers = [
+    { id: 'simple', label: 'Simple', range: [1, 10], color: 'text-green-500', icon: Zap },
+    { id: 'medium', label: 'Medium', range: [11, 20], color: 'text-amber-500', icon: Brain },
+    { id: 'difficult', label: 'Difficult', range: [21, 30], color: 'text-red-500', icon: Rocket },
+];
+
+export default function CheckersLobby() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const mode = searchParams.get('mode');
+    const [selectedTier, setSelectedTier] = useState<string | null>(null);
+    const [joinCode, setJoinCode] = useState('');
+    const [isActionInProgress, setIsActionInProgress] = useState(false);
+    const { toast } = useToast();
+    const { user, firestore, database } = useFirebase();
 
-    const mustJump = useMemo(() => hasJumpsAvailable(board, turn), [board, turn]);
+    // Progress fetching
+    const progressRef = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        return collection(firestore, 'users', user.uid, 'gameProgress', 'checkers', 'soloLevels');
+    }, [user, firestore]);
+    const { data: progress } = useCollection<any>(progressRef);
+    const completedLevelsCount = progress?.length || 0;
 
-    const validMoves = useMemo(() => {
-        if (selectedSquare === null || turn !== 1 || status !== 'playing') return [];
-        return getValidMoves(board, selectedSquare);
-    }, [selectedSquare, board, turn, status]);
-
-    const handleSquareClick = (index: number) => {
-        if (status !== 'playing' || turn !== 1) return;
-
-        const piece = board[index];
-        const move = validMoves.find(m => m.to === index);
-
-        if (move) {
-            executeMove(move);
-            return;
+    const handleCreateRoom = async () => {
+        if (!user || !database) return;
+        setIsActionInProgress(true);
+        const roomCode = Math.floor(100000 + Math.random() * 900000).toString();
+        try {
+            await setDoc(doc(firestore!, 'checkers_rooms', roomCode), {
+                hostId: user.uid,
+                hostName: user.displayName || 'Player 1',
+                status: 'waiting',
+                turn: 'host',
+                boardState: [], // Initial state handled by the room page
+                createdAt: new Date().toISOString()
+            });
+            router.push(`/gaming/checkers/${roomCode}`);
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Failed to create room" });
+        } finally {
+            setIsActionInProgress(false);
         }
+    };
 
-        if (piece && getPieceOwner(piece) === 1) {
-            // Check if this piece can jump when a jump is mandatory
-            if (mustJump && getValidJumps(board, index).length === 0) {
-                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump!" });
-                return;
-            }
-            setSelectedSquare(index);
+    const handleJoinRoom = async () => {
+        if (!joinCode || !user) return;
+        setIsActionInProgress(true);
+        const roomRef = doc(firestore!, 'checkers_rooms', joinCode);
+        const snap = await getDoc(roomRef);
+        if (snap.exists()) {
+            await setDoc(roomRef, {
+                guestId: user.uid,
+                guestName: user.displayName || 'Player 2',
+                status: 'active'
+            }, { merge: true });
+            router.push(`/gaming/checkers/${joinCode}`);
         } else {
-            setSelectedSquare(null);
+            toast({ variant: 'destructive', title: "Room not found" });
+            setIsActionInProgress(false);
         }
     };
 
-    const executeMove = (move: Move) => {
-        const { newBoard, promoted } = applyMove(board, move);
-        let nextTurn = turn;
-        let nextSelected: number | null = null;
-        let chainReaction = false;
-
-        // Check for multi-jump if captured and NOT promoted
-        if (move.captured !== undefined && !promoted) {
-            const extraJumps = getValidJumps(newBoard, move.to);
-            if (extraJumps.length > 0) {
-                chainReaction = true;
-                nextSelected = move.to;
-                if (turn === 1) toast({ title: "Keep Jumping!", description: "Another capture is available." });
-            }
-        }
-
-        if (!chainReaction) {
-            nextTurn = turn === 1 ? 2 : 1;
-            nextSelected = null;
-        }
-
-        setBoard(newBoard);
-        setTurn(nextTurn);
-        setSelectedSquare(nextSelected);
-
-        // Check for victory (no pieces left for opponent)
-        const hasOpponentPieces = newBoard.some(p => p && getPieceOwner(p) === (nextTurn === 1 ? 2 : 1));
-        if (!hasOpponentPieces) {
-            setStatus('finished');
-            setWinner(turn);
-        }
-    };
-
-    // AI Turn Effect
-    useEffect(() => {
-        if (status === 'playing' && turn === 2) {
-            const timer = setTimeout(() => {
-                const move = getAiMove(board, 2, 'medium');
-                if (move) {
-                    executeMove(move);
-                } else {
-                    // AI has no moves, player wins
-                    setStatus('finished');
-                    setWinner(1);
-                }
-            }, 800);
-            return () => clearTimeout(timer);
-        }
-    }, [turn, status, board]);
-
-    if (status === 'lobby') {
+    if (!mode) {
         return (
-            <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 text-center">
-                <Button variant="ghost" className="mb-8" onClick={() => router.push('/gaming')}><ArrowLeft className="mr-2 h-4 w-4" /> Exit</Button>
-                <div className="bg-primary/10 p-6 rounded-full inline-block mb-4 relative">
-                    <Gamepad2 className="h-16 w-16 text-primary" />
-                    <div className="absolute -top-1 -right-1 bg-red-500 h-6 w-6 rounded-full border-2 border-background animate-pulse" />
+            <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 text-center space-y-12">
+                <Button variant="ghost" onClick={() => router.push('/gaming')} className="mb-4"><ArrowLeft className="mr-2 h-4 w-4" /> Gaming Zone</Button>
+                <div className="space-y-4">
+                    <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary">Checkers</h1>
+                    <p className="text-muted-foreground">Select your battle arena</p>
                 </div>
-                <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary mb-2">Classic Checkers</h1>
-                <p className="text-muted-foreground mb-12 max-w-md mx-auto">Master the diagonals. Jumps are mandatory, strategy is essential. Play against Estel AI now.</p>
-                
-                <div className="grid md:grid-cols-2 gap-8 mb-12">
-                    <Card className="border-primary/20 bg-primary/5">
-                        <CardHeader><CardTitle className="flex items-center gap-2 uppercase tracking-tighter"><Info className="h-5 w-5" /> Rules</CardTitle></CardHeader>
-                        <CardContent className="text-left text-sm space-y-2 font-medium opacity-80">
-                            <li>Jumps are mandatory if available!</li>
-                            <li>"Sucking Down": Capture as many as you can in one turn.</li>
-                            <li>Reach the back row to promote to a KING.</li>
-                            <li>Kings move and jump backwards.</li>
-                        </CardContent>
+
+                <div className="grid md:grid-cols-2 gap-8">
+                    <Card className="hover:shadow-2xl transition-all cursor-pointer group rounded-[2.5rem] border-2 border-transparent hover:border-primary/20 overflow-hidden" onClick={() => router.push('?mode=solo')}>
+                        <div className="h-48 bg-primary/5 flex items-center justify-center relative">
+                            <Brain className="h-20 w-20 text-primary transition-transform group-hover:scale-110" />
+                        </div>
+                        <CardHeader>
+                            <CardTitle className="text-2xl font-black uppercase italic tracking-tighter">Solo vs AI</CardTitle>
+                            <CardDescription>Conquer 30 levels of tactical challenges.</CardDescription>
+                        </CardHeader>
                     </Card>
-                    <Card className="flex flex-col justify-center items-center p-8 bg-card shadow-2xl rounded-[2.5rem] border-2 border-primary/10">
-                        <User className="h-12 w-12 mb-4 opacity-20" />
-                        <h2 className="text-xl font-black uppercase italic tracking-tighter mb-6">Solo Practice</h2>
-                        <Button size="lg" className="w-full h-16 rounded-2xl text-xl font-black uppercase tracking-widest shadow-xl" onClick={() => setStatus('playing')}>Start Practice</Button>
+
+                    <Card className="hover:shadow-2xl transition-all cursor-pointer group rounded-[2.5rem] border-2 border-transparent hover:border-blue-500/20 overflow-hidden" onClick={() => router.push('?mode=multiplayer')}>
+                        <div className="h-48 bg-blue-500/5 flex items-center justify-center relative">
+                            <Users className="h-20 w-20 text-blue-500 transition-transform group-hover:scale-110" />
+                        </div>
+                        <CardHeader>
+                            <CardTitle className="text-2xl font-black uppercase italic tracking-tighter">Play with Friend</CardTitle>
+                            <CardDescription>Invite someone via code for a live duel.</CardDescription>
+                        </CardHeader>
                     </Card>
                 </div>
             </div>
         );
     }
 
-    return (
-        <div className="container max-w-5xl mx-auto py-8 px-4 pb-32 flex flex-col items-center">
-            <header className="w-full flex items-center justify-between mb-12">
-                <Button variant="ghost" onClick={() => setStatus('lobby')}><ArrowLeft className="mr-2 h-4 w-4" /> Quit Game</Button>
-                <div className="flex flex-col items-center">
-                    <div className="flex items-center gap-4 bg-muted/50 px-6 py-2 rounded-full border shadow-inner">
-                        <div className={cn("flex items-center gap-2 transition-all", turn === 1 ? "text-rose-600 scale-110 font-black" : "opacity-40")}>
-                            <div className="h-3 w-3 rounded-full bg-rose-700 shadow-sm" /> YOU
+    if (mode === 'solo') {
+        if (!selectedTier) {
+            return (
+                <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 text-center">
+                    <Button variant="ghost" onClick={() => router.push('?')}><ArrowLeft className="mr-2 h-4 w-4" /> Mode Selection</Button>
+                    <div className="space-y-2">
+                        <h2 className="text-4xl font-black uppercase italic tracking-tighter">Choose Difficulty</h2>
+                        <div className="flex items-center justify-center gap-4">
+                             <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-primary border border-primary/20">
+                                 {completedLevelsCount} / 30 Levels Mastered
+                             </div>
                         </div>
-                        <div className="h-4 w-px bg-border" />
-                        <div className={cn("flex items-center gap-2 transition-all", turn === 2 ? "text-yellow-600 scale-110 font-black" : "opacity-40")}>
-                            {turn === 2 && <Bot className="h-4 w-4 animate-pulse" />} ESTEL AI <div className="h-3 w-3 rounded-full bg-yellow-400 shadow-sm" />
-                        </div>
+                        <Progress value={(completedLevelsCount / 30) * 100} className="h-2 mt-4" />
                     </div>
-                    {mustJump && turn === 1 && (
-                        <p className="text-[10px] font-black uppercase text-red-500 mt-2 animate-pulse flex items-center gap-1">
-                            <Info className="h-3 w-3" /> Capture Mandatory!
-                        </p>
-                    )}
-                </div>
-                <Button variant="outline" size="icon" onClick={() => { setBoard(initializeBoard()); setTurn(1); setWinner(null); }}><RefreshCcw /></Button>
-            </header>
 
-            <div className="relative group p-4 bg-slate-800 rounded-[2.5rem] shadow-[0_40px_100px_rgba(0,0,0,0.4)] border-[12px] border-slate-700">
-                <div className="grid grid-cols-8 gap-0 w-[min(90vw,480px)] aspect-square bg-slate-900 rounded-xl overflow-hidden">
-                    {board.map((piece, i) => {
-                        const row = Math.floor(i / 8);
-                        const col = i % 8;
-                        const isDark = (row + col) % 2 !== 0;
-                        const isSelected = selectedSquare === i;
-                        const isValidMove = validMoves.some(m => m.to === i);
+                    <div className="grid gap-4">
+                        {difficultyTiers.map((tier) => (
+                            <Button 
+                                key={tier.id}
+                                variant="outline" 
+                                className={cn("h-24 rounded-3xl border-2 flex items-center justify-between px-8 text-xl font-black uppercase italic tracking-tighter", tier.color)}
+                                onClick={() => setSelectedTier(tier.id)}
+                            >
+                                <div className="flex items-center gap-4">
+                                    <tier.icon className="h-8 w-8" />
+                                    <span>{tier.label}</span>
+                                </div>
+                                <span className="text-xs opacity-60">Lvl {tier.range[0]}-{tier.range[1]}</span>
+                            </Button>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        const currentTier = difficultyTiers.find(t => t.id === selectedTier)!;
+        const levels = Array.from({ length: 10 }, (_, i) => currentTier.range[0] + i);
+
+        return (
+            <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-8">
+                <Button variant="ghost" onClick={() => setSelectedTier(null)}><ArrowLeft className="mr-2 h-4 w-4" /> Difficutly Selector</Button>
+                <div className="text-center space-y-2">
+                    <h2 className={cn("text-5xl font-black uppercase italic tracking-tighter", currentTier.color)}>{currentTier.label} Arena</h2>
+                    <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs">Unlock your path to King status</p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                    {levels.map((lvl) => {
+                        const isCompleted = progress?.some(p => p.id === lvl.toString());
+                        const isUnlocked = lvl === 1 || isCompleted || progress?.some(p => parseInt(p.id) === lvl - 1);
                         
                         return (
-                            <div 
-                                key={i} 
-                                onClick={() => isDark && handleSquareClick(i)}
+                            <Button 
+                                key={lvl}
+                                disabled={!isUnlocked}
+                                variant={isCompleted ? "default" : "outline"}
                                 className={cn(
-                                    "relative flex items-center justify-center cursor-pointer transition-all",
-                                    isDark ? "bg-slate-700 shadow-inner" : "bg-slate-200",
-                                    isValidMove && "bg-green-500/20 shadow-[inset_0_0_20px_rgba(34,197,94,0.4)]",
-                                    isSelected && "bg-primary/20 z-10"
+                                    "h-24 rounded-2xl flex flex-col gap-1 transition-all",
+                                    isUnlocked ? "shadow-md hover:scale-105" : "opacity-40"
                                 )}
+                                onClick={() => router.push(`/gaming/checkers/solo?level=${lvl}`)}
                             >
-                                {piece && (
-                                    <div className={cn(
-                                        "w-[80%] h-[80%] rounded-full shadow-2xl flex items-center justify-center transition-transform",
-                                        getPieceOwner(piece) === 1 ? "bg-gradient-to-br from-rose-500 to-rose-800 border-4 border-white/20" : "bg-gradient-to-br from-yellow-300 to-yellow-600 border-4 border-black/10",
-                                        isSelected && "scale-110 ring-4 ring-white/50"
-                                    )}>
-                                        {(piece === 3 || piece === 4) && <Crown className={cn("h-1/2 w-1/2", getPieceOwner(piece) === 1 ? "text-white/60" : "text-black/40")} />}
-                                    </div>
-                                )}
-                                {isValidMove && <div className="absolute h-3 w-3 rounded-full bg-green-500 animate-ping" />}
-                            </div>
+                                <span className="text-2xl font-black font-mono">{lvl}</span>
+                                {isCompleted && <Check className="h-4 w-4 text-white" />}
+                            </Button>
                         );
                     })}
                 </div>
             </div>
+        );
+    }
 
-            {status === 'finished' && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md animate-in fade-in duration-500">
-                    <Card className="max-w-sm w-full bg-background p-12 text-center rounded-[3rem] border-4 border-primary/20 shadow-[0_0_80px_rgba(var(--primary),0.3)] scale-110">
-                        <Trophy className="h-24 w-24 text-yellow-500 mx-auto mb-6 animate-bounce" />
-                        <h2 className="text-5xl font-black italic uppercase tracking-tighter mb-4 text-primary">
-                            {winner === 1 ? "VICTORY!" : "DEFEAT"}
-                        </h2>
-                        <p className="text-muted-foreground font-bold mb-10 leading-tight">The board has been conquered. What's your next move?</p>
-                        <Button size="lg" className="w-full h-16 rounded-2xl text-xl font-black uppercase" onClick={() => { setBoard(initializeBoard()); setStatus('playing'); setTurn(1); setWinner(null); }}>Play Again</Button>
-                    </Card>
+    return (
+        <div className="container max-w-xl mx-auto py-12 px-4 pb-24 space-y-12">
+             <Button variant="ghost" onClick={() => router.push('?')}><ArrowLeft className="mr-2 h-4 w-4" /> Mode Selection</Button>
+             <div className="text-center space-y-4">
+                 <div className="bg-blue-500/10 p-6 rounded-full inline-block mb-4 relative">
+                    <Users className="h-16 w-16 text-blue-500" />
+                    <div className="absolute -top-1 -right-1 bg-blue-500 h-6 w-6 rounded-full border-2 border-background animate-pulse" />
+                 </div>
+                 <h2 className="text-5xl font-black uppercase italic tracking-tighter text-blue-600">Multiplayer</h2>
+                 <p className="text-muted-foreground">Compete against real tactical minds.</p>
+             </div>
+
+             <div className="space-y-6">
+                <Button className="w-full h-16 rounded-2xl text-xl font-black uppercase italic bg-blue-600 hover:bg-blue-700 shadow-xl" onClick={handleCreateRoom} disabled={isActionInProgress}>
+                    {isActionInProgress ? <Loader2 className="animate-spin mr-2" /> : <Plus className="mr-2" />}
+                    Create Battle Room
+                </Button>
+
+                <div className="relative py-4">
+                    <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-muted-foreground/20"></div></div>
+                    <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">OR JOIN EXISTING</span></div>
                 </div>
-            )}
+
+                <div className="flex gap-2">
+                    <Input 
+                        placeholder="Enter 6-digit Code" 
+                        value={joinCode} 
+                        onChange={(e) => setJoinCode(e.target.value.substring(0, 6))}
+                        className="h-16 text-center text-2xl font-mono tracking-widest rounded-2xl border-2"
+                    />
+                    <Button size="lg" className="h-16 rounded-2xl bg-blue-500 hover:bg-blue-600" onClick={handleJoinRoom} disabled={isActionInProgress || joinCode.length < 6}>
+                        {isActionInProgress ? <Loader2 className="animate-spin" /> : "Join"}
+                    </Button>
+                </div>
+             </div>
         </div>
     );
 }
