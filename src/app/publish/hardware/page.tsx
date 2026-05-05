@@ -1,0 +1,205 @@
+
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useFirebase } from '@/firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft, Loader2, Hammer, Upload, X, Calculator } from 'lucide-react';
+import Image from 'next/image';
+
+const HARDWARE_TYPES = ["Nails", "Screws", "Cement", "Paint", "Tiles", "Pipes", "Wire", "Hinges", "Tools", "Other"];
+const UNITS = ["pcs", "bags", "liters", "meters", "kg", "tons"];
+
+export default function PublishHardwarePage() {
+  const [isUploading, setIsUploading] = useState(false);
+  const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
+  const [quantity, setQuantity] = useState<string>("1");
+  const [pricePerUnit, setPricePerUnit] = useState<string>("0");
+  const [totalPrice, setTotalPrice] = useState<number>(0);
+  const [bulkDiscount, setBulkDiscount] = useState<string>("no");
+  
+  const { storage, user, firestore } = useFirebase();
+  const { toast } = useToast();
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const q = parseFloat(quantity) || 0;
+    const p = parseFloat(pricePerUnit) || 0;
+    setTotalPrice(q * p);
+  }, [quantity, pricePerUnit]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageFile({ file, preview: URL.createObjectURL(file) });
+  };
+
+  const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user) return router.push("/login");
+    if (!imageFile) return toast({ variant: "destructive", title: "Missing Photo" });
+
+    setIsUploading(true);
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      const storageRef = ref(storage, `listings/hardware/${user.uid}/${Date.now()}_${imageFile.file.name}`);
+      const res = await uploadBytes(storageRef, imageFile.file);
+      const imageUrl = await getDownloadURL(res.ref);
+
+      const newListing = {
+        userId: user.uid,
+        category: "hardware",
+        itemType: formData.get("itemType"),
+        quantity: Number(quantity),
+        unit: formData.get("unit"),
+        brand: formData.get("brand"),
+        pricePerUnit: Number(pricePerUnit),
+        price: totalPrice,
+        bulkDiscount: bulkDiscount === "yes",
+        description: formData.get("description"),
+        location: formData.get("location"),
+        imageUrls: [imageUrl],
+        postedAt: serverTimestamp(),
+        likes: 0,
+        status: "available",
+        seller: {
+          id: user.uid,
+          displayName: user.displayName || "Merchant",
+          avatarUrl: user.photoURL || "",
+          verifiedStatus: false,
+          location: formData.get("location") as string,
+        }
+      };
+
+      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      toast({ title: "Hardware Listed! ⚒️", description: "Product is now in the catalog." });
+      router.push("/");
+    } catch (error) {
+      toast({ variant: "destructive", title: "Publish Failed" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
+      <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full">
+        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+      </Button>
+
+      <form onSubmit={handlePublish}>
+        <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
+          <CardHeader className="bg-primary/5 border-b pb-8 text-center">
+            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3">
+              <Hammer className="h-8 w-8 text-primary" />
+              List Hardware
+            </CardTitle>
+            <CardDescription>Supply materials and tools for building projects.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-8 space-y-8">
+            <div 
+              className="aspect-video rounded-3xl border-4 border-dashed flex flex-col items-center justify-center relative overflow-hidden bg-muted/30 cursor-pointer"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {imageFile ? (
+                <Image src={imageFile.preview} alt="Preview" fill className="object-cover" />
+              ) : (
+                <>
+                  <Upload className="h-10 w-10 text-muted-foreground mb-2" />
+                  <span className="text-sm font-bold text-muted-foreground">Upload Item Photo</span>
+                </>
+              )}
+            </div>
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+
+            <div className="grid sm:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label>Item Type</Label>
+                <Select name="itemType" required>
+                  <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectContent>{HARDWARE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Brand</Label>
+                <Input name="brand" placeholder="e.g. Stanley, Plascon" required className="rounded-2xl h-12" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label>Quantity</Label>
+                <Input type="number" value={quantity} onChange={e => setQuantity(e.target.value)} required className="rounded-2xl h-12" />
+              </div>
+              <div className="space-y-2">
+                <Label>Unit</Label>
+                <Select name="unit" defaultValue="pcs">
+                  <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                  <SelectContent>{UNITS.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-4 border-t">
+              <div className="flex items-center gap-2 text-primary">
+                <Calculator className="h-4 w-4" />
+                <span className="text-xs font-black uppercase tracking-widest">Price Calculation</span>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>Price per Unit (TZS)</Label>
+                  <Input type="number" value={pricePerUnit} onChange={e => setPricePerUnit(e.target.value)} required className="rounded-2xl h-12" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Total Price (Automated)</Label>
+                  <div className="h-12 flex items-center px-4 bg-muted/40 rounded-2xl font-black text-primary">
+                    TZS {totalPrice.toLocaleString()}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-6">
+               <div className="space-y-2">
+                <Label>Bulk Discount Available?</Label>
+                <Select value={bulkDiscount} onValueChange={setBulkDiscount}>
+                  <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="yes">Yes</SelectItem>
+                    <SelectItem value="no">No</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Region</Label>
+                <Input name="location" placeholder="City or Region" required className="rounded-2xl h-12" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea name="description" placeholder="Technical specs, measurements, color codes..." required className="rounded-2xl h-32" />
+            </div>
+          </CardContent>
+          <CardFooter className="p-8 bg-muted/10 border-t">
+            <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl" type="submit" disabled={isUploading}>
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Post to Marketplace"}
+            </Button>
+          </CardFooter>
+        </Card>
+      </form>
+    </div>
+  );
+}

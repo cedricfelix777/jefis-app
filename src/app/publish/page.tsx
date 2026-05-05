@@ -2,61 +2,124 @@
 'use client';
 
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, Image as ImageIcon, ShoppingBag, Video } from 'lucide-react';
+import { 
+  Smartphone, 
+  Car, 
+  Monitor, 
+  Headphones, 
+  Shirt, 
+  Footprints, 
+  Tv, 
+  Sofa, 
+  Hammer, 
+  Wrench, 
+  HardHat, 
+  Palette, 
+  Utensils, 
+  Briefcase, 
+  Star,
+  ChevronRight,
+  PlusCircle
+} from 'lucide-react';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
+
+const categories = [
+  {
+    group: "Electronics & Motors",
+    items: [
+      { name: "Phones", href: "/publish/phone", icon: Smartphone, color: "text-blue-500", bg: "bg-blue-500/5" },
+      { name: "Cars & Motors", href: "/publish/car", icon: Car, color: "text-red-500", bg: "bg-red-500/5" },
+      { name: "PC & Laptops", href: "/publish/pc", icon: Monitor, color: "text-indigo-500", bg: "bg-indigo-500/5" },
+      { name: "Gadgets", href: "/publish/gadget", icon: Headphones, color: "text-purple-500", bg: "bg-purple-500/5" },
+    ]
+  },
+  {
+    group: "Fashion & Home",
+    items: [
+      { name: "Clothes", href: "/publish/clothes", icon: Shirt, color: "text-pink-500", bg: "bg-pink-500/5" },
+      { name: "Shoes", href: "/publish/shoes", icon: Footprints, color: "text-amber-600", bg: "bg-amber-600/5" },
+      { name: "Appliances", href: "/publish/appliance", icon: Tv, color: "text-cyan-500", bg: "bg-cyan-500/5" },
+      { name: "Furniture", href: "/publish/furniture", icon: Sofa, color: "text-orange-500", bg: "bg-orange-500/5" },
+    ]
+  },
+  {
+    group: "Trade & Services",
+    items: [
+      { name: "Hardware", href: "/publish/hardware", icon: Hammer, color: "text-slate-600", bg: "bg-slate-600/5" },
+      { name: "Services", href: "/publish/service", icon: Wrench, color: "text-green-600", bg: "bg-green-600/5" },
+      { name: "Construction", href: "/publish/construction", icon: HardHat, color: "text-yellow-600", bg: "bg-yellow-600/5" },
+      { name: "Consulting", href: "/publish/consulting", icon: Briefcase, color: "text-emerald-700", bg: "bg-emerald-700/5" },
+    ]
+  },
+  {
+    group: "Life & Events",
+    items: [
+      { name: "Decoratives", href: "/publish/decorative", icon: Palette, color: "text-rose-500", bg: "bg-rose-500/5" },
+      { name: "Stays & Eats", href: "/publish/stays-eats", icon: Utensils, color: "text-primary", bg: "bg-primary/5" },
+      { name: "Events", href: "/publish/event", icon: Star, color: "text-amber-500", bg: "bg-amber-500/5" },
+    ]
+  }
+];
 
 export default function PublishPage() {
   return (
-    <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-headline font-bold text-primary">What would you like to publish?</h1>
-        <p className="text-lg text-muted-foreground mt-2">Choose between listing an item, sharing a social post, or uploading a reel.</p>
+    <div className="container max-w-5xl mx-auto py-12 px-4 pb-24 space-y-12">
+      <div className="text-center space-y-4">
+        <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-primary/10 text-primary mb-2">
+          <PlusCircle className="h-8 w-8" />
+        </div>
+        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Publish to Simu Ze2</h1>
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          Choose a category to reach verified buyers and the wider community across Africa.
+        </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-8">
-        <Link href="/publish/item">
-          <Card className="h-full hover:shadow-lg hover:-translate-y-1 transition-all">
-            <CardHeader className="text-center">
-                <ShoppingBag className="mx-auto h-12 w-12 text-primary mb-4" />
-              <CardTitle className="text-xl">List an Item for Sale</CardTitle>
-              <CardDescription>
-                Sell your products on the marketplace. Your listing will appear on the Home feed.
-              </CardDescription>
-            </CardHeader>
-            <div className="text-center pb-6 text-primary font-semibold flex items-center justify-center">
-              Start Selling <ArrowRight className="ml-2 h-4 w-4" />
+      <div className="grid gap-12">
+        {categories.map((group, idx) => (
+          <div key={idx} className="space-y-6">
+            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground ml-2 border-l-4 border-primary pl-3">
+              {group.group}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {group.items.map((item) => (
+                <Link href={item.href} key={item.name} className="group">
+                  <Card className="h-full border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-card overflow-hidden">
+                    <CardHeader className="p-6">
+                      <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", item.bg, item.color)}>
+                        <item.icon className="h-6 w-6" />
+                      </div>
+                      <CardTitle className="text-xl font-bold flex items-center justify-between">
+                        {item.name}
+                        <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
+                      </CardTitle>
+                      <CardDescription className="text-xs mt-1">List your {item.name.toLowerCase()} for sale or hire.</CardDescription>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              ))}
             </div>
-          </Card>
-        </Link>
-        <Link href="/publish/reel">
-          <Card className="h-full hover:shadow-lg hover:-translate-y-1 transition-all">
-            <CardHeader className="text-center">
-                <Video className="mx-auto h-12 w-12 text-blue-500 mb-4" />
-              <CardTitle className="text-xl">Publish a Reel</CardTitle>
-              <CardDescription>
-                Create a short video for business or social sharing. You can optionally link it to a product.
-              </CardDescription>
-            </CardHeader>
-             <div className="text-center pb-6 text-blue-500 font-semibold flex items-center justify-center">
-              Create Reel <ArrowRight className="ml-2 h-4 w-4" />
-            </div>
-          </Card>
-        </Link>
-        <Link href="/publish/post">
-          <Card className="h-full hover:shadow-lg hover:-translate-y-1 transition-all">
-            <CardHeader className="text-center">
-                <ImageIcon className="mx-auto h-12 w-12 text-accent mb-4" />
-              <CardTitle className="text-xl">Create a Social Post</CardTitle>
-              <CardDescription>
-                Share an update with your followers. Your post will appear on the Socialize feed.
-              </CardDescription>
-            </CardHeader>
-             <div className="text-center pb-6 text-accent font-semibold flex items-center justify-center">
-              Share an Update <ArrowRight className="ml-2 h-4 w-4" />
-            </div>
-          </Card>
-        </Link>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-muted/30 p-10 rounded-[3rem] border-2 border-dashed text-center">
+        <h2 className="text-2xl font-black italic uppercase tracking-tighter mb-4">Sharing a Moment?</h2>
+        <p className="text-muted-foreground mb-8 max-w-md mx-auto">Share a vertical video or a social update instead of a marketplace listing.</p>
+        <div className="flex flex-wrap justify-center gap-4">
+          <Button size="lg" className="rounded-full px-8 h-12 font-bold" asChild>
+            <Link href="/publish/reel">Post a Reel</Link>
+          </Button>
+          <Button size="lg" variant="outline" className="rounded-full px-8 h-12 font-bold" asChild>
+            <Link href="/publish/post">Social Post</Link>
+          </Button>
+        </div>
       </div>
     </div>
   );
+}
+
+function Button({ children, className, asChild, ...props }: any) {
+  const Comp = asChild ? "div" : "button";
+  return <Comp className={cn("inline-flex items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors", className)} {...props}>{children}</Comp>;
 }
