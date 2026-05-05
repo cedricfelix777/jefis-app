@@ -12,7 +12,7 @@ import { collection, serverTimestamp, query, orderBy, doc, updateDoc } from "fir
 import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
-import { formatDistanceToNow, format } from 'date-fns';
+import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { VerificationBadge } from '@/components/verification-badge';
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RelativeTime } from '@/components/relative-time';
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -302,7 +303,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     <div className="flex-1 space-y-1">
                         <div className="flex items-center gap-2">
                             <span className="font-bold text-sm">{c.userName}</span>
-                            <span className="text-[10px] font-black uppercase opacity-30">{c.datePublished?.toDate ? formatDistanceToNow(c.datePublished.toDate(), { addSuffix: true }) : 'Now'}</span>
+                            <span className="text-[10px] font-black uppercase opacity-30">
+                              {c.datePublished?.toDate ? <RelativeTime date={c.datePublished.toDate()} /> : 'Now'}
+                            </span>
                         </div>
                         <p className="text-sm bg-muted/30 p-4 rounded-2xl rounded-tl-none font-medium italic">"{c.text}"</p>
                     </div>

@@ -6,7 +6,6 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button';
 import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download } from 'lucide-react';
 import Link from 'next/link';
-import { formatDistanceToNow } from 'date-fns';
 import Image from 'next/image';
 import { useState, CSSProperties, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +18,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
+import { RelativeTime } from './relative-time';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -211,7 +211,7 @@ export function SocialPostCard({ post }: { post: SocialPost }) {
                         <VerificationBadge status={post.userVerificationStatus} />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
+                        <RelativeTime date={post.createdAt} />
                     </p>
                 </div>
                  <UserActionsMenu

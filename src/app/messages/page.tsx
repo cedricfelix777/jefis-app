@@ -8,7 +8,6 @@ import { MessagesSquare, User as UserIcon, MoreVertical, Plus, Shield, Briefcase
 import Link from "next/link";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CallHistory } from "@/components/call-history";
 import {
@@ -35,13 +34,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-
-function RelativeTime({ date }: { date: string | Date }) {
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
-    if (!mounted) return null;
-    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
-}
+import { RelativeTime } from "@/components/relative-time";
 
 type Conversation = {
     id: string;
@@ -233,7 +226,9 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
                 <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start">
                         <h3 className="font-semibold truncate">{convo.isGroup ? convo.groupName : details.displayName}</h3>
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">{convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()}/> : ''}</span>
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                          {convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : ''}
+                        </span>
                     </div>
                     <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
                 </div>

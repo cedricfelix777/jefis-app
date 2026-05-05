@@ -14,15 +14,7 @@ import {
   } from '@/components/ui/sheet';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { collection, orderBy, query } from 'firebase/firestore';
-import { formatDistanceToNow } from 'date-fns';
-import { useState, useEffect } from 'react';
-
-function RelativeTime({ date }: { date: string | Date }) {
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
-    if (!mounted) return null;
-    return <>{formatDistanceToNow(new Date(date), { addSuffix: true })}</>;
-}
+import { RelativeTime } from './relative-time';
 
 type Notification = {
     id: string;

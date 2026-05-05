@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from "next/image";
@@ -13,13 +12,13 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Heart, Laptop, MapPin, Smartphone, Star, Car, Home, Bookmark } from "lucide-react";
-import { formatDistanceToNow } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { VerificationBadge } from "./verification-badge";
+import { RelativeTime } from "./relative-time";
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -63,7 +62,7 @@ export function ProductCard({ product }: { product: Product }) {
         <CardContent className="flex-grow p-4 space-y-3">
           <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
             <span>{product.brand}</span>
-            <span>{product.postedAt ? formatDistanceToNow(new Date(product.postedAt), { addSuffix: true }) : ''}</span>
+            <span>{product.postedAt ? <RelativeTime date={product.postedAt} /> : ''}</span>
           </div>
           <CardTitle className="text-xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
             {product.model}

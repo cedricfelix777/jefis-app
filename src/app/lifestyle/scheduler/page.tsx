@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -37,18 +36,24 @@ type Task = {
 const taskTimeouts = new Map<string, NodeJS.Timeout[]>();
 
 export default function SchedulerPage() {
-    const [date, setDate] = useState<Date | undefined>(new Date());
+    const [date, setDate] = useState<Date | undefined>(undefined);
     const [taskTitle, setTaskTitle] = useState('');
     const [taskTime, setTaskTime] = useState('');
     const [reminderLeadTime, setReminderLeadTime] = useState('5');
     const [reminderType, setReminderType] = useState<ReminderType>('notification');
     const [reminderCount, setReminderCount] = useState('1');
     const [reminderInterval, setReminderInterval] = useState('1');
+    const [mounted, setMounted] = useState(false);
     
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const { setNoteFromTask } = useLifeSyncStore();
+
+    useEffect(() => {
+        setMounted(true);
+        setDate(new Date());
+    }, []);
 
     const tasksCollectionRef = useMemoFirebase(() => {
         if (!user) return null;
@@ -243,6 +248,8 @@ export default function SchedulerPage() {
             title: 'Task Removed',
         })
     }
+
+  if (!mounted) return null;
 
   return (
     <div className="container max-w-6xl mx-auto py-8 px-4 pb-24 space-y-8">

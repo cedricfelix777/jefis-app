@@ -77,9 +77,10 @@ const COLORS = ['#f97316', '#3b82f6', '#10b981', '#a855f7', '#ec4899', '#eab308'
 export default function BudgetingPage() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(undefined);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState('TZS');
+  const [mounted, setMounted] = useState(false);
   const { user, firestore } = useFirebase();
 
   // Converter State
@@ -88,9 +89,12 @@ export default function BudgetingPage() {
   const [convTo, setConvTo] = useState('TZS');
 
   useEffect(() => {
+    setMounted(true);
     const initialDateStr = searchParams.get('date');
     if (initialDateStr) {
         setDate(new Date(`${initialDateStr}T00:00:00`));
+    } else {
+        setDate(new Date());
     }
   }, [searchParams]);
 
@@ -186,9 +190,9 @@ export default function BudgetingPage() {
   };
 
   const now = new Date();
-  const weekStats = useMemo(() => getPeriodStats(startOfWeek(now, { weekStartsOn: 1 }), endOfWeek(now, { weekStartsOn: 1 })), [transactions, displayCurrency]);
-  const monthStats = useMemo(() => getPeriodStats(startOfMonth(now), endOfMonth(now)), [transactions, displayCurrency]);
-  const yearStats = useMemo(() => getPeriodStats(startOfYear(now), endOfYear(now)), [transactions, displayCurrency]);
+  const weekStats = useMemo(() => getPeriodStats(startOfWeek(now, { weekStartsOn: 1 }), endOfWeek(now, { weekStartsOn: 1 })), [transactions, displayCurrency, mounted]);
+  const monthStats = useMemo(() => getPeriodStats(startOfMonth(now), endOfMonth(now)), [transactions, displayCurrency, mounted]);
+  const yearStats = useMemo(() => getPeriodStats(startOfYear(now), endOfYear(now)), [transactions, displayCurrency, mounted]);
 
   const dailyTransactions = useMemo(() => {
     if (!date) return [];
@@ -197,7 +201,7 @@ export default function BudgetingPage() {
         const tDate = t.date?.toDate ? t.date.toDate() : new Date(t.date);
         return format(tDate, 'yyyy-MM-dd') === selectedDateStr;
     });
-  }, [transactions, date]);
+  }, [transactions, date, mounted]);
 
   const { income, expenses, balance, subdivisions } = useMemo(() => {
     const incomeT = dailyTransactions.filter(t => t.type === 'income');
@@ -215,7 +219,7 @@ export default function BudgetingPage() {
         other: calculateSub('other'),
     };
     return { income: inc, expenses: exp, balance: inc - exp, subdivisions: subs };
-  }, [dailyTransactions, displayCurrency]);
+  }, [dailyTransactions, displayCurrency, mounted]);
 
   const last7DaysSummary = useMemo(() => {
     return Array.from({ length: 7 }).map((_, i) => {
@@ -230,7 +234,7 @@ export default function BudgetingPage() {
         expense: dayT.filter(t => t.type === 'expense').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0),
       };
     });
-  }, [transactions, displayCurrency]);
+  }, [transactions, displayCurrency, mounted]);
 
   async function onSubmit(data: TransactionFormValues) {
     if (!user) {
@@ -270,6 +274,8 @@ export default function BudgetingPage() {
       const val = parseFloat(convAmount) || 0;
       return convertValue(val, convFrom, convTo);
   }, [convAmount, convFrom, convTo]);
+
+  if (!mounted) return null;
 
   return (
     <div className="container max-w-7xl mx-auto py-8 px-4 pb-24 space-y-10">

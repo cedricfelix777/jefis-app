@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -8,13 +7,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Calendar } from 'lucide-react';
+import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Calendar, Loader2 } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product, Review, Seller } from '@/lib/data';
 import { VerificationBadge } from '@/components/verification-badge';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { formatDistanceToNow, format } from 'date-fns';
+import { format } from 'date-fns';
 import { cn } from "@/lib/utils";
+import { Badge } from '@/components/ui/badge';
+import { RelativeTime } from '@/components/relative-time';
 
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
@@ -51,7 +52,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
     }, [firestore, userId]);
     const { data: reviews } = useCollection<Review>(reviewsQuery);
 
-    if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+    if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
     if (!userProfile && !dbSeller) return notFound();
 
     return (
@@ -117,7 +118,9 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                                         </div>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-black uppercase opacity-30">{r.timestamp?.toDate ? formatDistanceToNow(r.timestamp.toDate(), { addSuffix: true }) : 'Recently'}</span>
+                                <span className="text-[10px] font-black uppercase opacity-30">
+                                  {r.timestamp?.toDate ? <RelativeTime date={r.timestamp.toDate()} /> : 'Recently'}
+                                </span>
                             </div>
                             <p className="text-sm font-medium italic opacity-80 leading-relaxed">"{r.text}"</p>
                         </Card>
@@ -139,20 +142,4 @@ function StatBadge({ icon, label, value }: any) {
             </div>
         </div>
     )
-}
-
-function Badge({ children, variant, className }: { children: React.ReactNode, variant?: any, className?: string }) {
-    return (
-        <div className={cn(
-            "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors",
-            variant === 'outline' ? 'text-foreground' : 'bg-primary text-primary-foreground',
-            className
-        )}>
-            {children}
-        </div>
-    );
-}
-
-function Loader2({ className }: any) {
-    return <svg className={cn("animate-spin h-8 w-8 text-primary", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }
