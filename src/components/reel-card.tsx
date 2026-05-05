@@ -18,7 +18,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview Immersive Reel Component.
- * Optimized with error handling and dynamic profile routing.
+ * Features full-screen autoplaying video with interactive engagement tools.
  */
 
 export function ReelCard({ reel }: ReelCardProps) {
@@ -107,7 +107,6 @@ export function ReelCard({ reel }: ReelCardProps) {
             if (entry.isIntersecting) {
               video.muted = isMuted;
               video.play().then(() => setIsPlaying(true)).catch(() => {
-                  // Fallback for strict browser policies
                   video.muted = true;
                   setIsMuted(true);
                   video.play().then(() => setIsPlaying(true)).catch(() => {});
@@ -135,26 +134,17 @@ export function ReelCard({ reel }: ReelCardProps) {
         };
     }, [isMuted, videoError]);
 
-    if (videoError) {
-        return (
-            <div className="h-full w-full bg-slate-900 flex flex-col items-center justify-center text-white gap-4 p-8 text-center border-x border-white/5">
-                <AlertCircle className="h-12 w-12 text-slate-500" />
-                <p className="text-sm font-bold uppercase tracking-widest opacity-60">Video unavailable</p>
-                <p className="text-xs text-slate-400">This content couldn't be streamed. Swipe for the next Reel.</p>
-            </div>
-        );
-    }
-
     return (
         <div className="relative h-full w-full bg-black overflow-hidden group/reel flex flex-col">
             <video
                 ref={videoRef}
                 src={reel.videoUrl}
                 loop
-                playsInline
                 muted={isMuted}
+                playsInline
+                autoPlay
                 preload="auto"
-                className="h-full w-full object-cover cursor-pointer"
+                className="h-screen w-full object-cover cursor-pointer"
                 onClick={handleVideoInteraction}
                 onError={() => setVideoError(true)}
             />
