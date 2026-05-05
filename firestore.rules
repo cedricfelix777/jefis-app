@@ -58,8 +58,7 @@ service cloud.firestore {
     }
 
     match /reels/{reelId} {
-      allow get: if true;
-      allow list: if isSignedIn() && request.query.limit <= 20;
+      allow read: if true;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
