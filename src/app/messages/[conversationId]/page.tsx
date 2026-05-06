@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
@@ -6,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, where, getDocs, updateDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, where, getDocs, updateDoc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { format } from 'date-fns';
 import { 
@@ -31,7 +32,12 @@ import {
     Loader2,
     X,
     ExternalLink,
-    Check
+    Check,
+    Palette,
+    UserX,
+    Flag,
+    Trash2,
+    Settings2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -49,11 +55,13 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
-} from "@/components/ui/dialog";
+    DialogDescription,
+} from "@/dialog";
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { ReportDialog } from '@/components/report-dialog';
 
 type Message = {
     id: string;
@@ -93,6 +101,11 @@ type ConversationData = {
     participantDetails?: { [key: string]: { displayName: string, profilePictureUrl?: string } };
 };
 
+type ChatTheme = {
+    color: string;
+    bgPattern: 'none' | 'blueprint' | 'topography' | 'circuit' | 'bubbles';
+};
+
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
     const router = useRouter();
@@ -106,6 +119,12 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
     
+    // Feature States
+    const [isThemeOpen, setIsThemeOpen] = useState(false);
+    const [isReportOpen, setIsReportOpen] = useState(false);
+    const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+    const [chatTheme, setChatTheme] = useState<ChatTheme>({ color: 'hsl(var(--primary))', bgPattern: 'none' });
+
     const [isPollOpen, setIsPollOpen] = useState(false);
     const [pollQuestion, setPollQuestion] = useState('');
     const [pollOptions, setPollOptions] = useState(['', '']);
@@ -152,6 +171,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         return dbConvo;
     }, [isDemo, dbConvo, conversationId, myId, currentUser]);
 
+    const otherParticipantId = useMemo(() => convo?.participants?.find(p => p !== myId), [convo, myId]);
+    const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
+
     const messagesQuery = useMemoFirebase(() => {
         if (!firestore || isDemo) return null;
         return query(collection(firestore, 'chats', conversationId, 'messages'), orderBy('timestamp', 'asc'));
@@ -195,6 +217,27 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             timestamp: serverTimestamp(),
         });
         setMessageText('');
+    };
+
+    const handleClearChat = async () => {
+        if (isDemo) return toast({ title: "History Cleared", description: "Demo history reset." });
+        if (!firestore) return;
+        
+        setIsClearConfirmOpen(false);
+        const msgRef = collection(firestore, 'chats', conversationId, 'messages');
+        const snap = await getDocs(msgRef);
+        
+        // This is a prototype clear - in production you might just mark as 'deletedForUser'
+        for (const d of snap.docs) {
+            await deleteDoc(d.ref);
+        }
+        toast({ title: "Chat Cleared", description: "Message history has been reset." });
+    };
+
+    const handleBlockUser = () => {
+        if (isDemo) return toast({ title: "User Blocked", description: "Demo user will no longer appear." });
+        // Block logic here
+        toast({ title: "User Blocked", description: `${otherParticipant?.displayName} has been added to your block list.` });
     };
 
     const handleShareLocation = () => {
@@ -297,13 +340,21 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         await updateDoc(msgRef, { options: newOptions, votedBy });
     };
 
+    const bgPatterns = {
+        none: 'none',
+        blueprint: 'url("https://www.transparenttextures.com/patterns/blueprint.png")',
+        topography: 'url("https://www.transparenttextures.com/patterns/topography.png")',
+        circuit: 'url("https://www.transparenttextures.com/patterns/circuit-board.png")',
+        bubbles: 'url("https://www.transparenttextures.com/patterns/bubbles.png")'
+    };
+
     return (
-        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background">
-            <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 bg-background">
+        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background" style={{ backgroundColor: chatTheme.bgPattern !== 'none' ? 'hsl(var(--muted)/0.3)' : undefined }}>
+            <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 bg-background/95 backdrop-blur-md">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft /></Button>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
                     <h2 className="font-bold text-lg truncate">
-                        {convo?.isGroup ? convo.groupName : convo?.participantDetails?.[Object.keys(convo?.participantDetails || {}).find(k => k !== myId) || '']?.displayName}
+                        {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
                     </h2>
                     <p className="text-[10px] uppercase font-black text-green-500">
                         {isDemo ? 'Demo Session' : 'Active Now'}
@@ -313,22 +364,71 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className="h-5 w-5"/></Button>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)}>Info</DropdownMenuItem>
-                            {!isDemo && <DropdownMenuItem className="text-destructive font-bold">Leave Group</DropdownMenuItem>}
+                        <DropdownMenuContent align="end" className="w-56 rounded-[1.5rem] p-2">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Management</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-xl gap-2">
+                                <Settings2 className="h-4 w-4" /> Info & Settings
+                            </DropdownMenuItem>
+                            {!convo?.isGroup && (
+                                <DropdownMenuItem onClick={() => toast({ title: "Start Group", description: `Starting group with ${otherParticipant?.displayName}` })} className="rounded-xl gap-2">
+                                    <Users className="h-4 w-4" /> Create Group Together
+                                </DropdownMenuItem>
+                            )}
+                            
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Customization</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => setIsThemeOpen(true)} className="rounded-xl gap-2">
+                                <Palette className="h-4 w-4 text-primary" /> Chat Theme
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setIsSearching(true)} className="rounded-xl gap-2">
+                                <Search className="h-4 w-4" /> Search In Chat
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Privacy & Data</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => setIsClearConfirmOpen(true)} className="rounded-xl gap-2">
+                                <Trash2 className="h-4 w-4" /> Clear History
+                            </DropdownMenuItem>
+                            {!convo?.isGroup && (
+                                <>
+                                    <DropdownMenuItem onClick={handleBlockUser} className="rounded-xl gap-2 text-destructive">
+                                        <UserX className="h-4 w-4" /> Block User
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setIsReportOpen(true)} className="rounded-xl gap-2 text-orange-600">
+                                        <Flag className="h-4 w-4" /> Report User
+                                    </DropdownMenuItem>
+                                </>
+                            )}
+                            {convo?.isGroup && !isDemo && <DropdownMenuItem className="text-destructive font-bold rounded-xl gap-2"><LogOut className="h-4 w-4" /> Leave Group</DropdownMenuItem>}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
             </header>
 
             {isSearching && (
-                <div className="p-2 border-b bg-muted/30">
-                    <Input placeholder="Search in chat..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="rounded-full h-9" autoFocus />
+                <div className="p-2 border-b bg-muted/30 animate-in slide-in-from-top-2">
+                    <div className="relative max-w-md mx-auto">
+                         <Input 
+                            placeholder="Search in chat..." 
+                            value={searchQuery} 
+                            onChange={e => setSearchQuery(e.target.value)} 
+                            className="rounded-full h-10 pl-10 pr-10" 
+                            autoFocus 
+                        />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full" onClick={() => { setIsSearching(false); setSearchQuery(''); }}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
                 </div>
             )}
 
-            <ScrollArea className="flex-1" ref={scrollAreaRef}>
-                <div className="space-y-6 p-4">
+            <ScrollArea className="flex-1 relative" ref={scrollAreaRef}>
+                <div 
+                    className="absolute inset-0 opacity-10 pointer-events-none" 
+                    style={{ backgroundImage: bgPatterns[chatTheme.bgPattern] }}
+                />
+                <div className="space-y-6 p-4 relative z-0">
                     {isDemo && (
                         <div className="text-center py-8 opacity-40 italic text-sm">
                             No real history for this sample chat.
@@ -339,6 +439,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             <MessageBubble 
                                 msg={msg} 
                                 isMe={msg.senderId === myId} 
+                                themeColor={chatTheme.color}
                                 onVote={handleVote} 
                                 onCellEdit={(msgId: string, cellKey: string, text: string) => setPendingEdit({ msgId, cellKey, text })} 
                             />
@@ -363,7 +464,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         <DropdownMenuTrigger asChild>
                             <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform", isPlusMenuOpen && "rotate-45")}><Plus /></Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent side="top" align="start" className="grid grid-cols-4 gap-2 p-4 w-[320px]">
+                        <DropdownMenuContent side="top" align="start" className="grid grid-cols-4 gap-2 p-4 w-[320px] rounded-[2rem]">
                             <AttachmentAction icon={<MapPin/>} label="Location" color="bg-green-500" onClick={handleShareLocation} />
                             <AttachmentAction icon={<ImageIcon/>} label="Media" color="bg-purple-500" onClick={() => fileInputRef.current?.click()} />
                             <AttachmentAction icon={<FileText/>} label="Docs" color="bg-blue-500" onClick={() => docInputRef.current?.click()} />
@@ -374,8 +475,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         </DropdownMenuContent>
                     </DropdownMenu>
                     
-                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Type a message..." className="rounded-full border-none h-11 bg-muted/50" />
-                    <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg"><Send className="h-5 w-5"/></Button>
+                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Type a message..." className="rounded-full border-none h-11 bg-muted/50 focus-visible:ring-1 focus-visible:ring-primary/20" />
+                    <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg" style={{ backgroundColor: chatTheme.color }}><Send className="h-5 w-5 text-white"/></Button>
                 </form>
             </footer>
 
@@ -384,6 +485,58 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             <input type="file" ref={audioInputRef} className="hidden" accept="audio/*" onChange={e => e.target.files && uploadFile(e.target.files[0], 'audio', 'audio')} />
 
             {/* Modals */}
+            <Dialog open={isThemeOpen} onOpenChange={setIsThemeOpen}>
+                <DialogContent className="rounded-[2.5rem]">
+                    <DialogHeader><DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Chat Style</DialogTitle></DialogHeader>
+                    <div className="space-y-6 py-4">
+                        <div className="space-y-3">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Accent Color</Label>
+                            <div className="flex flex-wrap gap-3">
+                                {['#d9480f', '#4f46e5', '#10b981', '#e11d48', '#f59e0b'].map(c => (
+                                    <button 
+                                        key={c} 
+                                        onClick={() => setChatTheme(t => ({...t, color: c}))}
+                                        className={cn("h-10 w-10 rounded-full border-4 transition-all", chatTheme.color === c ? "border-black scale-110 shadow-lg" : "border-transparent")}
+                                        style={{ backgroundColor: c }}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                        <div className="space-y-3">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Background Pattern</Label>
+                            <div className="grid grid-cols-3 gap-2">
+                                {Object.keys(bgPatterns).map((p: any) => (
+                                    <Button key={p} variant="outline" size="sm" onClick={() => setChatTheme(t => ({...t, bgPattern: p}))} className={cn("rounded-xl h-12 uppercase text-[9px] font-black tracking-tighter", chatTheme.bgPattern === p && "bg-primary/10 border-primary")}>
+                                        {p}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter><Button onClick={() => setIsThemeOpen(false)} className="w-full rounded-xl">Done</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isClearConfirmOpen} onOpenChange={setIsClearConfirmOpen}>
+                <DialogContent className="rounded-[2rem]">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl font-black italic uppercase tracking-tighter">Clear Conversation?</DialogTitle>
+                        <DialogDescription>This will delete all messages for you. This action cannot be undone.</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2">
+                        <Button variant="ghost" onClick={() => setIsClearConfirmOpen(false)} className="rounded-xl flex-1">Cancel</Button>
+                        <Button variant="destructive" onClick={handleClearChat} className="rounded-xl flex-1">Clear History</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <ReportDialog 
+                isOpen={isReportOpen} 
+                onOpenChange={setIsReportOpen} 
+                reportedUserId={otherParticipantId || ''} 
+                reportedContentType="profile" 
+            />
+
             <Dialog open={isPollOpen} onOpenChange={setIsPollOpen}>
                 <DialogContent>
                     <DialogHeader><DialogTitle>Create Poll</DialogTitle></DialogHeader>
@@ -455,7 +608,7 @@ function AttachmentAction({ icon, label, color, onClick }: any) {
     );
 }
 
-function MessageBubble({ msg, isMe, onVote, onCellEdit }: any) {
+function MessageBubble({ msg, isMe, themeColor, onVote, onCellEdit }: any) {
     const time = msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...';
 
     const renderContent = () => {
@@ -581,11 +734,14 @@ function MessageBubble({ msg, isMe, onVote, onCellEdit }: any) {
     };
 
     return (
-        <div className={cn(
-            "rounded-2xl p-4 text-sm max-w-[90%] shadow-sm relative transition-all",
-            isMe ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-muted rounded-tl-none",
-            (msg.type === 'poll' || msg.type === 'table') && "min-w-[280px]"
-        )}>
+        <div 
+            className={cn(
+                "rounded-2xl p-4 text-sm max-w-[90%] shadow-sm relative transition-all",
+                isMe ? "text-primary-foreground rounded-tr-none" : "bg-muted rounded-tl-none",
+                (msg.type === 'poll' || msg.type === 'table') && "min-w-[280px]"
+            )}
+            style={isMe ? { backgroundColor: themeColor } : {}}
+        >
             {renderContent()}
             <div className={cn("flex items-center justify-end gap-1 mt-2", isMe ? "text-white/60" : "text-muted-foreground/60")}>
                 <span className="text-[9px] font-mono font-black">{time}</span>
