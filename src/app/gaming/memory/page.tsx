@@ -1,10 +1,11 @@
+
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Play, Lock, ArrowLeft, RefreshCcw, AlertTriangle, Check } from 'lucide-react';
+import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Lock, ArrowLeft, RefreshCcw, AlertTriangle, Check, Settings2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -12,15 +13,12 @@ import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
-import { useLocalStorage } from '@/hooks/use-local-storage';
-import { type GameSettings } from '@/lib/audio-manager';
 
 type GamePhase = 'lobby' | 'reveal' | 'recall' | 'success' | 'failure';
 
 export default function PatternRecallPage() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
-    const [settings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
 
     // Progression State
     const progressRef = useMemoFirebase(() => {
@@ -50,7 +48,7 @@ export default function PatternRecallPage() {
 
     // Start Level
     const startLevel = (lvlId: number) => {
-        const lvlConfig = LEVEL_CONFIGS['memory'].find(l => l.id === lvlId)!;
+        audioManager.playSFX('click');
         let pLength = 5;
         if (lvlId <= 10) pLength = 5 + Math.floor((lvlId - 1) / 5); 
         else if (lvlId <= 20) pLength = 8 + Math.floor((lvlId - 11) / 2);
@@ -154,14 +152,19 @@ export default function PatternRecallPage() {
     if (phase === 'lobby') {
         return (
             <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
-                backgroundImage: 'linear-gradient(135deg, rgba(30, 58, 138, 0.95), rgba(88, 28, 135, 0.95)), url("data:image/svg+xml,%3Csvg width=\'60\' height='60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l25.98 15v30L30 60 4.02 45V15z\' fill-opacity=\'0.1\' fill=\'%23ffffff\' fill-rule=\'evenodd\'/%3E%3C/svg%3E")'
+                backgroundImage: 'linear-gradient(135deg, rgba(30, 58, 138, 0.95), rgba(88, 28, 135, 0.95)), url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l25.98 15v30L30 60 4.02 45V15z\' fill-opacity=\'0.1\' fill=\'%23ffffff\' fill-rule=\'evenodd\'/%3E%3C/svg%3E")'
             }}>
                 <div className="container max-w-5xl mx-auto py-12 text-center space-y-12 z-10">
                     <div className="flex items-center justify-between">
                         <Button variant="ghost" onClick={() => router.push('/gaming')} className="rounded-full text-white hover:bg-white/10">
                             <ArrowLeft className="mr-2 h-4 w-4" /> Hub
                         </Button>
-                        <InstructionsModal />
+                        <div className="flex gap-2">
+                            <InstructionsModal />
+                            <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
+                                <Settings2 className="h-5 w-5" />
+                            </Button>
+                        </div>
                     </div>
 
                     <div className="space-y-4">
@@ -184,6 +187,7 @@ export default function PatternRecallPage() {
                                     key={lvl.id} 
                                     lvl={lvl} 
                                     isLocked={lvl.id > lastUnlockedLevel}
+                                    isCurrent={lvl.id === lastUnlockedLevel}
                                     isCompleted={completedLevelIds.has(lvl.id)}
                                     onPlay={() => startLevel(lvl.id)}
                                 />
@@ -198,6 +202,7 @@ export default function PatternRecallPage() {
                                             key={lvl.id} 
                                             lvl={lvl} 
                                             isLocked={lvl.id > lastUnlockedLevel}
+                                            isCurrent={lvl.id === lastUnlockedLevel}
                                             isCompleted={completedLevelIds.has(lvl.id)}
                                             onPlay={() => startLevel(lvl.id)}
                                         />
@@ -229,7 +234,7 @@ export default function PatternRecallPage() {
                         <div className="flex flex-col items-center gap-2">
                             <p className="text-green-400 font-bold uppercase tracking-widest text-sm">Your turn: {userInput.length} of {pattern.length} correct</p>
                             <div className="flex items-center gap-2 bg-black/40 px-4 py-1 rounded-full border border-white/10">
-                                <Timer className={cn("h-4 w-4", timeLeft < 3 ? "text-red-500 animate-bounce" : "text-white")} />
+                                <Timer className={cn("h-4 w-4", timeLeft < 3 ? "text-red-500 animate-pulse" : "text-white")} />
                                 <span className={cn("font-mono font-bold", timeLeft < 3 ? "text-red-500" : "text-white")}>{timeLeft}s</span>
                             </div>
                         </div>
@@ -251,7 +256,7 @@ export default function PatternRecallPage() {
                                     "aspect-square rounded-2xl flex items-center justify-center text-xs font-black transition-all duration-300 relative overflow-hidden border-2",
                                     isFlashed ? "bg-blue-500 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.8)] scale-110 z-20" : 
                                     isCorrect ? "bg-green-500 border-green-400 text-white" :
-                                    isWrong ? "bg-red-500 border-red-400 animate-shake" :
+                                    isWrong ? "bg-red-500 border-red-400" :
                                     "bg-white/5 border-white/5 text-white/20 hover:bg-white/10 hover:border-white/10"
                                 )}
                             >
@@ -267,7 +272,7 @@ export default function PatternRecallPage() {
                         <RefreshCcw className="h-4 w-4 text-primary" />
                         <span className="text-xs font-black uppercase text-white/60">Retries: {retries}</span>
                     </div>
-                    <Button variant="ghost" onClick={() => setPhase('lobby')} className="text-white/40 hover:text-white text-xs uppercase font-black">Quit Game</Button>
+                    <Button variant="ghost" onClick={() => { audioManager.stopBGM(); setPhase('lobby'); }} className="text-white/40 hover:text-white text-xs uppercase font-black">Quit Game</Button>
                 </div>
             </div>
 
@@ -297,24 +302,17 @@ export default function PatternRecallPage() {
                     </Card>
                 </div>
             )}
-
-            <style jsx global>{`
-                @keyframes shake {
-                    0%, 100% { transform: translateX(0); }
-                    25% { transform: translateX(-5px); }
-                    75% { transform: translateX(5px); }
-                }
-                .animate-shake { animation: shake 0.1s linear infinite; }
-            `}</style>
         </div>
     );
 }
 
-function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
+function LevelCard({ lvl, isLocked, isCurrent, isCompleted, onPlay }: any) {
     return (
         <Card className={cn(
             "relative w-40 h-48 md:w-full md:h-auto flex flex-col items-center justify-center p-6 rounded-[2rem] transition-all border-4",
-            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent" : (isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-white/10 border-white/20 shadow-xl scale-105")
+            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent pointer-events-none" : 
+            isCurrent ? "bg-white/10 border-orange-500 shadow-2xl scale-105" :
+            isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-white/10 border-white/20 shadow-xl"
         )}>
             {isCompleted && <CheckCircle2 className="absolute top-4 right-4 h-5 w-5 text-green-500" />}
             {isLocked && <Lock className="h-8 w-8 text-white/20 mb-2" />}
@@ -328,10 +326,11 @@ function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
                 onClick={onPlay}
                 className={cn(
                     "w-full rounded-xl font-black uppercase tracking-tighter text-[10px]",
+                    isCurrent ? "bg-orange-600 text-white shadow-lg animate-pulse" :
                     !isLocked && !isCompleted ? "bg-white text-blue-900 shadow-lg" : "bg-white/5 text-white/40"
                 )}
             >
-                {isLocked ? "Locked" : (isCompleted ? "Replay" : "Start")}
+                {isLocked ? "Locked" : (isCurrent ? "Continue" : (isCompleted ? "Replay" : "Start"))}
             </Button>
         </Card>
     );

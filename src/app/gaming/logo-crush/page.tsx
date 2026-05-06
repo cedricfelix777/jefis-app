@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
@@ -14,12 +15,13 @@ import {
     Trophy,
     Lock,
     CheckCircle2,
-    Play,
-    Target
+    Target,
+    Settings2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { audioManager } from '@/lib/audio-manager';
 
 type ViewState = 'mode-selection' | 'level-selection';
 
@@ -57,8 +59,13 @@ export default function LogoCrushPage() {
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Hub
                     </Button>
-                    <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 text-white font-black text-xs uppercase tracking-widest">
-                        High-Speed Combat
+                    <div className="flex gap-2">
+                        <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 text-white font-black text-xs uppercase tracking-widest">
+                            High-Speed Combat
+                        </div>
+                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
+                            <Settings2 className="h-5 w-5" />
+                        </Button>
                     </div>
                 </div>
 
@@ -76,7 +83,10 @@ export default function LogoCrushPage() {
                             title="Solo vs AI" 
                             desc="Outpace Estel's greedy algorithms across 30 levels." 
                             icon={<Brain className="h-20 w-20 text-white" />}
-                            onClick={() => setViewState('level-selection')}
+                            onClick={() => {
+                                audioManager.playSFX('click');
+                                setViewState('level-selection');
+                            }}
                         />
                         <ModeCard 
                             title="Endless Mode" 
@@ -104,8 +114,12 @@ export default function LogoCrushPage() {
                                     key={lvl.id} 
                                     lvl={lvl} 
                                     isLocked={lvl.id > lastUnlockedLevel}
+                                    isCurrent={lvl.id === lastUnlockedLevel}
                                     isCompleted={completedLevelIds.has(lvl.id)}
-                                    onPlay={() => router.push(`/gaming/logo-crush/${lvl.id}`)}
+                                    onPlay={() => {
+                                        audioManager.playSFX('click');
+                                        router.push(`/gaming/logo-crush/${lvl.id}`);
+                                    }}
                                 />
                             ))}
                         </div>
@@ -118,8 +132,12 @@ export default function LogoCrushPage() {
                                             key={lvl.id} 
                                             lvl={lvl} 
                                             isLocked={lvl.id > lastUnlockedLevel}
+                                            isCurrent={lvl.id === lastUnlockedLevel}
                                             isCompleted={completedLevelIds.has(lvl.id)}
-                                            onPlay={() => router.push(`/gaming/logo-crush/${lvl.id}`)}
+                                            onPlay={() => {
+                                                audioManager.playSFX('click');
+                                                router.push(`/gaming/logo-crush/${lvl.id}`);
+                                            }}
                                         />
                                     ))}
                                 </div>
@@ -147,11 +165,13 @@ function ModeCard({ title, desc, icon, onClick }: any) {
     );
 }
 
-function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
+function LevelCard({ lvl, isLocked, isCurrent, isCompleted, onPlay }: any) {
     return (
         <Card className={cn(
             "relative w-40 h-48 md:w-full md:h-auto flex flex-col items-center justify-center p-6 rounded-[2rem] transition-all border-4",
-            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent" : (isCompleted ? "bg-indigo-500/20 border-indigo-500/40" : "bg-white/10 border-white/20 shadow-xl scale-105")
+            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent pointer-events-none" : 
+            isCurrent ? "bg-indigo-500/20 border-orange-500 shadow-2xl scale-105" :
+            isCompleted ? "bg-indigo-500/20 border-indigo-500/40" : "bg-white/10 border-white/20 shadow-xl"
         )}>
             {isCompleted && <CheckCircle2 className="absolute top-4 right-4 h-5 w-5 text-indigo-400" />}
             {isLocked && <Lock className="h-8 w-8 text-white/20 mb-2" />}
@@ -165,10 +185,11 @@ function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
                 onClick={onPlay}
                 className={cn(
                     "w-full rounded-xl font-black uppercase tracking-tighter text-[10px]",
+                    isCurrent ? "bg-orange-600 text-white shadow-lg animate-pulse" :
                     !isLocked && !isCompleted ? "bg-indigo-600 text-white shadow-lg" : "bg-white/5 text-white/40"
                 )}
             >
-                {isLocked ? "Locked" : (isCompleted ? "Replay" : "Start")}
+                {isLocked ? "Locked" : (isCurrent ? "Continue" : (isCompleted ? "Replay" : "Start"))}
             </Button>
         </Card>
     );

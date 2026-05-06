@@ -1,20 +1,21 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { ref, set, get } from 'firebase/database';
+import { ref, set } from 'firebase/database';
 import { collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Hash, Plus, Users, User, Loader2, ArrowLeft, Trophy, Star, Globe, Zap, Info, X, Circle, Lock, CheckCircle2 } from 'lucide-react';
+import { Hash, Users, User, Loader2, ArrowLeft, Star, Globe, Zap, Lock, CheckCircle2, Settings2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import Image from 'next/image';
+import { audioManager } from '@/lib/audio-manager';
 
 const levels = [
     { id: '1', name: 'Kariakoo', difficulty: 'Easy', color: 'bg-green-500', points: 10 },
@@ -28,12 +29,24 @@ export default function TicTacToeLobbyPage() {
     const [joinCode, setJoinCode] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
-    const [isSearching, setIsSearching] = useState(false);
-    const { database, user } = useFirebase();
+    const { database, user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     
     const [totalXP] = useLocalStorage<number>('tictactoe-xp', 0);
+
+    const progressRef = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        return collection(firestore, 'users', user.uid, 'gameProgress', 'tictactoe', 'soleLevels');
+    }, [user, firestore]);
+
+    const { data: progressData } = useCollection(progressRef);
+    const completedLevelIds = useMemo(() => new Set(progressData?.map(p => parseInt(p.id)) || []), [progressData]);
+    const lastUnlockedLevel = useMemo(() => {
+        let max = 1;
+        completedLevelIds.forEach(id => { if (id + 1 > max) max = id + 1; });
+        return Math.min(max, 5);
+    }, [completedLevelIds]);
 
     const handleCreateRoom = async (isPublic: boolean = false) => {
         if (!user || !database) return router.push('/login');
@@ -57,12 +70,17 @@ export default function TicTacToeLobbyPage() {
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Hub
                     </Button>
-                    <div className="bg-white/10 backdrop-blur-md border border-white/20 flex items-center px-4 py-2 gap-3 rounded-xl text-white">
-                        <Star className="h-4 w-4 text-yellow-300 fill-current" />
-                        <div>
-                            <p className="text-[10px] font-black uppercase opacity-60">Total XP</p>
-                            <p className="text-lg font-black leading-none">{totalXP.toLocaleString()}</p>
+                    <div className="flex gap-2">
+                        <div className="bg-white/10 backdrop-blur-md border border-white/20 flex items-center px-4 py-2 gap-3 rounded-xl text-white">
+                            <Star className="h-4 w-4 text-yellow-300 fill-current" />
+                            <div>
+                                <p className="text-[10px] font-black uppercase opacity-60">Total XP</p>
+                                <p className="text-lg font-black leading-none">{totalXP.toLocaleString()}</p>
+                            </div>
                         </div>
+                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
+                            <Settings2 className="h-5 w-5" />
+                        </Button>
                     </div>
                 </div>
 
@@ -85,25 +103,42 @@ export default function TicTacToeLobbyPage() {
                     </TabsList>
 
                     <TabsContent value="solo" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in slide-in-from-bottom-4">
-                        {levels.map((lvl) => (
-                            <Card key={lvl.id} className="hover:shadow-2xl transition-all hover:-translate-y-2 overflow-hidden border-none bg-white/95 flex flex-col rounded-[2.5rem]">
-                                <div className={cn("h-3 w-full", lvl.color)} />
-                                <CardHeader className="p-8 pb-2">
-                                    <div className="flex justify-between items-start">
-                                        <div>
-                                            <CardTitle className="font-black italic uppercase tracking-tighter text-2xl">{lvl.name}</CardTitle>
-                                            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">Level {lvl.id} • {lvl.difficulty}</CardDescription>
+                        {levels.map((lvl) => {
+                            const isLocked = parseInt(lvl.id) > lastUnlockedLevel;
+                            const isCurrent = parseInt(lvl.id) === lastUnlockedLevel;
+                            const isCompleted = completedLevelIds.has(parseInt(lvl.id));
+                            return (
+                                <Card key={lvl.id} className={cn(
+                                    "relative transition-all overflow-hidden border-none bg-white/95 flex flex-col rounded-[2.5rem]",
+                                    isLocked ? "opacity-50 grayscale pointer-events-none" : (isCurrent ? "ring-4 ring-orange-500 shadow-2xl scale-105" : "hover:shadow-2xl hover:-translate-y-2")
+                                )}>
+                                    <div className={cn("h-3 w-full", lvl.color)} />
+                                    {isCompleted && <CheckCircle2 className="absolute top-6 right-6 h-6 w-6 text-green-500" />}
+                                    {isLocked && <Lock className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-12 w-12 text-black/20" />}
+                                    
+                                    <CardHeader className="p-8 pb-2">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <CardTitle className="font-black italic uppercase tracking-tighter text-2xl">{lvl.name}</CardTitle>
+                                                <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">Level {lvl.id} • {lvl.difficulty}</CardDescription>
+                                            </div>
+                                            <div className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full font-black text-[10px]">+{lvl.points} XP</div>
                                         </div>
-                                        <div className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full font-black text-[10px]">+{lvl.points} XP</div>
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="p-8 pt-4 mt-auto">
-                                    <Button className={cn("w-full h-12 rounded-2xl font-black uppercase tracking-widest", lvl.color)} onClick={() => router.push(`/gaming/tictactoe/solo?level=${lvl.id}`)}>
-                                        Conquer AI
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))}
+                                    </CardHeader>
+                                    <CardContent className="p-8 pt-4 mt-auto">
+                                        <Button className={cn(
+                                            "w-full h-12 rounded-2xl font-black uppercase tracking-widest", 
+                                            isCurrent ? "bg-orange-600 animate-pulse" : lvl.color
+                                        )} onClick={() => {
+                                            audioManager.playSFX('click');
+                                            router.push(`/gaming/tictactoe/solo?level=${lvl.id}`);
+                                        }}>
+                                            {isCurrent ? "Continue Conquest" : (isCompleted ? "Replay Tier" : "Conquer AI")}
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
                     </TabsContent>
 
                     <TabsContent value="multiplayer" className="space-y-6 animate-in slide-in-from-bottom-4">
@@ -114,12 +149,11 @@ export default function TicTacToeLobbyPage() {
                                 <CardDescription className="text-blue-100 font-medium">Find and play with challengers online instantly.</CardDescription>
                             </CardHeader>
                             <CardContent className="p-8 pt-0">
-                                <Button className="w-full bg-white text-blue-600 hover:bg-blue-50 font-black italic uppercase tracking-widest h-16 rounded-2xl shadow-xl transition-all active:scale-95" onClick={() => handleCreateRoom(true)} disabled={isSearching}>
-                                    {isSearching ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Enter Global Arena"}
+                                <Button className="w-full bg-white text-blue-600 hover:bg-blue-50 font-black italic uppercase tracking-widest h-16 rounded-2xl shadow-xl transition-all active:scale-95" onClick={() => handleCreateRoom(true)} disabled={isCreating}>
+                                    {isCreating ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Enter Global Arena"}
                                 </Button>
                             </CardContent>
                         </Card>
-                        {/* Custom UI for Private Duel */}
                         <div className="grid md:grid-cols-2 gap-8">
                             <Card className="bg-white/10 backdrop-blur-md border-white/20 rounded-[3rem] p-8 text-white text-left">
                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-1">Host Game</p>

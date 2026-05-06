@@ -1,9 +1,10 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
     ArrowLeft, 
     Brain, 
@@ -11,19 +12,14 @@ import {
     HelpCircle, 
     Zap, 
     Trophy, 
-    Loader2, 
-    RefreshCcw,
-    X,
-    Lock,
     CheckCircle2,
-    Play
+    Lock,
+    Settings2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, orderBy } from 'firebase/firestore';
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import { collection } from 'firebase/firestore';
 import { audioManager } from '@/lib/audio-manager';
-import { type GameSettings } from '../page';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
@@ -36,15 +32,13 @@ export default function LastCardLobby() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
     const [view, setViewState] = useState<ViewState>('mode-selection');
-    const [mode, setMode] = useState<PlayMode | null>(null);
-    const [settings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
 
     const progressRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'gameProgress', 'lastCard', 'soleLevels');
     }, [user, firestore]);
 
-    const { data: progressData, isLoading: isProgressLoading } = useCollection(progressRef);
+    const { data: progressData } = useCollection(progressRef);
 
     const completedLevelIds = useMemo(() => {
         if (!progressData) return new Set<number>();
@@ -59,13 +53,6 @@ export default function LastCardLobby() {
         return Math.min(max, 30);
     }, [completedLevelIds]);
 
-    useEffect(() => {
-        if (view === 'playing') {
-            audioManager.playBGM(settings.musicStyle || 'Calm', settings.musicEnabled);
-        }
-        return () => audioManager.stopBGM();
-    }, [view, settings]);
-
     return (
         <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
             backgroundImage: 'linear-gradient(135deg, rgba(13, 148, 136, 0.95), rgba(20, 184, 166, 0.95)), url("data:image/svg+xml,%3Csvg width=\'100\' height=\'100\' viewBox=\'0 0 100 100\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M50 0L100 50L50 100L0 50Z\' fill-opacity=\'0.05\' fill=\'%23ffffff\'/%3E%3C/svg%3E")'
@@ -73,9 +60,14 @@ export default function LastCardLobby() {
             <div className="container max-w-4xl mx-auto py-12 text-center space-y-12 z-10">
                 <div className="flex items-center justify-between">
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="rounded-full text-white hover:bg-white/10">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Hub
                     </Button>
-                    <InstructionsModal />
+                    <div className="flex gap-2">
+                        <InstructionsModal />
+                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
+                            <Settings2 className="h-5 w-5" />
+                        </Button>
+                    </div>
                 </div>
 
                 <div className="space-y-4">
@@ -89,13 +81,16 @@ export default function LastCardLobby() {
                             title="Solo Mode"
                             icon={<Brain className="h-12 w-12 text-white" />}
                             desc="Play against AI opponents. 30 levels of increasing difficulty. Earn XP and climb leaderboards."
-                            onClick={() => { setMode('solo'); setViewState('level-selection'); }}
+                            onClick={() => {
+                                audioManager.playSFX('click');
+                                setViewState('level-selection');
+                            }}
                         />
                         <ModeCard 
                             title="Multiplayer"
                             icon={<Users className="h-12 w-12 text-white" />}
                             desc="Invite 1-3 friends via room code. Real-time sync. Tournament scoring with round wins."
-                            onClick={() => { setMode('multiplayer'); setViewState('playing'); }}
+                            onClick={() => router.push('/gaming/last-card/multiplayer')}
                         />
                     </div>
                 ) : (
@@ -117,8 +112,12 @@ export default function LastCardLobby() {
                                     key={lvl.id} 
                                     lvl={lvl} 
                                     isLocked={lvl.id > lastUnlockedLevel}
+                                    isCurrent={lvl.id === lastUnlockedLevel}
                                     isCompleted={completedLevelIds.has(lvl.id)}
-                                    onPlay={() => router.push(`/gaming/last-card/solo?level=${lvl.id}`)}
+                                    onPlay={() => {
+                                        audioManager.playSFX('click');
+                                        router.push(`/gaming/last-card/solo?level=${lvl.id}`);
+                                    }}
                                 />
                             ))}
                         </div>
@@ -131,8 +130,12 @@ export default function LastCardLobby() {
                                             key={lvl.id} 
                                             lvl={lvl} 
                                             isLocked={lvl.id > lastUnlockedLevel}
+                                            isCurrent={lvl.id === lastUnlockedLevel}
                                             isCompleted={completedLevelIds.has(lvl.id)}
-                                            onPlay={() => router.push(`/gaming/last-card/solo?level=${lvl.id}`)}
+                                            onPlay={() => {
+                                                audioManager.playSFX('click');
+                                                router.push(`/gaming/last-card/solo?level=${lvl.id}`);
+                                            }}
                                         />
                                     ))}
                                 </div>
@@ -165,11 +168,13 @@ function ModeCard({ title, icon, desc, onClick }: any) {
     );
 }
 
-function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
+function LevelCard({ lvl, isLocked, isCurrent, isCompleted, onPlay }: any) {
     return (
         <Card className={cn(
             "relative w-40 h-48 md:w-full md:h-auto flex flex-col items-center justify-center p-6 rounded-[2rem] transition-all border-4",
-            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent" : (isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-white/10 border-white/20 shadow-xl scale-105")
+            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent pointer-events-none" : 
+            isCurrent ? "bg-white/10 border-orange-500 shadow-2xl scale-105" :
+            isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-white/10 border-white/20 shadow-xl"
         )}>
             {isCompleted && <CheckCircle2 className="absolute top-4 right-4 h-5 w-5 text-green-500" />}
             {isLocked && <Lock className="h-8 w-8 text-white/20 mb-2" />}
@@ -183,10 +188,11 @@ function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
                 onClick={onPlay}
                 className={cn(
                     "w-full rounded-xl font-black uppercase tracking-tighter text-[10px]",
+                    isCurrent ? "bg-orange-500 text-white shadow-lg animate-pulse" :
                     !isLocked && !isCompleted ? "bg-white text-teal-900 shadow-lg" : "bg-white/5 text-white/40"
                 )}
             >
-                {isLocked ? "Locked" : (isCompleted ? "Replay" : "Start")}
+                {isLocked ? "Locked" : (isCurrent ? "Continue" : (isCompleted ? "Replay" : "Start"))}
             </Button>
         </Card>
     );

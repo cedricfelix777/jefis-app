@@ -1,14 +1,15 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Zap, Trophy, Lock, Play, ArrowLeft, Users, Loader2, Info, RotateCw, CheckCircle2 } from 'lucide-react';
+import { Zap, Trophy, Lock, ArrowLeft, Users, Loader2, RotateCw, CheckCircle2, Settings2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
+import { audioManager } from '@/lib/audio-manager';
 
 export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
@@ -35,9 +36,14 @@ export default function CircuitLobbyPage() {
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Back
                     </Button>
-                    <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full flex items-center gap-2 border border-white/20">
-                        <Trophy className="h-4 w-4 text-yellow-500" />
-                        <span className="font-bold text-white">LVL {unlockedLevel}</span>
+                    <div className="flex gap-2">
+                        <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full flex items-center gap-2 border border-white/20">
+                            <Trophy className="h-4 w-4 text-yellow-500" />
+                            <span className="font-bold text-white">LVL {unlockedLevel}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
+                            <Settings2 className="h-5 w-5" />
+                        </Button>
                     </div>
                 </div>
 
@@ -59,21 +65,26 @@ export default function CircuitLobbyPage() {
                             <div className="grid grid-cols-5 sm:grid-cols-6 gap-3">
                                 {levels.map(lvl => {
                                     const isLocked = lvl > unlockedLevel;
+                                    const isCurrent = lvl === unlockedLevel;
                                     const isCompleted = lvl < unlockedLevel;
                                     return (
                                         <button
                                             key={lvl}
                                             disabled={isLocked}
-                                            onClick={() => router.push(`/gaming/circuit/${lvl}`)}
+                                            onClick={() => {
+                                                audioManager.playSFX('click');
+                                                router.push(`/gaming/circuit/${lvl}`);
+                                            }}
                                             className={cn(
                                                 "h-14 rounded-2xl font-black transition-all border-4 flex items-center justify-center relative overflow-hidden",
-                                                isLocked ? "bg-black/20 border-transparent opacity-20 cursor-not-allowed" : 
-                                                isCompleted ? "bg-green-500/20 border-green-500/40 text-green-400" :
-                                                "bg-white text-teal-900 border-white/20 scale-105 shadow-xl"
+                                                isLocked ? "bg-black/20 border-transparent opacity-20 cursor-not-allowed pointer-events-none" : 
+                                                isCurrent ? "bg-white text-teal-900 border-orange-500 scale-105 shadow-xl animate-in zoom-in" :
+                                                "bg-green-500/20 border-green-500/40 text-green-400"
                                             )}
                                         >
                                             {isLocked ? <Lock className="h-4 w-4" /> : lvl}
                                             {isCompleted && <CheckCircle2 className="absolute top-1 right-1 h-3 w-3" />}
+                                            {isCurrent && <div className="absolute inset-0 border-2 border-orange-400/50 animate-pulse rounded-2xl" />}
                                         </button>
                                     );
                                 })}

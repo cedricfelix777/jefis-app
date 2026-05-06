@@ -1,8 +1,9 @@
+
 'use client';
 
 /**
- * @fileOverview Advanced Global Audio & Haptic Manager for Simu Ze2 Gaming Zone.
- * Handles loopable BGM, cached SFX, and localized haptic feedback.
+ * @fileOverview Enhanced Global Audio & Haptic Manager for Simu Ze2 Gaming Zone.
+ * Features BGM looping, SFX caching, and intensity-aware haptic feedback.
  */
 
 export interface GameSettings {
@@ -20,7 +21,6 @@ export interface GameSettings {
 class AudioManager {
   private static instance: AudioManager;
   private bgmAudio: HTMLAudioElement | null = null;
-  private sfxCache: Map<string, HTMLAudioElement> = new Map();
   private settings: GameSettings = {
     volume: 80,
     hapticEnabled: true,
@@ -89,11 +89,7 @@ class AudioManager {
 
   playSFX(effect: string) {
     if (typeof window === 'undefined' || !this.settings.soundEnabled) return;
-
-    // SFX intensity scaling
     const vol = (this.settings.volume / 100) * 0.8;
-    
-    // We don't cache small SFX to avoid memory overhead in simple games
     const audio = new Audio(`/audio/sfx/${effect}.mp3`);
     audio.volume = vol;
     audio.play().catch(() => {});
@@ -101,20 +97,11 @@ class AudioManager {
 
   vibrate(pattern: number | number[]) {
     if (typeof window === 'undefined' || !this.settings.hapticEnabled || !navigator.vibrate) return;
-
-    // Apply intensity multiplier
     const multiplier = this.settings.hapticIntensity === 'Gentle' ? 0.5 : this.settings.hapticIntensity === 'Strong' ? 1.5 : 1;
-    
     const adjustedPattern = Array.isArray(pattern) 
       ? pattern.map(p => Math.round(p * multiplier))
       : Math.round(pattern * multiplier);
-
     navigator.vibrate(adjustedPattern);
-  }
-
-  setVolume(v: number) {
-    this.settings.volume = v;
-    if (this.bgmAudio) this.bgmAudio.volume = v / 100;
   }
 
   refreshSettings() {
@@ -131,9 +118,7 @@ class AudioManager {
     const preview = new Audio(`/audio/bgm/${style.toLowerCase()}.mp3`);
     preview.volume = this.settings.volume / 100;
     preview.play();
-    setTimeout(() => {
-        preview.pause();
-    }, 3000);
+    setTimeout(() => { preview.pause(); }, 3000);
   }
 }
 
