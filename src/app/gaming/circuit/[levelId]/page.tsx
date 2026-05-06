@@ -11,7 +11,8 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Grid, Tile, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { getNatureBg } from '@/lib/sensory-utils';
 
 export default function CircuitLevelPage({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
@@ -19,7 +20,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
-    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
 
     const [grid, setGrid] = useState<Grid | null>(null);
     const [timeLeft, setTimeLeft] = useState(60 + levelId * 5);
@@ -42,6 +43,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         setGrid(checkConnectivity(initialGrid));
         setHintsRemaining(3);
         setHighlightedTile(null);
+        audioManager.playBGM();
+        return () => audioManager.stopBGM();
     }, [levelId]);
 
     useEffect(() => {
@@ -49,19 +52,20 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         const timer = setInterval(() => {
             setTimeLeft(prev => {
                 if (prev === 1) {
-                    vibrate([50, 50], gameSettings);
-                    playSound('error', gameSettings);
+                    audioManager.vibrate(150);
+                    audioManager.playSFX('error');
                 }
                 return Math.max(0, prev - 1);
             });
         }, 1000);
         return () => clearInterval(timer);
-    }, [timeLeft, isComplete, gameSettings]);
+    }, [timeLeft, isComplete]);
 
     const handleRotate = (r: number, c: number) => {
         if (!grid || isComplete || timeLeft <= 0) return;
         if (grid[r][c].isFixed) {
-            vibrate([20, 20], gameSettings);
+            audioManager.vibrate([30, 20, 30]);
+            audioManager.playSFX('error');
             return;
         }
 
@@ -78,11 +82,11 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         
         // Sensory feedback
         if (updatedGrid[r][c].isPowered && !grid[r][c].isPowered) {
-            vibrate(40, gameSettings);
-            playSound('pop', gameSettings);
+            audioManager.vibrate(80);
+            audioManager.playSFX('match');
         } else {
-            vibrate(20, gameSettings);
-            playSound('click', gameSettings);
+            audioManager.vibrate(30);
+            audioManager.playSFX('click');
         }
 
         setGrid(updatedGrid);
@@ -91,8 +95,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
 
         if (isLevelComplete(updatedGrid)) {
             setIsComplete(true);
-            vibrate([100, 50, 100], gameSettings);
-            playSound('victory', gameSettings);
+            audioManager.vibrate([100, 50, 100, 50, 100]);
+            audioManager.playSFX('victory');
             handleLevelSuccess();
         }
     };
@@ -118,8 +122,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         if (!grid || hintsRemaining <= 0 || isComplete) return;
         if (totalXP < 10) {
             toast({ variant: 'destructive', title: "Not enough XP", description: "You need 10 XP to use a hint." });
-            vibrate([30, 20, 30], gameSettings);
-            playSound('error', gameSettings);
+            audioManager.vibrate([40, 30, 40]);
+            audioManager.playSFX('error');
             return;
         }
 
@@ -139,8 +143,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         setHighlightedTile(picked);
         setHintsRemaining(prev => prev - 1);
         setTotalXP(prev => prev - 10);
-        vibrate(60, gameSettings);
-        playSound('click', gameSettings);
+        audioManager.vibrate(60);
+        audioManager.playSFX('click');
 
         toast({ title: "Hint Activated", description: "An incorrectly rotated tile is glowing yellow." });
 

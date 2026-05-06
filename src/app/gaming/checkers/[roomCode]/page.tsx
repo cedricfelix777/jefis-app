@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Coffee, Briefcase, Info, Bot, Copy, Check } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check, HelpCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -22,7 +22,9 @@ import {
 } from '@/lib/checkers-logic';
 import { GameChat } from '@/components/game-chat';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
+import { audioManager } from '@/lib/audio-manager';
+import { getNatureBg } from '@/lib/sensory-utils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 
 const COLOR_MAP: Record<string, string> = {
     red: 'bg-rose-700', 
@@ -39,7 +41,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     const { firestore, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
-    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const [game, setGame] = useState<any>(null);
     const [localGame, setLocalGame] = useState<any>(null);
@@ -62,6 +63,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                 }
             });
             setIsLoading(false);
+            audioManager.playBGM();
         } else if (firestore) {
             const unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
                 if (snapshot.exists()) {
@@ -76,8 +78,13 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                 }
                 setIsLoading(false);
             });
-            return () => unsubscribe();
+            audioManager.playBGM();
+            return () => {
+                unsubscribe();
+                audioManager.stopBGM();
+            }
         }
+        return () => audioManager.stopBGM();
     }, [firestore, roomCode, isSolo, user]);
 
     useEffect(() => {
@@ -95,11 +102,11 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         if (move) {
             executeMove(move);
         } else {
-            vibrate([100, 50, 100, 50, 100], gameSettings);
-            playSound('victory', gameSettings);
+            audioManager.playSFX('victory');
+            audioManager.vibrate([100, 50, 100]);
             setLocalGame((prev: any) => ({ ...prev, status: 'finished', winner: 'you' }));
         }
-    }, [localGame, difficulty, gameSettings]);
+    }, [localGame, difficulty]);
 
     const me = isSolo ? activeGame?.players['you'] : (user?.uid === activeGame?.hostId ? { playerNum: 1 } : { playerNum: 2 });
     const isMyTurn = activeGame?.turn === me?.playerNum;
@@ -122,11 +129,12 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
 
         if (piece && getPieceOwner(piece) === me?.playerNum) {
-            vibrate(30, gameSettings);
+            audioManager.playSFX('click');
+            audioManager.vibrate(30);
             if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
                 toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump!" });
-                vibrate([30, 20, 30], gameSettings);
-                playSound('error', gameSettings);
+                audioManager.playSFX('error');
+                audioManager.vibrate([30, 20, 30]);
                 return;
             }
             setSelectedSquare(index);
@@ -141,13 +149,12 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         let nextStatus = 'playing';
         let multiJumpPossible = false;
 
-        // Feedback
         if (move.captured !== undefined) {
-            vibrate(100, gameSettings);
-            playSound('pop', gameSettings);
+            audioManager.playSFX('pop');
+            audioManager.vibrate(100);
         } else {
-            vibrate(50, gameSettings);
-            playSound('click', gameSettings);
+            audioManager.playSFX('click');
+            audioManager.vibrate(30);
         }
 
         if (move.captured !== undefined && !promoted) {
@@ -168,8 +175,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         const hasPieces = newBoard.some(p => p !== null && getPieceOwner(p) === nextTurn);
         if (!hasPieces) {
             nextStatus = 'finished';
-            vibrate([100, 50, 100, 50, 100], gameSettings);
-            playSound('victory', gameSettings);
+            audioManager.playSFX('victory');
+            audioManager.vibrate([100, 50, 100]);
         }
 
         const updates = {
@@ -201,7 +208,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         navigator.clipboard.writeText(roomCode);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-        vibrate(30, gameSettings);
+        audioManager.vibrate(30);
     };
 
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;

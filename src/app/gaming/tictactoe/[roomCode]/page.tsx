@@ -6,11 +6,12 @@ import { useFirebase } from '@/firebase';
 import { ref, onValue, set, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, ShieldCheck, MapPin, Star, Copy, Check } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, MapPin, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { getNatureBg } from '@/lib/sensory-utils';
 
 type Symbol = 'X' | 'O' | null;
 
@@ -28,7 +29,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
     const router = useRouter();
     const { toast } = useToast();
     const { database, user } = useFirebase();
-    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
 
     const isSolo = roomCode === 'solo';
     const levelId = searchParams.get('level') || '1';
@@ -80,23 +81,23 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
         newBoard[moveIndex] = 'O';
         setBoard(newBoard);
         setIsXNext(true);
-        vibrate(30, gameSettings);
-        playSound('click', gameSettings);
+        audioManager.vibrate(30);
+        audioManager.playSFX('click');
         const win = calculateWinner(newBoard);
         if (win) handleWinResult(win);
-    }, [levelId, winner, gameSettings]);
+    }, [levelId, winner]);
 
     const handleWinResult = (res: Symbol | 'draw') => {
         setWinner(res);
         if (res === 'draw') {
-            vibrate(50, gameSettings);
-            playSound('pop', gameSettings);
+            audioManager.vibrate(100);
+            audioManager.playSFX('draw');
         } else if ((isSolo && res === 'X') || (!isSolo && multiplayerState?.players[user!.uid]?.symbol === res)) {
-            vibrate([100, 50, 100, 50, 100], gameSettings);
-            playSound('victory', gameSettings);
+            audioManager.vibrate([120, 60, 120]);
+            audioManager.playSFX('victory');
         } else {
-            vibrate([30, 20, 30], gameSettings);
-            playSound('error', gameSettings);
+            audioManager.vibrate(150);
+            audioManager.playSFX('error');
         }
     };
 
@@ -107,7 +108,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
             setTotalXP(prev => prev + reward);
             setPointsAwarded(true);
         }
-    }, [winner, isSolo, city, pointsAwarded, setTotalXP]);
+    }, [winner, isSolo, city, pointsAwarded]);
 
     // Helpers for Medium AI
     function findBestMove(squares: Symbol[], symbol: Symbol) {
@@ -173,6 +174,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
     useEffect(() => {
         if (!database || isSolo) {
             setIsLoading(false);
+            if(isSolo) audioManager.playBGM();
             return;
         }
 
@@ -191,16 +193,20 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
             }
             setIsLoading(false);
         });
-
-        return () => off(gameRef, 'value', unsubscribe);
-    }, [database, roomCode, isSolo, router, toast]);
+        
+        audioManager.playBGM();
+        return () => {
+            off(gameRef, 'value', unsubscribe);
+            audioManager.stopBGM();
+        }
+    }, [database, roomCode, isSolo]);
 
     const handleCopyCode = () => {
         navigator.clipboard.writeText(roomCode);
         setCopied(true);
         toast({ title: "Code Copied!", description: "Share it with your friend." });
         setTimeout(() => setCopied(false), 2000);
-        vibrate(30, gameSettings);
+        audioManager.vibrate(30);
     }
 
     // Handle Clicks
@@ -213,8 +219,8 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
             newBoard[i] = 'X';
             setBoard(newBoard);
             setIsXNext(false);
-            vibrate(30, gameSettings);
-            playSound('click', gameSettings);
+            audioManager.vibrate(30);
+            audioManager.playSFX('click');
             const win = calculateWinner(newBoard);
             if (win) {
                 handleWinResult(win);
@@ -230,8 +236,8 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
             const newBoard = [...board];
             newBoard[i] = mySymbol;
             
-            vibrate(30, gameSettings);
-            playSound('click', gameSettings);
+            audioManager.vibrate(30);
+            audioManager.playSFX('click');
             const opponentId = Object.keys(multiplayerState.players).find(id => id !== myId);
             
             update(ref(database, `games/tictactoe/${roomCode}`), {
@@ -247,7 +253,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
         setBoard(Array(9).fill(null));
         setIsXNext(true);
         setWinner(null);
-        playSound('click', gameSettings);
+        audioManager.playSFX('click');
         if (!isSolo) {
             const firstPlayerId = Object.keys(multiplayerState.players)[0];
             update(ref(database, `games/tictactoe/${roomCode}`), {

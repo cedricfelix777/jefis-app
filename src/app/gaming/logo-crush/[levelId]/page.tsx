@@ -23,7 +23,8 @@ import {
   GRID_HEIGHT 
 } from '@/lib/logo-crush-logic';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { getNatureBg } from '@/lib/sensory-utils';
 
 export default function LogoCrushGameplay({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
@@ -31,7 +32,7 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
-    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
 
     // Game State
     const [grid, setGrid] = useState<(Bubble | null)[][]>([]);
@@ -48,7 +49,6 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         const newGrid = generateLevel(levelId);
         setGrid(newGrid);
         
-        // Use fewer types for early levels
         const typesCount = Math.min(2 + Math.floor(levelId / 20), 8);
         setCurrentProjectile(ICON_SET[Math.floor(Math.random() * typesCount)].id);
         setNextProjectile(ICON_SET[Math.floor(Math.random() * typesCount)].id);
@@ -56,11 +56,13 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         setStatus('playing');
         setScore(0);
         setShotsCount(30 - Math.min(10, Math.floor(levelId / 10))); 
-        playSound('click', gameSettings);
-    }, [levelId, gameSettings]);
+        audioManager.playSFX('click');
+        audioManager.playBGM();
+    }, [levelId]);
 
     useEffect(() => {
         initLevel();
+        return () => audioManager.stopBGM();
     }, [initLevel]);
 
     const handleMouseMove = (e: React.MouseEvent | React.TouchEvent) => {
@@ -87,8 +89,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
         setStatus('animating');
         setShotsCount(prev => prev - 1);
-        vibrate(30, gameSettings);
-        playSound('click', gameSettings);
+        audioManager.vibrate(40);
+        audioManager.playSFX('pop');
 
         let hitRow = -1;
         let hitCol = -1;
@@ -101,10 +103,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         for (let t = 0; t < 1200; t += 5) {
             const px = startX + dx * t;
             const py = startY + dy * t;
-
             const maxWidth = GRID_WIDTH * BUBBLE_DIAMETER;
-            if (px < 0 || px > maxWidth) break; 
-            if (py < 0) break;
+            if (px < 0 || px > maxWidth || py < 0) break;
 
             const { row, col } = pixelToGrid(px, py);
             if (row >= 0 && row < GRID_HEIGHT && col >= 0 && col < GRID_WIDTH) {
@@ -134,7 +134,6 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
         const { x, y } = gridToPixel(r, c);
         const newBubble: Bubble = { id: `proj-${Date.now()}`, type: currentProjectile, row: r, col: c, x, y };
-        
         const newGrid = [...grid];
         newGrid[r][c] = newBubble;
 
@@ -146,16 +145,14 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             
             setScore(prev => prev + cluster.length * 10 + falling.length * 25);
             
-            // Sensory feedback for burst
-            vibrate(150, gameSettings);
-            playSound('match', gameSettings);
-        } else {
-            vibrate(50, gameSettings);
-            playSound('pop', gameSettings);
+            audioManager.vibrate(80);
+            audioManager.playSFX('match');
+            if (cluster.length > 3) {
+                audioManager.vibrate([60, 20, 60, 20, 60]);
+            }
         }
 
         setGrid(newGrid);
-        
         const typesCount = Math.min(2 + Math.floor(levelId / 20), 8);
         setCurrentProjectile(nextProjectile);
         setNextProjectile(ICON_SET[Math.floor(Math.random() * typesCount)].id);
@@ -165,8 +162,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             handleWin();
         } else if (shotsLeft <= 1 && cluster.length < 3) {
             setStatus('lost');
-            vibrate([30, 20, 30], gameSettings);
-            playSound('error', gameSettings);
+            audioManager.vibrate(150);
+            audioManager.playSFX('error');
         } else {
             setStatus('playing');
         }
@@ -174,8 +171,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
     const handleWin = async () => {
         setStatus('won');
-        vibrate([100, 50, 100], gameSettings);
-        playSound('victory', gameSettings);
+        audioManager.vibrate([150, 50, 150]);
+        audioManager.playSFX('victory');
         if (user && firestore) {
             const statsRef = doc(firestore, 'users', user.uid, 'gameStats', 'logoCrush');
             const snap = await getDoc(statsRef);

@@ -13,7 +13,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { type GameSettings } from '../page';
+import { type GameSettings } from '@/lib/audio-manager';
 
 type GamePhase = 'lobby' | 'reveal' | 'recall' | 'success' | 'failure';
 
@@ -65,6 +65,7 @@ export default function PatternRecallPage() {
         setRevealCountdown(3);
         setPhase('reveal');
         setIsError(false);
+        audioManager.playBGM();
     };
 
     // Phase: Reveal Pattern
@@ -81,7 +82,7 @@ export default function PatternRecallPage() {
             const interval = setInterval(() => {
                 if (i < pattern.length) {
                     setActiveTile(pattern[i]);
-                    audioManager.playSFX('click', settings.soundEnabled);
+                    audioManager.playSFX('flip');
                     setTimeout(() => setActiveTile(null), flashSpeed * 0.6);
                     i++;
                 } else {
@@ -92,7 +93,7 @@ export default function PatternRecallPage() {
             }, flashSpeed);
             return () => clearInterval(interval);
         }
-    }, [phase, revealCountdown, pattern, config, settings]);
+    }, [phase, revealCountdown, pattern, config]);
 
     // Phase: Recall Timer
     useEffect(() => {
@@ -101,6 +102,8 @@ export default function PatternRecallPage() {
             setTimeLeft(prev => {
                 if (prev <= 1) {
                     setPhase('failure');
+                    audioManager.playSFX('error');
+                    audioManager.vibrate([40, 30, 40]);
                     return 0;
                 }
                 return prev - 1;
@@ -116,12 +119,13 @@ export default function PatternRecallPage() {
         if (tileId === expectedTile) {
             const nextSequence = [...userInput, tileId];
             setUserSequence(nextSequence);
-            audioManager.playSFX('pop', settings.soundEnabled);
+            audioManager.playSFX('match');
+            audioManager.vibrate(60);
             
             if (nextSequence.length === pattern.length) {
                 setPhase('success');
-                audioManager.playSFX('victory', settings.soundEnabled);
-                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                audioManager.playSFX('victory');
+                audioManager.vibrate([150, 50, 150]);
                 
                 if (user && firestore) {
                     await setDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'patternRecall', 'soleLevels', currentLevel.toString()), {
@@ -133,8 +137,8 @@ export default function PatternRecallPage() {
             }
         } else {
             setIsError(true);
-            audioManager.playSFX('error-buzzer', settings.soundEnabled);
-            if (navigator.vibrate) navigator.vibrate(100);
+            audioManager.playSFX('error');
+            audioManager.vibrate([40, 30, 40]);
             setTimeout(() => {
                 setUserSequence([]);
                 setIsError(false);
@@ -210,7 +214,7 @@ export default function PatternRecallPage() {
 
     return (
         <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-950 relative overflow-hidden bg-cover bg-fixed" style={{ 
-            backgroundImage: 'linear-gradient(135deg, rgba(30, 58, 138, 0.95), rgba(88, 28, 135, 0.95)), url("data:image/svg+xml,%3Csvg width=\'60\' height='60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l25.98 15v30L30 60 4.02 45V15z\' fill-opacity=\'0.1\' fill=\'%23ffffff\' fill-rule=\'evenodd\'/%3E%3C/svg%3E")'
+            backgroundImage: 'linear-gradient(135deg, rgba(30, 58, 138, 0.95), rgba(88, 28, 135, 0.95)), url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l25.98 15v30L30 60 4.02 45V15z\' fill-opacity=\'0.1\' fill=\'%23ffffff\' fill-rule=\'evenodd\'/%3E%3C/svg%3E")'
         }}>
             <div className="max-w-md w-full space-y-8 z-10">
                 <div className="text-center space-y-2">
@@ -289,7 +293,7 @@ export default function PatternRecallPage() {
                                 <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase" onClick={() => startLevel(currentLevel)}>Retry Level</Button>
                             </>
                         )}
-                        <Button variant="ghost" className="w-full" onClick={() => setPhase('lobby')}>Back to Hub</Button>
+                        <Button variant="ghost" className="w-full" onClick={() => { setPhase('lobby'); audioManager.stopBGM(); }}>Back to Hub</Button>
                     </Card>
                 </div>
             )}

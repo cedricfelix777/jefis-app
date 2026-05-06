@@ -10,7 +10,8 @@ import { Loader2, ArrowLeft, Trophy, Hand, Scissors, Square, RefreshCcw } from '
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { getNatureBg } from '@/lib/sensory-utils';
 
 type Choice = 'rock' | 'paper' | 'scissors' | null;
 
@@ -40,7 +41,6 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
     const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
     const { toast } = useToast();
-    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     useEffect(() => {
         if (!database || !roomCode) return;
@@ -62,8 +62,12 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
             setIsLoading(false);
         });
 
-        return () => off(gameRef, 'value', unsubscribe);
-    }, [database, roomCode, router, toast]);
+        audioManager.playBGM();
+        return () => {
+            off(gameRef, 'value', unsubscribe);
+            audioManager.stopBGM();
+        }
+    }, [database, roomCode]);
 
     const determineWinner = (players: Player[], gameRef: any) => {
         const p1 = players[0];
@@ -83,14 +87,14 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
         }
 
         if (winner === user?.uid) {
-            vibrate(100, gameSettings);
-            playSound('victory', gameSettings);
+            audioManager.vibrate([100, 40, 100]);
+            audioManager.playSFX('victory');
         } else if (winner === 'draw') {
-            vibrate(50, gameSettings);
-            playSound('click', gameSettings);
+            audioManager.vibrate(100);
+            audioManager.playSFX('draw');
         } else {
-            vibrate([30, 20, 30], gameSettings);
-            playSound('error', gameSettings);
+            audioManager.vibrate(150);
+            audioManager.playSFX('error');
         }
 
         update(gameRef, { status: 'finished', winner });
@@ -98,8 +102,8 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
 
     const handleChoice = (choice: Choice) => {
         if (!user || !database || !game || game.status === 'finished') return;
-        vibrate(30, gameSettings);
-        playSound('click', gameSettings);
+        audioManager.vibrate(30);
+        audioManager.playSFX('click');
         const playerRef = ref(database, `games/rps/${roomCode}/players/${user.uid}/choice`);
         set(playerRef, choice);
     };
@@ -112,7 +116,7 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
             updates[`players/${uid}/choice`] = null;
         });
         update(gameRef, updates);
-        playSound('click', gameSettings);
+        audioManager.playSFX('click');
     };
 
     const me = user ? game?.players?.[user.uid] : null;
