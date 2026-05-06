@@ -6,17 +6,15 @@ import { EventCard } from "@/components/event-card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { ReelsRow } from "@/components/reels-row";
 import { Compass, Sparkles, TrendingUp, MapPin, ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { TickerTape } from "@/components/ticker-tape";
-import { countries } from "@/lib/location-data";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { CurrencyConverterWidget } from "@/components/currency-converter-widget";
+import { countries } from "@/lib/filterConfig";
 
 /**
  * @fileOverview The Home page of Simu Ze2.
- * Highly responsive grid and interactive feeds with horizontal category and worldwide location support.
- * Re-structured with 15 category sections.
+ * Highly responsive grid and interactive feeds with multi-country location and currency support.
  */
 
 const categoriesOrder = [
@@ -40,88 +38,89 @@ const categoriesOrder = [
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ query?: string; subCategory?: string; country?: string; region?: string }>;
+  searchParams: Promise<{ query?: string; subCategory?: string; country?: string; city?: string }>;
 }) {
   const resolvedParams = await searchParams;
   const searchQuery = resolvedParams.query || "";
   const subCategoryQuery = resolvedParams.subCategory || "";
   const countryCode = resolvedParams.country || "";
-  const regionQuery = resolvedParams.region || "";
+  const cityQuery = resolvedParams.city || "";
 
-  // If there's an active search query, show a standard filtered grid
-  const isSearchActive = !!searchQuery || !!subCategoryQuery || (!!countryCode && countryCode !== 'global');
+  const isSearchActive = !!searchQuery || !!subCategoryQuery || !!countryCode || !!cityQuery;
 
   const newsItems = [
+    "Regional Expansion: Simu Ze2 is now active in Tanzania, Kenya, and Uganda! 🌍",
     "Flash Sale: 20% off all Apple accessories in Dar es Salaam stores! ✨",
     "Upcoming Event: Nyama Choma Festival tickets now available on Simu Ze2. 🎫",
-    "Top Seller: Gadget World just hit 1,000 verified sales! 🏆",
-    "New Feature: You can now join Professional Communities for B2B networking. 💼",
-    "Trending: Demand for Solar Appliances is rising in Arusha region. ☀️",
+    "New Feature: You can now pay and list in multiple regional currencies. 💳",
   ];
-
-  const currentCountryName = countries.find(c => c.code === (countryCode || 'global'))?.name || 'Global';
 
   if (isSearchActive) {
     const filteredProducts = products.filter((product) => {
-        const mainCategoryQuery = searchQuery.toLowerCase();
-        let textMatch = true;
-        if (mainCategoryQuery) {
-            textMatch = 
-              product.brand.toLowerCase().includes(mainCategoryQuery) ||
-              product.model.toLowerCase().includes(mainCategoryQuery) ||
-              product.category.toLowerCase().includes(mainCategoryQuery) ||
-              (product.subCategory && product.subCategory.toLowerCase().includes(mainCategoryQuery));
-        }
-        let categoryMatch = true;
-        if (subCategoryQuery) {
-            categoryMatch = product.subCategory?.toLowerCase() === subCategoryQuery.toLowerCase();
-        }
-        let locationMatch = true;
-        if (countryCode && countryCode !== 'global') {
-            const selectedCountry = countries.find(c => c.code === countryCode);
-            const countryName = selectedCountry?.name.toLowerCase() || "";
-            const sellerLoc = product.seller.location.toLowerCase();
-            const countryMatches = sellerLoc.includes(countryName);
-            let regionMatches = true;
-            if (regionQuery) {
-                const regionName = selectedCountry?.regions.find(r => r.query === regionQuery)?.name.toLowerCase() || "";
-                regionMatches = sellerLoc.includes(regionName);
+        let matches = true;
+        
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            if (!(product.brand.toLowerCase().includes(q) || product.model.toLowerCase().includes(q) || product.category.toLowerCase().includes(q))) {
+                matches = false;
             }
-            locationMatch = countryMatches && regionMatches;
         }
-        return (textMatch || categoryMatch) && locationMatch;
+        
+        if (subCategoryQuery && product.subCategory?.toLowerCase() !== subCategoryQuery.toLowerCase()) {
+            matches = false;
+        }
+
+        if (countryCode) {
+            const country = countries.find(c => c.code === countryCode);
+            if (product.seller.country !== country?.name) {
+                matches = false;
+            }
+        }
+
+        if (cityQuery) {
+            if (!product.seller.location.toLowerCase().includes(cityQuery.replace(/-/g, ' '))) {
+                matches = false;
+            }
+        }
+
+        return matches;
     });
 
     return (
         <div className="container py-8 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2">
-                <div>
-                  <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                    <Sparkles className="text-primary h-6 w-6" />
-                    Search Results
-                  </h2>
-                  <div className="flex items-center gap-2 mt-1">
-                    <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground font-medium">
-                       Found in: <span className="text-primary font-bold">{currentCountryName}{regionQuery ? `, ${regionQuery.replace(/-/g, ' ')}` : ''}</span>
-                    </p>
-                  </div>
+            <div className="grid lg:grid-cols-4 gap-8">
+                <div className="lg:col-span-3 space-y-8">
+                    <div className="flex flex-col gap-2 px-2">
+                        <h2 className="text-3xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter">
+                            <Sparkles className="text-primary h-8 w-8" />
+                            Discover Results
+                        </h2>
+                        <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4 text-primary" />
+                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                                Filtered by: <span className="text-primary">{countryCode || 'All Regions'}{cityQuery ? ` / ${cityQuery}` : ''}</span>
+                            </p>
+                        </div>
+                    </div>
+                    
+                    {filteredProducts.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                            {filteredProducts.map((product) => (
+                                <ProductCard key={product.id} product={product} />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-32 bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                            <Compass className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
+                            <h2 className="text-2xl font-bold tracking-tight">No results found</h2>
+                            <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Try broadening your location or search terms.</p>
+                        </div>
+                    )}
+                </div>
+                <div className="lg:col-span-1 space-y-6">
+                    <CurrencyConverterWidget />
                 </div>
             </div>
-            
-            {filteredProducts.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8">
-                    {filteredProducts.map((product) => (
-                        <ProductCard key={product.id} product={product} />
-                    ))}
-                </div>
-            ) : (
-                <div className="text-center py-32 bg-muted/20 rounded-[2rem] border-2 border-dashed">
-                    <Compass className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
-                    <h2 className="text-2xl font-bold tracking-tight">No results found</h2>
-                    <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Try different keywords or locations.</p>
-                </div>
-            )}
         </div>
     );
   }
@@ -140,7 +139,7 @@ export default async function Home({
             </h2>
           </div>
           <ScrollArea className="w-full">
-            <div className="flex space-x-4 pb-4">
+            <div className="flex space-x-4 pb-4 px-2">
               {events.map((event) => (
                 <div key={event.id} className="w-72 sm:w-80 flex-shrink-0">
                   <EventCard event={event} />
@@ -165,13 +164,12 @@ export default async function Home({
 }
 
 function CategorySection({ category }: { category: { name: string, slug: string } }) {
-    // For Events, we treat them specially since they come from a different data set
     if (category.slug === 'Events') {
         return (
             <div className="space-y-6">
                 <div className="flex items-center justify-between px-2">
                     <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter">
-                        <StarIcon className="h-6 w-6 text-amber-500 fill-amber-500" />
+                        <span className="text-amber-500">★</span>
                         Latest {category.name}
                     </h2>
                     <Button variant="link" className="text-primary font-black uppercase tracking-tighter" asChild>
@@ -193,7 +191,6 @@ function CategorySection({ category }: { category: { name: string, slug: string 
     }
 
     const filtered = products.filter(p => p.category === category.slug).slice(0, 6);
-
     if (filtered.length === 0) return null;
 
     return (
@@ -219,23 +216,4 @@ function CategorySection({ category }: { category: { name: string, slug: string 
             </ScrollArea>
         </div>
     );
-}
-
-function StarIcon(props: any) {
-    return (
-        <svg
-          {...props}
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </svg>
-    )
 }

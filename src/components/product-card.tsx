@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from "next/image";
@@ -11,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Laptop, MapPin, Smartphone, Star, Car, Home, Bookmark } from "lucide-react";
+import { Heart, MapPin, Bookmark, Star, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -45,6 +46,12 @@ export function ProductCard({ product }: { product: Product }) {
     ? product.imageUrls[0] 
     : PLACEHOLDER_IMAGE;
 
+  const formattedPrice = new Intl.NumberFormat('en-US', { 
+    style: 'currency', 
+    currency: product.currency || 'TZS', 
+    maximumFractionDigits: 0 
+  }).format(product.price);
+
   return (
     <Link href={`/phones/${product.id}`} className="group h-full">
       <Card className="h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 group-hover:border-primary/20">
@@ -68,7 +75,7 @@ export function ProductCard({ product }: { product: Product }) {
             {product.model}
           </CardTitle>
           <p className="text-2xl font-black text-primary tracking-tighter">
-            {new Intl.NumberFormat('en-TZ', { style: 'currency', currency: product.currency || 'TZS', maximumFractionDigits: 0 }).format(product.price)}
+            {product.currency || 'TZS'} {product.price.toLocaleString()}
           </p>
 
           <div className="pt-2 border-t flex items-center justify-between">
@@ -88,9 +95,15 @@ export function ProductCard({ product }: { product: Product }) {
               <VerificationBadge status={product.seller?.verifiedStatus} />
           </div>
         </CardContent>
-        <CardFooter className="p-4 pt-0 flex items-center justify-between text-[10px] font-bold opacity-60">
-            <div className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {product.seller?.location}</div>
-            <div className="flex items-center gap-1"><Heart className="h-3 w-3 fill-primary text-primary" /> {product.likes}</div>
+        <CardFooter className="p-4 pt-0 flex flex-col items-start gap-2 border-t pt-3 mt-1">
+            <div className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-primary">
+                <Globe className="h-3 w-3" />
+                {product.seller?.country || 'Tanzania'}
+            </div>
+            <div className="flex items-center justify-between w-full text-[10px] font-bold opacity-60">
+                <div className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {product.seller?.location}</div>
+                <div className="flex items-center gap-1"><Heart className="h-3 w-3 fill-primary text-primary" /> {product.likes}</div>
+            </div>
         </CardFooter>
       </Card>
     </Link>

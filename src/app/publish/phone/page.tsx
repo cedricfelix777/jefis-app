@@ -14,12 +14,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Smartphone, Zap, Info, Upload, X } from "lucide-react";
+import { ArrowLeft, Loader2, Smartphone, Zap, Info, Upload, X, Globe } from "lucide-react";
 import Image from "next/image";
 import { checkFileConstraints } from "@/lib/compression";
+import { countries, CURRENCIES } from "@/lib/filterConfig";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
-const CITIES = ["Dar es Salaam", "Arusha", "Mwanza", "Dodoma", "Zanzibar"];
 
 export default function PublishPhonePage() {
   const [isUploading, setIsUploading] = useState(false);
@@ -28,17 +28,20 @@ export default function PublishPhonePage() {
   const [marketPrice, setMarketPrice] = useState<string>("");
   const [suggestedPrice, setSuggestedPrice] = useState<number | null>(null);
   const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
+  const [currency, setCurrency] = useState('TZS');
+  const [selectedCountryCode, setSelectedCountryCode] = useState('TZ');
   
   const { storage, user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Depreciation Calculation
+  const selectedCountry = countries.find(c => c.code === selectedCountryCode);
+
   useEffect(() => {
     const mPrice = parseFloat(marketPrice);
     if (!isNaN(mPrice) && condition !== "New") {
-      const factor = condition === "Used" ? 0.7 : 0.85; // 30% off for used, 15% for refurbished
+      const factor = condition === "Used" ? 0.7 : 0.85;
       setSuggestedPrice(Math.round(mPrice * factor));
     } else {
       setSuggestedPrice(null);
@@ -71,16 +74,14 @@ export default function PublishPhonePage() {
 
       const newListing = {
         userId: user.uid,
-        category: "phone",
+        category: "Phone",
         brand: formData.get("brand"),
         model: formData.get("model"),
         storage: formData.get("storage"),
         condition: condition,
-        price: Number(formData.get("price")),
+        price: Number(price),
+        currency: currency,
         description: formData.get("description"),
-        location: formData.get("location"),
-        contact: formData.get("contact"),
-        imageUrls: [imageUrl],
         postedAt: serverTimestamp(),
         likes: 0,
         status: "available",
@@ -89,8 +90,11 @@ export default function PublishPhonePage() {
           displayName: user.displayName || "Merchant",
           avatarUrl: user.photoURL || "",
           verifiedStatus: false,
-          location: formData.get("location") as string,
-        }
+          country: selectedCountry?.name,
+          location: formData.get("city") as string,
+          contact: formData.get("contact") as string,
+        },
+        imageUrls: [imageUrl],
       };
 
       await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
@@ -116,10 +120,9 @@ export default function PublishPhonePage() {
               <Smartphone className="h-8 w-8 text-primary" />
               Sell Phone
             </CardTitle>
-            <CardDescription>List your device with Estel's smart price suggestions.</CardDescription>
+            <CardDescription>Target buyers across East Africa with localized pricing.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
-            {/* Image Upload */}
             <div className="space-y-4">
               <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Primary Photo</Label>
               <div 
@@ -148,39 +151,28 @@ export default function PublishPhonePage() {
                 <Label>Brand</Label>
                 <Select name="brand" required>
                   <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Brand" /></SelectTrigger>
-                  <SelectContent>
-                    {BRANDS.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-                  </SelectContent>
+                  <SelectContent>{BRANDS.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Specific Model</Label>
+                <Label>Model</Label>
                 <Input name="model" placeholder="e.g. iPhone 15 Pro" required className="rounded-2xl h-12" />
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label>Storage</Label>
-                <Select name="storage" defaultValue="128GB">
+                <Label>Country</Label>
+                <Select value={selectedCountryCode} onValueChange={setSelectedCountryCode}>
                   <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="128GB">128GB</SelectItem>
-                    <SelectItem value="256GB">256GB</SelectItem>
-                    <SelectItem value="512GB">512GB</SelectItem>
-                    <SelectItem value="1TB">1TB</SelectItem>
-                  </SelectContent>
+                  <SelectContent>{countries.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Condition</Label>
-                <Select value={condition} onValueChange={setCondition}>
-                  <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="New">New / Sealed</SelectItem>
-                    <SelectItem value="Used">Used</SelectItem>
-                    <SelectItem value="Refurbished">Refurbished</SelectItem>
-                  </SelectContent>
+                <Label>City</Label>
+                <Select name="city" required>
+                  <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select City" /></SelectTrigger>
+                  <SelectContent>{selectedCountry?.cities.map(city => <SelectItem key={city.query} value={city.name}>{city.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
@@ -188,75 +180,48 @@ export default function PublishPhonePage() {
             <div className="space-y-4 pt-4 border-t">
               <div className="flex items-center gap-2 text-primary">
                 <Zap className="h-4 w-4 fill-current" />
-                <span className="text-xs font-black uppercase tracking-widest">Price Assistant</span>
+                <span className="text-xs font-black uppercase tracking-widest">Pricing & Currency</span>
               </div>
               
-              <div className="grid sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-2">
-                  <Label>Market Value (New)</Label>
-                  <Input 
-                    type="number" 
-                    placeholder="Original store price" 
-                    value={marketPrice}
-                    onChange={(e) => setMarketPrice(e.target.value)}
-                    className="rounded-2xl h-12"
-                  />
+                  <Label>Currency</Label>
+                  <Select value={currency} onValueChange={setCurrency}>
+                    <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}</SelectContent>
+                  </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Your Asking Price (TZS)</Label>
-                  <Input 
-                    name="price" 
-                    type="number" 
-                    placeholder="0.00" 
-                    required 
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    className="rounded-2xl h-12 font-bold text-primary" 
-                  />
-                </div>
-              </div>
-              
-              {suggestedPrice && (
-                <div className="bg-primary/5 p-4 rounded-2xl flex items-start gap-3 border border-primary/10 animate-in zoom-in">
-                  <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold">Condition: {condition}</p>
-                    <p className="text-sm">Based on market trends, a suggested price is <span className="font-black text-primary">TZS {suggestedPrice.toLocaleString()}</span>.</p>
+                <div className="col-span-2 space-y-2">
+                  <Label>Asking Price</Label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-primary text-xs">{CURRENCIES.find(c => c.code === currency)?.symbol}</span>
+                    <Input 
+                      name="price" 
+                      type="number" 
+                      placeholder="0.00" 
+                      required 
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      className="rounded-2xl h-12 pl-12 font-black text-primary" 
+                    />
                   </div>
                 </div>
-              )}
+              </div>
             </div>
 
             <div className="space-y-2">
               <Label>Description</Label>
-              <Textarea 
-                name="description" 
-                placeholder="Explain the battery health, screen state, etc. (Min 20 chars)" 
-                required 
-                minLength={20}
-                className="min-h-[100px] rounded-2xl p-4" 
-              />
+              <Textarea name="description" placeholder="Battery health, screen state, etc..." required minLength={20} className="min-h-[100px] rounded-2xl p-4" />
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label>Location</Label>
-                <Select name="location" required>
-                  <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="City" /></SelectTrigger>
-                  <SelectContent>
-                    {CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>WhatsApp / Contact</Label>
-                <Input name="contact" placeholder="+255..." required className="rounded-2xl h-12" />
-              </div>
+            <div className="space-y-2">
+              <Label>WhatsApp / Contact</Label>
+              <Input name="contact" placeholder="+255..." required className="rounded-2xl h-12" />
             </div>
           </CardContent>
           <CardFooter className="p-8 bg-muted/10 border-t">
             <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl" type="submit" disabled={isUploading}>
-              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Post Listing"}
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Publish Listing"}
             </Button>
           </CardFooter>
         </Card>
