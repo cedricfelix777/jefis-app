@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
@@ -35,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Card, Suit, createDeck, shuffle, isPlayable, SUIT_SYMBOLS } from '@/lib/last-card-logic';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
 
 type GamePhase = 'setup' | 'shuffling' | 'dealing' | 'playing' | 'roundResults' | 'tournamentResults';
 type Mode = 'solo' | 'multiplayer' | null;
@@ -49,17 +49,11 @@ interface Player {
     lastCardCalled: boolean;
 }
 
-const LEVEL_BGS: Record<string, string> = {
-    simple: 'https://images.unsplash.com/photo-1466781783364-391eaf39626c?q=80&w=1600', // Flowers
-    medium: 'https://images.unsplash.com/photo-1433086566608-5732f1b7027d?q=80&w=1600', // Waterfall
-    hard: 'https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?q=80&w=1600',   // Desert
-};
-
 export default function LastCardGame() {
     const router = useRouter();
-    const searchParams = useSearchParams();
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     // Setup State
     const [phase, setPhase] = useState<GamePhase>('setup');
@@ -68,10 +62,6 @@ export default function LastCardGame() {
     const [playerCount, setPlayerCount] = useState(2);
     const [difficulty, setDifficulty] = useState<'simple' | 'medium' | 'hard'>('simple');
     const [level, setLevel] = useState(1);
-
-    // Sensory State
-    const [soundEnabled, setSoundEnabled] = useLocalStorage('game-sound', true);
-    const [hapticsEnabled, setHapticsEnabled] = useLocalStorage('game-haptics', true);
 
     // Game Engine State
     const [deck, setDeck] = useState<Card[]>([]);
@@ -88,56 +78,6 @@ export default function LastCardGame() {
     // Animation State
     const [isDealing, setIsDealing] = useState(false);
     const [dealtCount, setDealtCount] = useState(0);
-    const [dealingTo, setDealingTo] = useState<string>('');
-
-    const gameStartTime = useRef(Date.now());
-
-    // --- SENSORY HELPERS ---
-    const playSound = useCallback((type: 'play' | 'shuffle' | 'penalty' | 'win' | 'draw') => {
-        if (!soundEnabled || typeof window === 'undefined') return;
-        const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        
-        switch(type) {
-            case 'play':
-                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-                break;
-            case 'draw':
-                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.1);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-                break;
-            case 'penalty':
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-                break;
-            case 'win':
-                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
-                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-                break;
-        }
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.5);
-    }, [soundEnabled]);
-
-    const vibrate = useCallback((pattern: number | number[]) => {
-        if (hapticsEnabled && typeof navigator !== 'undefined' && navigator.vibrate) {
-            navigator.vibrate(pattern);
-        }
-    }, [hapticsEnabled]);
 
     // --- GAME ACTIONS ---
     const initializeGame = async () => {
@@ -145,8 +85,7 @@ export default function LastCardGame() {
         if (totalNeeded > 54) return;
 
         setPhase('shuffling');
-        playSound('shuffle');
-        vibrate([50, 50, 50]);
+        vibrate([50, 50, 50], gameSettings);
 
         setTimeout(() => {
             const fullDeck = createDeck();
@@ -189,15 +128,15 @@ export default function LastCardGame() {
         for (let i = 0; i < cardCount; i++) {
             for (let j = 0; j < tempPlayers.length; j++) {
                 if (tempPlayers[j].isEliminated) continue;
-                setDealingTo(tempPlayers[j].name);
                 const card = tempDeck.pop()!;
                 tempPlayers[j].cards.push(card);
                 count++;
                 setDealtCount(count);
                 setPlayers([...tempPlayers]);
                 setDeck([...tempDeck]);
-                playSound('draw');
-                await new Promise(r => setTimeout(r, 300));
+                vibrate(20, gameSettings);
+                playSound('click', gameSettings);
+                await new Promise(r => setTimeout(r, 200));
             }
         }
 
@@ -225,8 +164,8 @@ export default function LastCardGame() {
 
         setDeck(currentDeck);
         setPlayers(updatedPlayers);
-        playSound('draw');
-        vibrate(30);
+        vibrate(30, gameSettings);
+        playSound('pop', gameSettings);
         nextTurn();
     };
 
@@ -237,14 +176,15 @@ export default function LastCardGame() {
         setDeck(shuffle(toShuffle));
         setDiscardPile([top]);
         toast({ title: "Deck Reshuffled! ♻️", variant: "default" });
+        vibrate(100, gameSettings);
     };
 
     const handleToggleSelect = (idx: number) => {
         if (currentTurn !== 0 || isDealing) return;
+        vibrate(20, gameSettings);
         setSelectedIndices(prev => 
             prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
         );
-        vibrate(20);
     };
 
     const handlePlaySelected = () => {
@@ -253,13 +193,13 @@ export default function LastCardGame() {
         const top = discardPile[discardPile.length - 1];
         const selectedCards = selectedIndices.map(i => players[0].cards[i]);
 
-        // Validation for multi-play: all must share rank, and first must match top
         const first = selectedCards[0];
         const allSameRank = selectedCards.every(c => c.rank === first.rank);
         const validFirst = isPlayable(first, top, activeSuit!, penaltyStack);
 
         if (!allSameRank || !validFirst) {
-            vibrate([30, 20, 30]);
+            vibrate([30, 20, 30], gameSettings);
+            playSound('error', gameSettings);
             toast({ variant: "destructive", title: "Invalid Play Set" });
             return;
         }
@@ -279,19 +219,22 @@ export default function LastCardGame() {
         setDiscardPile(prev => [...prev, ...playedCards]);
         setActiveSuit(lastPlayed.suit);
         setSelectedIndices([]);
-        playSound('play');
-        vibrate(50);
+        vibrate(50, gameSettings);
+        playSound('click', gameSettings);
 
         // Simple Rule Engine
         if (lastPlayed.rank === '2') {
             setPenaltyStack(prev => prev + (2 * playedCards.length));
-            playSound('penalty');
+            vibrate(150, gameSettings);
+            playSound('pop', gameSettings);
             toast({ title: `${player.name} added +${2 * playedCards.length} penalty!` });
         } else if (lastPlayed.rank === 'Joker') {
             setPenaltyStack(prev => prev + 5);
-            playSound('penalty');
+            vibrate(200, gameSettings);
+            playSound('pop', gameSettings);
         } else if (lastPlayed.rank === '8') {
             setDirection(prev => prev === 'clockwise' ? 'counter-clockwise' : 'clockwise');
+            vibrate(80, gameSettings);
             if (!player.isAI) {
                 setShowSuitPicker(true);
                 return;
@@ -319,8 +262,8 @@ export default function LastCardGame() {
 
     const handleRoundEnd = (winnerIdx: number) => {
         const winPlayer = players[winnerIdx];
-        playSound('win');
-        vibrate([100, 50, 100, 50, 100]);
+        vibrate([100, 50, 100, 50, 100], gameSettings);
+        playSound('victory', gameSettings);
         
         const newPlayers = [...players];
         newPlayers[winnerIdx].score += 1;
@@ -348,11 +291,8 @@ export default function LastCardGame() {
             const ai = players[currentTurn];
             const top = discardPile[discardPile.length - 1];
             
-            // 1. Check for suit match
             let foundIdx = ai.cards.findIndex(c => c.suit === activeSuit && isPlayable(c, top, activeSuit!, penaltyStack));
-            // 2. Check for rank match
             if (foundIdx === -1) foundIdx = ai.cards.findIndex(c => c.rank === top.rank && isPlayable(c, top, activeSuit!, penaltyStack));
-            // 3. Joker check
             if (foundIdx === -1) foundIdx = ai.cards.findIndex(c => c.rank === 'Joker');
 
             if (foundIdx !== -1) {
@@ -365,18 +305,21 @@ export default function LastCardGame() {
                     newPlayers[currentTurn].cards.push(drawn);
                     setDeck(prev => prev.slice(0, -1));
                     setPlayers(newPlayers);
-                    playSound('draw');
+                    vibrate(30, gameSettings);
+                    playSound('pop', gameSettings);
                     nextTurn();
                 }
             }
         }
-    }, [currentTurn, phase]);
+    }, [currentTurn, phase, gameSettings]);
 
     // --- RENDERERS ---
     if (phase === 'setup') {
         return (
             <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 text-center space-y-12 animate-in fade-in">
-                <Button variant="ghost" onClick={() => router.push('/gaming')} className="mb-4"><ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub</Button>
+                <Button variant="ghost" onClick={() => router.push('/gaming')} className="mb-4 rounded-full h-10 px-4 hover:bg-primary/5">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
+                </Button>
                 <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary">Last Card</h1>
 
                 <div className="grid md:grid-cols-2 gap-8 text-left">
@@ -400,18 +343,10 @@ export default function LastCardGame() {
                     </CardContainer>
 
                     <CardContainer className="rounded-[2.5rem] border-2">
-                        <CardHeader><CardTitle className="text-xl uppercase italic font-black">2. Sensory & Start</CardTitle></CardHeader>
+                        <CardHeader><CardTitle className="text-xl uppercase italic font-black">2. Participants</CardTitle></CardHeader>
                         <CardContent className="space-y-6">
                             <div className="grid grid-cols-2 gap-3">
                                 {[2, 3, 4, 5].map(n => <Button key={n} variant={playerCount === n ? 'default' : 'outline'} onClick={() => setPlayerCount(n)} className="rounded-xl h-14 text-lg font-black">{n === 2 ? '1 v 1' : `1 v ${n-1}`}</Button>)}
-                            </div>
-                            <div className="flex items-center justify-around bg-muted/40 p-3 rounded-2xl">
-                                <Button variant="ghost" size="sm" onClick={() => setSoundEnabled(!soundEnabled)} className={cn(soundEnabled ? "text-primary" : "text-muted-foreground")}>
-                                    {soundEnabled ? <Volume2 className="h-5 w-5"/> : <VolumeX className="h-5 w-5"/>}
-                                </Button>
-                                <Button variant="ghost" size="sm" onClick={() => setHapticsEnabled(!hapticsEnabled)} className={cn(hapticsEnabled ? "text-primary" : "text-muted-foreground")}>
-                                    <Vibrate className="h-5 w-5"/>
-                                </Button>
                             </div>
                         </CardContent>
                         <CardFooter><Button className="w-full h-14 rounded-2xl text-lg font-black uppercase shadow-xl" disabled={!mode} onClick={initializeGame}>Deal Cards</Button></CardFooter>
@@ -434,26 +369,28 @@ export default function LastCardGame() {
         );
     }
 
-    const currentBg = difficulty === 'hard' ? LEVEL_BGS.hard : difficulty === 'medium' ? LEVEL_BGS.medium : LEVEL_BGS.simple;
+    const natureBg = getNatureBg(parseInt(level.toString()) * 3);
 
     return (
         <div 
             className="min-h-screen flex flex-col p-4 pb-24 overflow-hidden relative select-none text-white bg-cover bg-center transition-all duration-1000"
-            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url(${currentBg})` }}
+            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${natureBg})` }}
         >
             <header className="flex items-center justify-between py-2 border-b border-white/10 mb-4 z-10">
-                <Button variant="ghost" onClick={() => router.back()} className="text-white"><ArrowLeft className="mr-2 h-4" /> Quit</Button>
-                <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-primary border border-primary/20">
-                    {mode === 'solo' ? 'Solo Marathon' : 'Online Room'}
+                <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Quit
+                </Button>
+                <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-primary border border-primary/20 backdrop-blur-md">
+                    {mode === 'solo' ? 'Solo Duel' : 'Online Match'}
                 </div>
             </header>
 
             {/* SECTION: Opponents */}
-            <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="grid grid-cols-2 gap-4 mb-6 relative z-10">
                 {players.slice(1).map((p, i) => (
                     <div key={p.id} className={cn(
                         "flex flex-col items-center p-3 rounded-2xl transition-all duration-500",
-                        p.isEliminated ? "opacity-20 grayscale" : (currentTurn === i + 1 ? "bg-primary/20 scale-105" : "opacity-60")
+                        p.isEliminated ? "opacity-20 grayscale" : (currentTurn === i + 1 ? "bg-primary/20 scale-105" : "bg-black/20")
                     )}>
                         <p className="text-[10px] font-black uppercase tracking-widest mb-2">{p.name}</p>
                         <div className="flex -space-x-4 mb-2">
@@ -466,7 +403,7 @@ export default function LastCardGame() {
             </div>
 
             {/* SECTION: Center Table */}
-            <div className="flex-1 grid grid-cols-3 gap-4 items-center mb-8 bg-black/40 rounded-[3rem] border border-white/5 p-4 shadow-inner relative">
+            <div className="flex-1 grid grid-cols-3 gap-4 items-center mb-8 bg-black/40 rounded-[3rem] border border-white/5 p-4 shadow-inner relative z-10 backdrop-blur-sm">
                 <div className="flex flex-col items-center gap-2 cursor-pointer" onClick={handleDraw}>
                     <p className="text-[9px] font-black uppercase opacity-60">{deck.length} left</p>
                     <div className="w-20 h-28 bg-blue-900/60 rounded-xl border-2 border-dashed border-white/20 flex items-center justify-center hover:border-primary/50 transition-all">
@@ -505,7 +442,7 @@ export default function LastCardGame() {
             </div>
 
             {/* SECTION: Player Hand */}
-            <div className="space-y-4">
+            <div className="space-y-4 relative z-10">
                 <p className="text-[10px] font-black uppercase tracking-widest text-center opacity-40">Your Hand</p>
                 <ScrollArea className="w-full whitespace-nowrap pb-4">
                     <div className="flex gap-3 px-1 h-40 items-end">
@@ -529,7 +466,7 @@ export default function LastCardGame() {
                 </ScrollArea>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 mt-4">
+            <div className="grid grid-cols-2 gap-3 mt-4 relative z-10">
                 <Button 
                     disabled={selectedIndices.length === 0 || currentTurn !== 0} 
                     className="h-14 rounded-2xl text-xs font-black uppercase bg-blue-600 hover:bg-blue-500 shadow-xl"
@@ -540,7 +477,7 @@ export default function LastCardGame() {
                 <Button 
                     disabled={currentTurn !== 0 || isDealing} 
                     variant="outline"
-                    className="h-14 rounded-2xl text-xs font-black uppercase border-white/20"
+                    className="h-14 rounded-2xl text-xs font-black uppercase border-white/20 hover:bg-white/10"
                     onClick={handleDraw}
                 >
                     Draw Card
@@ -553,11 +490,10 @@ export default function LastCardGame() {
                         <Trophy className="h-24 w-24 mx-auto text-yellow-400 animate-bounce" />
                         <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white">VICTORY!</h2>
                         <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs">{winner} IS CHAMPION</p>
-                        <Button size="lg" className="w-full h-16 rounded-full text-xl bg-primary" onClick={() => window.location.reload()}>Next Level</Button>
+                        <Button size="lg" className="w-full h-16 rounded-full text-xl bg-primary" onClick={() => window.location.reload()}>Replay Duel</Button>
                     </CardContainer>
                 </div>
             )}
         </div>
     );
 }
-

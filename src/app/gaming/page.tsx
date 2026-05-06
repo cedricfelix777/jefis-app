@@ -1,12 +1,34 @@
-
 'use client';
 
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Gamepad2, ArrowRight, Scissors, Hash, Zap, Brain, Layers, Target, Grid3X3 } from 'lucide-react';
+import { 
+    Gamepad2, 
+    ArrowRight, 
+    Scissors, 
+    Hash, 
+    Zap, 
+    Brain, 
+    Layers, 
+    Target, 
+    Grid3X3, 
+    Settings2, 
+    Volume2, 
+    Vibrate,
+    Check
+} from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings } from '@/lib/sensory-utils';
 
 export default function GamingZoneHub() {
+    const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+
     const games = [
         {
             id: 'checkers',
@@ -83,12 +105,61 @@ export default function GamingZoneHub() {
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-            <div className="text-center mb-12">
-                <div className="bg-primary/10 p-4 rounded-full inline-block mb-4">
-                    <Gamepad2 className="h-12 w-12 text-primary" />
+            <div className="flex justify-between items-center mb-12">
+                <div className="flex items-center gap-4">
+                    <div className="bg-primary/10 p-4 rounded-full">
+                        <Gamepad2 className="h-8 w-8 text-primary" />
+                    </div>
+                    <div>
+                        <h1 className="text-4xl font-headline font-bold text-primary">Gaming Zone</h1>
+                        <p className="text-muted-foreground text-sm font-medium">Choose a battle and start the fun!</p>
+                    </div>
                 </div>
-                <h1 className="text-4xl font-headline font-bold text-primary mb-2">Gaming Zone</h1>
-                <p className="text-muted-foreground">Choose a game and start the fun!</p>
+
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" className="rounded-full gap-2 border-primary/20 h-12 px-6">
+                            <Settings2 className="h-4 w-4" />
+                            Sensory Config
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="rounded-[2rem] max-w-sm">
+                        <DialogHeader>
+                            <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Settings</DialogTitle>
+                        </DialogHeader>
+                        <div className="py-6 space-y-8">
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Master Volume</Label>
+                                    <span className="font-mono text-xs font-bold">{settings.volume}%</span>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    <Volume2 className="h-4 w-4 opacity-40" />
+                                    <Slider 
+                                        value={[settings.volume]} 
+                                        onValueChange={(v) => setSettings({ ...settings, volume: v[0] })} 
+                                        max={100} 
+                                        step={5} 
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex items-center justify-between bg-muted/30 p-5 rounded-2xl">
+                                <div className="flex items-center gap-3">
+                                    <Vibrate className="h-5 w-5 text-primary" />
+                                    <div className="space-y-0.5">
+                                        <Label className="font-bold">Haptic Feedback</Label>
+                                        <p className="text-[9px] uppercase font-black opacity-40">Device Vibrations</p>
+                                    </div>
+                                </div>
+                                <Switch 
+                                    checked={settings.haptics} 
+                                    onCheckedChange={(v) => setSettings({ ...settings, haptics: v })} 
+                                />
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </div>
 
             <div className="grid md:grid-cols-2 gap-8">
@@ -118,4 +189,8 @@ export default function GamingZoneHub() {
             </div>
         </div>
     );
+}
+
+function Button({ children, className, ...props }: any) {
+  return <button className={cn("inline-flex items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors", className)} {...props}>{children}</button>;
 }

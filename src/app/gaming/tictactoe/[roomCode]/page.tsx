@@ -10,6 +10,7 @@ import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, ShieldCheck, MapPin,
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
 
 type Symbol = 'X' | 'O' | null;
 
@@ -27,6 +28,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
     const router = useRouter();
     const { toast } = useToast();
     const { database, user } = useFirebase();
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const isSolo = roomCode === 'solo';
     const levelId = searchParams.get('level') || '1';
@@ -67,13 +69,10 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
         let moveIndex: number = -1;
 
         if (levelId === '1') {
-            // Kariakoo: Random
             moveIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
         } else if (levelId === '2') {
-            // Upanga: Try to win, then block, then random
             moveIndex = findBestMove(currentBoard, 'O') || findBestMove(currentBoard, 'X') || emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
         } else {
-            // Posta, Mbezi, Masaki: Minimax (Optimal)
             moveIndex = getBestMoveMinimax(currentBoard);
         }
 
@@ -81,9 +80,25 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
         newBoard[moveIndex] = 'O';
         setBoard(newBoard);
         setIsXNext(true);
+        vibrate(30, gameSettings);
+        playSound('click', gameSettings);
         const win = calculateWinner(newBoard);
-        if (win) setWinner(win);
-    }, [levelId, winner]);
+        if (win) handleWinResult(win);
+    }, [levelId, winner, gameSettings]);
+
+    const handleWinResult = (res: Symbol | 'draw') => {
+        setWinner(res);
+        if (res === 'draw') {
+            vibrate(50, gameSettings);
+            playSound('pop', gameSettings);
+        } else if ((isSolo && res === 'X') || (!isSolo && multiplayerState?.players[user!.uid]?.symbol === res)) {
+            vibrate([100, 50, 100, 50, 100], gameSettings);
+            playSound('victory', gameSettings);
+        } else {
+            vibrate([30, 20, 30], gameSettings);
+            playSound('error', gameSettings);
+        }
+    };
 
     // Points awarding logic
     useEffect(() => {
@@ -168,7 +183,8 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
                 setMultiplayerState(data);
                 setBoard(data.board || Array(9).fill(null));
                 setIsXNext(data.turn === Object.keys(data.players).find(id => data.players[id].symbol === 'X'));
-                setWinner(calculateWinner(data.board));
+                const win = calculateWinner(data.board);
+                if (win && !winner) handleWinResult(win);
             } else {
                 router.push('/gaming/tictactoe');
                 toast({ variant: 'destructive', title: 'Room closed' });
@@ -184,6 +200,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
         setCopied(true);
         toast({ title: "Code Copied!", description: "Share it with your friend." });
         setTimeout(() => setCopied(false), 2000);
+        vibrate(30, gameSettings);
     }
 
     // Handle Clicks
@@ -191,14 +208,16 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
         if (board[i] || winner) return;
 
         if (isSolo) {
-            if (!isXNext) return; // Wait for AI
+            if (!isXNext) return; 
             const newBoard = [...board];
             newBoard[i] = 'X';
             setBoard(newBoard);
             setIsXNext(false);
+            vibrate(30, gameSettings);
+            playSound('click', gameSettings);
             const win = calculateWinner(newBoard);
             if (win) {
-                setWinner(win);
+                handleWinResult(win);
             } else {
                 setTimeout(() => makeAIMove(newBoard), 600);
             }
@@ -211,6 +230,8 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
             const newBoard = [...board];
             newBoard[i] = mySymbol;
             
+            vibrate(30, gameSettings);
+            playSound('click', gameSettings);
             const opponentId = Object.keys(multiplayerState.players).find(id => id !== myId);
             
             update(ref(database, `games/tictactoe/${roomCode}`), {
@@ -223,11 +244,11 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
 
     const resetGame = () => {
         setPointsAwarded(false);
-        if (isSolo) {
-            setBoard(Array(9).fill(null));
-            setIsXNext(true);
-            setWinner(null);
-        } else {
+        setBoard(Array(9).fill(null));
+        setIsXNext(true);
+        setWinner(null);
+        playSound('click', gameSettings);
+        if (!isSolo) {
             const firstPlayerId = Object.keys(multiplayerState.players)[0];
             update(ref(database, `games/tictactoe/${roomCode}`), {
                 board: Array(9).fill(null),
@@ -242,13 +263,16 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-blue-500" /></div>;
 
     return (
-        <div className={cn("min-h-screen flex flex-col transition-colors duration-1000 px-4 pb-24", isSolo ? city?.bg : "bg-muted/10")}>
+        <div 
+            className={cn("min-h-screen flex flex-col transition-colors duration-1000 px-4 pb-24 bg-cover bg-center", isSolo ? city?.bg : "bg-muted/10")}
+            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(parseInt(levelId) * 6)})` }}
+        >
             <div className="container max-w-2xl mx-auto py-8">
-                <div className="flex items-center justify-between mb-8">
-                    <Button variant="ghost" onClick={() => router.push('/gaming/tictactoe')}>
+                <div className="flex items-center justify-between mb-8 relative z-10">
+                    <Button variant="ghost" onClick={() => router.push('/gaming/tictactoe')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                     </Button>
-                    <div className="flex items-center gap-2 font-mono font-bold bg-background/80 backdrop-blur px-4 py-2 rounded-full border">
+                    <div className="flex items-center gap-2 font-mono font-bold bg-background/80 backdrop-blur px-4 py-2 rounded-full border shadow-lg">
                         {isSolo ? (
                             <>
                                 <MapPin className={cn("h-4 w-4", city?.color)} />
@@ -260,11 +284,11 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
                     </div>
                 </div>
 
-                <div className="text-center mb-12">
-                    <h1 className="text-4xl font-headline font-bold mb-2">
+                <div className="text-center mb-12 relative z-10">
+                    <h1 className="text-4xl font-headline font-bold mb-2 text-white drop-shadow-lg">
                         {isSolo ? `X and O: ${city?.name}` : "Multiplayer Match"}
                     </h1>
-                    <p className="text-muted-foreground">
+                    <p className="text-white/60 font-bold uppercase tracking-widest text-xs">
                         {winner ? (
                             winner === 'draw' ? "It's a draw!" : `Player ${winner} wins!`
                         ) : (
@@ -273,14 +297,14 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
                     </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 aspect-square max-w-[400px] mx-auto">
+                <div className="grid grid-cols-3 gap-4 aspect-square max-w-[400px] mx-auto relative z-10 bg-black/40 p-4 rounded-[2.5rem] backdrop-blur-md border border-white/10 shadow-2xl">
                     {board.map((symbol, i) => (
                         <button
                             key={i}
                             onClick={() => handleClick(i)}
                             className={cn(
                                 "h-full w-full rounded-2xl border-4 flex items-center justify-center text-5xl font-black transition-all shadow-sm",
-                                !symbol && !winner && isMyTurn ? "bg-background hover:border-blue-500 hover:scale-105" : "bg-muted/50 cursor-default",
+                                !symbol && !winner && isMyTurn ? "bg-white/5 hover:border-blue-500 hover:scale-105" : "bg-black/20 cursor-default",
                                 symbol === 'X' ? "text-primary border-primary/20" : symbol === 'O' ? "text-blue-500 border-blue-500/20" : "border-transparent"
                             )}
                         >
@@ -291,22 +315,22 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
                 </div>
 
                 {!isSolo && multiplayerState?.status === 'waiting' && (
-                    <Card className="mt-8 border-dashed border-2 border-blue-500/30 overflow-hidden">
+                    <Card className="mt-8 border-dashed border-2 border-blue-500/30 overflow-hidden bg-black/40 backdrop-blur-md relative z-10">
                         <CardHeader className="text-center bg-blue-500/5">
                             <CardTitle className="text-blue-500 flex items-center justify-center gap-2">
                                 <Loader2 className="h-5 w-5 animate-spin" />
                                 Waiting for Opponent
                             </CardTitle>
-                            <CardDescription>Share code with a friend to start.</CardDescription>
+                            <CardDescription className="text-white/60">Share code with a friend to start.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-6 flex flex-col items-center gap-4">
-                            <div className="flex items-center gap-3 bg-muted/50 px-6 py-3 rounded-xl border font-mono text-2xl font-black tracking-widest text-primary">
+                            <div className="flex items-center gap-3 bg-white/5 px-6 py-3 rounded-xl border border-white/10 font-mono text-2xl font-black tracking-widest text-primary shadow-inner">
                                 {roomCode}
                                 <Button size="icon" variant="ghost" className="h-10 w-10 text-muted-foreground" onClick={handleCopyCode}>
                                     {copied ? <Check className="h-5 w-5 text-green-500" /> : <Copy className="h-5 w-5" />}
                                 </Button>
                             </div>
-                            <p className="text-xs text-muted-foreground italic">Tap the icon to copy room code</p>
+                            <p className="text-xs text-white/40 italic">Tap the icon to copy room code</p>
                         </CardContent>
                     </Card>
                 )}

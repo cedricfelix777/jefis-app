@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -10,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, ArrowLeft, Trophy, Hand, Scissors, Square, RefreshCcw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
 
 type Choice = 'rock' | 'paper' | 'scissors' | null;
 
@@ -39,6 +40,7 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
     const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
     const { toast } = useToast();
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     useEffect(() => {
         if (!database || !roomCode) return;
@@ -80,11 +82,24 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
             }
         }
 
+        if (winner === user?.uid) {
+            vibrate(100, gameSettings);
+            playSound('victory', gameSettings);
+        } else if (winner === 'draw') {
+            vibrate(50, gameSettings);
+            playSound('click', gameSettings);
+        } else {
+            vibrate([30, 20, 30], gameSettings);
+            playSound('error', gameSettings);
+        }
+
         update(gameRef, { status: 'finished', winner });
     };
 
     const handleChoice = (choice: Choice) => {
         if (!user || !database || !game || game.status === 'finished') return;
+        vibrate(30, gameSettings);
+        playSound('click', gameSettings);
         const playerRef = ref(database, `games/rps/${roomCode}/players/${user.uid}/choice`);
         set(playerRef, choice);
     };
@@ -97,6 +112,7 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
             updates[`players/${uid}/choice`] = null;
         });
         update(gameRef, updates);
+        playSound('click', gameSettings);
     };
 
     const me = user ? game?.players?.[user.uid] : null;
@@ -105,24 +121,28 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
         return Object.values(game.players).find(p => p.id !== user.uid);
     }, [game?.players, user?.uid]);
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
+    if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
     if (!game) return null;
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-            <div className="flex items-center justify-between mb-8">
-                <Button variant="ghost" onClick={() => router.push('/gaming/rps')}>
+        <div 
+            className="min-h-screen transition-all duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative bg-cover bg-center"
+            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${getNatureBg(15)})` }}
+        >
+            <div className="flex items-center justify-between mb-8 max-w-4xl mx-auto w-full relative z-10">
+                <Button variant="ghost" onClick={() => router.push('/gaming/rps')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                 </Button>
-                <div className="bg-primary/10 px-4 py-2 rounded-full font-mono font-bold text-primary">
+                <div className="bg-primary/20 backdrop-blur-md px-4 py-2 rounded-full font-mono font-bold text-primary border border-primary/20 shadow-lg">
                     ROOM: {roomCode}
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto w-full relative z-10">
+                {/* My Side */}
                 <Card className={cn(
-                    "relative overflow-hidden transition-all duration-500",
-                    game.winner === user?.uid ? "ring-4 ring-green-500 shadow-2xl scale-105" : ""
+                    "relative overflow-hidden transition-all duration-500 backdrop-blur-md border-white/5",
+                    game.winner === user?.uid ? "ring-4 ring-green-500 shadow-2xl scale-105 bg-green-500/10" : "bg-black/40"
                 )}>
                     {game.winner === user?.uid && (
                         <div className="absolute top-4 right-4 animate-bounce">
@@ -130,14 +150,14 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
                         </div>
                     )}
                     <CardHeader className="text-center">
-                        <CardTitle>You</CardTitle>
+                        <CardTitle className="text-white font-black italic uppercase tracking-tighter">You</CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col items-center gap-8">
                         <div className="h-32 flex items-center justify-center">
                             {me?.choice ? (
-                                <ChoiceIcon choice={me.choice} className="h-20 w-20 text-primary animate-in zoom-in duration-300" />
+                                <ChoiceIcon choice={me.choice} className="h-24 w-24 text-primary animate-in zoom-in duration-300" />
                             ) : (
-                                <p className="text-muted-foreground italic">Making a choice...</p>
+                                <p className="text-white/40 italic">Making a choice...</p>
                             )}
                         </div>
                         
@@ -146,21 +166,22 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
                                 <Button 
                                     key={c.id}
                                     variant={me?.choice === c.id ? 'default' : 'outline'}
-                                    className="flex-col h-24 gap-2"
+                                    className="flex-col h-24 gap-2 rounded-2xl border-white/10"
                                     onClick={() => handleChoice(c.id)}
                                     disabled={game.status === 'finished' || !!me?.choice}
                                 >
                                     <c.icon className="h-6 w-6" />
-                                    <span className="text-[10px] uppercase font-bold">{c.label}</span>
+                                    <span className="text-[10px] uppercase font-black">{c.label}</span>
                                 </Button>
                             ))}
                         </div>
                     </CardContent>
                 </Card>
 
+                {/* Opponent Side */}
                 <Card className={cn(
-                    "relative overflow-hidden transition-all duration-500 bg-muted/30",
-                    game.winner === opponent?.id ? "ring-4 ring-green-500 shadow-2xl scale-105" : ""
+                    "relative overflow-hidden transition-all duration-500 bg-black/40 backdrop-blur-md border-white/5",
+                    game.winner === opponent?.id ? "ring-4 ring-green-500 shadow-2xl scale-105 bg-green-500/10" : ""
                 )}>
                     {game.winner === opponent?.id && (
                         <div className="absolute top-4 right-4 animate-bounce">
@@ -168,30 +189,30 @@ export default function RPSRoomPage({ params }: { params: Promise<{ roomCode: st
                         </div>
                     )}
                     <CardHeader className="text-center">
-                        <CardTitle>{opponent?.name || 'Waiting...'}</CardTitle>
+                        <CardTitle className="text-white font-black italic uppercase tracking-tighter">{opponent?.name || 'Waiting...'}</CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col items-center justify-center h-full min-h-[300px]">
                         {!opponent ? (
                             <div className="text-center space-y-4">
                                 <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-                                <p className="text-sm text-muted-foreground">Share code {roomCode} with a friend!</p>
+                                <p className="text-sm text-white/40">Share code {roomCode} with a friend!</p>
                             </div>
                         ) : (
                             <div className="flex flex-col items-center gap-4">
                                 <div className="h-32 flex items-center justify-center">
                                     {game.status === 'finished' ? (
-                                        <ChoiceIcon choice={opponent.choice} className="h-20 w-20 text-primary animate-in zoom-in duration-300" />
+                                        <ChoiceIcon choice={opponent.choice} className="h-24 w-24 text-primary animate-in zoom-in duration-300" />
                                     ) : opponent.choice ? (
                                         <div className="bg-primary/20 p-8 rounded-full animate-pulse">
                                             <div className="h-12 w-12 rounded-full border-4 border-primary border-dashed" />
                                         </div>
                                     ) : (
-                                        <div className="text-muted-foreground text-center animate-pulse">
+                                        <div className="text-white/40 text-center animate-pulse">
                                             Thinking...
                                         </div>
                                     )}
                                 </div>
-                                <p className="font-bold text-sm uppercase tracking-widest text-primary">
+                                <p className="font-black text-sm uppercase tracking-widest text-primary">
                                     {opponent.choice ? "Ready!" : "Deciding..."}
                                 </p>
                             </div>

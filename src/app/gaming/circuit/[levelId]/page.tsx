@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -12,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Grid, Tile, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
 
 export default function CircuitLevelPage({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
@@ -19,6 +19,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const [grid, setGrid] = useState<Grid | null>(null);
     const [timeLeft, setTimeLeft] = useState(60 + levelId * 5);
@@ -46,14 +47,23 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
     useEffect(() => {
         if (isComplete || timeLeft <= 0) return;
         const timer = setInterval(() => {
-            setTimeLeft(prev => Math.max(0, prev - 1));
+            setTimeLeft(prev => {
+                if (prev === 1) {
+                    vibrate([50, 50], gameSettings);
+                    playSound('error', gameSettings);
+                }
+                return Math.max(0, prev - 1);
+            });
         }, 1000);
         return () => clearInterval(timer);
-    }, [timeLeft, isComplete]);
+    }, [timeLeft, isComplete, gameSettings]);
 
     const handleRotate = (r: number, c: number) => {
         if (!grid || isComplete || timeLeft <= 0) return;
-        if (grid[r][c].isFixed) return;
+        if (grid[r][c].isFixed) {
+            vibrate([20, 20], gameSettings);
+            return;
+        }
 
         const newGrid = grid.map((row, ri) => 
             row.map((tile, ci) => {
@@ -65,12 +75,24 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         );
 
         const updatedGrid = checkConnectivity(newGrid);
+        
+        // Sensory feedback
+        if (updatedGrid[r][c].isPowered && !grid[r][c].isPowered) {
+            vibrate(40, gameSettings);
+            playSound('pop', gameSettings);
+        } else {
+            vibrate(20, gameSettings);
+            playSound('click', gameSettings);
+        }
+
         setGrid(updatedGrid);
         setMoves(prev => prev + 1);
         if (highlightedTile?.r === r && highlightedTile?.c === c) setHighlightedTile(null);
 
         if (isLevelComplete(updatedGrid)) {
             setIsComplete(true);
+            vibrate([100, 50, 100], gameSettings);
+            playSound('victory', gameSettings);
             handleLevelSuccess();
         }
     };
@@ -96,10 +118,11 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         if (!grid || hintsRemaining <= 0 || isComplete) return;
         if (totalXP < 10) {
             toast({ variant: 'destructive', title: "Not enough XP", description: "You need 10 XP to use a hint." });
+            vibrate([30, 20, 30], gameSettings);
+            playSound('error', gameSettings);
             return;
         }
 
-        // Find a tile on the path that is incorrectly rotated
         const candidates: {r: number, c: number}[] = [];
         grid.forEach((row, r) => row.forEach((tile, c) => {
             if (!tile.isFixed && tile.rotation !== tile.goalRotation) {
@@ -116,6 +139,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         setHighlightedTile(picked);
         setHintsRemaining(prev => prev - 1);
         setTotalXP(prev => prev - 10);
+        vibrate(60, gameSettings);
+        playSound('click', gameSettings);
 
         toast({ title: "Hint Activated", description: "An incorrectly rotated tile is glowing yellow." });
 
@@ -127,18 +152,15 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
     if (!grid) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary" /></div>;
 
     return (
-        <div className={cn(
-            "min-h-screen transition-all duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative",
-            isComplete ? "bg-indigo-950" : "bg-slate-950"
-        )}>
-            {isComplete && (
-                <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(168,85,247,0.2)_0%,_transparent_70%)] animate-pulse" />
-                </div>
+        <div 
+            className={cn(
+                "min-h-screen transition-all duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative bg-cover bg-center",
+                isComplete ? "bg-indigo-950" : "bg-slate-950"
             )}
-
+            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(levelId)})` }}
+        >
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 relative z-10">
-                <Button variant="ghost" onClick={() => router.push('/gaming/circuit')} className="text-white hover:bg-white/10">
+                <Button variant="ghost" onClick={() => router.push('/gaming/circuit')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Quit
                 </Button>
                 <div className="text-center">
@@ -148,12 +170,12 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                     )}>
                         LEVEL {levelId}
                     </h2>
-                    <div className="bg-primary/10 px-2 py-0.5 rounded text-[8px] font-black text-primary border border-primary/20 uppercase tracking-widest mt-1">
+                    <div className="bg-primary/10 px-2 py-0.5 rounded text-[8px] font-black text-primary border border-primary/20 uppercase tracking-widest mt-1 backdrop-blur-md">
                         XP: {totalXP.toLocaleString()}
                     </div>
                 </div>
                 <div className={cn(
-                    "flex items-center gap-2 font-mono text-xl font-black px-4 py-1 rounded-full bg-slate-900 border border-white/10",
+                    "flex items-center gap-2 font-mono text-xl font-black px-4 py-1 rounded-full bg-slate-900/80 backdrop-blur border border-white/10 shadow-xl",
                     timeLeft < 10 ? "text-red-500 animate-pulse" : "text-yellow-400"
                 )}>
                     <Timer className="h-5 w-5" />
@@ -164,8 +186,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
             <main className="flex-1 flex flex-col items-center justify-center gap-8 relative z-10">
                 <div 
                     className={cn(
-                        "grid gap-1.5 p-4 rounded-3xl border-4 transition-all duration-500 shadow-2xl",
-                        isComplete ? "bg-purple-900/20 border-purple-500/50 shadow-purple-500/20" : "bg-slate-900 border-slate-800 shadow-black"
+                        "grid gap-1.5 p-4 rounded-3xl border-4 transition-all duration-500 shadow-2xl backdrop-blur-md",
+                        isComplete ? "bg-purple-900/40 border-purple-500/50 shadow-purple-500/20" : "bg-slate-900/40 border-slate-800 shadow-black"
                     )}
                     style={{ 
                         gridTemplateColumns: `repeat(${grid[0].length}, minmax(0, 1fr))`,
@@ -183,7 +205,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                 </div>
 
                 <div className="flex gap-4">
-                    <div className="text-center px-8 py-3 bg-slate-900 rounded-2xl border border-white/10 shadow-lg">
+                    <div className="text-center px-8 py-3 bg-slate-900/60 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg">
                         <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Rotations</p>
                         <p className="text-3xl font-black text-white">{moves}</p>
                     </div>
@@ -191,7 +213,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                         disabled={hintsRemaining <= 0 || isComplete}
                         variant="outline" 
                         className={cn(
-                            "flex-col h-auto py-2 px-6 rounded-2xl border-2 transition-all",
+                            "flex-col h-auto py-2 px-6 rounded-2xl border-2 transition-all backdrop-blur-md",
                             hintsRemaining > 0 ? "border-yellow-500/50 text-yellow-500 hover:bg-yellow-500/10" : "opacity-30"
                         )}
                         onClick={handleUseHint}
@@ -232,7 +254,7 @@ function TileComponent({ tile, isHighlighted, onClick }: { tile: Tile, isHighlig
                 "aspect-square rounded-2xl flex items-center justify-center transition-all duration-300 relative group overflow-hidden border-2",
                 tile.isPowered 
                     ? "bg-primary/20 border-primary/40 shadow-[inset_0_0_20px_rgba(var(--primary),0.2)]" 
-                    : "bg-slate-800 border-white/5 hover:bg-slate-750",
+                    : "bg-slate-800/40 border-white/5 hover:bg-white/10",
                 tile.isFixed && "cursor-default border-yellow-500/30",
                 isHighlighted && "ring-4 ring-yellow-400 ring-inset shadow-[0_0_20px_rgba(234,179,8,0.6)]"
             )}

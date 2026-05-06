@@ -3,7 +3,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, onValue, update, off } from 'firebase/database';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +21,8 @@ import {
     getAiMove
 } from '@/lib/checkers-logic';
 import { GameChat } from '@/components/game-chat';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
 
 const COLOR_MAP: Record<string, string> = {
     red: 'bg-rose-700', 
@@ -33,10 +34,12 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     const searchParams = useSearchParams();
     const level = searchParams.get('level');
     const isSolo = roomCode === 'solo' || !!level;
+    const lvlNum = parseInt(level || '1');
     
     const { firestore, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const [game, setGame] = useState<any>(null);
     const [localGame, setLocalGame] = useState<any>(null);
@@ -45,7 +48,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     const [copied, setCopied] = useState(false);
 
     const activeGame = isSolo ? localGame : game;
-    const difficulty: any = level ? (parseInt(level) <= 10 ? 'easy' : parseInt(level) <= 20 ? 'medium' : 'hard') : 'medium';
+    const difficulty: any = level ? (lvlNum <= 10 ? 'easy' : lvlNum <= 20 ? 'medium' : 'hard') : 'medium';
 
     useEffect(() => {
         if (isSolo) {
@@ -62,11 +65,11 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         } else if (firestore) {
             const unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
                 if (snapshot.exists()) {
-                    const data = snapshot.val();
+                    const data = snapshot.data();
                     if (!data.boardState || data.boardState.length === 0) {
                         setGame({ ...data, board: initializeBoard(), turn: 1 });
                     } else {
-                        setGame(data);
+                        setGame({ ...data, board: data.boardState, turn: data.turn === 'host' ? 1 : 2 });
                     }
                 } else {
                     router.push('/gaming/checkers');
@@ -92,9 +95,11 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         if (move) {
             executeMove(move);
         } else {
+            vibrate([100, 50, 100, 50, 100], gameSettings);
+            playSound('victory', gameSettings);
             setLocalGame((prev: any) => ({ ...prev, status: 'finished', winner: 'you' }));
         }
-    }, [localGame, difficulty]);
+    }, [localGame, difficulty, gameSettings]);
 
     const me = isSolo ? activeGame?.players['you'] : (user?.uid === activeGame?.hostId ? { playerNum: 1 } : { playerNum: 2 });
     const isMyTurn = activeGame?.turn === me?.playerNum;
@@ -117,8 +122,11 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
 
         if (piece && getPieceOwner(piece) === me?.playerNum) {
+            vibrate(30, gameSettings);
             if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
                 toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump!" });
+                vibrate([30, 20, 30], gameSettings);
+                playSound('error', gameSettings);
                 return;
             }
             setSelectedSquare(index);
@@ -132,6 +140,15 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         let nextTurn = activeGame.turn;
         let nextStatus = 'playing';
         let multiJumpPossible = false;
+
+        // Feedback
+        if (move.captured !== undefined) {
+            vibrate(100, gameSettings);
+            playSound('pop', gameSettings);
+        } else {
+            vibrate(50, gameSettings);
+            playSound('click', gameSettings);
+        }
 
         if (move.captured !== undefined && !promoted) {
             const extraJumps = getValidJumps(newBoard, move.to);
@@ -149,7 +166,11 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
 
         const hasPieces = newBoard.some(p => p !== null && getPieceOwner(p) === nextTurn);
-        if (!hasPieces) nextStatus = 'finished';
+        if (!hasPieces) {
+            nextStatus = 'finished';
+            vibrate([100, 50, 100, 50, 100], gameSettings);
+            playSound('victory', gameSettings);
+        }
 
         const updates = {
             board: newBoard,
@@ -180,21 +201,25 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         navigator.clipboard.writeText(roomCode);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
+        vibrate(30, gameSettings);
     };
 
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
     if (!activeGame) return null;
 
     return (
-        <div className="min-h-screen bg-slate-950 flex flex-col p-4 pb-24 relative overflow-hidden">
+        <div 
+            className="min-h-screen bg-slate-950 flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-center transition-all duration-1000"
+            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(lvlNum)})` }}
+        >
             {!isSolo && <GameChat roomCode={roomCode} gameType="checkers" />}
             
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 z-10">
-                <Button variant="ghost" onClick={() => router.push('/gaming/checkers')} className="text-white hover:bg-white/10">
+                <Button variant="ghost" onClick={() => router.push('/gaming/checkers')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Quit
                 </Button>
                 <div className="flex flex-col items-center">
-                    <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase text-primary border border-primary/20">
+                    <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase text-primary border border-primary/20 backdrop-blur-md">
                         {isSolo ? `Level ${level}` : `Room: ${roomCode}`}
                     </div>
                     {!isSolo && (
@@ -207,18 +232,18 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
 
             <main className="flex-1 flex flex-col items-center justify-center gap-8 z-10">
                 <div className="text-center space-y-2">
-                    <h2 className={cn("text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2", activeGame.turn === 1 ? 'text-rose-500' : 'text-yellow-400')}>
+                    <h2 className={cn("text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2 drop-shadow-lg", activeGame.turn === 1 ? 'text-rose-500' : 'text-yellow-400')}>
                         {!isMyTurn && isSolo && <Bot className="h-5 w-5 animate-pulse" />}
                         {isMyTurn ? "Your Turn" : (isSolo ? "Estel AI thinking..." : "Opponent Thinking...")}
                     </h2>
                     {mustJump && isMyTurn && (
-                        <div className="flex items-center justify-center gap-2 text-red-500 font-bold text-[10px] uppercase animate-pulse">
+                        <div className="flex items-center justify-center gap-2 text-red-500 font-bold text-[10px] uppercase animate-pulse bg-black/40 px-3 py-1 rounded-full border border-red-500/20">
                             <Info className="h-3 w-3" /> Capture Mandatory!
                         </div>
                     )}
                 </div>
 
-                <div className="grid grid-cols-8 gap-0 border-8 border-slate-800 p-1 rounded-[2rem] shadow-2xl bg-slate-900 overflow-hidden" style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}>
+                <div className="grid grid-cols-8 gap-0 border-8 border-slate-800/80 p-1 rounded-[2rem] shadow-2xl bg-slate-900/60 backdrop-blur-md overflow-hidden" style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}>
                     {activeGame.board.map((piece: any, i: number) => {
                         const row = Math.floor(i / 8);
                         const col = i % 8;
@@ -227,7 +252,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                         const isValidMove = validMoves.some(m => m.to === i);
 
                         return (
-                            <div key={i} onClick={() => isDark && handleSquareClick(i)} className={cn("relative flex items-center justify-center cursor-pointer transition-all duration-300", isDark ? "bg-slate-800 shadow-inner" : "bg-slate-200", isValidMove && "bg-green-500/20")}>
+                            <div key={i} onClick={() => isDark && handleSquareClick(i)} className={cn("relative flex items-center justify-center cursor-pointer transition-all duration-300", isDark ? "bg-slate-800/40 shadow-inner" : "bg-white/10", isValidMove && "bg-green-500/20")}>
                                 {piece && (
                                     <div className={cn("w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform bg-gradient-to-br from-white/30 to-black/20", isSelected && "scale-110 ring-4 ring-white/50", COLOR_MAP[getPieceOwner(piece) === 1 ? 'red' : 'amber'])}>
                                         {piece > 2 && <Crown className="h-1/2 w-[60%] text-white/90" />}
@@ -239,7 +264,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                     })}
                 </div>
 
-                <div className="flex items-center gap-8 bg-black/40 backdrop-blur-xl p-6 rounded-[2rem] border border-white/10 shadow-xl">
+                <div className="flex items-center gap-8 bg-black/60 backdrop-blur-xl p-6 rounded-[2rem] border border-white/10 shadow-xl">
                     <PlayerScore name="YOU" count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 1 : (user?.uid === activeGame.hostId ? 1 : 2))).length} color="bg-rose-700" />
                     <div className="h-10 w-px bg-white/10" />
                     <PlayerScore name={isSolo ? "AI" : "THEM"} count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 2 : (user?.uid === activeGame.hostId ? 2 : 1))).length} color="bg-yellow-400" />

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -23,6 +22,8 @@ import {
   GRID_WIDTH, 
   GRID_HEIGHT 
 } from '@/lib/logo-crush-logic';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { DEFAULT_SETTINGS, type GameSettings, vibrate, playSound, getNatureBg } from '@/lib/sensory-utils';
 
 export default function LogoCrushGameplay({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
@@ -30,6 +31,7 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
+    const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     // Game State
     const [grid, setGrid] = useState<(Bubble | null)[][]>([]);
@@ -42,16 +44,6 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
     const canvasRef = useRef<HTMLDivElement>(null);
 
-    // Theme Backgrounds
-    const backgrounds = [
-        "from-blue-900 to-slate-950",      // Ocean
-        "from-orange-900/40 to-slate-950", // Sunset
-        "from-indigo-900/40 to-slate-950", // Cosmic
-        "from-green-900/30 to-slate-950",  // Forest
-        "from-purple-900/40 to-slate-950", // Royal
-    ];
-    const levelBg = backgrounds[levelId % backgrounds.length];
-
     const initLevel = useCallback(() => {
         const newGrid = generateLevel(levelId);
         setGrid(newGrid);
@@ -63,8 +55,9 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         
         setStatus('playing');
         setScore(0);
-        setShotsCount(30 - Math.min(10, Math.floor(levelId / 10))); // Scaling shots
-    }, [levelId]);
+        setShotsCount(30 - Math.min(10, Math.floor(levelId / 10))); 
+        playSound('click', gameSettings);
+    }, [levelId, gameSettings]);
 
     useEffect(() => {
         initLevel();
@@ -74,8 +67,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         if (status !== 'playing' || !canvasRef.current) return;
         
         const rect = canvasRef.current.getBoundingClientRect();
-        const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-        const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+        const clientX = 'touches' in e ? (e as React.TouchEvent).touches[0].clientX : (e as React.MouseEvent).clientX;
+        const clientY = 'touches' in e ? (e as React.TouchEvent).touches[0].clientY : (e as React.MouseEvent).clientY;
         
         const mouseX = clientX - rect.left;
         const mouseY = clientY - rect.top;
@@ -84,7 +77,6 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
         const cannonY = rect.height - 40;
         
         const angle = Math.atan2(mouseY - cannonY, mouseX - cannonX);
-        // Constrain angle so you can't shoot backwards
         if (angle < -0.2 && angle > -Math.PI + 0.2) {
              setAimAngle(angle);
         }
@@ -95,6 +87,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
         setStatus('animating');
         setShotsCount(prev => prev - 1);
+        vibrate(30, gameSettings);
+        playSound('click', gameSettings);
 
         let hitRow = -1;
         let hitCol = -1;
@@ -151,7 +145,13 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             falling.forEach(b => { newGrid[b.row][b.col] = null; });
             
             setScore(prev => prev + cluster.length * 10 + falling.length * 25);
-            if (window.navigator.vibrate) window.navigator.vibrate(20);
+            
+            // Sensory feedback for burst
+            vibrate(150, gameSettings);
+            playSound('match', gameSettings);
+        } else {
+            vibrate(50, gameSettings);
+            playSound('pop', gameSettings);
         }
 
         setGrid(newGrid);
@@ -165,6 +165,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             handleWin();
         } else if (shotsLeft <= 1 && cluster.length < 3) {
             setStatus('lost');
+            vibrate([30, 20, 30], gameSettings);
+            playSound('error', gameSettings);
         } else {
             setStatus('playing');
         }
@@ -172,6 +174,8 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
     const handleWin = async () => {
         setStatus('won');
+        vibrate([100, 50, 100], gameSettings);
+        playSound('victory', gameSettings);
         if (user && firestore) {
             const statsRef = doc(firestore, 'users', user.uid, 'gameStats', 'logoCrush');
             const snap = await getDoc(statsRef);
@@ -191,11 +195,13 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
     return (
         <div className={cn(
-            "min-h-screen transition-all duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative bg-gradient-to-b",
-            status === 'won' ? "from-indigo-800 to-black" : levelBg
-        )}>
+            "min-h-screen transition-all duration-1000 flex flex-col p-4 pb-24 overflow-hidden relative bg-cover bg-center",
+            status === 'won' ? "bg-indigo-950" : "bg-slate-950"
+        )}
+        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(${getNatureBg(levelId)})` }}
+        >
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 relative z-10">
-                <Button variant="ghost" onClick={() => router.push('/gaming/logo-crush')} className="text-white hover:bg-white/10">
+                <Button variant="ghost" onClick={() => router.push('/gaming/logo-crush')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Quit
                 </Button>
                 <div className="text-center">
@@ -214,7 +220,7 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
             <main className="flex-1 flex flex-col items-center justify-center relative z-10 touch-none" onMouseMove={handleMouseMove} onTouchMove={handleMouseMove} onClick={handleShoot}>
                 <div 
                     ref={canvasRef}
-                    className="relative bg-slate-900/40 border-4 border-white/5 rounded-[2.5rem] overflow-hidden shadow-2xl backdrop-blur-sm"
+                    className="relative bg-slate-900/40 border-4 border-white/5 rounded-[2.5rem] overflow-hidden shadow-2xl backdrop-blur-md"
                     style={{ 
                         width: GRID_WIDTH * BUBBLE_DIAMETER, 
                         height: GRID_HEIGHT * BUBBLE_DIAMETER,
