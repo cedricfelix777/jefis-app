@@ -1,52 +1,25 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Brain, Trophy, Play, Users, ArrowLeft, Loader2, Star, Info, Zap, Timer } from 'lucide-react';
-import { useDoc } from '@/firebase';
-import { cn } from '@/lib/utils';
-import Image from 'next/image';
+import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Play } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 export default function MemoryLobbyPage() {
     const router = useRouter();
-    const { user, firestore } = useFirebase();
-
-    const statsRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
-        return doc(firestore, 'users', user.uid, 'gameProgress', 'patternRecall');
-    }, [user, firestore]);
-
-    const { data: stats, isLoading: statsLoading } = useDoc<any>(statsRef);
-    
-    const leaderboardQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(
-            collection(firestore, 'leaderboards', 'patternRecall', 'scores'), 
-            orderBy('score', 'desc'), 
-            limit(10)
-        );
-    }, [firestore]);
-
-    const { data: topScores, isLoading: leadLoading } = useCollection<any>(leaderboardQuery);
+    const [pb] = useLocalStorage<number>('memory-pb', 0);
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-            <div className="flex items-center justify-between mb-8">
-                <Button variant="ghost" onClick={() => router.push('/gaming')}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back
-                </Button>
-                <div className="bg-pink-500/10 px-4 py-2 rounded-full flex items-center gap-2 border border-pink-500/20">
-                    <Trophy className="h-4 w-4 text-pink-500" />
-                    <span className="font-black text-pink-500 uppercase text-[10px]">PB: {stats?.personalBest || 0}</span>
-                </div>
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 text-center space-y-12">
+            <div className="flex items-center justify-between">
+                <Button variant="ghost" onClick={() => router.push('/gaming')} className="rounded-full"><Zap className="h-4 w-4 mr-2"/> Hub</Button>
+                <InstructionsModal />
             </div>
 
-            <div className="text-center mb-12">
+            <div className="space-y-4">
                 <div className="bg-pink-500/10 p-6 rounded-3xl inline-block mb-4 relative">
                     <Brain className="h-16 w-16 text-pink-500 animate-pulse" />
                 </div>
@@ -54,104 +27,57 @@ export default function MemoryLobbyPage() {
                 <p className="text-muted-foreground font-medium">Train your mind by repeating visual sequences as they grow.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-                <Card className="border-pink-500/20 overflow-hidden">
-                    <div className="relative h-48 w-full bg-pink-900">
-                        <Image 
-                            src="https://picsum.photos/seed/brain-training/600/300" 
-                            alt="Brain Training" 
-                            fill 
-                            className="object-cover opacity-60" 
-                            data-ai-hint="brain training"
-                        />
-                    </div>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-pink-600 text-base uppercase font-black italic">
-                            How to Train
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <ul className="space-y-3 text-sm text-muted-foreground font-medium">
-                            <li className="flex gap-2">
-                                <Zap className="h-4 w-4 text-pink-500 shrink-0" />
-                                <span>Watch the grid carefully as tiles flash in sequence.</span>
-                            </li>
-                            <li className="flex gap-2">
-                                <Timer className="h-4 w-4 text-pink-500 shrink-0" />
-                                <span>After the sequence, repeat the pattern in exact order.</span>
-                            </li>
-                            <li className="flex gap-2">
-                                <Star className="h-4 w-4 text-pink-500 shrink-0" />
-                                <span>Rounds add new tiles and increase speed!</span>
-                            </li>
-                        </ul>
-                    </CardContent>
+            <div className="grid md:grid-cols-2 gap-8 max-w-2xl mx-auto">
+                <Card className="rounded-[2rem] border-pink-500/20 bg-pink-500/5 p-8 flex flex-col items-center">
+                    <Trophy className="h-12 w-12 text-yellow-500 mb-4" />
+                    <p className="text-[10px] font-black uppercase text-muted-foreground">Personal Best</p>
+                    <p className="text-4xl font-black text-primary italic">RD {pb}</p>
                 </Card>
-
-                <div className="space-y-6">
-                    <Card className="border-pink-500/20 bg-pink-500/5 hover:shadow-lg transition-all group overflow-hidden">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 uppercase tracking-tighter italic">
-                                <Play className="h-5 w-5 text-pink-500 fill-current" /> Solo Marathon
-                            </CardTitle>
-                            <CardDescription>Infinite rounds. How far can you go?</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Button className="w-full bg-pink-500 hover:bg-pink-600 font-black h-12 shadow-md" onClick={() => router.push('/gaming/memory/solo')}>
-                                ENTER MARATHON
-                            </Button>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="hover:shadow-lg transition-all border-blue-500/10">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 uppercase tracking-tighter italic">
-                                <Users className="h-5 w-5 text-blue-500" /> Multiplayer Duel
-                            </CardTitle>
-                            <CardDescription>Challenge a friend in a synchronous memory race.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Button variant="outline" className="w-full border-blue-500/50 text-blue-500 hover:bg-blue-50 font-bold h-12" onClick={() => router.push('/gaming/memory/multiplayer')}>
-                                CHALLENGE A FRIEND
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </div>
+                <Card className="rounded-[2rem] border-primary/20 p-8 flex flex-col items-center justify-center">
+                    <Button size="lg" className="h-16 px-12 rounded-full text-xl bg-pink-500 hover:bg-pink-600 font-black italic uppercase shadow-xl" onClick={() => router.push('/gaming/memory/solo')}>
+                        <Play className="h-6 w-6 mr-2 fill-current" /> Play Solo
+                    </Button>
+                </Card>
             </div>
+        </div>
+    );
+}
 
-            <Card className="border-2 border-primary/10 bg-muted/5 max-w-2xl mx-auto">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base uppercase font-black italic">
-                        <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                        Global Masters
-                    </CardTitle>
-                    <CardDescription>The sharpest minds in Simu Ze2.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                    {leadLoading ? (
-                        <div className="space-y-3">
-                            {[...Array(5)].map((_, i) => (
-                                <div key={i} className="h-12 bg-muted/50 animate-pulse rounded-xl" />
-                            ))}
-                        </div>
-                    ) : topScores && topScores.length > 0 ? (
-                        topScores.map((entry: any, i: number) => (
-                            <div key={entry.id} className={cn(
-                                "flex items-center justify-between p-3 rounded-xl border transition-all",
-                                entry.id === user?.uid ? "bg-pink-500/10 border-pink-500/20 scale-[1.02]" : "bg-card border-transparent"
-                            )}>
-                                <div className="flex items-center gap-3">
-                                    <span className="font-black text-xs h-6 w-6 flex items-center justify-center rounded-full bg-muted text-muted-foreground">{i + 1}</span>
-                                    <span className="font-bold truncate max-w-[120px] text-sm">{entry.displayName || 'Anonymous'}</span>
-                                </div>
-                                <span className="font-mono font-black text-pink-500 text-sm">RD {entry.score}</span>
-                            </div>
-                        ))
-                    ) : (
-                        <p className="text-center text-muted-foreground py-10 italic text-sm">No masters yet. Be the first!</p>
-                    )}
-                </CardContent>
-            </Card>
+function InstructionsModal() {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full bg-muted/50 h-10 w-10"><HelpCircle className="h-5 w-5" /></Button>
+            </DialogTrigger>
+            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden">
+                <div className="bg-pink-500 p-6 text-white text-center">
+                    <Brain className="h-10 w-10 mx-auto mb-2" />
+                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">Memory Training</h2>
+                </div>
+                <div className="p-8 space-y-8 text-center">
+                    <div className="space-y-4">
+                        <StepItem num="1" icon={<Zap className="h-4 w-4"/>} text="Watch carefully as tiles flash in sequence." />
+                        <StepItem num="2" icon={<Timer className="h-4 w-4"/>} text="Repeat the sequence exactly after it disappears." />
+                        <StepItem num="3" icon={<Star className="h-4 w-4"/>} text="Complete the round to add a new tile and increase speed!" />
+                    </div>
+
+                    <div className="aspect-square w-32 mx-auto bg-muted rounded-2xl flex items-center justify-center border-4 border-dashed border-pink-500/20">
+                         <div className="h-12 w-12 bg-pink-500 rounded-lg animate-pulse shadow-[0_0_20px_rgba(236,72,153,0.5)]" />
+                    </div>
+                </div>
+                <DialogFooter className="p-6 pt-0">
+                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-pink-500 hover:bg-pink-600" onClick={() => {}}>Understand</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function StepItem({ num, icon, text }: any) {
+    return (
+        <div className="flex items-start gap-3 text-left">
+            <div className="h-6 w-6 rounded-full bg-pink-500/10 text-pink-600 flex items-center justify-center font-black text-xs shrink-0">{num}</div>
+            <p className="text-sm font-medium leading-relaxed">{text}</p>
         </div>
     );
 }
