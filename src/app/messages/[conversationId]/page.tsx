@@ -56,7 +56,7 @@ import {
     DialogTitle,
     DialogFooter,
     DialogDescription,
-} from "@/dialog";
+} from "@/components/ui/dialog";
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
@@ -363,7 +363,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className="h-5 w-5"/></Button>
                     <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button></DropdownMenuTrigger>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button>
+                        </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56 rounded-[1.5rem] p-2">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Management</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-xl gap-2">
@@ -521,6 +523,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <DialogContent className="rounded-[2rem]">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-black italic uppercase tracking-tighter">Clear Conversation?</DialogTitle>
+                        <DropdownMenuSeparator />
                         <DialogDescription>This will delete all messages for you. This action cannot be undone.</DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2">

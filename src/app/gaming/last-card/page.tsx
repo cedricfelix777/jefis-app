@@ -14,24 +14,50 @@ import {
     Loader2, 
     RefreshCcw,
     X,
-    LayoutDashboard
+    Lock,
+    CheckCircle2,
+    Play
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager } from '@/lib/audio-manager';
 import { type GameSettings } from '../page';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { LEVEL_CONFIGS } from '@/lib/level-config';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
-type ViewState = 'mode-selection' | 'playing';
+type ViewState = 'mode-selection' | 'level-selection' | 'playing';
 type PlayMode = 'solo' | 'multiplayer';
 
 export default function LastCardLobby() {
     const router = useRouter();
+    const { user, firestore } = useFirebase();
     const [view, setViewState] = useState<ViewState>('mode-selection');
     const [mode, setMode] = useState<PlayMode | null>(null);
     const [settings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
+
+    const progressRef = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        return collection(firestore, 'users', user.uid, 'gameProgress', 'lastCard', 'soleLevels');
+    }, [user, firestore]);
+
+    const { data: progressData, isLoading: isProgressLoading } = useCollection(progressRef);
+
+    const completedLevelIds = useMemo(() => {
+        if (!progressData) return new Set<number>();
+        return new Set(progressData.map(p => parseInt(p.id)));
+    }, [progressData]);
+
+    const lastUnlockedLevel = useMemo(() => {
+        let max = 1;
+        completedLevelIds.forEach(id => {
+            if (id + 1 > max) max = id + 1;
+        });
+        return Math.min(max, 30);
+    }, [completedLevelIds]);
 
     useEffect(() => {
         if (view === 'playing') {
@@ -60,7 +86,7 @@ export default function LastCardLobby() {
                         title="Solo Mode"
                         icon={<Brain className="h-12 w-12 text-primary" />}
                         desc="Play against AI opponents. 30 levels of increasing difficulty. Earn XP and climb leaderboards."
-                        onClick={() => { setMode('solo'); setViewState('playing'); }}
+                        onClick={() => { setMode('solo'); setViewState('level-selection'); }}
                     />
                     <ModeCard 
                         title="Multiplayer"
@@ -73,7 +99,54 @@ export default function LastCardLobby() {
         );
     }
 
-    // Gameplay Engine (Redacted for brevity, assuming standard implementation)
+    if (view === 'level-selection') {
+        return (
+            <div className="container max-w-5xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in zoom-in-95">
+                <Button variant="ghost" onClick={() => setViewState('mode-selection')} className="rounded-full">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Modes
+                </Button>
+                
+                <div className="text-center">
+                    <h2 className="text-5xl font-black uppercase italic tracking-tighter">Campaign Map</h2>
+                    <p className="text-muted-foreground font-bold text-xs uppercase mt-2 tracking-widest">
+                        Completed: {completedLevelIds.size} / 30 Levels
+                    </p>
+                </div>
+
+                {/* Mobile Carousel */}
+                <div className="md:hidden">
+                    <ScrollArea className="w-full pb-4">
+                        <div className="flex gap-4 px-4">
+                            {LEVEL_CONFIGS['last-card'].map((lvl) => (
+                                <LevelCard 
+                                    key={lvl.id} 
+                                    lvl={lvl} 
+                                    isLocked={lvl.id > lastUnlockedLevel}
+                                    isCompleted={completedLevelIds.has(lvl.id)}
+                                    onPlay={() => router.push(`/gaming/last-card/solo?level=${lvl.id}`)}
+                                />
+                            ))}
+                        </div>
+                        <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
+                </div>
+
+                {/* Desktop Grid */}
+                <div className="hidden md:grid grid-cols-5 gap-6 pt-8">
+                    {LEVEL_CONFIGS['last-card'].map((lvl) => (
+                        <LevelCard 
+                            key={lvl.id} 
+                            lvl={lvl} 
+                            isLocked={lvl.id > lastUnlockedLevel}
+                            isCompleted={completedLevelIds.has(lvl.id)}
+                            onPlay={() => router.push(`/gaming/last-card/solo?level=${lvl.id}`)}
+                        />
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
              <Button variant="ghost" onClick={() => setViewState('mode-selection')} className="absolute top-4 left-4 text-white">
@@ -81,8 +154,8 @@ export default function LastCardLobby() {
             </Button>
             <div className="text-center text-white space-y-4">
                 <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Initializing {mode} Duel...</h2>
-                <p className="text-muted-foreground">Preparing optimized deck and AI logic.</p>
+                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Initializing Duel...</h2>
+                <p className="text-muted-foreground">Preparing optimized deck and engine.</p>
             </div>
         </div>
     );
@@ -100,9 +173,36 @@ function ModeCard({ title, icon, desc, onClick }: any) {
             <CardContent className="p-8 pt-0">
                 <p className="text-sm text-muted-foreground leading-relaxed font-medium">{desc}</p>
                 <div className="mt-6 flex items-center text-primary font-black uppercase tracking-widest text-xs">
-                    Enter Arena <ArrowRight className="ml-2 h-4 w-4" />
+                    Enter Arena <Zap className="ml-2 h-4 w-4 fill-current" />
                 </div>
             </CardContent>
+        </Card>
+    );
+}
+
+function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
+    return (
+        <Card className={cn(
+            "relative w-40 h-48 md:w-full md:h-auto flex flex-col items-center justify-center p-6 rounded-[2rem] transition-all border-4",
+            isLocked ? "bg-muted/40 grayscale opacity-40 border-transparent" : (isCompleted ? "bg-green-500/5 border-green-500/20" : "bg-card border-primary/20 shadow-xl scale-105 ring-2 ring-primary/10")
+        )}>
+            {isCompleted && <CheckCircle2 className="absolute top-4 right-4 h-5 w-5 text-green-500" />}
+            {isLocked && <Lock className="h-8 w-8 text-muted-foreground mb-2" />}
+            
+            <span className="text-3xl font-black italic tracking-tighter mb-1">{lvl.id}</span>
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-4">{lvl.tier}</p>
+            
+            <Button 
+                size="sm" 
+                disabled={isLocked}
+                onClick={onPlay}
+                className={cn(
+                    "w-full rounded-xl font-black uppercase tracking-tighter text-[10px]",
+                    !isLocked && !isCompleted ? "bg-primary shadow-lg" : "bg-muted"
+                )}
+            >
+                {isLocked ? "Locked" : (isCompleted ? "Replay" : "Start")}
+            </Button>
         </Card>
     );
 }
