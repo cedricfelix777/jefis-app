@@ -66,57 +66,52 @@ export default function LastCardLobby() {
         return () => audioManager.stopBGM();
     }, [view, settings]);
 
-    if (view === 'mode-selection') {
-        return (
-            <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 text-center space-y-12 animate-in fade-in duration-500">
+    return (
+        <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
+            backgroundImage: 'linear-gradient(135deg, rgba(13, 148, 136, 0.95), rgba(20, 184, 166, 0.95)), url("data:image/svg+xml,%3Csvg width=\'100\' height=\'100\' viewBox=\'0 0 100 100\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M50 0L100 50L50 100L0 50Z\' fill-opacity=\'0.05\' fill=\'%23ffffff\'/%3E%3C/svg%3E")'
+        }}>
+            <div className="container max-w-4xl mx-auto py-12 text-center space-y-12 z-10">
                 <div className="flex items-center justify-between">
-                    <Button variant="ghost" onClick={() => router.push('/gaming')} className="rounded-full">
+                    <Button variant="ghost" onClick={() => router.push('/gaming')} className="rounded-full text-white hover:bg-white/10">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
                     </Button>
                     <InstructionsModal />
                 </div>
 
                 <div className="space-y-4">
-                    <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary">Last Card</h1>
-                    <p className="text-muted-foreground uppercase tracking-widest text-xs font-bold">Tactical Card Battle</p>
+                    <h1 className="text-6xl font-black italic uppercase tracking-tighter text-white drop-shadow-lg">Last Card</h1>
+                    <p className="text-white/60 uppercase tracking-widest text-xs font-bold">Tactical Card Battle</p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-8">
-                    <ModeCard 
-                        title="Solo Mode"
-                        icon={<Brain className="h-12 w-12 text-primary" />}
-                        desc="Play against AI opponents. 30 levels of increasing difficulty. Earn XP and climb leaderboards."
-                        onClick={() => { setMode('solo'); setViewState('level-selection'); }}
-                    />
-                    <ModeCard 
-                        title="Multiplayer"
-                        icon={<Users className="h-12 w-12 text-blue-500" />}
-                        desc="Invite 1-3 friends via room code. Real-time sync. Tournament scoring with round wins."
-                        onClick={() => { setMode('multiplayer'); setViewState('playing'); }}
-                    />
-                </div>
-            </div>
-        );
-    }
+                {view === 'mode-selection' ? (
+                    <div className="grid md:grid-cols-2 gap-8 animate-in fade-in">
+                        <ModeCard 
+                            title="Solo Mode"
+                            icon={<Brain className="h-12 w-12 text-white" />}
+                            desc="Play against AI opponents. 30 levels of increasing difficulty. Earn XP and climb leaderboards."
+                            onClick={() => { setMode('solo'); setViewState('level-selection'); }}
+                        />
+                        <ModeCard 
+                            title="Multiplayer"
+                            icon={<Users className="h-12 w-12 text-white" />}
+                            desc="Invite 1-3 friends via room code. Real-time sync. Tournament scoring with round wins."
+                            onClick={() => { setMode('multiplayer'); setViewState('playing'); }}
+                        />
+                    </div>
+                ) : (
+                    <div className="space-y-8 animate-in zoom-in-95">
+                        <Button variant="ghost" onClick={() => setViewState('mode-selection')} className="rounded-full text-white hover:bg-white/10">
+                            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Modes
+                        </Button>
+                        
+                        <div className="text-center">
+                            <h2 className="text-5xl font-black uppercase italic tracking-tighter text-white">Campaign Map</h2>
+                            <p className="text-white/40 font-bold text-xs uppercase mt-2 tracking-widest">
+                                Completed: {completedLevelIds.size} / 30 Levels
+                            </p>
+                        </div>
 
-    if (view === 'level-selection') {
-        return (
-            <div className="container max-w-5xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in zoom-in-95">
-                <Button variant="ghost" onClick={() => setViewState('mode-selection')} className="rounded-full">
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Modes
-                </Button>
-                
-                <div className="text-center">
-                    <h2 className="text-5xl font-black uppercase italic tracking-tighter">Campaign Map</h2>
-                    <p className="text-muted-foreground font-bold text-xs uppercase mt-2 tracking-widest">
-                        Completed: {completedLevelIds.size} / 30 Levels
-                    </p>
-                </div>
-
-                {/* Mobile Carousel */}
-                <div className="md:hidden">
-                    <ScrollArea className="w-full pb-4">
-                        <div className="flex gap-4 px-4">
+                        <div className="hidden md:grid grid-cols-5 gap-6 pt-8">
                             {LEVEL_CONFIGS['last-card'].map((lvl) => (
                                 <LevelCard 
                                     key={lvl.id} 
@@ -127,35 +122,25 @@ export default function LastCardLobby() {
                                 />
                             ))}
                         </div>
-                        <ScrollBar orientation="horizontal" />
-                    </ScrollArea>
-                </div>
 
-                {/* Desktop Grid */}
-                <div className="hidden md:grid grid-cols-5 gap-6 pt-8">
-                    {LEVEL_CONFIGS['last-card'].map((lvl) => (
-                        <LevelCard 
-                            key={lvl.id} 
-                            lvl={lvl} 
-                            isLocked={lvl.id > lastUnlockedLevel}
-                            isCompleted={completedLevelIds.has(lvl.id)}
-                            onPlay={() => router.push(`/gaming/last-card/solo?level=${lvl.id}`)}
-                        />
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
-             <Button variant="ghost" onClick={() => setViewState('mode-selection')} className="absolute top-4 left-4 text-white">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Exit Match
-            </Button>
-            <div className="text-center text-white space-y-4">
-                <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Initializing Duel...</h2>
-                <p className="text-muted-foreground">Preparing optimized deck and engine.</p>
+                        <div className="md:hidden">
+                            <ScrollArea className="w-full pb-4">
+                                <div className="flex gap-4 px-4">
+                                    {LEVEL_CONFIGS['last-card'].map((lvl) => (
+                                        <LevelCard 
+                                            key={lvl.id} 
+                                            lvl={lvl} 
+                                            isLocked={lvl.id > lastUnlockedLevel}
+                                            isCompleted={completedLevelIds.has(lvl.id)}
+                                            onPlay={() => router.push(`/gaming/last-card/solo?level=${lvl.id}`)}
+                                        />
+                                    ))}
+                                </div>
+                                <ScrollBar orientation="horizontal" />
+                            </ScrollArea>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -163,16 +148,16 @@ export default function LastCardLobby() {
 
 function ModeCard({ title, icon, desc, onClick }: any) {
     return (
-        <Card className="hover:shadow-2xl transition-all cursor-pointer group rounded-[2.5rem] border-2 border-transparent hover:border-primary/20 overflow-hidden bg-card text-left" onClick={onClick}>
+        <Card className="hover:shadow-2xl transition-all cursor-pointer group rounded-[2.5rem] border-2 border-white/20 bg-white/10 backdrop-blur-md text-left text-white overflow-hidden" onClick={onClick}>
             <CardHeader className="p-8 pb-4 flex flex-row items-center gap-6">
-                <div className="h-20 w-20 rounded-3xl bg-muted flex items-center justify-center transition-transform group-hover:scale-110">
+                <div className="h-20 w-20 rounded-3xl bg-white/10 flex items-center justify-center transition-transform group-hover:scale-110">
                     {icon}
                 </div>
                 <CardTitle className="text-3xl font-black uppercase italic tracking-tighter">{title}</CardTitle>
             </CardHeader>
             <CardContent className="p-8 pt-0">
-                <p className="text-sm text-muted-foreground leading-relaxed font-medium">{desc}</p>
-                <div className="mt-6 flex items-center text-primary font-black uppercase tracking-widest text-xs">
+                <p className="text-sm text-white/80 leading-relaxed font-medium">{desc}</p>
+                <div className="mt-6 flex items-center text-white font-black uppercase tracking-widest text-xs">
                     Enter Arena <Zap className="ml-2 h-4 w-4 fill-current" />
                 </div>
             </CardContent>
@@ -184,13 +169,13 @@ function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
     return (
         <Card className={cn(
             "relative w-40 h-48 md:w-full md:h-auto flex flex-col items-center justify-center p-6 rounded-[2rem] transition-all border-4",
-            isLocked ? "bg-muted/40 grayscale opacity-40 border-transparent" : (isCompleted ? "bg-green-500/5 border-green-500/20" : "bg-card border-primary/20 shadow-xl scale-105 ring-2 ring-primary/10")
+            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent" : (isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-white/10 border-white/20 shadow-xl scale-105")
         )}>
             {isCompleted && <CheckCircle2 className="absolute top-4 right-4 h-5 w-5 text-green-500" />}
-            {isLocked && <Lock className="h-8 w-8 text-muted-foreground mb-2" />}
+            {isLocked && <Lock className="h-8 w-8 text-white/20 mb-2" />}
             
-            <span className="text-3xl font-black italic tracking-tighter mb-1">{lvl.id}</span>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-4">{lvl.tier}</p>
+            <span className="text-3xl font-black italic tracking-tighter mb-1 text-white">{lvl.id}</span>
+            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-4">{lvl.tier}</p>
             
             <Button 
                 size="sm" 
@@ -198,7 +183,7 @@ function LevelCard({ lvl, isLocked, isCompleted, onPlay }: any) {
                 onClick={onPlay}
                 className={cn(
                     "w-full rounded-xl font-black uppercase tracking-tighter text-[10px]",
-                    !isLocked && !isCompleted ? "bg-primary shadow-lg" : "bg-muted"
+                    !isLocked && !isCompleted ? "bg-white text-teal-900 shadow-lg" : "bg-white/5 text-white/40"
                 )}
             >
                 {isLocked ? "Locked" : (isCompleted ? "Replay" : "Start")}
@@ -211,12 +196,12 @@ function InstructionsModal() {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full bg-muted/50 h-10 w-10">
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
                     <HelpCircle className="h-5 w-5" />
                 </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl overflow-hidden p-0">
-                <div className="bg-primary p-6 text-white text-center">
+            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl overflow-hidden p-0 bg-background text-foreground">
+                <div className="bg-teal-600 p-6 text-white text-center">
                     <HelpCircle className="h-10 w-10 mx-auto mb-2" />
                     <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
@@ -249,7 +234,7 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter" onClick={() => {}}>Got It</Button>
+                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600" onClick={() => {}}>Got It</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

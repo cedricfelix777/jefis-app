@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -23,119 +22,97 @@ export default function CircuitLobbyPage() {
     const { data: stats, isLoading } = useDoc<any>(statsRef);
     const unlockedLevel = stats?.maxLevel || 1;
 
-    const levels = Array.from({ length: 100 }, (_, i) => i + 1);
+    const levels = Array.from({ length: 30 }, (_, i) => i + 1);
 
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-            <div className="flex items-center justify-between mb-8">
-                <Button variant="ghost" onClick={() => router.push('/gaming')}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back
-                </Button>
-                <div className="bg-primary/10 px-4 py-2 rounded-full flex items-center gap-2">
-                    <Trophy className="h-4 w-4 text-yellow-500" />
-                    <span className="font-bold text-primary">LVL {unlockedLevel}</span>
-                </div>
-            </div>
-
-            <div className="text-center mb-12">
-                <div className="bg-primary/10 p-4 rounded-full inline-block mb-4">
-                    <Zap className="h-12 w-12 text-primary animate-pulse" />
-                </div>
-                <h1 className="text-4xl font-headline font-bold text-primary mb-2">Circuit Connect</h1>
-                <p className="text-muted-foreground">Restore power to the grid by connecting the terminals.</p>
-            </div>
-
-            {/* Instructions Card */}
-            <Card className="mb-12 border-primary/20 overflow-hidden">
-                <div className="grid md:grid-cols-2">
-                    <div className="relative h-full min-h-[200px] bg-slate-900">
-                        <Image 
-                            src="https://picsum.photos/seed/circuit-board/800/400" 
-                            alt="Circuit Board" 
-                            fill 
-                            className="object-cover opacity-50" 
-                            data-ai-hint="circuit board"
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <Zap className="h-16 w-16 text-primary fill-primary/20" />
-                        </div>
-                    </div>
-                    <div className="p-8 space-y-6">
-                        <h2 className="text-2xl font-bold flex items-center gap-2 uppercase tracking-tighter">
-                            <Info className="h-6 w-6 text-primary" />
-                            How to Connect
-                        </h2>
-                        <ul className="space-y-4 text-sm text-muted-foreground">
-                            <li className="flex gap-3">
-                                <RotateCw className="h-5 w-5 text-primary shrink-0" />
-                                <span><span className="font-bold text-foreground">Rotate:</span> Tap any tile to rotate it by 90 degrees.</span>
-                            </li>
-                            <li className="flex gap-3">
-                                <Zap className="h-5 w-5 text-primary shrink-0" />
-                                <span><span className="font-bold text-foreground">Flow:</span> Power flows from the <span className="text-yellow-500 font-bold uppercase">Source</span> terminal through connected tiles.</span>
-                            </li>
-                            <li className="flex gap-3">
-                                <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
-                                <span><span className="font-bold text-foreground">Objective:</span> Connect the source to the <span className="text-blue-500 font-bold uppercase">Sink</span> terminal to restore power and complete the level.</span>
-                            </li>
-                        </ul>
+        <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
+            backgroundImage: 'linear-gradient(135deg, rgba(13, 148, 136, 0.95), rgba(15, 118, 110, 0.95)), url("data:image/svg+xml,%3Csvg width=\'40\' height=\'40\' viewBox=\'0 0 40 40\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M0 0h40v2H0V0zm0 2h2v38H0V2zm38 0h2v38h-2V2zM2 38h38v2H2v-2z\' fill=\'%23ffffff\' fill-opacity=\'0.08\'/%3E%3C/svg%3E")'
+        }}>
+            <div className="container max-w-4xl mx-auto py-12 z-10">
+                <div className="flex items-center justify-between mb-8">
+                    <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+                    </Button>
+                    <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full flex items-center gap-2 border border-white/20">
+                        <Trophy className="h-4 w-4 text-yellow-500" />
+                        <span className="font-bold text-white">LVL {unlockedLevel}</span>
                     </div>
                 </div>
-            </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-                <Card className="md:col-span-2 border-primary/20 bg-primary/5">
-                    <CardHeader>
-                        <CardTitle>Solo Journey</CardTitle>
-                        <CardDescription>100 levels of increasing engineering challenges.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
-                            {levels.slice(0, 50).map(lvl => {
-                                const isLocked = lvl > unlockedLevel;
-                                return (
-                                    <Button
-                                        key={lvl}
-                                        variant={isLocked ? 'outline' : 'default'}
-                                        className={cn(
-                                            "h-12 w-full p-0 font-bold",
-                                            isLocked && "opacity-40"
-                                        )}
-                                        disabled={isLocked}
-                                        onClick={() => router.push(`/gaming/circuit/${lvl}`)}
-                                    >
-                                        {isLocked ? <Lock className="h-3 w-3" /> : lvl}
-                                    </Button>
-                                );
-                            })}
-                        </div>
-                        <div className="mt-6 text-center">
-                            <Button size="lg" className="px-12 rounded-full" onClick={() => router.push(`/gaming/circuit/${unlockedLevel}`)}>
-                                <Play className="mr-2 h-4 w-4" /> Continue Adventure
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
+                <div className="text-center mb-12">
+                    <div className="bg-white/10 p-4 rounded-full inline-block mb-4 border border-white/20">
+                        <Zap className="h-12 w-12 text-white animate-pulse" />
+                    </div>
+                    <h1 className="text-4xl font-headline font-bold text-white mb-2 uppercase tracking-tighter italic">Circuit Connect</h1>
+                    <p className="text-white/60 font-bold uppercase tracking-widest text-xs">Restore Grid Efficiency</p>
+                </div>
 
-                <Card className="bg-blue-600 text-white border-none">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-white">
-                            <Users className="h-5 w-5" />
-                            Power Race
-                        </CardTitle>
-                        <CardDescription className="text-blue-100">Race a friend to complete 5 random circuits.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="bg-white/10 p-4 rounded-lg text-sm italic">
-                            "The fastest engineer wins the contract!"
-                        </div>
-                        <Button variant="secondary" className="w-full bg-white text-blue-600 font-bold" onClick={() => router.push('/gaming/circuit/multiplayer')}>
-                            Competitive Arena
-                        </Button>
-                    </CardContent>
-                </Card>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <Card className="md:col-span-2 border-white/20 bg-white/10 backdrop-blur-md text-white rounded-[2rem]">
+                        <CardHeader>
+                            <CardTitle className="font-black italic uppercase tracking-tighter">Solo Journey</CardTitle>
+                            <CardDescription className="text-white/60">30 levels of increasing engineering challenges.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-5 sm:grid-cols-6 gap-3">
+                                {levels.map(lvl => {
+                                    const isLocked = lvl > unlockedLevel;
+                                    const isCompleted = lvl < unlockedLevel;
+                                    return (
+                                        <button
+                                            key={lvl}
+                                            disabled={isLocked}
+                                            onClick={() => router.push(`/gaming/circuit/${lvl}`)}
+                                            className={cn(
+                                                "h-14 rounded-2xl font-black transition-all border-4 flex items-center justify-center relative overflow-hidden",
+                                                isLocked ? "bg-black/20 border-transparent opacity-20 cursor-not-allowed" : 
+                                                isCompleted ? "bg-green-500/20 border-green-500/40 text-green-400" :
+                                                "bg-white text-teal-900 border-white/20 scale-105 shadow-xl"
+                                            )}
+                                        >
+                                            {isLocked ? <Lock className="h-4 w-4" /> : lvl}
+                                            {isCompleted && <CheckCircle2 className="absolute top-1 right-1 h-3 w-3" />}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <div className="space-y-6">
+                        <Card className="bg-blue-600 text-white border-none rounded-[2rem] shadow-xl overflow-hidden relative group">
+                            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform">
+                                <Users className="h-24 w-24" />
+                            </div>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-white font-black italic uppercase tracking-tighter">
+                                    <Users className="h-5 w-5" />
+                                    Power Race
+                                </CardTitle>
+                                <CardDescription className="text-blue-100 font-medium">Race a friend to complete circuits.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 relative z-10">
+                                <div className="bg-white/10 p-4 rounded-xl text-sm italic font-bold">
+                                    "The fastest engineer wins the contract!"
+                                </div>
+                                <Button variant="secondary" className="w-full bg-white text-blue-600 font-black uppercase italic tracking-tighter" onClick={() => router.push('/gaming/circuit/multiplayer')}>
+                                    Enter Arena
+                                </Button>
+                            </CardContent>
+                        </Card>
+                        
+                        <Card className="bg-slate-900 border-white/10 rounded-[2rem] p-6 text-white text-center">
+                            <h3 className="text-xs font-black uppercase tracking-widest text-white/40 mb-2">How to Connect</h3>
+                            <div className="flex justify-center gap-4">
+                                <RotateCw className="h-5 w-5 text-primary" />
+                                <Zap className="h-5 w-5 text-yellow-500" />
+                                <CheckCircle2 className="h-5 w-5 text-green-500" />
+                            </div>
+                        </Card>
+                    </div>
+                </div>
             </div>
         </div>
     );
