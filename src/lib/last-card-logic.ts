@@ -27,6 +27,9 @@ export const SUIT_SYMBOLS: Record<Suit, string> = {
     S: '♠'
 };
 
+/**
+ * Creates a standard 54-card deck (52 cards + 2 Jokers)
+ */
 export const createDeck = (): Card[] => {
     const suits: Suit[] = ['H', 'D', 'C', 'S'];
     const ranks: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -62,8 +65,9 @@ export const shuffle = <T>(array: T[]): T[] => {
 export const isPlayable = (card: Card, topCard: Card, currentSuit: Suit, penaltyStack: number): boolean => {
     // If there is an active penalty
     if (penaltyStack > 0) {
+        // Only 2s can stack on 2s
         if (topCard.rank === '2' && card.rank === '2') return true;
-        // Joker penalty cannot be stacked or countered
+        // Joker penalties (5) cannot be stacked in this version
         return false;
     }
 
