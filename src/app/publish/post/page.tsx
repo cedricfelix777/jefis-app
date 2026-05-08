@@ -11,10 +11,27 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Camera, Image as ImageIcon, Loader2, RefreshCcw, Upload, Video, Mic, Wand2, Bold, Italic, Type, Pilcrow, Underline, Highlighter, Edit, X, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download, ImagePlus } from "lucide-react";
-import { useEffect, useRef, useState, CSSProperties } from "react";
+import { 
+  Camera, 
+  Image as ImageIcon, 
+  Loader2, 
+  Upload, 
+  Video, 
+  FileText, 
+  Type, 
+  Bold, 
+  Italic, 
+  AlignLeft, 
+  AlignCenter, 
+  AlignRight, 
+  X,
+  Palette,
+  File as FileIcon,
+  Zap,
+  Sparkles
+} from "lucide-react";
+import { useRef, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Image from "next/image";
 import { useFirebase } from "@/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -23,38 +40,32 @@ import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import Link from "next/link";
-import { useEditorStore, type MediaFile } from "@/lib/store";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useEditorStore } from "@/lib/store";
 import { compressImage, checkFileConstraints } from "@/lib/compression";
 
-const fontFamilies: Record<string, string> = {
-  'font-1': 'var(--font-body)',
-  'font-2': 'var(--font-serif)',
-  'font-3': 'var(--font-mono)',
-};
-
-const fontSizes: Record<string, string> = {
-  'small': '0.75rem',
-  'normal': '1rem',
-  'big': '1.5rem',
-};
+const FONT_FAMILIES = [
+  { name: 'Sans', value: 'font-sans' },
+  { name: 'Serif', value: 'font-serif' },
+  { name: 'Mono', value: 'font-mono' },
+];
 
 export default function PublishPostPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [postContent, setPostContent] = useState('');
   const [caption, setCaption] = useState('');
+  const [activeTab, setActiveTab] = useState('framez');
   
-  const [contentStyle, setContentStyle] = useState<any>({ fontWeight: 'normal', fontFamily: 'font-1', fontSize: 'normal' });
-  
+  // Styling State for Framez
+  const [textStyle, setTextStyle] = useState({
+    fontWeight: 'normal',
+    fontStyle: 'normal',
+    fontFamily: 'font-sans',
+    textAlign: 'left' as 'left' | 'center' | 'right',
+  });
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
@@ -70,24 +81,33 @@ export default function PublishPostPage() {
         toast({ variant: 'destructive', title: 'Upload Blocked', description: check.error });
         return;
     }
-    if (check.alert) toast({ title: 'Constraint Alert', description: check.alert });
 
     if (file.type.startsWith('image/')) {
-        toast({ title: "Optimizing...", description: "Converting to high-efficiency WebP." });
+        toast({ title: "Optimizing Image", description: "Converting to high-efficiency WebP." });
         const compressed = await compressImage(file);
         setMediaFile({ file: compressed.blob, previewUrl: compressed.url, type: 'image', name: compressed.name, size: compressed.blob.size });
+    } else if (file.type.startsWith('video/')) {
+        setMediaFile({ file, previewUrl: URL.createObjectURL(file), type: 'video', name: file.name, size: file.size });
     } else {
-        setMediaFile({ file, previewUrl: URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'file', name: file.name, size: file.size });
+        setMediaFile({ file, previewUrl: '', type: 'file', name: file.name, size: file.size });
     }
   };
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user) return router.push('/login');
+    
+    if (activeTab === 'framez' && !postContent.trim()) {
+        return toast({ variant: 'destructive', title: "Empty Post", description: "Please write something for your Framez post." });
+    }
+    if (activeTab !== 'framez' && !mediaFile) {
+        return toast({ variant: 'destructive', title: "Missing Media", description: `Please select a ${activeTab} to publish.` });
+    }
+
     setIsUploading(true);
 
-    let mediaUrl = "";
     try {
+        let mediaUrl = "";
         if (mediaFile) {
             const ext = mediaFile.type === 'image' ? 'webp' : mediaFile.name?.split('.').pop() || 'dat';
             const storageRef = ref(storage, `social_posts/${user.uid}/${Date.now()}.${ext}`);
@@ -97,13 +117,15 @@ export default function PublishPostPage() {
 
         const newPost = {
             userId: user.uid,
-            userName: user.displayName,
-            userAvatar: user.photoURL,
+            userName: user.displayName || "Merchant",
+            userAvatar: user.photoURL || "",
+            type: activeTab, // framez, photo, video, document
             content: postContent,
-            contentStyle,
+            contentStyle: activeTab === 'framez' ? textStyle : null,
             caption,
             mediaUrl,
-            mediaType: mediaFile?.type || "",
+            mediaType: mediaFile?.type || (activeTab === 'framez' ? "text" : ""),
+            mediaMetadata: mediaFile ? { name: mediaFile.name, size: mediaFile.size } : null,
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
@@ -111,49 +133,220 @@ export default function PublishPostPage() {
         };
 
         await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
-        toast({ title: "Post Published!" });
+        toast({ title: "Post Published! ✨" });
         setMediaFile(null);
         router.push('/socialize');
     } catch (err) {
         console.error(err);
         toast({ variant: 'destructive', title: "Error", description: "Failed to publish post." });
     } finally {
-        setIsUploading(true);
+        setIsUploading(false);
     }
   };
 
   return (
-    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
-      <Card>
-        <CardHeader>
-            <CardTitle>Create Post</CardTitle>
-            <CardDescription>Optimized media delivery active (WebP/MP4).</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-            <Textarea 
-                placeholder="Write your Framez..." 
-                value={postContent}
-                onChange={e => setPostContent(e.target.value)}
-                className="min-h-[150px]"
-            />
-            {mediaFile && (
-                <div className="aspect-video relative rounded-lg overflow-hidden bg-muted">
-                    {mediaFile.type === 'image' ? (
+    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
+      <div className="text-center space-y-2">
+        <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Create Post</h1>
+        <p className="text-muted-foreground font-medium text-sm italic">Share your business vibes or community news.</p>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setMediaFile(null); }} className="w-full">
+        <TabsList className="grid w-full grid-cols-4 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-6">
+          <TabsTrigger value="framez" className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-black uppercase text-[10px] tracking-widest gap-2">
+            <Type className="h-3 w-3" /> Writes
+          </TabsTrigger>
+          <TabsTrigger value="photo" className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-black uppercase text-[10px] tracking-widest gap-2">
+            <ImageIcon className="h-3 w-3" /> Photos
+          </TabsTrigger>
+          <TabsTrigger value="video" className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-black uppercase text-[10px] tracking-widest gap-2">
+            <Video className="h-3 w-3" /> Video
+          </TabsTrigger>
+          <TabsTrigger value="document" className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-black uppercase text-[10px] tracking-widest gap-2">
+            <FileText className="h-3 w-3" /> Docs
+          </TabsTrigger>
+        </TabsList>
+
+        <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
+          <CardHeader className="bg-primary/5 pb-6 border-b">
+            <CardTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-2">
+               {activeTab === 'framez' && <><Zap className="h-5 w-5 text-primary" /> Framez Post</>}
+               {activeTab === 'photo' && <><Camera className="h-5 w-5 text-primary" /> Photo Update</>}
+               {activeTab === 'video' && <><Video className="h-5 w-5 text-primary" /> Video Highlight</>}
+               {activeTab === 'document' && <><FileText className="h-5 w-5 text-primary" /> Resource Share</>}
+            </CardTitle>
+            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">
+              {activeTab === 'framez' ? "Best for articles, updates, and deep writes." : `Optimized ${activeTab} delivery enabled.`}
+            </CardDescription>
+          </CardHeader>
+          
+          <CardContent className="p-8 space-y-6">
+            <TabsContent value="framez" className="space-y-4 m-0">
+                {/* Styling Bar */}
+                <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-2xl border border-dashed">
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("h-10 w-10 rounded-xl", textStyle.fontWeight === 'bold' && "bg-background shadow-sm")} 
+                        onClick={() => setTextStyle(s => ({...s, fontWeight: s.fontWeight === 'bold' ? 'normal' : 'bold'}))}
+                    >
+                        <Bold className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("h-10 w-10 rounded-xl", textStyle.fontStyle === 'italic' && "bg-background shadow-sm")} 
+                        onClick={() => setTextStyle(s => ({...s, fontStyle: s.fontStyle === 'italic' ? 'normal' : 'italic'}))}
+                    >
+                        <Italic className="h-4 w-4" />
+                    </Button>
+                    <div className="h-6 w-px bg-border mx-1" />
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("h-10 w-10 rounded-xl", textStyle.textAlign === 'left' && "bg-background shadow-sm")} 
+                        onClick={() => setTextStyle(s => ({...s, textAlign: 'left'}))}
+                    >
+                        <AlignLeft className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("h-10 w-10 rounded-xl", textStyle.textAlign === 'center' && "bg-background shadow-sm")} 
+                        onClick={() => setTextStyle(s => ({...s, textAlign: 'center'}))}
+                    >
+                        <AlignCenter className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className={cn("h-10 w-10 rounded-xl", textStyle.textAlign === 'right' && "bg-background shadow-sm")} 
+                        onClick={() => setTextStyle(s => ({...s, textAlign: 'right'}))}
+                    >
+                        <AlignRight className="h-4 w-4" />
+                    </Button>
+                    <div className="h-6 w-px bg-border mx-1" />
+                    <Select value={textStyle.fontFamily} onValueChange={(v) => setTextStyle(s => ({...s, fontFamily: v}))}>
+                        <SelectTrigger className="w-32 h-10 rounded-xl border-none bg-background/50">
+                            <SelectValue placeholder="Font" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {FONT_FAMILIES.map(f => <SelectItem key={v} value={f.value}>{f.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <Textarea 
+                    placeholder="Write your article or framez update here..." 
+                    value={postContent}
+                    onChange={e => setPostContent(e.target.value)}
+                    className={cn(
+                        "min-h-[250px] rounded-[2rem] bg-muted/20 border-none p-8 text-lg focus-visible:ring-1",
+                        textStyle.fontWeight === 'bold' && "font-bold",
+                        textStyle.fontStyle === 'italic' && "italic",
+                        textStyle.fontFamily,
+                        textStyle.textAlign === 'center' && "text-center",
+                        textStyle.textAlign === 'right' && "text-right"
+                    )}
+                />
+            </TabsContent>
+
+            <TabsContent value="photo" className="m-0 space-y-6">
+                <div 
+                  className="aspect-video rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer group shadow-inner"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                    {mediaFile?.type === 'image' ? (
                         <Image src={mediaFile.previewUrl} alt="Preview" fill className="object-cover" />
                     ) : (
-                        <div className="flex items-center justify-center h-full text-sm font-bold">{mediaFile.name}</div>
+                        <div className="text-center p-6 space-y-3">
+                            <Upload className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
+                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Photo</p>
+                            <p className="text-[10px] text-muted-foreground opacity-60">High-efficiency WebP conversion active</p>
+                        </div>
                     )}
-                    <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={() => setMediaFile(null)}><X className="h-3 w-3"/></Button>
                 </div>
-            )}
-            <Button variant="outline" className="w-full" onClick={() => fileInputRef.current?.click()}><ImageIcon className="mr-2"/> Add Optimized Media</Button>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*,application/pdf" />
-            <Input placeholder="Add a caption..." value={caption} onChange={e => setCaption(e.target.value)} />
-        </CardContent>
-        <CardFooter>
-            <Button className="w-full" onClick={handlePublish} disabled={isUploading}>{isUploading ? "Uploading..." : "Publish"}</Button>
-        </CardFooter>
-      </Card>
+            </TabsContent>
+
+            <TabsContent value="video" className="m-0 space-y-6">
+                <div 
+                  className="aspect-video rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer group shadow-inner"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                    {mediaFile?.type === 'video' ? (
+                        <video src={mediaFile.previewUrl} className="h-full w-full object-cover" controls />
+                    ) : (
+                        <div className="text-center p-6 space-y-3">
+                            <Video className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
+                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Video Clip</p>
+                            <p className="text-[10px] text-muted-foreground opacity-60">Optimized for social playback</p>
+                        </div>
+                    )}
+                </div>
+            </TabsContent>
+
+            <TabsContent value="document" className="m-0 space-y-6">
+                <div 
+                  className="aspect-video rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer group shadow-inner"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                    {mediaFile?.type === 'file' ? (
+                        <div className="flex flex-col items-center gap-3">
+                            <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
+                                <FileIcon className="h-8 w-8" />
+                            </div>
+                            <p className="font-bold text-sm truncate max-w-[200px]">{mediaFile.name}</p>
+                            <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setMediaFile(null); }} className="rounded-full text-destructive">Remove</Button>
+                        </div>
+                    ) : (
+                        <div className="text-center p-6 space-y-3">
+                            <FileText className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
+                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Attach Document</p>
+                            <p className="text-[10px] text-muted-foreground opacity-60">PDF, Word, or Sheets (Max 20MB)</p>
+                        </div>
+                    )}
+                </div>
+            </TabsContent>
+
+            <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileChange} 
+                className="hidden" 
+                accept={activeTab === 'photo' ? "image/*" : activeTab === 'video' ? "video/*" : "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"} 
+            />
+
+            <div className="space-y-4 pt-6 border-t">
+                <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Heading</Label>
+                    <Input 
+                        placeholder="A short punchy title..." 
+                        value={caption}
+                        onChange={e => setCaption(e.target.value)}
+                        className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
+                    />
+                </div>
+            </div>
+          </CardContent>
+
+          <CardFooter className="p-8 bg-muted/10 border-t">
+            <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Broadcast Now</>}
+            </Button>
+          </CardFooter>
+        </Card>
+      </Tabs>
+
+      <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 text-center">
+        <p className="text-xs font-bold text-primary/80 leading-relaxed italic">
+          "Simu Ze2 social posts are optimized for all network conditions. Your followers in Arusha and Dar will see your content clearly! 🌿"
+        </p>
+      </div>
     </div>
   );
 }
