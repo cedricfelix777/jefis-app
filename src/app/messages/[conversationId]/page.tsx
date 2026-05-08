@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -60,6 +59,8 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { ReportDialog } from '@/components/report-dialog';
+import { useChatStore } from '@/lib/store';
+import { CHAT_THEMES } from '@/lib/theme-config';
 
 type Message = {
     id: string;
@@ -74,6 +75,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const router = useRouter();
     const { toast } = useToast();
     const { firestore, user: currentUser } = useFirebase();
+    const { activeThemeId } = useChatStore();
+    const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     
     const [messageText, setMessageText] = useState('');
     const [isSearching, setIsSearching] = useState(false);
@@ -81,11 +84,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     
     // Feature States
-    const [isThemeOpen, setIsThemeOpen] = useState(false);
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [isMembersOpen, setIsMembersOpen] = useState(false);
     const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
-    const [chatTheme, setChatTheme] = useState({ color: 'hsl(var(--primary))', bgPattern: 'none' });
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -173,11 +174,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     };
 
     return (
-        <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background relative z-0">
-            <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-50 px-4 bg-background/95 backdrop-blur-md">
-                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full shrink-0"><ArrowLeft /></Button>
+        <div className={cn("container max-w-2xl mx-auto p-0 flex flex-col h-full relative z-0 transition-all duration-700", currentTheme.container)}>
+            <header className={cn("flex items-center gap-4 py-4 sticky top-0 z-50 px-4 transition-all duration-500", currentTheme.header)}>
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full shrink-0"><ArrowLeft className={currentTheme.textMain}/></Button>
                 <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
-                    <h2 className="font-bold text-lg truncate">
+                    <h2 className={cn("font-bold text-lg truncate", currentTheme.textMain)}>
                         {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
                     </h2>
                     <div className="flex items-center gap-2">
@@ -190,7 +191,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                    {/* Meeting Mode & Professional Toolbox */}
                     {convo?.isGroup && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -229,11 +229,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         </DropdownMenu>
                     )}
 
-                    <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className="h-5 w-5"/></Button>
+                    <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className={cn("h-5 w-5", currentTheme.textMain)}/></Button>
                     
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button>
+                            <Button variant="ghost" size="icon"><MoreVertical className={cn("h-5 w-5", currentTheme.textMain)}/></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-60 rounded-[1.5rem] p-2">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Context Options</DropdownMenuLabel>
@@ -248,8 +248,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                                 </DropdownMenuItem>
                             )}
 
-                            <DropdownMenuItem onClick={() => setIsThemeOpen(true)} className="rounded-xl gap-2">
-                                <Palette className="h-4 w-4 text-primary" /> Chat Style
+                            <DropdownMenuItem onClick={() => router.push('/settings')} className="rounded-xl gap-2">
+                                <Palette className="h-4 w-4 text-primary" /> Change Theme
                             </DropdownMenuItem>
                             
                             <DropdownMenuSeparator />
@@ -297,15 +297,16 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
             <ScrollArea className="flex-1 relative" ref={scrollAreaRef}>
                 <div className="space-y-6 p-4">
-                    {isDemo && <div className="text-center py-10 opacity-30 italic text-xs">No real history for this sample chat.</div>}
+                    {isDemo && <div className={cn("text-center py-10 opacity-30 italic text-xs", currentTheme.textMain)}>No real history for this sample chat.</div>}
                     {filteredMessages.map(msg => (
                         <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
                             {convo?.isGroup && msg.senderId !== myId && (
-                                <span className="text-[9px] font-black uppercase text-muted-foreground ml-2 mb-0.5">
+                                <span className={cn("text-[9px] font-black uppercase ml-2 mb-0.5 opacity-50", currentTheme.textMain)}>
                                     {convo.participantDetails[msg.senderId]?.displayName}
                                 </span>
                             )}
-                            <div className={cn("rounded-2xl p-4 text-sm max-w-[85%] shadow-sm relative", msg.senderId === myId ? "bg-primary text-white rounded-tr-none" : "bg-muted rounded-tl-none")}>
+                            <div className={cn("rounded-2xl p-4 text-sm max-w-[85%] shadow-sm relative transition-all duration-300", 
+                                msg.senderId === myId ? cn(currentTheme.bubbleMe, "rounded-tr-none") : cn(currentTheme.bubbleThem, "rounded-tl-none"))}>
                                 <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                                 <span className="text-[8px] font-black uppercase opacity-60 flex justify-end mt-1">
                                     {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
@@ -316,11 +317,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </div>
             </ScrollArea>
 
-            <footer className="p-4 border-t bg-background sticky bottom-0 z-50">
+            <footer className={cn("p-4 border-t sticky bottom-0 z-50", currentTheme.header)}>
                 <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ type: 'text', text: messageText }); }} className="flex items-center gap-2 max-w-3xl mx-auto">
                     <DropdownMenu open={isPlusMenuOpen} onOpenChange={setIsPlusMenuOpen}>
                         <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform h-11 w-11 shrink-0 bg-muted/50", isPlusMenuOpen && "rotate-45")}><Plus /></Button>
+                            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform h-11 w-11 shrink-0 bg-muted/50", isPlusMenuOpen && "rotate-45")}><Plus className={currentTheme.textMain} /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent side="top" align="start" className="grid grid-cols-4 gap-2 p-4 w-[300px] rounded-[2rem] mb-2 shadow-2xl">
                             <AttachmentBtn icon={<ImageIcon/>} label="Media" color="bg-purple-500" />
@@ -334,37 +335,22 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     </DropdownMenu>
                     
                     <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-muted/50 text-muted-foreground hover:text-primary">
-                        <Camera className="h-5 w-5" />
+                        <Camera className={cn("h-5 w-5", currentTheme.textMain)} />
                     </Button>
 
-                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Send a message..." className="rounded-full border-none h-11 bg-muted/50 focus-visible:ring-1" />
+                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Send a message..." className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all", currentTheme.input, currentTheme.textMain)} />
                     
                     {!messageText.trim() ? (
                         <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-primary/10 text-primary">
-                            <Mic className="h-5 w-5" />
+                            <Mic className={cn("h-5 w-5", currentTheme.textMain)} />
                         </Button>
                     ) : (
-                        <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg" style={{ backgroundColor: chatTheme.color }}>
-                            <Send className="h-5 w-5 text-white"/>
+                        <Button type="submit" size="icon" className={cn("rounded-full h-11 w-11 shrink-0 shadow-lg", currentTheme.button)}>
+                            <Send className="h-4 w-4 text-white"/>
                         </Button>
                     )}
                 </form>
             </footer>
-
-            {/* Feature Dialogs */}
-            <Dialog open={isThemeOpen} onOpenChange={setIsThemeOpen}>
-                <DialogContent className="rounded-[2.5rem]">
-                    <DialogHeader><DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Chat Style</DialogTitle></DialogHeader>
-                    <div className="py-4 space-y-6">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Accent Color</Label>
-                        <div className="flex flex-wrap gap-4">
-                            {['#d9480f', '#4f46e5', '#10b981', '#e11d48'].map(c => (
-                                <button key={c} onClick={() => setChatTheme(t => ({...t, color: c}))} className={cn("h-10 w-10 rounded-full border-4", chatTheme.color === c ? "border-black" : "border-transparent")} style={{ backgroundColor: c }} />
-                            ))}
-                        </div>
-                    </div>
-                </DialogContent>
-            </Dialog>
 
             <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
                 <DialogContent className="rounded-[2.5rem] max-w-sm">

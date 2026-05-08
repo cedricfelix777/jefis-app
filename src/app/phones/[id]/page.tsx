@@ -27,6 +27,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RelativeTime } from '@/components/relative-time';
+import { useChatStore } from '@/lib/store';
+import { CHAT_THEMES } from '@/lib/theme-config';
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -35,6 +37,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const router = useRouter();
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
+  const { activeThemeId } = useChatStore();
+  const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
 
   const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
   const { data: dbProduct, isLoading: isProductLoading, error: productError } = useDoc<any>(productDocRef);
@@ -293,7 +297,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="mt-24 space-y-12">
         <h3 className="text-3xl font-black italic uppercase tracking-tighter">Community <span className="text-primary">Chat</span></h3>
-        <div className="space-y-6">
+        <div className={cn("space-y-6 p-8 rounded-[3rem] transition-all duration-700", currentTheme.container)}>
             {comments?.map(c => (
                 <div key={c.id} className="flex gap-4 group">
                     <Avatar className="h-10 w-10 border-2 border-primary/10">
@@ -302,16 +306,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     </Avatar>
                     <div className="flex-1 space-y-1">
                         <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm">{c.userName}</span>
-                            <span className="text-[10px] font-black uppercase opacity-30">
+                            <span className={cn("font-bold text-sm", currentTheme.textMain)}>{c.userName}</span>
+                            <span className={cn("text-[10px] font-black uppercase opacity-30", currentTheme.textMain)}>
                               {c.datePublished?.toDate ? <RelativeTime date={c.datePublished.toDate()} /> : 'Now'}
                             </span>
                         </div>
-                        <p className="text-sm bg-muted/30 p-4 rounded-2xl rounded-tl-none font-medium italic">"{c.text}"</p>
+                        <p className={cn("text-sm p-4 rounded-2xl rounded-tl-none font-medium italic transition-all duration-500", currentTheme.bubbleThem)}>"{c.text}"</p>
                     </div>
                 </div>
             ))}
-            {(!comments || comments.length === 0) && <p className="text-center text-muted-foreground py-12 italic border-2 border-dashed rounded-[2rem]">No comments yet. Be the first to ask!</p>}
+            {(!comments || comments.length === 0) && <p className={cn("text-center py-12 italic border-2 border-dashed rounded-[2rem] transition-all", currentTheme.textMain, currentTheme.header)}>No comments yet. Be the first to ask!</p>}
         </div>
         
         <div className="fixed bottom-20 left-0 right-0 p-4 bg-background/80 backdrop-blur-xl border-t z-40">

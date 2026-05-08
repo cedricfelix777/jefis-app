@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -21,20 +20,24 @@ import {
     Settings,
     Info,
     Database,
-    Palette
+    Palette,
+    Check
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useChatStore, ChatThemeId } from '@/lib/store';
+import { CHAT_THEMES } from '@/lib/theme-config';
+import { cn } from '@/lib/utils';
 
 export default function SettingsPage() {
     const { user, auth } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     const { theme, setTheme } = useTheme();
+    const { activeThemeId, setActiveThemeId } = useChatStore();
 
     const [notifications, setNotifications] = useState(true);
-    const [biometrics, setBiometrics] = useState(false);
 
     const handleLogout = () => {
         auth.signOut();
@@ -86,13 +89,44 @@ export default function SettingsPage() {
                                 </div>
                                 <div>
                                     <p className="font-bold">Edit My Vibe</p>
-                                    <p className="text-xs text-muted-foreground">Customize bio and status emoji</p>
+                                    <p className="text-xs text-muted-foreground">Bio and status emoji</p>
                                 </div>
                             </div>
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
                         </div>
                     </CardContent>
                 </Card>
+            </section>
+
+            {/* Chat Themes Section */}
+            <section className="space-y-4">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-2 flex items-center gap-2">
+                    <Palette className="h-3 w-3" /> Visual Style & Themes
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    {Object.values(CHAT_THEMES).map((t) => (
+                        <button
+                            key={t.id}
+                            onClick={() => {
+                                setActiveThemeId(t.id as ChatThemeId);
+                                toast({ title: `${t.name} Active`, description: "Theme updated across messages and comments." });
+                            }}
+                            className={cn(
+                                "group relative h-32 rounded-[2rem] overflow-hidden border-4 transition-all hover:scale-105 active:scale-95",
+                                activeThemeId === t.id ? "border-primary shadow-xl" : "border-white/5 grayscale hover:grayscale-0"
+                            )}
+                        >
+                            <div className={cn("absolute inset-0 p-4 flex flex-col justify-end", t.container)}>
+                                <span className={cn("text-[10px] font-black uppercase tracking-tighter text-white", t.textMain)}>{t.name}</span>
+                                {activeThemeId === t.id && (
+                                    <div className="absolute top-2 right-2 bg-primary rounded-full p-1 shadow-lg">
+                                        <Check className="h-3 w-3 text-white" />
+                                    </div>
+                                )}
+                            </div>
+                        </button>
+                    ))}
+                </div>
             </section>
 
             {/* Preferences */}
@@ -168,27 +202,6 @@ export default function SettingsPage() {
                                 <Trash2 className="h-3 w-3 mr-1.5" /> Clear
                             </Button>
                         </div>
-                    </CardContent>
-                </Card>
-            </section>
-
-            {/* Support Section */}
-            <section className="space-y-4">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-2">About Studio</h3>
-                <Card className="bg-muted/30 rounded-[2rem] border-none p-4">
-                    <CardContent className="p-6 space-y-4">
-                        <div className="flex items-center gap-4">
-                            <div className="h-10 w-10 bg-background rounded-xl flex items-center justify-center shadow-sm">
-                                <Info className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                                <p className="font-bold text-sm">Simu Ze2 Studio</p>
-                                <p className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Version 1.0.4-stable</p>
-                            </div>
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                            Simu Ze2 is a premium marketplace and social ecosystem designed for the Tanzanian tech community. Build, trade, and connect with confidence.
-                        </p>
                     </CardContent>
                 </Card>
             </section>

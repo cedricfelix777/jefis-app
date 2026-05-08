@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -16,6 +15,8 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Input } from "./ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { RelativeTime } from "./relative-time";
+import { useChatStore } from "@/lib/store";
+import { CHAT_THEMES } from "@/lib/theme-config";
 
 interface ReelCardProps {
     reel: any;
@@ -31,6 +32,8 @@ export function ReelCard({ reel }: ReelCardProps) {
     
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
+    const { activeThemeId } = useChatStore();
+    const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     const [savedReels, setSavedReels] = useLocalStorage<string[]>('saved-reels', []);
     const isSaved = savedReels.includes(reel.id);
 
@@ -228,23 +231,23 @@ export function ReelCard({ reel }: ReelCardProps) {
                             <span className="text-[10px] font-black text-white uppercase">{reel.comments || 0}</span>
                         </div>
                     </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[80vh] flex flex-col rounded-t-[2.5rem]">
-                        <SheetHeader className="p-4 border-b">
-                            <SheetTitle className="font-black italic uppercase tracking-tighter">Community Talk ({comments?.length || 0})</SheetTitle>
+                    <SheetContent side="bottom" className={cn("h-[80vh] flex flex-col rounded-t-[2.5rem] border-none transition-all duration-700", currentTheme.container)}>
+                        <SheetHeader className={cn("p-4 border-b transition-colors duration-500", currentTheme.header)}>
+                            <SheetTitle className={cn("font-black italic uppercase tracking-tighter", currentTheme.textMain)}>Community Talk ({comments?.length || 0})</SheetTitle>
                         </SheetHeader>
                         <ScrollArea className="flex-1 p-4">
                             <div className="space-y-6">
                                 {comments?.map((c: any) => (
                                     <div key={c.id} className="flex gap-3 group">
-                                        <Avatar className="h-8 w-8">
+                                        <Avatar className="h-8 w-8 border">
                                             <AvatarImage src={c.userAvatar} />
                                             <AvatarFallback>{c.userName[0]}</AvatarFallback>
                                         </Avatar>
                                         <div className="flex-1 space-y-1">
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-bold text-xs">{c.userName}</span>
-                                                    <span className="text-[9px] opacity-40 font-black uppercase">
+                                                    <span className={cn("font-bold text-xs", currentTheme.textMain)}>{c.userName}</span>
+                                                    <span className={cn("text-[9px] opacity-40 font-black uppercase", currentTheme.textMain)}>
                                                       {c.createdAt?.toDate ? <RelativeTime date={c.createdAt.toDate()} /> : 'Now'}
                                                     </span>
                                                 </div>
@@ -254,16 +257,16 @@ export function ReelCard({ reel }: ReelCardProps) {
                                                     </Button>
                                                 )}
                                             </div>
-                                            <p className="text-sm bg-muted/40 p-3 rounded-2xl rounded-tl-none font-medium italic">"{c.text}"</p>
+                                            <p className={cn("text-sm p-3 rounded-2xl rounded-tl-none font-medium italic transition-all", currentTheme.bubbleThem)}>"{c.text}"</p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
                         </ScrollArea>
-                        <div className="p-4 border-t bg-background pb-10">
+                        <div className={cn("p-4 border-t pb-10 transition-colors duration-500", currentTheme.header)}>
                             <form onSubmit={handleComment} className="flex gap-2">
-                                <Input value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="Say something nice..." className="rounded-full bg-muted border-none h-11" />
-                                <Button type="submit" size="icon" className="rounded-full h-11 w-11 shadow-lg" disabled={!commentText.trim()}><Send className="h-4 w-4"/></Button>
+                                <Input value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="Say something nice..." className={cn("rounded-full border-none h-11 transition-all", currentTheme.input, currentTheme.textMain)} />
+                                <Button type="submit" size="icon" className={cn("rounded-full h-11 w-11 shadow-lg transition-all", currentTheme.button)} disabled={!commentText.trim()}><Send className="h-4 w-4 text-white"/></Button>
                             </form>
                         </div>
                     </SheetContent>

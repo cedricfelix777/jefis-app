@@ -43,13 +43,17 @@ export type ChatSession = {
   messages: ChatMessage[];
 };
 
+export type ChatThemeId = 'default' | 'sunset' | 'cyber' | 'paper' | 'beast' | 'cloud' | 'classic';
+
 type ChatStore = {
   sessions: ChatSession[];
   currentSessionId: string | null;
+  activeThemeId: ChatThemeId;
   addSession: (title: string) => string;
   updateSession: (id: string, messages: ChatMessage[]) => void;
   deleteSession: (id: string) => void;
   setCurrentSessionId: (id: string | null) => void;
+  setActiveThemeId: (themeId: ChatThemeId) => void;
 };
 
 export const useChatStore = create<ChatStore>()(
@@ -57,6 +61,7 @@ export const useChatStore = create<ChatStore>()(
     (set) => ({
       sessions: [],
       currentSessionId: null,
+      activeThemeId: 'default',
       addSession: (title) => {
         const id = Math.random().toString(36).substring(7);
         set((state) => ({
@@ -82,9 +87,10 @@ export const useChatStore = create<ChatStore>()(
         }));
       },
       setCurrentSessionId: (id) => set({ currentSessionId: id }),
+      setActiveThemeId: (activeThemeId) => set({ activeThemeId }),
     }),
     {
-      name: 'estel-chat-history',
+      name: 'estel-chat-history-v2',
     }
   )
 );
