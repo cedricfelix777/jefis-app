@@ -37,7 +37,6 @@ export function ReelCard({ reel }: ReelCardProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
 
-    // Comments Logic
     const commentsRef = useMemoFirebase(() => {
         if (!firestore || !reel.id) return null;
         return collection(firestore, 'reels', reel.id, 'comments');

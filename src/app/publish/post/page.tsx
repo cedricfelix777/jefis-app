@@ -58,7 +58,6 @@ export default function PublishPostPage() {
   const [caption, setCaption] = useState('');
   const [activeTab, setActiveTab] = useState('framez');
   
-  // Styling State for Framez
   const [textStyle, setTextStyle] = useState({
     fontWeight: 'normal',
     fontStyle: 'normal',
@@ -119,7 +118,7 @@ export default function PublishPostPage() {
             userId: user.uid,
             userName: user.displayName || "Merchant",
             userAvatar: user.photoURL || "",
-            type: activeTab, // framez, photo, video, document
+            type: activeTab,
             content: postContent,
             contentStyle: activeTab === 'framez' ? textStyle : null,
             caption,
@@ -182,7 +181,6 @@ export default function PublishPostPage() {
           
           <CardContent className="p-8 space-y-6">
             <TabsContent value="framez" className="space-y-4 m-0">
-                {/* Styling Bar */}
                 <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-2xl border border-dashed">
                     <Button 
                         type="button" 
@@ -236,7 +234,7 @@ export default function PublishPostPage() {
                             <SelectValue placeholder="Font" />
                         </SelectTrigger>
                         <SelectContent>
-                            {FONT_FAMILIES.map(f => <SelectItem key={v} value={f.value}>{f.name}</SelectItem>)}
+                            {FONT_FAMILIES.map(f => <SelectItem key={f.value} value={f.value}>{f.name}</SelectItem>)}
                         </SelectContent>
                     </Select>
                 </div>
