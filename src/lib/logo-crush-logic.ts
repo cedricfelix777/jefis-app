@@ -1,9 +1,9 @@
 /**
- * @fileOverview Core logic for Logo Crush (Bubble Shooter mechanics).
- * Handles coordinate systems, cluster detection, and procedural levels.
+ * @fileOverview Core logic for Logo Crush (Manual Speed Race mechanics).
+ * Focuses on grid management and contiguous matching without AI opponents.
  */
 
-import { Smartphone, Car, Shirt, Zap, Heart, Star, ShoppingCart, Home, Briefcase, Globe } from 'lucide-react';
+import { Smartphone, Car, Shirt, Zap, Heart, Star, ShoppingCart, Home } from 'lucide-react';
 
 export const BUBBLE_RADIUS = 18;
 export const BUBBLE_DIAMETER = BUBBLE_RADIUS * 2;
@@ -21,14 +21,14 @@ export const ICON_SET = [
   { id: 'home', icon: Home, color: 'text-indigo-500', bg: 'bg-indigo-500/20' },
 ];
 
-export type BubbleType = {
+export type Bubble = {
   id: string;
   type: string;
   row: number;
   col: number;
 };
 
-export type Grid = (BubbleType | null)[][];
+export type Grid = (Bubble | null)[][];
 
 export function generateLogoGrid(rows: number, cols: number): Grid {
   const grid: Grid = Array.from({ length: rows }, () => Array(cols).fill(null));
@@ -46,11 +46,11 @@ export function generateLogoGrid(rows: number, cols: number): Grid {
   return grid;
 }
 
-export function findContiguousMatches(grid: Grid, row: number, col: number): BubbleType[] {
+export function findContiguousMatches(grid: Grid, row: number, col: number): Bubble[] {
   const target = grid[row][col];
   if (!target) return [];
 
-  const cluster: BubbleType[] = [];
+  const cluster: Bubble[] = [];
   const visited = new Set<string>();
   const queue: [number, number][] = [[row, col]];
 
@@ -67,7 +67,7 @@ export function findContiguousMatches(grid: Grid, row: number, col: number): Bub
     if (current && current.type === target.type) {
       cluster.push(current);
       
-      // Check 4-way adjacency
+      // 4-way adjacency
       [[r-1, c], [r+1, c], [r, c-1], [r, c+1]].forEach(([nr, nc]) => {
         if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc]) {
           queue.push([nr, nc]);
@@ -79,21 +79,16 @@ export function findContiguousMatches(grid: Grid, row: number, col: number): Bub
   return cluster;
 }
 
-export function getGreedyAiMove(grid: Grid): { row: number; col: number; size: number } | null {
-  let bestMove = null;
-  let maxSize = 0;
+export function gridToPixel(row: number, col: number) {
+    return {
+        x: col * BUBBLE_DIAMETER + BUBBLE_RADIUS + 20,
+        y: row * BUBBLE_DIAMETER + BUBBLE_RADIUS + 20
+    };
+}
 
-  for (let r = 0; r < grid.length; r++) {
-    for (let c = 0; c < grid[r].length; c++) {
-      if (grid[r][c]) {
-        const matches = findContiguousMatches(grid, r, c);
-        if (matches.length > maxSize) {
-          maxSize = matches.length;
-          bestMove = { row: r, col: c, size: maxSize };
-        }
-      }
-    }
-  }
-
-  return bestMove;
+export function pixelToGrid(x: number, y: number) {
+    return {
+        row: Math.floor((y - 20) / BUBBLE_DIAMETER),
+        col: Math.floor((x - 20) / BUBBLE_DIAMETER)
+    };
 }

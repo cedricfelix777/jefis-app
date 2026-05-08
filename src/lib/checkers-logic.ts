@@ -168,6 +168,10 @@ export function applyMove(board: Board, move: Move): { newBoard: Board, promoted
     return { newBoard, promoted };
 }
 
+/**
+ * Optimized AI Move scoring for "Manual" feel.
+ * Focuses on immediate tactical advantages without complex deep search.
+ */
 export function getAiMove(board: Board, player: Player = 2, difficulty: 'easy' | 'medium' | 'hard' = 'medium'): Move | null {
     const mustJump = hasJumpsAvailable(board, player);
     const allValidMoves: Move[] = [];
@@ -181,78 +185,27 @@ export function getAiMove(board: Board, player: Player = 2, difficulty: 'easy' |
 
     if (allValidMoves.length === 0) return null;
 
-    if (difficulty === 'easy') {
+    // Streamlined logic for faster response
+    if (difficulty === 'easy' || Math.random() < 0.2) {
         return allValidMoves[Math.floor(Math.random() * allValidMoves.length)];
     }
 
-    if (difficulty === 'hard') {
-        let bestScore = -Infinity;
-        let bestMove = allValidMoves[0];
-        
-        for (const move of allValidMoves) {
-            const { newBoard } = applyMove(board, move);
-            const score = minimax(newBoard, 3, false, player === 1 ? 1 : 2);
-            if (score > bestScore) {
-                bestScore = score;
-                bestMove = move;
-            }
-        }
-        return bestMove;
-    }
-
-    // Medium: Prioritize jumps or advancement
+    // Prioritize jumps, then promotion, then central control
     const scoredMoves = allValidMoves.map(m => {
-        const { newBoard } = applyMove(board, m);
-        let score = (m.captured !== undefined ? 10 : 0);
+        let score = (m.captured !== undefined ? 100 : 0);
         const row = Math.floor(m.to / 8);
-        score += (player === 2 ? row : 7 - row);
+        const col = m.to % 8;
+        
+        // Promotion potential
+        if (player === 2 && row === 7) score += 50;
+        if (player === 1 && row === 0) score += 50;
+        
+        // Avoid edges (manual preference)
+        if (col === 0 || col === 7) score -= 10;
+        
         return { move: m, score };
     });
+    
     scoredMoves.sort((a, b) => b.score - a.score);
     return scoredMoves[0].move;
-}
-
-function evaluateBoard(board: Board, aiPlayer: Player): number {
-    let score = 0;
-    for (const piece of board) {
-        if (!piece) continue;
-        const owner = getPieceOwner(piece);
-        const val = (piece > 2 ? 5 : 2);
-        if (owner === aiPlayer) score += val;
-        else score -= val;
-    }
-    return score;
-}
-
-function minimax(board: Board, depth: number, isMaximizing: boolean, aiPlayer: Player): number {
-    if (depth === 0) return evaluateBoard(board, aiPlayer);
-
-    const currentPlayer = isMaximizing ? aiPlayer : (aiPlayer === 1 ? 2 : 1);
-    const mustJump = hasJumpsAvailable(board, currentPlayer);
-    const moves: Move[] = [];
-    for (let i = 0; i < 64; i++) {
-        if (board[i] && getPieceOwner(board[i]!) === currentPlayer) {
-            moves.push(...getValidMovesForPiece(board, i, mustJump));
-        }
-    }
-
-    if (moves.length === 0) return isMaximizing ? -100 : 100;
-
-    if (isMaximizing) {
-        let maxEval = -Infinity;
-        for (const move of moves) {
-            const { newBoard } = applyMove(board, move);
-            const ev = minimax(newBoard, depth - 1, false, aiPlayer);
-            maxEval = Math.max(maxEval, ev);
-        }
-        return maxEval;
-    } else {
-        let minEval = Infinity;
-        for (const move of moves) {
-            const { newBoard } = applyMove(board, move);
-            const ev = minimax(newBoard, depth - 1, true, aiPlayer);
-            minEval = Math.min(minEval, ev);
-        }
-        return minEval;
-    }
 }

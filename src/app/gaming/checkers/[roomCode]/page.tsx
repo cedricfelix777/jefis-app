@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check, HelpCircle } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -21,10 +21,8 @@ import {
     getAiMove
 } from '@/lib/checkers-logic';
 import { GameChat } from '@/components/game-chat';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 
 const COLOR_MAP: Record<string, string> = {
     red: 'bg-rose-700', 
@@ -85,11 +83,12 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             }
         }
         return () => audioManager.stopBGM();
-    }, [firestore, roomCode, isSolo, user]);
+    }, [firestore, roomCode, isSolo, user, router]);
 
     useEffect(() => {
+        // Fast AI response - Estel doesn't "overthink"
         if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
-            const aiTimeout = setTimeout(() => handleAiMove(), 1000);
+            const aiTimeout = setTimeout(() => handleAiMove(), 400);
             return () => clearTimeout(aiTimeout);
         }
     }, [isSolo, localGame?.turn, localGame?.status]);
@@ -134,7 +133,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
                 toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump!" });
                 audioManager.playSFX('error');
-                audioManager.vibrate([30, 20, 30]);
                 return;
             }
             setSelectedSquare(index);
@@ -161,7 +159,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             const extraJumps = getValidJumps(newBoard, move.to);
             if (extraJumps.length > 0) {
                 multiJumpPossible = true;
-                if (isMyTurn) toast({ title: "Keep Jumping!", description: "Another capture is available." });
+                if (isMyTurn) toast({ title: "Keep Jumping!" });
             }
         }
 
@@ -204,13 +202,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
     };
 
-    const copyCode = () => {
-        navigator.clipboard.writeText(roomCode);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-        audioManager.vibrate(30);
-    };
-
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
     if (!activeGame) return null;
 
@@ -229,11 +220,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                     <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase text-primary border border-primary/20 backdrop-blur-md">
                         {isSolo ? `Level ${level}` : `Room: ${roomCode}`}
                     </div>
-                    {!isSolo && (
-                         <Button variant="ghost" size="sm" className="h-6 text-[8px] uppercase font-bold text-muted-foreground gap-1" onClick={copyCode}>
-                            {copied ? <Check className="h-2 w-2" /> : <Copy className="h-2 w-2" />} {copied ? 'Copied' : 'Copy Code'}
-                        </Button>
-                    )}
                 </div>
             </header>
 
@@ -241,13 +227,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                 <div className="text-center space-y-2">
                     <h2 className={cn("text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2 drop-shadow-lg", activeGame.turn === 1 ? 'text-rose-500' : 'text-yellow-400')}>
                         {!isMyTurn && isSolo && <Bot className="h-5 w-5 animate-pulse" />}
-                        {isMyTurn ? "Your Turn" : (isSolo ? "Estel AI thinking..." : "Opponent Thinking...")}
+                        {isMyTurn ? "Your Turn" : (isSolo ? "Estel's Move" : "Opponent Turn")}
                     </h2>
-                    {mustJump && isMyTurn && (
-                        <div className="flex items-center justify-center gap-2 text-red-500 font-bold text-[10px] uppercase animate-pulse bg-black/40 px-3 py-1 rounded-full border border-red-500/20">
-                            <Info className="h-3 w-3" /> Capture Mandatory!
-                        </div>
-                    )}
                 </div>
 
                 <div className="grid grid-cols-8 gap-0 border-8 border-slate-800/80 p-1 rounded-[2rem] shadow-2xl bg-slate-900/60 backdrop-blur-md overflow-hidden" style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}>
