@@ -9,7 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, arrayRemove } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { 
     ArrowLeft, 
@@ -29,7 +29,15 @@ import {
     Flag,
     Trash2,
     Settings2,
-    Camera
+    Camera,
+    Zap,
+    Users,
+    LogOut,
+    ShieldAlert,
+    Briefcase,
+    Calendar,
+    Wallet,
+    FileEdit
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +48,9 @@ import {
     DropdownMenuTrigger,
     DropdownMenuSeparator,
     DropdownMenuLabel,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
     Dialog,
@@ -72,6 +83,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     // Feature States
     const [isThemeOpen, setIsThemeOpen] = useState(false);
     const [isReportOpen, setIsReportOpen] = useState(false);
+    const [isMembersOpen, setIsMembersOpen] = useState(false);
     const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
     const [chatTheme, setChatTheme] = useState({ color: 'hsl(var(--primary))', bgPattern: 'none' });
 
@@ -90,12 +102,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const convo = useMemo(() => {
         if (isDemo) {
             return {
-                id: 'demo_private',
-                isGroup: conversationId.includes('group'),
+                id: conversationId,
+                isGroup: conversationId.includes('group') || conversationId.includes('tech'),
                 groupName: 'Sample Group Chat',
-                participants: [myId, 'demo_jane'],
+                participants: [myId, 'demo_jane', 'demo_asha', 'demo_brian'],
                 participantDetails: {
                     'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
+                    'demo_asha': { displayName: 'Asha (Demo)', profilePictureUrl: 'https://picsum.photos/seed/asha/200' },
+                    'demo_brian': { displayName: 'Brian (Demo)', profilePictureUrl: 'https://picsum.photos/seed/brian/200' },
                     [myId]: { displayName: 'You', profilePictureUrl: currentUser?.photoURL || 'https://picsum.photos/seed/me/200' }
                 }
             };
@@ -137,41 +151,127 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         setMessageText('');
     };
 
+    const handleToggleMode = async (mode: 'discussion' | 'meeting') => {
+        if (isDemo) return toast({ title: "Mode Switched", description: `${mode === 'meeting' ? 'Meeting' : 'Normal'} Mode Active (Demo)` });
+        if (!convoDocRef) return;
+        await updateDoc(convoDocRef, { mode });
+        toast({ title: "Channel Updated", description: `Switched to ${mode} mode.` });
+    };
+
+    const handleLeaveGroup = async () => {
+        if (isDemo) return toast({ variant: 'destructive', title: "Demo Restricted", description: "You cannot leave the demo group." });
+        if (!convoDocRef || !currentUser) return;
+        try {
+            await updateDoc(convoDocRef, {
+                participants: arrayRemove(currentUser.uid)
+            });
+            toast({ title: "Left Group", description: "You are no longer a participant." });
+            router.push('/messages');
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Failed to leave" });
+        }
+    };
+
     return (
         <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-background relative z-0">
             <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-50 px-4 bg-background/95 backdrop-blur-md">
-                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full"><ArrowLeft /></Button>
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full shrink-0"><ArrowLeft /></Button>
                 <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
                     <h2 className="font-bold text-lg truncate">
                         {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
                     </h2>
-                    <p className="text-[10px] uppercase font-black text-green-500">
-                        {isDemo ? 'Demo Mode' : 'Online'}
-                    </p>
+                    <div className="flex items-center gap-2">
+                        <p className={cn("text-[10px] uppercase font-black", isDemo ? "text-amber-500" : "text-green-500")}>
+                            {isDemo ? 'Demo Mode' : 'Online'}
+                        </p>
+                        {convo?.mode === 'meeting' && (
+                            <span className="bg-indigo-600 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase text-white animate-pulse">Meeting</span>
+                        )}
+                    </div>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
+                    {/* Meeting Mode & Professional Toolbox */}
+                    {convo?.isGroup && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className={cn("rounded-full h-9 w-9", convo?.mode === 'meeting' ? "text-indigo-600 bg-indigo-50" : "text-primary bg-primary/5")}>
+                                    <Zap className="h-5 w-5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2">
+                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Channel Modes</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => handleToggleMode('discussion')} className="rounded-xl gap-3">
+                                    <div className="h-8 w-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600"><Mic className="h-4 w-4"/></div>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-sm">Normal Mode</span>
+                                        <span className="text-[10px] opacity-60">General casual discussion</span>
+                                    </div>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleToggleMode('meeting')} className="rounded-xl gap-3">
+                                    <div className="h-8 w-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600"><Zap className="h-4 w-4"/></div>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-sm">Meeting Mode</span>
+                                        <span className="text-[10px] opacity-60">High-focus business session</span>
+                                    </div>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Professional Toolbox</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => router.push('/lifestyle/scheduler')} className="rounded-xl gap-3">
+                                    <Calendar className="h-4 w-4 text-primary" /> <span>Open Scheduler</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => router.push('/lifestyle/budgeting')} className="rounded-xl gap-3">
+                                    <Wallet className="h-4 w-4 text-primary" /> <span>Quick Budgeting</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => router.push('/lifestyle/notes')} className="rounded-xl gap-3">
+                                    <FileEdit className="h-4 w-4 text-primary" /> <span>Group Notes</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+
                     <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className="h-5 w-5"/></Button>
+                    
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon"><MoreVertical className="h-5 w-5"/></Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56 rounded-[1.5rem] p-2">
-                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Settings</DropdownMenuLabel>
+                        <DropdownMenuContent align="end" className="w-60 rounded-[1.5rem] p-2">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Context Options</DropdownMenuLabel>
+                            
                             <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-xl gap-2">
                                 <Settings2 className="h-4 w-4" /> Info & Shared Files
                             </DropdownMenuItem>
+
+                            {convo?.isGroup && (
+                                <DropdownMenuItem onClick={() => setIsMembersOpen(true)} className="rounded-xl gap-2">
+                                    <Users className="h-4 w-4" /> View Group Members
+                                </DropdownMenuItem>
+                            )}
+
                             <DropdownMenuItem onClick={() => setIsThemeOpen(true)} className="rounded-xl gap-2">
                                 <Palette className="h-4 w-4 text-primary" /> Chat Style
                             </DropdownMenuItem>
+                            
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => setIsClearConfirmOpen(true)} className="rounded-xl gap-2 text-destructive">
-                                <Trash2 className="h-4 w-4" /> Clear Chat
-                            </DropdownMenuItem>
-                            {!convo?.isGroup && (
+                            
+                            {convo?.isGroup ? (
+                                <>
+                                    <DropdownMenuItem onClick={() => setIsReportOpen(true)} className="rounded-xl gap-2">
+                                        <ShieldAlert className="h-4 w-4 text-orange-600" /> Report Misconduct
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={handleLeaveGroup} className="rounded-xl gap-2 text-destructive">
+                                        <LogOut className="h-4 w-4" /> Leave / Exit Group
+                                    </DropdownMenuItem>
+                                </>
+                            ) : (
                                 <DropdownMenuItem onClick={() => setIsReportOpen(true)} className="rounded-xl gap-2">
-                                    <Flag className="h-4 w-4 text-orange-600" /> Report Member
+                                    <Flag className="h-4 w-4 text-orange-600" /> Report User
                                 </DropdownMenuItem>
                             )}
+                            
+                            <DropdownMenuItem onClick={() => setIsClearConfirmOpen(true)} className="rounded-xl gap-2 text-destructive">
+                                <Trash2 className="h-4 w-4" /> Clear Local History
+                            </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
@@ -181,10 +281,10 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <div className="p-2 border-b bg-muted/30 animate-in slide-in-from-top-2 z-40">
                     <div className="relative max-w-md mx-auto">
                          <Input 
-                            placeholder="Search history..." 
+                            placeholder="Search messages..." 
                             value={searchQuery} 
                             onChange={e => setSearchQuery(e.target.value)} 
-                            className="rounded-full h-10 pl-10 pr-10" 
+                            className="rounded-full h-10 pl-10 pr-10 border-none bg-background shadow-inner" 
                             autoFocus 
                         />
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -197,9 +297,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
             <ScrollArea className="flex-1 relative" ref={scrollAreaRef}>
                 <div className="space-y-6 p-4">
-                    {isDemo && <div className="text-center py-10 opacity-30 italic text-xs">This is a sample conversation. History is simulated.</div>}
+                    {isDemo && <div className="text-center py-10 opacity-30 italic text-xs">No real history for this sample chat.</div>}
                     {filteredMessages.map(msg => (
                         <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
+                            {convo?.isGroup && msg.senderId !== myId && (
+                                <span className="text-[9px] font-black uppercase text-muted-foreground ml-2 mb-0.5">
+                                    {convo.participantDetails[msg.senderId]?.displayName}
+                                </span>
+                            )}
                             <div className={cn("rounded-2xl p-4 text-sm max-w-[85%] shadow-sm relative", msg.senderId === myId ? "bg-primary text-white rounded-tr-none" : "bg-muted rounded-tl-none")}>
                                 <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                                 <span className="text-[8px] font-black uppercase opacity-60 flex justify-end mt-1">
@@ -246,6 +351,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </form>
             </footer>
 
+            {/* Feature Dialogs */}
             <Dialog open={isThemeOpen} onOpenChange={setIsThemeOpen}>
                 <DialogContent className="rounded-[2.5rem]">
                     <DialogHeader><DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Chat Style</DialogTitle></DialogHeader>
@@ -260,7 +366,34 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </DialogContent>
             </Dialog>
 
-            <ReportDialog isOpen={isReportOpen} onOpenChange={setIsReportOpen} reportedUserId={otherParticipantId || ''} reportedContentType="profile" />
+            <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
+                <DialogContent className="rounded-[2.5rem] max-w-sm">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Group Members</DialogTitle>
+                    </DialogHeader>
+                    <ScrollArea className="max-h-[300px] pr-4">
+                        <div className="py-4 space-y-4">
+                            {Object.values(convo?.participantDetails || {}).map((p: any, i) => (
+                                <div key={i} className="flex items-center justify-between group">
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-10 w-10 border shadow-sm">
+                                            <AvatarImage src={p.profilePictureUrl} />
+                                            <AvatarFallback>{p.displayName?.[0]}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-sm">{p.displayName}</span>
+                                            <span className="text-[10px] uppercase font-black opacity-30">{p.id === currentUser?.uid ? 'You' : 'Member'}</span>
+                                        </div>
+                                    </div>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push(`/profile/${p.id}`)}><User className="h-4 w-4"/></Button>
+                                </div>
+                            ))}
+                        </div>
+                    </ScrollArea>
+                </DialogContent>
+            </Dialog>
+
+            <ReportDialog isOpen={isReportOpen} onOpenChange={setIsReportOpen} reportedUserId={convo?.isGroup ? conversationId : (otherParticipantId || '')} reportedContentType={convo?.isGroup ? 'post' : 'profile'} />
         </div>
     );
 }

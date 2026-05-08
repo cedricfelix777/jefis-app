@@ -57,6 +57,11 @@ service cloud.firestore {
       }
     }
 
+    // Reports collection
+    match /reports/{reportId} {
+      allow create: if request.auth != null;
+    }
+
     // Secure user context for AI assistant
     match /user_context/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
