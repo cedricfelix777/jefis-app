@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -8,7 +9,7 @@ import { ReelCard } from '@/components/reel-card';
 import { products } from '@/lib/data';
 import { socialPosts } from '@/lib/social-data';
 import { allReels } from '@/lib/reels-data';
-import { useUser, useCollection, useMemoFirebase, useFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Flame, Users, Compass, Sparkles, UserPlus, ArrowRight, Check } from 'lucide-react';
@@ -20,7 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
 export default function FeedsPage() {
-  const { user, firestore } = useUser();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
 

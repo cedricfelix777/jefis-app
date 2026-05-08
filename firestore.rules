@@ -2,81 +2,82 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow anyone (authenticated or not) to READ reels
-    match /reels/{document=**} {
+    // 1. PUBLIC COLLECTIONS (READ-ONLY FOR ALL)
+    match /reels/{reelId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid);
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      }
+      match /likes/{userId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
+      }
     }
     
-    // Allow anyone to READ phoneListings
-    match /phoneListings/{document=**} {
+    match /phoneListings/{listingId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid);
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      }
     }
 
-    // Allow anyone to READ users (for seller/profile info)
     match /users/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
       
-      match /followers/{followerId} { allow read, write: if request.auth != null; }
-      match /following/{followingId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-      match /gameProgress/{gameId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-      match /gameStats/{gameId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-      match /transactions/{transactionId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      // User-specific private sub-collections
       match /tasks/{taskId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-      match /noteFolders/{folderId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /notes/{noteId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-      match /blocked/{blockedId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /noteFolders/{folderId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /transactions/{tId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /gameStats/{gameId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /gameProgress/{gameId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /notifications/{notifId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /blocked/{blockedId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /following/{fId} { allow read: if true; allow write: if request.auth != null && request.auth.uid == userId; }
     }
 
-    // Allow authenticated users to READ and WRITE comments on reels
-    match /reels/{reelId}/comments/{commentId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
-    }
-
-    // Allow authenticated users to READ and WRITE likes on reels
-    match /reels/{reelId}/likes/{userId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Real-time Chat
-    match /chats/{chatId} { 
+    // 2. PRIVATE MESSAGING (PARTICIPANTS ONLY)
+    match /chats/{chatId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.participants;
       allow create: if request.auth != null;
-      allow update: if request.auth != null && request.auth.uid in resource.data.participants;
+      allow update: if request.auth != null && (request.auth.uid in resource.data.participants || request.auth.uid in request.resource.data.participants);
 
-      match /messages/{msgId} { 
+      match /messages/{msgId} {
         allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow create: if request.auth != null;
-        allow update: if request.auth != null;
+        allow write: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
     }
 
-    // Reports collection
-    match /reports/{reportId} {
+    match /calls/{callId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.participants;
       allow create: if request.auth != null;
+      allow update: if request.auth != null && request.auth.uid in resource.data.participants;
+      
+      match /callerCandidates/{cId} { allow read, write: if request.auth != null; }
+      match /receiverCandidates/{rId} { allow read, write: if request.auth != null; }
     }
 
-    // Secure user context for AI assistant
-    match /user_context/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    match /calls/{callId} { 
-      allow read, write: if request.auth != null; 
-    }
-
-    // Multiplayer game rooms
+    // 3. GAMING INFRASTRUCTURE
     match /games/{gameType}/rooms/{roomCode} {
-        allow read, write: if request.auth != null;
-        match /chat/{msgId} {
-            allow read, write: if request.auth != null;
-        }
+      allow read, write: if request.auth != null;
+      match /chat/{msgId} { allow read, write: if request.auth != null; }
     }
+    match /checkers_rooms/{roomCode} { allow read, write: if request.auth != null; }
+    match /lastcard_rooms/{roomCode} { allow read, write: if request.auth != null; }
+
+    // 4. GENERAL UTILITIES
+    match /reports/{reportId} { allow create: if request.auth != null; }
+    match /user_context/{userId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
   }
 }

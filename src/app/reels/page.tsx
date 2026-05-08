@@ -2,7 +2,7 @@
 'use client';
 
 import { ReelCard } from "@/components/reel-card";
-import { useUser, useCollection, useMemoFirebase } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
  */
 
 export default function ReelsPage() {
-    const { firestore } = useUser();
+    const { firestore } = useFirebase();
     const router = useRouter();
     
     const reelsQuery = useMemoFirebase(() => {
