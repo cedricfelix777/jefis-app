@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -7,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Calendar, Loader2 } from 'lucide-react';
+import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Calendar, Loader2, Heart, Phone } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product, Review, Seller } from '@/lib/data';
 import { VerificationBadge } from '@/components/verification-badge';
@@ -38,6 +39,9 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         reviewCount: dbSeller?.reviewCount || 0,
         city: userProfile?.city || dbSeller?.location || 'Unknown City',
         joinedAt: userProfile?.createdAt?.toDate ? userProfile.createdAt.toDate() : (dbSeller?.joinedAt ? new Date(dbSeller.joinedAt) : null),
+        hobbies: userProfile?.hobbies || '',
+        other_contacts: userProfile?.other_contacts || '',
+        bio: userProfile?.bio_snippet || ''
     }), [userId, userProfile, dbSeller]);
 
     const listingsQuery = useMemoFirebase(() => {
@@ -81,15 +85,35 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                     </div>
                     <div className="flex gap-3">
                         {currentUser?.uid === userId ? (
-                            <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl" onClick={() => router.push('/profile/edit')}><Edit className="h-5 w-5" /> Edit Vibe</Button>
+                            <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push('/profile/edit')}><Edit className="h-5 w-5" /> Edit Vibe</Button>
                         ) : (
                             <>
                                 <Button variant="outline" className="rounded-2xl h-14 w-14 p-0 border-2 border-primary/20"><UserPlus className="h-6 w-6" /></Button>
-                                <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl" onClick={() => router.push(`/messages/${userId}`)}><MessageCircle className="h-6 w-6" /> Chat</Button>
+                                <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push(`/messages/${userId}`)}><MessageCircle className="h-6 w-6" /> Chat</Button>
                             </>
                         )}
                     </div>
                 </CardHeader>
+                
+                {(profile.hobbies || profile.other_contacts || profile.bio) && (
+                    <CardContent className="px-10 pb-10 grid md:grid-cols-2 gap-8 border-t border-primary/5 pt-10">
+                        <div className="space-y-4">
+                            <div className="bg-background/40 p-5 rounded-[2rem] border border-white/50 shadow-inner">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5"><Heart className="h-3 w-3" /> Passions & Hobbies</p>
+                                <p className="text-sm font-medium italic">"{profile.hobbies || 'Exploring life...'}"</p>
+                            </div>
+                            <div className="bg-background/40 p-5 rounded-[2rem] border border-white/50 shadow-inner">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5"><Phone className="h-3 w-3" /> Extra Contact Info</p>
+                                <p className="text-sm font-bold">{profile.other_contacts || 'See primary contact options above'}</p>
+                            </div>
+                        </div>
+                        <div className="bg-background/60 p-6 rounded-[2.5rem] border-2 border-dashed border-primary/10 flex items-center">
+                            <p className="text-lg leading-relaxed font-medium text-foreground/80 italic">
+                                {profile.bio ? `"${profile.bio}"` : "This member is busy making moves and hasn't written their story yet."}
+                            </p>
+                        </div>
+                    </CardContent>
+                )}
             </Card>
 
             <Tabs defaultValue="listings" className="w-full">

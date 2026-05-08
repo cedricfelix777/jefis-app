@@ -224,9 +224,14 @@ function InstructionsModal() {
                         <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
                         <p className="text-xs font-bold text-green-900 italic">Victory: Capture all opponent pieces or block them so they have no legal moves left.</p>
                     </div>
+
+                    <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3">
+                        <Users className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+                        <p className="text-xs font-bold text-blue-900 italic">Multiplayer: Create a room and share the 6-digit code. Moves sync instantly via Firestore.</p>
+                    </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-red-600" onClick={() => {}}>Got It</Button>
+                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-red-600 text-white" onClick={() => {}}>Got It</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Sparkles, Loader2, Save, MapPin, Building, Calendar as CalendarIcon } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Save, MapPin, Building, Calendar as CalendarIcon, Phone, Heart } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { suggestBio } from '@/ai/flows/bio-suggest-flow';
@@ -36,7 +36,9 @@ export default function FriendlyProfileEditor() {
         emoji_status: '🌿',
         hometown: '',
         city: '',
-        birth_date: ''
+        birth_date: '',
+        hobbies: '',
+        other_contacts: ''
     });
 
     const [privacySettings, setPrivacySettings] = useState({
@@ -55,7 +57,9 @@ export default function FriendlyProfileEditor() {
                 emoji_status: profile.emoji_status || '🌿',
                 hometown: profile.hometown || '',
                 city: profile.city || '',
-                birth_date: profile.birth_date || ''
+                birth_date: profile.birth_date || '',
+                hobbies: profile.hobbies || '',
+                other_contacts: profile.other_contacts || ''
             });
             setPrivacySettings({
                 show_birthday: profile.privacy_settings?.show_birthday ?? true,
@@ -79,7 +83,7 @@ export default function FriendlyProfileEditor() {
     const handleHelpMeWrite = async () => {
         setIsGenerating(true);
         try {
-            const activity = `User is interested in ${profile?.accountType || 'lifestyle'} and wants a warm Simu Ze2 bio.`;
+            const activity = `User is interested in ${profile?.accountType || 'lifestyle'} and wants a warm Simu Ze2 bio. Their hobbies include ${formData.hobbies || 'tech and community'}.`;
             const { suggestion } = await suggestBio({ userActivity: activity });
             setFormData(prev => ({ ...prev, bio_snippet: suggestion }));
             toast({ title: "Estel drafted a bio for you! 🌿" });
@@ -98,7 +102,7 @@ export default function FriendlyProfileEditor() {
                 <Button variant="ghost" onClick={() => router.back()} className="rounded-full hover:bg-primary/5">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back
                 </Button>
-                <Button onClick={handleSave} className="rounded-full shadow-2xl h-12 px-8 gap-2 bg-primary hover:bg-primary/90">
+                <Button onClick={handleSave} className="rounded-full shadow-2xl h-12 px-8 gap-2 bg-primary hover:bg-primary/90 text-white">
                     <Save className="h-4 w-4" /> Save Vibe
                 </Button>
             </div>
@@ -130,6 +134,34 @@ export default function FriendlyProfileEditor() {
                             <p className="text-[10px] text-right font-bold opacity-30 px-2">{formData.bio_snippet.length}/150</p>
                         </div>
 
+                        {/* Hobby & Interests */}
+                        <div className="space-y-3">
+                             <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Hobbies & Interests</Label>
+                             <div className="relative">
+                                <Heart className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
+                                <Input 
+                                    value={formData.hobbies}
+                                    onChange={e => setFormData(prev => ({ ...prev, hobbies: e.target.value }))}
+                                    placeholder="e.g. Hiking, Tech Repair, Gaming..."
+                                    className="h-12 pl-11 bg-muted/40 border-none rounded-2xl shadow-inner"
+                                />
+                             </div>
+                        </div>
+
+                        {/* Contacts */}
+                        <div className="space-y-3">
+                             <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Other Contact Info</Label>
+                             <div className="relative">
+                                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
+                                <Input 
+                                    value={formData.other_contacts}
+                                    onChange={e => setFormData(prev => ({ ...prev, other_contacts: e.target.value }))}
+                                    placeholder="Secondary WhatsApp, Social handle etc."
+                                    className="h-12 pl-11 bg-muted/40 border-none rounded-2xl shadow-inner"
+                                />
+                             </div>
+                        </div>
+
                         {/* Vibe Grid */}
                         <div className="grid grid-cols-3 gap-4">
                             <div className="space-y-3 col-span-1">
@@ -151,10 +183,10 @@ export default function FriendlyProfileEditor() {
                             </div>
                         </div>
 
-                        {/* Location & Personal Grid */}
+                        {/* Location Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-primary/5">
                             <div className="space-y-3">
-                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Where do you call home? (City)</Label>
+                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">City</Label>
                                 <div className="relative">
                                     <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
                                     <Input 
@@ -166,7 +198,7 @@ export default function FriendlyProfileEditor() {
                                 </div>
                             </div>
                             <div className="space-y-3">
-                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Where are your roots? (Hometown)</Label>
+                                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Hometown</Label>
                                 <div className="relative">
                                     <Building className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
                                     <Input 
@@ -180,7 +212,7 @@ export default function FriendlyProfileEditor() {
                         </div>
 
                         <div className="space-y-3 pt-2">
-                            <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">When did the world get lucky? (Birthday)</Label>
+                            <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Birthday</Label>
                             <div className="relative">
                                 <CalendarIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/40" />
                                 <Input 
@@ -194,7 +226,7 @@ export default function FriendlyProfileEditor() {
 
                         {/* Visibility Toggles */}
                         <div className="bg-primary/5 rounded-[2rem] p-6 space-y-4 border border-primary/10">
-                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/70 mb-4 px-1">Quick Visibility Toggles</h3>
+                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/70 mb-4 px-1">Visibility Toggles</h3>
                             <div className="flex items-center justify-between bg-background/50 p-3 rounded-2xl">
                                 <span className="text-sm font-bold">Show Status Emoji</span>
                                 <Switch checked={privacySettings.show_status} onCheckedChange={(v) => setPrivacySettings(p => ({...p, show_status: v}))} />
@@ -220,9 +252,9 @@ export default function FriendlyProfileEditor() {
                         <CardHeader className="p-10 text-center border-b border-primary/5">
                             <Avatar className="h-28 w-28 mx-auto mb-6 border-4 border-background shadow-2xl">
                                 <AvatarImage src={profile?.profilePictureUrl} />
-                                <AvatarFallback className="text-3xl font-black italic">{profile?.display_name?.charAt(0)}</AvatarFallback>
+                                <AvatarFallback className="text-3xl font-black italic">{profile?.displayName?.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <h2 className="text-3xl font-black italic uppercase tracking-tighter">{profile?.display_name || 'Your Name'}</h2>
+                            <h2 className="text-3xl font-black italic uppercase tracking-tighter">{profile?.displayName || 'Your Name'}</h2>
                             
                             {privacySettings.show_status && (
                                 <div className="mt-3 inline-flex items-center gap-2 bg-background/80 backdrop-blur-md border border-primary/10 px-4 py-1.5 rounded-full shadow-sm animate-in zoom-in-95">
@@ -236,6 +268,13 @@ export default function FriendlyProfileEditor() {
                                 {formData.bio_snippet ? `"${formData.bio_snippet}"` : "Waiting for your story..."}
                             </p>
                             
+                            {formData.hobbies && (
+                                <div className="bg-primary/5 p-4 rounded-2xl text-center">
+                                     <p className="text-[9px] font-black uppercase text-primary/60 mb-1">Passions</p>
+                                     <p className="text-sm font-bold">{formData.hobbies}</p>
+                                </div>
+                            )}
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div className={cn("p-5 rounded-[2rem] bg-background/60 border border-primary/5 text-center shadow-sm transition-opacity", !privacySettings.show_location && "opacity-20")}>
                                     <MapPin className="h-5 w-5 mx-auto mb-1.5 text-primary opacity-50"/>
@@ -257,13 +296,6 @@ export default function FriendlyProfileEditor() {
                             )}
                         </CardContent>
                     </Card>
-                    
-                    <div className="p-8 bg-muted/30 rounded-[2.5rem] border-2 border-dashed border-primary/10 text-center relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:rotate-12 transition-transform">
-                             <Sparkles className="h-20 w-20 text-primary" />
-                        </div>
-                        <p className="text-xs font-bold text-primary/80 relative z-10 leading-relaxed italic">"Simu Ze2 is better with a friendly bio! Estel loves sharing interesting profiles with the community."</p>
-                    </div>
                 </div>
             </div>
         </div>
