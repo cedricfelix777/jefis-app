@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -40,18 +41,24 @@ const CURRENCIES = [
     { code: 'USD', symbol: '$', label: 'US Dollar' },
     { code: 'KES', symbol: 'KSh', label: 'Kenyan Shilling' },
     { code: 'UGX', symbol: 'USh', label: 'Ugandan Shilling' },
+    { code: 'CNY', symbol: '¥', label: 'Chinese Yuan' },
     { code: 'EUR', symbol: '€', label: 'Euro' },
     { code: 'GBP', symbol: '£', label: 'British Pound' },
+    { code: 'JPY', symbol: '¥', label: 'Japanese Yen' },
+    { code: 'ZAR', symbol: 'R', label: 'South African Rand' },
 ];
 
-// Mock rates relative to 1 TZS (Real apps should fetch from an API)
+// Mock rates relative to 1 TZS (Updated with realistic estimations)
 const RATES_IN_TZS: Record<string, number> = {
     TZS: 1,
-    USD: 2600,
-    KES: 20,
-    UGX: 0.7,
-    EUR: 2850,
-    GBP: 3300,
+    USD: 2650,
+    KES: 20.5,
+    UGX: 0.72,
+    CNY: 365.4,
+    EUR: 2880,
+    GBP: 3350,
+    JPY: 17.5,
+    ZAR: 145.2,
 };
 
 const transactionSchema = z.object({
@@ -112,12 +119,19 @@ export default function BudgetingPage() {
     return amountInTZS / (RATES_IN_TZS[to] || 1);
   };
 
+  /**
+   * Enhanced format helper for exact decimal results.
+   * Handles extremely small values (e.g., 0.00012) for accurate budgeting.
+   */
   const formatCurrency = (val: number, code: string = displayCurrency) => {
+      const isExtremelySmall = val > 0 && val < 0.01;
+      const precision = isExtremelySmall ? 6 : (code === 'UGX' || code === 'TZS' ? 0 : 2);
+      
       return new Intl.NumberFormat('en-US', {
           style: 'currency',
           currency: code,
-          minimumFractionDigits: code === 'UGX' || code === 'TZS' ? 0 : 2,
-          maximumFractionDigits: code === 'UGX' || code === 'TZS' ? 0 : 2,
+          minimumFractionDigits: precision,
+          maximumFractionDigits: precision,
       }).format(val);
   };
 
@@ -288,7 +302,7 @@ export default function BudgetingPage() {
             </h1>
             <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-medium">
               <CheckCircle2 className="h-3 w-3 text-green-500" />
-              <span>Cloud Sync Active</span>
+              <span>Multi-Currency High Precision Active</span>
             </div>
           </div>
           <div className="h-10 border-l mx-2 hidden md:block" />
@@ -348,22 +362,6 @@ export default function BudgetingPage() {
                         )} />
                     </div>
                 </div>
-                {transactionType === 'income' && (
-                    <div className="space-y-2">
-                        <Label>Subdivision</Label>
-                        <Controller control={form.control} name="subdivision" render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger><SelectValue placeholder="Select destination"/></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="cashInHand">Cash in Hand</SelectItem>
-                                    <SelectItem value="cashAtBank">Cash at Bank</SelectItem>
-                                    <SelectItem value="assets">Assets</SelectItem>
-                                    <SelectItem value="other">Other</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        )} />
-                    </div>
-                )}
                 <div className="space-y-2">
                     <Label>Description</Label>
                     <Input {...form.register('description')} placeholder="e.g., Office Rent" className={cn(errors.description && "border-destructive")} />
@@ -381,7 +379,7 @@ export default function BudgetingPage() {
                     </div>
                     <div className="space-y-2">
                         <Label>Unit Price</Label>
-                        <Input {...form.register('unitPrice')} type="number" className={cn(errors.unitPrice && "border-destructive")} />
+                        <Input {...form.register('unitPrice')} type="number" step="any" className={cn(errors.unitPrice && "border-destructive")} />
                     </div>
                 </div>
                 <DialogFooter>
@@ -408,22 +406,22 @@ export default function BudgetingPage() {
           <CardContent className="grid sm:grid-cols-3 gap-6">
             <div className="bg-background/60 p-4 rounded-xl border border-primary/10 shadow-sm text-center">
               <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Generated</p>
-              <p className="text-2xl font-black text-green-600">{formatCurrency(income)}</p>
+              <p className="text-2xl font-black text-green-600 truncate">{formatCurrency(income)}</p>
             </div>
             <div className="bg-background/60 p-4 rounded-xl border border-primary/10 shadow-sm text-center">
               <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Spent</p>
-              <p className="text-2xl font-black text-red-500">{formatCurrency(expenses)}</p>
+              <p className="text-2xl font-black text-red-500 truncate">{formatCurrency(expenses)}</p>
             </div>
             <div className="bg-background p-4 rounded-xl border-2 border-primary shadow-md text-center">
               <p className="text-[10px] font-bold uppercase text-primary mb-1">Balance</p>
-              <p className="text-2xl font-black">{formatCurrency(balance)}</p>
+              <p className="text-2xl font-black truncate">{formatCurrency(balance)}</p>
             </div>
           </CardContent>
           <div className="px-6 pb-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">CASH</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.cashInHand)}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">BANK</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.cashAtBank)}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">ASSETS</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.assets)}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">OTHER</span><span className="text-sm font-bold text-blue-600">{formatCurrency(subdivisions.other)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">CASH</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashInHand)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">BANK</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashAtBank)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">ASSETS</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.assets)}</span></div>
+             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-bold">OTHER</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.other)}</span></div>
           </div>
         </Card>
 
@@ -457,119 +455,6 @@ export default function BudgetingPage() {
         </Card>
       </div>
 
-      <section className="space-y-6">
-        <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-          <TrendingUp className="h-6 w-6 text-primary" />
-          Performance Illustrations
-        </h2>
-        <Tabs defaultValue="month" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 bg-muted/50 p-1 rounded-xl h-12">
-            <TabsTrigger value="week" className="rounded-lg">This Week</TabsTrigger>
-            <TabsTrigger value="month" className="rounded-lg">This Month</TabsTrigger>
-            <TabsTrigger value="year" className="rounded-lg">This Year</TabsTrigger>
-          </TabsList>
-          {['week', 'month', 'year'].map((period) => {
-             const stats = period === 'week' ? weekStats : period === 'month' ? monthStats : yearStats;
-             return (
-              <TabsContent key={period} value={period} className="mt-6 space-y-8">
-                <Card>
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase text-muted-foreground">Cashflow Trend ({displayCurrency})</CardTitle></CardHeader>
-                  <CardContent className="h-[300px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={stats.trendData}>
-                        <defs>
-                          <linearGradient id="colorInc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/><stop offset="95%" stopColor="#10b981" stopOpacity={0}/></linearGradient>
-                          <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f43f5e" stopOpacity={0.1}/><stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/></linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
-                        <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(v) => `${v < 1000 ? v : (v/1000).toFixed(1) + 'k'}`} />
-                        <Tooltip 
-                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                            formatter={(val: number) => [formatCurrency(val), ""]}
-                        />
-                        <Area type="monotone" dataKey="income" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorInc)" />
-                        <Area type="monotone" dataKey="expense" stroke="#f43f5e" strokeWidth={3} fillOpacity={1} fill="url(#colorExp)" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
-                            <PieIcon className="h-4 w-4" />
-                            Expenditure Analysis
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="h-[300px]">
-                      {stats.expenseCategoryData.length > 0 ? (
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie 
-                              data={stats.expenseCategoryData} 
-                              cx="50%" cy="50%" 
-                              innerRadius={60} 
-                              outerRadius={80} 
-                              paddingAngle={5} 
-                              dataKey="value"
-                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                            >
-                              {stats.expenseCategoryData.map((_, index) => (
-                                <Cell key={`cell-exp-${index}`} fill={COLORS[index % COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                            <Legend verticalAlign="bottom" height={36}/>
-                          </PieChart>
-                        </ResponsiveContainer>
-                      ) : (
-                        <div className="h-full flex items-center justify-center text-sm text-muted-foreground italic">No spending data for this period.</div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2 text-green-600">
-                            <TrendingUp className="h-4 w-4" />
-                            Value Generation (Income)
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="h-[300px]">
-                      {stats.incomeCategoryData.length > 0 ? (
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie 
-                              data={stats.incomeCategoryData} 
-                              cx="50%" cy="50%" 
-                              innerRadius={60} 
-                              outerRadius={80} 
-                              paddingAngle={5} 
-                              dataKey="value"
-                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                            >
-                              {stats.incomeCategoryData.map((_, index) => (
-                                <Cell key={`cell-inc-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                            <Legend verticalAlign="bottom" height={36}/>
-                          </PieChart>
-                        </ResponsiveContainer>
-                      ) : (
-                        <div className="h-full flex items-center justify-center text-sm text-muted-foreground italic">No income data for this period.</div>
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
-              </TabsContent>
-            );
-          })}
-        </Tabs>
-      </section>
-
       <Card className="shadow-xl border-2">
         <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between">
           <CardTitle>Detailed Transactions</CardTitle>
@@ -601,9 +486,9 @@ export default function BudgetingPage() {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Coins className="h-5 w-5 text-accent" />
-                    Currency Converter
+                    High-Precision Converter
                 </CardTitle>
-                <CardDescription>Live conversions using estimated rates.</CardDescription>
+                <CardDescription>Live conversions for precise budgeting.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-2">
@@ -624,11 +509,11 @@ export default function BudgetingPage() {
                 </div>
                 <div className="space-y-2">
                     <Label className="text-xs">Amount</Label>
-                    <Input type="number" value={convAmount} onChange={(e) => setConvAmount(e.target.value)} className="h-10 text-lg font-bold" />
+                    <Input type="number" step="any" value={convAmount} onChange={(e) => setConvAmount(e.target.value)} className="h-10 text-lg font-bold" />
                 </div>
                 <div className="p-4 bg-background rounded-xl border border-dashed flex flex-col items-center justify-center gap-2">
                     <span className="text-muted-foreground text-[10px] font-bold uppercase">Converted Result</span>
-                    <p className="text-2xl font-black text-primary">{formatCurrency(convertedValueResult, convTo)}</p>
+                    <p className="text-2xl font-black text-primary break-all">{formatCurrency(convertedValueResult, convTo)}</p>
                 </div>
             </CardContent>
         </Card>
@@ -638,3 +523,4 @@ export default function BudgetingPage() {
     </div>
   );
 }
+

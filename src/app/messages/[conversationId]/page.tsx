@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -6,37 +7,29 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, where, getDocs, updateDoc, deleteDoc } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, deleteDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
-    Users, 
     Search, 
-    LogOut,
     MoreVertical,
     Plus,
     MapPin,
     ImageIcon,
     FileText,
-    Download,
     User,
     BarChart3,
     Grid3X3,
     Mic,
-    Loader2,
     X,
-    ExternalLink,
-    Check,
     Palette,
-    UserX,
     Flag,
     Trash2,
     Settings2,
-    Smile
+    Camera
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -53,12 +46,7 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
-    DialogFooter,
-    DialogDescription,
 } from "@/components/ui/dialog";
-import Link from 'next/link';
-import { Progress } from '@/components/ui/progress';
-import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { ReportDialog } from '@/components/report-dialog';
 
@@ -68,41 +56,18 @@ type Message = {
     senderId: string;
     timestamp: any;
     type: 'text' | 'location' | 'media' | 'document' | 'contact' | 'audio' | 'poll' | 'table';
-    lat?: number;
-    lng?: number;
-    address?: string;
-    mediaUrl?: string;
-    mediaType?: 'image' | 'video';
-    fileName?: string;
-    fileSize?: string;
-    fileType?: string;
-    contactName?: string;
-    contactPhone?: string;
-    contactAvatar?: string;
-    contactUserId?: string;
-    duration?: number;
-    question?: string;
-    options?: { text: string; votes: number }[];
-    votedBy?: { [uid: string]: number[] };
-    allowMultiple?: boolean;
-    cols?: number;
-    rows?: number;
-    headers?: string[];
-    cells?: { [key: string]: { text: string; lastEditedBy: string } };
 };
 
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
     const router = useRouter();
     const { toast } = useToast();
-    const { firestore, storage, user: currentUser } = useFirebase();
+    const { firestore, user: currentUser } = useFirebase();
     
     const [messageText, setMessageText] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState(0);
-    const [isUploading, setIsUploading] = useState(false);
     
     // Feature States
     const [isThemeOpen, setIsThemeOpen] = useState(false);
@@ -111,9 +76,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [chatTheme, setChatTheme] = useState({ color: 'hsl(var(--primary))', bgPattern: 'none' });
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const docInputRef = useRef<HTMLInputElement>(null);
-    const audioInputRef = useRef<HTMLInputElement>(null);
 
     const isDemo = conversationId?.startsWith('demo_');
     const myId = currentUser?.uid || 'current';
@@ -266,10 +228,21 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         </DropdownMenuContent>
                     </DropdownMenu>
                     
-                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Send a message..." className="rounded-full border-none h-11 bg-muted/50 focus-visible:ring-1" />
-                    <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg" disabled={!messageText.trim()} style={{ backgroundColor: chatTheme.color }}>
-                        <Send className="h-5 w-5 text-white"/>
+                    <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-muted/50 text-muted-foreground hover:text-primary">
+                        <Camera className="h-5 w-5" />
                     </Button>
+
+                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Send a message..." className="rounded-full border-none h-11 bg-muted/50 focus-visible:ring-1" />
+                    
+                    {!messageText.trim() ? (
+                        <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-primary/10 text-primary">
+                            <Mic className="h-5 w-5" />
+                        </Button>
+                    ) : (
+                        <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg" style={{ backgroundColor: chatTheme.color }}>
+                            <Send className="h-5 w-5 text-white"/>
+                        </Button>
+                    )}
                 </form>
             </footer>
 
@@ -284,13 +257,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             ))}
                         </div>
                     </div>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={isClearConfirmOpen} onOpenChange={setIsClearConfirmOpen}>
-                <DialogContent className="rounded-[2rem]">
-                    <DialogHeader><DialogTitle>Clear History?</DialogTitle><DialogDescription>This will remove all messages from this session.</DialogDescription></DialogHeader>
-                    <DialogFooter className="gap-2"><Button variant="ghost" onClick={() => setIsClearConfirmOpen(false)}>Cancel</Button><Button variant="destructive">Clear</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
 

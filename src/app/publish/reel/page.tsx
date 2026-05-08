@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef } from 'react';
@@ -13,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Upload, X, PlayCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader2, Video, Upload, X, PlayCircle, Sparkles, AlertTriangle } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 
 export default function PublishReelPage() {
@@ -30,8 +31,9 @@ export default function PublishReelPage() {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        if (file.size > 20 * 1024 * 1024) {
-            toast({ variant: 'destructive', title: "File too large", description: "Max size is 20MB for optimized playback." });
+        // Constraint check for high-performance 9:16 mobile playback
+        if (file.size > 50 * 1024 * 1024) {
+            toast({ variant: 'destructive', title: "File too large", description: "Max size is 50MB for optimized playback." });
             return;
         }
 
@@ -72,7 +74,7 @@ export default function PublishReelPage() {
                         createdAt: serverTimestamp()
                     });
 
-                    toast({ title: "Reel Published! 🎬✨", description: "Your video is now live on the stream." });
+                    toast({ title: "Reel Published! 🎬✨", description: "Your 9:16 vertical story is now live." });
                     router.push('/reels');
                 }
             );
@@ -92,8 +94,8 @@ export default function PublishReelPage() {
                         <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md">
                             <Video className="h-8 w-8" />
                         </div>
-                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Share a Reel</CardTitle>
-                        <CardDescription className="text-white/80 font-medium">9:16 vertical video showcasing your style or brand.</CardDescription>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Vertical Reels</CardTitle>
+                        <CardDescription className="text-white/80 font-medium">Post immersive content optimized for mobile devices.</CardDescription>
                     </CardHeader>
                     <CardContent className="p-10 space-y-8">
                         <div 
@@ -106,13 +108,13 @@ export default function PublishReelPage() {
                                 <div className="text-center p-6 space-y-3">
                                     <Upload className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
                                     <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Vertical Video</p>
-                                    <p className="text-[10px] text-muted-foreground opacity-60">MP4 or MOV, Max 20MB</p>
+                                    <p className="text-[10px] text-muted-foreground opacity-60">MP4/MOV, Target 1080x1920</p>
                                 </div>
                             )}
                             {isUploading && (
-                                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center">
+                                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center z-20">
                                     <Sparkles className="h-8 w-8 text-primary animate-pulse mb-4" />
-                                    <p className="text-sm font-black uppercase tracking-widest mb-4">Uploading your story</p>
+                                    <p className="text-sm font-black uppercase tracking-widest mb-4">Broadcasting Now</p>
                                     <Progress value={uploadProgress} className="h-1.5 w-full bg-white/20" />
                                     <span className="mt-2 font-mono text-xs">{Math.round(uploadProgress)}%</span>
                                 </div>
@@ -120,10 +122,17 @@ export default function PublishReelPage() {
                         </div>
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="video/mp4,video/quicktime" />
 
+                        <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10 flex items-start gap-3">
+                            <AlertTriangle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                            <div className="text-[10px] font-bold text-primary/80 leading-relaxed italic uppercase">
+                                For best results: Use 9:16 aspect ratio, 30 FPS, and a resolution of 1080x1920. H.264/H.265 preferred.
+                            </div>
+                        </div>
+
                         <div className="space-y-6">
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Title</Label>
-                                <Input name="title" placeholder="Catchy hook here..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
+                                <Input name="title" placeholder="A catchy hook..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Business Category</Label>
@@ -135,8 +144,8 @@ export default function PublishReelPage() {
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Details</Label>
-                                <Textarea name="description" placeholder="Share more about this moment..." className="min-h-[100px] rounded-2xl bg-muted/30 border-none shadow-inner p-4" maxLength={500} />
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Description / Tags</Label>
+                                <Textarea name="description" placeholder="Add more details or #hashtags..." className="min-h-[100px] rounded-2xl bg-muted/30 border-none shadow-inner p-4" maxLength={500} />
                             </div>
                         </div>
                     </CardContent>

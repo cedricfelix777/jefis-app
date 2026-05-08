@@ -1,15 +1,16 @@
+
 'use client';
 
 import { ReelCard } from "@/components/reel-card";
 import { useUser, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit } from "firebase/firestore";
-import { PlayCircle, Loader2, Sparkles, AlertCircle } from "lucide-react";
+import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 
 /**
  * @fileOverview Immersive Reels Feed.
- * Displays a vertical, infinite-scrolling video feed from Firestore.
+ * Displays a vertical 9:16 infinite-scrolling video feed from Firestore.
  */
 
 export default function ReelsPage() {
@@ -46,6 +47,12 @@ export default function ReelsPage() {
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Live Stream</span>
             </div>
 
+            <div className="absolute top-24 right-4 z-40">
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
+                    <Plus className="h-5 w-5" />
+                </Button>
+            </div>
+
             {/* Vertical Scroll Container */}
             <div className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full">
                 {isLoading ? (
@@ -66,7 +73,7 @@ export default function ReelsPage() {
                     <div className="h-full flex flex-col items-center justify-center text-center p-12 text-muted-foreground gap-6">
                         <PlayCircle className="h-20 w-20 opacity-10 animate-pulse" />
                         <p className="text-lg font-black italic uppercase tracking-tighter text-white/40">No live reels yet</p>
-                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter">Share First Reel</Button>
+                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10">Share First Reel</Button>
                     </div>
                 )}
             </div>

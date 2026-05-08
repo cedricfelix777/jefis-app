@@ -5,7 +5,6 @@ service firebase.storage {
   match /b/{bucket}/o {
 
     // Publicly readable user uploads (avatars, product images)
-    // Max 7MB for image content
     match /uploads/{userId}/{allPaths=**} {
       allow read;
       allow write: if request.auth != null && request.auth.uid == userId
@@ -13,18 +12,18 @@ service firebase.storage {
                   && request.resource.contentType.matches('image/.*');
     }
 
-    // Reels uploads: MP4/Quicktime only, Max 100MB
+    // Reels uploads: MP4/Quicktime only, Max 50MB for optimized performance
+    // Targets 1080x1920, 30 FPS, 9:16 Aspect Ratio
     match /reels/{userId}/{allPaths=**} {
       allow read;
       allow write: if request.auth != null && request.auth.uid == userId
-                  && request.resource.size < 100 * 1024 * 1024
+                  && request.resource.size < 50 * 1024 * 1024
                   && (request.resource.contentType == 'video/mp4' || request.resource.contentType == 'video/quicktime');
     }
 
     // Publicly readable social post uploads
     match /social_posts/{userId}/{allPaths=**} {
         allow read;
-        // Restrict photos to 7MB, Docs to 40MB
         allow write: if request.auth != null && request.auth.uid == userId
                     && (
                       (request.resource.contentType.matches('image/.*') && request.resource.size < 7 * 1024 * 1024) ||
@@ -32,19 +31,13 @@ service firebase.storage {
                     );
     }
 
-    // Media for comments
-    match /comment-media/{listingId}/{allPaths=**} {
-      allow read;
-      allow write: if request.auth != null && request.resource.size < 10 * 1024 * 1024;
-    }
-
-    // Secure chat media. Only participants can read/write.
+    // Chat media including audio voice notes and camera captures
     match /chat-media/{chatId}/{fileId} {
       allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       allow write: if request.auth != null 
                    && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
                    && request.resource.size < 25 * 1024 * 1024 
-                   && request.resource.contentType.matches('image/.*|video/.*|audio/.*|application/pdf|application/zip|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.ms-excel|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                   && request.resource.contentType.matches('image/.*|video/.*|audio/.*|application/pdf|application/zip');
     }
   }
 }

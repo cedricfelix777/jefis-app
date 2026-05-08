@@ -1,9 +1,9 @@
+
 'use client';
 
-import { type Comment } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, MoreVertical, Send, Trash2, Link as LinkIcon, MessageSquare } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
@@ -36,19 +36,6 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
-
-    // Dynamic Likes Check
-    const likeDocRef = useMemoFirebase(() => {
-        if (!firestore || !user || !reel.id) return null;
-        return doc(firestore, 'reels', reel.id, 'likes', user.uid);
-    }, [firestore, user, reel.id]);
-
-    useEffect(() => {
-        if (user && firestore && reel.id) {
-            // Check if user liked
-            setLiked(false); // Default
-        }
-    }, [user, firestore, reel.id]);
 
     // Comments Logic
     const commentsRef = useMemoFirebase(() => {
@@ -158,12 +145,12 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleShare = (platform: string) => {
         const url = window.location.origin + '/reels?id=' + reel.id;
-        const text = `Check out this reel from ${reel.sellerName} on Simu Ze2!`;
+        const text = `Check out this 9:16 reel from ${reel.sellerName} on Simu Ze2!`;
         
         switch (platform) {
             case 'copy':
                 navigator.clipboard.writeText(url);
-                toast({ title: "Link copied to clipboard! 🔗" });
+                toast({ title: "Link copied! 🔗" });
                 break;
             case 'whatsapp':
                 window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, '_blank');
@@ -188,7 +175,7 @@ export function ReelCard({ reel }: ReelCardProps) {
             <video 
                 ref={videoRef}
                 src={reel.videoUrl}
-                className="h-full w-full object-cover cursor-pointer"
+                className="h-full w-full object-cover cursor-pointer aspect-[9/16]"
                 loop
                 muted={isMuted}
                 playsInline
@@ -211,8 +198,8 @@ export function ReelCard({ reel }: ReelCardProps) {
                 </Button>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10">
-                <div className="flex flex-col gap-3 max-w-[85%]">
+            <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10 pointer-events-none">
+                <div className="flex flex-col gap-3 max-w-[85%] pointer-events-auto">
                     <Link href={`/profile/${reel.sellerId}`} className="flex items-center gap-3 w-fit group">
                         <Avatar className="h-12 w-12 border-2 border-primary shadow-lg">
                             <AvatarImage src={reel.sellerAvatar} />
@@ -258,7 +245,9 @@ export function ReelCard({ reel }: ReelCardProps) {
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-bold text-xs">{c.userName}</span>
-                                                    <span className="text-[9px] opacity-40 font-black uppercase"><RelativeTime date={c.createdAt?.toDate ? c.createdAt.toDate() : Date.now()} /></span>
+                                                    <span className="text-[9px] opacity-40 font-black uppercase">
+                                                      {c.createdAt?.toDate ? <RelativeTime date={c.createdAt.toDate()} /> : 'Now'}
+                                                    </span>
                                                 </div>
                                                 {user?.uid === c.userId && (
                                                     <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100" onClick={() => deleteComment(c.id)}>
@@ -290,7 +279,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                             <span className="text-[10px] font-black text-white uppercase">{reel.shares || 0}</span>
                         </div>
                     </DialogTrigger>
-                    <DialogContent className="rounded-[2rem] max-w-xs p-0 overflow-hidden border-none shadow-2xl">
+                    <DialogContent className="rounded-[2rem] max-w-xs p-0 overflow-hidden border-none shadow-2xl bg-card">
                         <div className="bg-primary p-6 text-white text-center space-y-2">
                             <Share2 className="mx-auto h-8 w-8 mb-2" />
                             <h3 className="text-2xl font-black italic uppercase tracking-tighter">Share Reel</h3>
