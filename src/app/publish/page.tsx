@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +18,8 @@ import {
   Briefcase, 
   Star,
   ChevronRight,
-  PlusCircle
+  PlusCircle,
+  Video
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -69,13 +69,38 @@ export default function PublishPage() {
         <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-primary/10 text-primary mb-2">
           <PlusCircle className="h-8 w-8" />
         </div>
-        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Publish to Simu Ze2</h1>
+        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Publish Channel</h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          Choose a category to reach verified buyers and the wider community across Africa.
+          Share products, services, or immersive reels with the community.
         </p>
       </div>
 
-      <div className="grid gap-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+         <Link href="/publish/reel" className="group">
+            <Card className="h-full border-2 border-primary/20 bg-primary/5 hover:bg-primary/10 transition-all rounded-[2rem] overflow-hidden shadow-lg">
+                <CardHeader className="p-8">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-primary text-white shadow-xl group-hover:scale-110 transition-transform">
+                        <Video className="h-7 w-7" />
+                    </div>
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Share a Reel 🎬</CardTitle>
+                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Upload a short 9:16 video showcasing your products or business moments.</CardDescription>
+                </CardHeader>
+            </Card>
+         </Link>
+         <Link href="/publish/post" className="group">
+            <Card className="h-full border-2 border-dashed border-indigo-200 hover:bg-indigo-50/50 transition-all rounded-[2rem] overflow-hidden">
+                <CardHeader className="p-8">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-indigo-600 text-white shadow-xl group-hover:scale-110 transition-transform">
+                        <PlusCircle className="h-7 w-7" />
+                    </div>
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Social Post</CardTitle>
+                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Share text updates, news, or a single photo with your followers.</CardDescription>
+                </CardHeader>
+            </Card>
+         </Link>
+      </div>
+
+      <div className="grid gap-12 pt-8">
         {categories.map((group, idx) => (
           <div key={idx} className="space-y-6">
             <h2 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground ml-2 border-l-4 border-primary pl-3">
@@ -93,7 +118,7 @@ export default function PublishPage() {
                         {item.name}
                         <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
                       </CardTitle>
-                      <CardDescription className="text-xs mt-1">List your {item.name.toLowerCase()} for sale or hire.</CardDescription>
+                      <CardDescription className="text-xs mt-1">Marketplace listing for {item.name.toLowerCase()}.</CardDescription>
                     </CardHeader>
                   </Card>
                 </Link>
@@ -101,19 +126,6 @@ export default function PublishPage() {
             </div>
           </div>
         ))}
-      </div>
-
-      <div className="bg-muted/30 p-10 rounded-[3rem] border-2 border-dashed text-center">
-        <h2 className="text-2xl font-black italic uppercase tracking-tighter mb-4">Sharing a Moment?</h2>
-        <p className="text-muted-foreground mb-8 max-w-md mx-auto">Share a vertical video or a social update instead of a marketplace listing.</p>
-        <div className="flex flex-wrap justify-center gap-4">
-          <Button size="lg" className="rounded-full px-8 h-12 font-bold" asChild>
-            <Link href="/publish/reel">Post a Reel</Link>
-          </Button>
-          <Button size="lg" variant="outline" className="rounded-full px-8 h-12 font-bold" asChild>
-            <Link href="/publish/post">Social Post</Link>
-          </Button>
-        </div>
       </div>
     </div>
   );

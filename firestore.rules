@@ -1,134 +1,75 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() { return request.auth != null; }
-    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    // Allow anyone (authenticated or not) to READ reels
+    match /reels/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid);
+    }
     
-    // Helper to check if the viewer is following the user
-    function isFollower(userId) {
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid));
+    // Allow anyone to READ phoneListings
+    match /phoneListings/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid);
     }
 
-    // Helper to check if profile is public
-    function isProfilePublic(userId) {
-      let user = get(/databases/$(database)/documents/users/$(userId)).data;
-      return user.is_private == false || user.is_private == null;
-    }
-
-    // Privacy: Secure user context for AI assistant
-    match /user_context/{userId} {
-      allow read, write: if isOwner(userId);
-    }
-
+    // Allow anyone to READ users (for seller/profile info)
     match /users/{userId} {
-      allow get: if isSignedIn();
-      allow read: if isSignedIn() && (isProfilePublic(userId) || isFollower(userId) || isOwner(userId));
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
       
-      match /followers/{followerId} {
-          allow read: if isSignedIn();
-          allow write: if isSignedIn();
-      }
-
-      match /following/{followingId} {
-          allow read, write: if isOwner(userId);
-      }
-
-      // User-specific application data
-      match /gameProgress/{gameId} { allow read, write: if isOwner(userId); }
-      match /gameStats/{gameId} { allow read, write: if isOwner(userId); }
-      match /transactions/{transactionId} { allow read, write: if isOwner(userId); }
-      match /tasks/{taskId} { allow read, write: if isOwner(userId); }
-      match /noteFolders/{folderId} { allow read, write: if isOwner(userId); }
-      match /notes/{noteId} { allow read, write: if isOwner(userId); }
-      match /blocked/{blockedId} { allow read, write: if isOwner(userId); }
+      match /followers/{followerId} { allow read, write: if request.auth != null; }
+      match /following/{followingId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /gameProgress/{gameId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /gameStats/{gameId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /transactions/{transactionId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /tasks/{taskId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /noteFolders/{folderId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /notes/{noteId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /blocked/{blockedId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
     }
 
-    match /sellers/{sellerId} {
+    // Allow authenticated users to READ and WRITE comments on reels
+    match /reels/{reelId}/comments/{commentId} {
       allow read: if true;
-      allow write: if false; // System managed or admin
-
-      match /reviews/{reviewId} {
-        allow read: if true;
-        allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
-        allow update, delete: if false;
-      }
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    match /reels/{reelId} {
+    // Allow authenticated users to READ and WRITE likes on reels
+    match /reels/{reelId}/likes/{userId} {
       allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    match /messages/{messageId} {
-      allow read: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-    }
-    
+    // Real-time Chat
     match /chats/{chatId} { 
-      allow read: if isSignedIn() && request.auth.uid in resource.data.participants;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow read: if request.auth != null && request.auth.uid in resource.data.participants;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null && request.auth.uid in resource.data.participants;
 
       match /messages/{msgId} { 
-        allow read: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-        allow update: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+        allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if request.auth != null;
+        allow update: if request.auth != null;
       }
     }
 
-    // Leaderboards: Publicly readable scores for community engagement
-    match /leaderboards/{leaderboardId} {
-      allow read: if true;
-      match /scores/{scoreId} {
-        allow read: if true;
-        allow write: if isOwner(scoreId);
-      }
+    // Secure user context for AI assistant
+    match /user_context/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    match /phoneListings/{listingId} { 
-      allow read: if true;
-      allow create, update, delete: if isSignedIn(); 
-
-      match /comments/{commentId} { 
-        allow read: if true;
-        allow write: if isSignedIn(); 
-      }
-    }
-    
-    match /socialPosts/{postId} { 
-      allow read: if true;
-      allow write: if isSignedIn(); 
-    }
-    
     match /calls/{callId} { 
-      allow read, write: if isSignedIn(); 
-    }
-    
-    match /reports/{reportId} { 
-      allow create: if isSignedIn(); 
+      allow read, write: if request.auth != null; 
     }
 
     // Multiplayer game rooms
     match /games/{gameType}/rooms/{roomCode} {
-        allow read, write: if isSignedIn();
+        allow read, write: if request.auth != null;
         match /chat/{msgId} {
-            allow read, write: if isSignedIn();
+            allow read, write: if request.auth != null;
         }
-    }
-
-    // Checkers Rooms
-    match /checkers_rooms/{roomCode} {
-      allow read, write: if isSignedIn();
-    }
-
-    // Last Card Rooms
-    match /lastcard_rooms/{roomCode} {
-      allow read, write: if isSignedIn();
     }
   }
 }

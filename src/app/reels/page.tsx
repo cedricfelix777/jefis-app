@@ -1,20 +1,20 @@
-
 'use client';
 
 import { ReelCard } from "@/components/reel-card";
-import { allReels } from "@/lib/reels-data";
-import { useMemo } from "react";
 import { useUser, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit } from "firebase/firestore";
-import { PlayCircle, Loader2, Sparkles } from "lucide-react";
+import { PlayCircle, Loader2, Sparkles, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 /**
  * @fileOverview Immersive Reels Feed.
- * Adjusted to cover the top of the app and ensure seamless playback.
+ * Displays a vertical, infinite-scrolling video feed from Firestore.
  */
 
 export default function ReelsPage() {
     const { firestore } = useUser();
+    const router = useRouter();
     
     const reelsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -25,19 +25,25 @@ export default function ReelsPage() {
         );
     }, [firestore]);
 
-    const { data: firestoreReels, isLoading } = useCollection(reelsQuery);
+    const { data: liveReels, isLoading, error } = useCollection(reelsQuery);
 
-    const displayReels = useMemo(() => {
-        if (firestoreReels && firestoreReels.length > 0) return firestoreReels;
-        return allReels;
-    }, [firestoreReels]);
+    if (error) {
+        return (
+            <div className="h-[calc(100vh-4rem)] flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
+                <AlertCircle className="h-16 w-16 text-red-500" />
+                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Connection Interrupted</h2>
+                <p className="text-sm text-white/60 max-w-xs">We couldn't reach the video stream. Please check your internet.</p>
+                <Button onClick={() => window.location.reload()} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Connection</Button>
+            </div>
+        );
+    }
 
     return (
         <div className="relative -mt-40 h-[calc(100vh-4rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black shadow-2xl border-x border-white/5 z-0">
-            {/* Immersive Top Badge - Pushed below the absolute top header */}
+            {/* Immersive Top Badge */}
             <div className="absolute top-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Recommended</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Live Stream</span>
             </div>
 
             {/* Vertical Scroll Container */}
@@ -48,18 +54,19 @@ export default function ReelsPage() {
                             <Loader2 className="h-12 w-12 animate-spin text-primary" />
                             <div className="absolute inset-0 blur-xl bg-primary/20 animate-pulse" />
                         </div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Connecting to Stream</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning In</p>
                     </div>
-                ) : displayReels.length > 0 ? (
-                    displayReels.map(reel => (
+                ) : liveReels && liveReels.length > 0 ? (
+                    liveReels.map(reel => (
                         <div key={`reel-${reel.id}`} className="h-full w-full snap-start snap-always flex-shrink-0">
-                            <ReelCard reel={reel as any} />
+                            <ReelCard reel={reel} />
                         </div>
                     ))
                 ) : (
                     <div className="h-full flex flex-col items-center justify-center text-center p-12 text-muted-foreground gap-6">
                         <PlayCircle className="h-20 w-20 opacity-10 animate-pulse" />
-                        <p className="text-lg font-black italic uppercase tracking-tighter text-white/40">The feed is resting</p>
+                        <p className="text-lg font-black italic uppercase tracking-tighter text-white/40">No live reels yet</p>
+                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter">Share First Reel</Button>
                     </div>
                 )}
             </div>
@@ -74,5 +81,5 @@ export default function ReelsPage() {
                 }
             `}</style>
         </div>
-    )
+    );
 }

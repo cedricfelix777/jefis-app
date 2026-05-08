@@ -1,21 +1,15 @@
-
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { ReelsRow } from "@/components/reels-row";
-import { Compass, Sparkles, TrendingUp, MapPin, ArrowRight } from "lucide-react";
+import { Compass, Sparkles, TrendingUp, MapPin, ArrowRight, Video } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CurrencyConverterWidget } from "@/components/currency-converter-widget";
 import { countries } from "@/lib/filterConfig";
-
-/**
- * @fileOverview The Home page of Simu Ze2.
- * Highly responsive grid and interactive feeds with multi-country location and currency support.
- */
 
 const categoriesOrder = [
   { name: "Phones", slug: "Phone" },
@@ -42,88 +36,12 @@ export default async function Home({
 }) {
   const resolvedParams = await searchParams;
   const searchQuery = resolvedParams.query || "";
-  const subCategoryQuery = resolvedParams.subCategory || "";
-  const countryCode = resolvedParams.country || "";
-  const cityQuery = resolvedParams.city || "";
-
-  const isSearchActive = !!searchQuery || !!subCategoryQuery || !!countryCode || !!cityQuery;
-
+  
   const newsItems = [
     "Regional Expansion: Simu Ze2 is now active in Tanzania, Kenya, and Uganda! 🌍",
     "Flash Sale: 20% off all Apple accessories in Dar es Salaam stores! ✨",
-    "Upcoming Event: Nyama Choma Festival tickets now available on Simu Ze2. 🎫",
-    "New Feature: You can now pay and list in multiple regional currencies. 💳",
+    "Business Stream: Watch live product reels from verified sellers now. 🎬",
   ];
-
-  if (isSearchActive) {
-    const filteredProducts = products.filter((product) => {
-        let matches = true;
-        
-        if (searchQuery) {
-            const q = searchQuery.toLowerCase();
-            if (!(product.brand.toLowerCase().includes(q) || product.model.toLowerCase().includes(q) || product.category.toLowerCase().includes(q))) {
-                matches = false;
-            }
-        }
-        
-        if (subCategoryQuery && product.subCategory?.toLowerCase() !== subCategoryQuery.toLowerCase()) {
-            matches = false;
-        }
-
-        if (countryCode) {
-            const country = countries.find(c => c.code === countryCode);
-            if (product.seller.country !== country?.name) {
-                matches = false;
-            }
-        }
-
-        if (cityQuery) {
-            if (!product.seller.location.toLowerCase().includes(cityQuery.replace(/-/g, ' '))) {
-                matches = false;
-            }
-        }
-
-        return matches;
-    });
-
-    return (
-        <div className="container py-8 space-y-8">
-            <div className="grid lg:grid-cols-4 gap-8">
-                <div className="lg:col-span-3 space-y-8">
-                    <div className="flex flex-col gap-2 px-2">
-                        <h2 className="text-3xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter">
-                            <Sparkles className="text-primary h-8 w-8" />
-                            Discover Results
-                        </h2>
-                        <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-primary" />
-                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                                Filtered by: <span className="text-primary">{countryCode || 'All Regions'}{cityQuery ? ` / ${cityQuery}` : ''}</span>
-                            </p>
-                        </div>
-                    </div>
-                    
-                    {filteredProducts.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                            {filteredProducts.map((product) => (
-                                <ProductCard key={product.id} product={product} />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center py-32 bg-muted/20 rounded-[3rem] border-2 border-dashed">
-                            <Compass className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
-                            <h2 className="text-2xl font-bold tracking-tight">No results found</h2>
-                            <p className="text-muted-foreground mt-2 max-w-xs mx-auto">Try broadening your location or search terms.</p>
-                        </div>
-                    )}
-                </div>
-                <div className="lg:col-span-1 space-y-6">
-                    <CurrencyConverterWidget />
-                </div>
-            </div>
-        </div>
-    );
-  }
 
   return (
     <div className="container py-8 space-y-12">
@@ -150,45 +68,30 @@ export default async function Home({
           </ScrollArea>
       </div>
 
+      <div className="py-8 border-y border-dashed">
+        <div className="flex items-center justify-between mb-6 px-2">
+            <h2 className="text-2xl font-headline font-bold flex items-center gap-3">
+                <Video className="text-primary h-6 w-6" />
+                Business Spotlight
+            </h2>
+            <Button variant="link" asChild className="font-black uppercase tracking-widest text-xs text-primary">
+                <Link href="/reels">Watch All Reels <ArrowRight className="ml-1 h-3 w-3"/></Link>
+            </Button>
+        </div>
+        <ReelsRow type="business" />
+      </div>
+
       <div className="space-y-16">
         {categoriesOrder.map((cat) => (
             <CategorySection key={cat.slug} category={cat} />
         ))}
-      </div>
-
-      <div className="py-12 border-y border-dashed">
-        <ReelsRow type="business" />
       </div>
     </div>
   );
 }
 
 function CategorySection({ category }: { category: { name: string, slug: string } }) {
-    if (category.slug === 'Events') {
-        return (
-            <div className="space-y-6">
-                <div className="flex items-center justify-between px-2">
-                    <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter">
-                        <span className="text-amber-500">★</span>
-                        Latest {category.name}
-                    </h2>
-                    <Button variant="link" className="text-primary font-black uppercase tracking-tighter" asChild>
-                        <Link href="/?query=events">View All <ArrowRight className="ml-1 h-3 w-3"/></Link>
-                    </Button>
-                </div>
-                <ScrollArea className="w-full">
-                    <div className="flex space-x-6 pb-6 px-2">
-                        {events.map((event) => (
-                            <div key={event.id} className="w-72 flex-shrink-0">
-                                <EventCard event={event} />
-                            </div>
-                        ))}
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                </ScrollArea>
-            </div>
-        );
-    }
+    if (category.slug === 'Events') return null;
 
     const filtered = products.filter(p => p.category === category.slug).slice(0, 6);
     if (filtered.length === 0) return null;
@@ -201,7 +104,7 @@ function CategorySection({ category }: { category: { name: string, slug: string 
                     Latest {category.name}
                 </h2>
                 <Button variant="link" className="text-primary font-black uppercase tracking-tighter" asChild>
-                    <Link href={`/?query=${category.slug.toLowerCase()}`}>View All {category.name} <ArrowRight className="ml-1 h-3 w-3"/></Link>
+                    <Link href={`/?query=${category.slug.toLowerCase()}`}>View All <ArrowRight className="ml-1 h-3 w-3"/></Link>
                 </Button>
             </div>
             <ScrollArea className="w-full">

@@ -1,128 +1,152 @@
+'use client';
 
-"use client";
-
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { Camera, RefreshCcw, Upload, Video, Loader2, PlayCircle, AlertTriangle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useFirebase } from "@/firebase";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp } from "firebase/firestore";
-import { useRouter } from "next/navigation";
-import { Label } from "@/components/ui/label";
-import { checkFileConstraints } from "@/lib/compression";
+import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useFirebase } from '@/firebase';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft, Loader2, Video, Upload, X, PlayCircle, Sparkles } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
 
 export default function PublishReelPage() {
-  const [mediaFile, setMediaFile] = useState<{file: Blob, previewUrl: string} | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
-  const { storage, user, firestore } = useFirebase();
-  const router = useRouter();
+    const { user, storage, firestore } = useFirebase();
+    const router = useRouter();
+    const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const [videoFile, setVideoFile] = useState<{ file: File; preview: string } | null>(null);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [isUploading, setIsUploading] = useState(false);
 
-    const check = checkFileConstraints(file);
-    if (!check.isValid) {
-        toast({ variant: 'destructive', title: 'File Blocked', description: check.error });
-        return;
-    }
-    
-    setMediaFile({ file, previewUrl: URL.createObjectURL(file) });
-  };
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
 
-  const handlePublish = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !mediaFile) return;
-    setIsUploading(true);
+        if (file.size > 20 * 1024 * 1024) {
+            toast({ variant: 'destructive', title: "File too large", description: "Max size is 20MB for optimized playback." });
+            return;
+        }
 
-    const formData = new FormData(e.currentTarget as HTMLFormElement);
+        setVideoFile({ file, preview: URL.createObjectURL(file) });
+    };
 
-    try {
-        const ext = mediaFile.file.type.split('/')[1] || 'mp4';
-        const storageRef = ref(storage, `reels/${user.uid}/${Date.now()}.${ext}`);
-        const result = await uploadBytes(storageRef, mediaFile.file);
-        const url = await getDownloadURL(result.ref);
+    const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!user) return router.push('/login');
+        if (!videoFile) return toast({ title: "Please select a video" });
 
-        const newReel = {
-            userId: user.uid,
-            userName: user.displayName,
-            userAvatar: user.photoURL,
-            videoUrl: url,
-            caption: formData.get("caption"),
-            category: formData.get("category") || "leisure",
-            createdAt: serverTimestamp(),
-            likes: 0,
-            commentsCount: 0,
-            isEdited: false
-        };
+        setIsUploading(true);
+        const formData = new FormData(e.currentTarget);
 
-        await addDocumentNonBlocking(collection(firestore, 'reels'), newReel);
-        toast({ title: "Reel Published!" });
-        router.push('/reels');
-    } catch (err) {
-        toast({ variant: 'destructive', title: "Upload Failed" });
-    } finally {
-        setIsUploading(false);
-    }
-  }
+        try {
+            const fileName = `${Date.now()}_${videoFile.file.name}`;
+            const storageRef = ref(storage, `reels/${user.uid}/${fileName}`);
+            const uploadTask = uploadBytesResumable(storageRef, videoFile.file);
 
-  return (
-    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
-        <form onSubmit={handlePublish}>
-            <Card>
-                <CardHeader>
-                    <CardTitle>New Reel</CardTitle>
-                    <CardDescription>Max 50MB, 1080p suggested.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="aspect-[9/16] bg-black rounded-xl relative overflow-hidden flex items-center justify-center">
-                        {mediaFile ? (
-                            <video src={mediaFile.previewUrl} className="h-full w-full object-cover" controls />
-                        ) : (
-                            <PlayCircle className="h-16 w-16 text-muted-foreground opacity-20" />
-                        )}
-                    </div>
+            uploadTask.on('state_changed', 
+                (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
+                (err) => { setIsUploading(false); toast({ variant: 'destructive', title: "Upload Failed" }); },
+                async () => {
+                    const videoUrl = await getDownloadURL(uploadTask.snapshot.ref);
                     
-                    <Button type="button" variant="outline" className="w-full" onClick={() => fileInputRef.current?.click()}>
-                        <Video className="mr-2" /> Select Optimized Video
-                    </Button>
-                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="video/mp4,video/quicktime" />
+                    await addDocumentNonBlocking(collection(firestore, 'reels'), {
+                        userId: user.uid,
+                        sellerId: user.uid,
+                        sellerName: user.displayName || "Community Member",
+                        sellerAvatar: user.photoURL || "",
+                        videoUrl,
+                        title: formData.get('title'),
+                        description: formData.get('description'),
+                        category: formData.get('category'),
+                        likes: 0,
+                        comments: 0,
+                        shares: 0,
+                        createdAt: serverTimestamp()
+                    });
 
-                    <div className="space-y-2">
-                        <Label>Category</Label>
-                        <Select name="category" defaultValue="leisure">
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="business">Business</SelectItem>
-                                <SelectItem value="leisure">Leisure</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
+                    toast({ title: "Reel Published! 🎬✨", description: "Your video is now live on the stream." });
+                    router.push('/reels');
+                }
+            );
+        } catch (e) {
+            setIsUploading(false);
+            toast({ variant: 'destructive', title: "Something went wrong" });
+        }
+    };
 
-                    <Textarea name="caption" placeholder="Describe your reel..." />
-                </CardContent>
-                <CardFooter>
-                    <Button type="submit" className="w-full" disabled={isUploading || !mediaFile}>
-                        {isUploading ? "Processing..." : "Publish Reel"}
-                    </Button>
-                </CardFooter>
-            </Card>
-        </form>
-    </div>
-  );
+    return (
+        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
+            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full h-10 px-4"><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
+            
+            <form onSubmit={handlePublish}>
+                <Card className="rounded-[2.5rem] shadow-2xl overflow-hidden border-none bg-card">
+                    <CardHeader className="bg-primary text-white p-10 text-center space-y-2">
+                        <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md">
+                            <Video className="h-8 w-8" />
+                        </div>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Share a Reel</CardTitle>
+                        <CardDescription className="text-white/80 font-medium">9:16 vertical video showcasing your style or brand.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-10 space-y-8">
+                        <div 
+                            className="aspect-[9/16] max-w-[280px] mx-auto rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer group shadow-inner"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            {videoFile ? (
+                                <video src={videoFile.preview} className="h-full w-full object-cover" />
+                            ) : (
+                                <div className="text-center p-6 space-y-3">
+                                    <Upload className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
+                                    <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Vertical Video</p>
+                                    <p className="text-[10px] text-muted-foreground opacity-60">MP4 or MOV, Max 20MB</p>
+                                </div>
+                            )}
+                            {isUploading && (
+                                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center">
+                                    <Sparkles className="h-8 w-8 text-primary animate-pulse mb-4" />
+                                    <p className="text-sm font-black uppercase tracking-widest mb-4">Uploading your story</p>
+                                    <Progress value={uploadProgress} className="h-1.5 w-full bg-white/20" />
+                                    <span className="mt-2 font-mono text-xs">{Math.round(uploadProgress)}%</span>
+                                </div>
+                            )}
+                        </div>
+                        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="video/mp4,video/quicktime" />
+
+                        <div className="space-y-6">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Title</Label>
+                                <Input name="title" placeholder="Catchy hook here..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Business Category</Label>
+                                <Select name="category" required defaultValue="Phone">
+                                    <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        {['Phone', 'Cars and Motors', 'PC', 'Gadget', 'Fashion', 'Home'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Details</Label>
+                                <Textarea name="description" placeholder="Share more about this moment..." className="min-h-[100px] rounded-2xl bg-muted/30 border-none shadow-inner p-4" maxLength={500} />
+                            </div>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="p-10 bg-muted/10 border-t">
+                        <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading || !videoFile}>
+                            {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Broadcast Reel"}
+                        </Button>
+                    </CardFooter>
+                </Card>
+            </form>
+        </div>
+    );
 }

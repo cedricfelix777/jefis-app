@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-type MediaFile = {
+export type MediaFile = {
     file: Blob;
     previewUrl: string;
     type: 'image' | 'video' | 'file';
