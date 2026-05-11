@@ -16,8 +16,7 @@ import {
     Check, 
     Loader2, 
     Filter,
-    X,
-    Lock
+    X
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -38,7 +37,7 @@ type SortOption = 'newest' | 'price-low' | 'price-high' | 'top-rated';
 
 export default function CategoryPage({ params: paramsPromise }: { params: Promise<{ categorySlug: string }> }) {
     const { categorySlug } = React.use(paramsPromise);
-    const { firestore, user } = useFirebase();
+    const { firestore } = useFirebase();
 
     // Filtering & Sorting State
     const [sortBy, setSortBy] = useState<SortOption>('newest');
@@ -51,8 +50,7 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
     }, [categorySlug]);
 
     const listingsQuery = useMemoFirebase(() => {
-        // Fix: Check for user authentication before attempting the query
-        if (!firestore || !user) return null;
+        if (!firestore) return null;
         
         let q = query(
             collection(firestore, 'phoneListings'),
@@ -64,7 +62,7 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
         if (sortBy === 'price-high') q = query(q, orderBy('price', 'desc'));
 
         return query(q, limit(40));
-    }, [firestore, user, categorySlug, sortBy]);
+    }, [firestore, categorySlug, sortBy]);
 
     const { data: listings, isLoading } = useCollection(listingsQuery);
 
@@ -81,23 +79,6 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
     const handleCityToggle = (city: string) => {
         setSelectedCities(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
     };
-
-    if (!user) {
-        return (
-            <div className="container py-32 flex flex-col items-center justify-center text-center space-y-8">
-                <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                    <Lock className="h-10 w-10" />
-                </div>
-                <div className="space-y-2">
-                    <h1 className="text-4xl font-black italic uppercase tracking-tighter">Member Access Required</h1>
-                    <p className="text-muted-foreground max-w-sm mx-auto">Please sign in to browse listings and discover the best tech deals.</p>
-                </div>
-                <Button size="lg" className="rounded-full px-12 h-14 text-lg font-black uppercase" asChild>
-                    <Link href="/login">Sign In Now</Link>
-                </Button>
-            </div>
-        );
-    }
 
     return (
         <div className="container py-8 space-y-8 animate-in fade-in duration-500">

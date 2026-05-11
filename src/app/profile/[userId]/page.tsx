@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Calendar, Loader2, Heart, Phone, Lock } from 'lucide-react';
+import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Loader2, Heart, Phone } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product, Review, Seller } from '@/lib/data';
 import { VerificationBadge } from '@/components/verification-badge';
@@ -17,16 +17,14 @@ import { format } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
 import { RelativeTime } from '@/components/relative-time';
-import Link from 'next/link';
 
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
     const { firestore, user: currentUser } = useFirebase();
     const router = useRouter();
 
-    // Fix: Guard data fetching with currentUser check to match security rules
-    const userDocRef = useMemoFirebase(() => (firestore && currentUser && userId ? doc(firestore, 'users', userId) : null), [firestore, currentUser, userId]);
-    const sellerDocRef = useMemoFirebase(() => (firestore && currentUser && userId ? doc(firestore, 'sellers', userId) : null), [firestore, currentUser, userId]);
+    const userDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'users', userId) : null), [firestore, userId]);
+    const sellerDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'sellers', userId) : null), [firestore, userId]);
 
     const { data: userProfile, isLoading: isUserLoading } = useDoc<any>(userDocRef);
     const { data: dbSeller } = useDoc<Seller>(sellerDocRef);
@@ -47,33 +45,16 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
     }), [userId, userProfile, dbSeller]);
 
     const listingsQuery = useMemoFirebase(() => {
-        if (!firestore || !currentUser || !userId) return null;
+        if (!firestore || !userId) return null;
         return query(collection(firestore, 'phoneListings'), where('userId', '==', userId));
-    }, [firestore, currentUser, userId]);
+    }, [firestore, userId]);
     const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(listingsQuery);
 
     const reviewsQuery = useMemoFirebase(() => {
-        if (!firestore || !currentUser || !userId) return null;
+        if (!firestore || !userId) return null;
         return query(collection(firestore, 'sellers', userId, 'reviews'), orderBy('timestamp', 'desc'));
-    }, [firestore, currentUser, userId]);
+    }, [firestore, userId]);
     const { data: reviews } = useCollection<Review>(reviewsQuery);
-
-    if (!currentUser) {
-        return (
-            <div className="container py-32 flex flex-col items-center justify-center text-center space-y-8">
-                <div className="h-24 w-24 rounded-[2rem] bg-muted flex items-center justify-center text-muted-foreground shadow-inner">
-                    <Lock className="h-10 w-10 opacity-30" />
-                </div>
-                <div className="space-y-2">
-                    <h1 className="text-4xl font-black italic uppercase tracking-tighter">Profile Private</h1>
-                    <p className="text-muted-foreground max-w-sm mx-auto">Profiles and business statistics are only visible to authenticated members of Simu Ze2.</p>
-                </div>
-                <Button size="lg" className="rounded-full px-12 h-14 text-lg font-black uppercase italic bg-primary shadow-xl" asChild>
-                    <Link href="/login">Sign In to View</Link>
-                </Button>
-            </div>
-        );
-    }
 
     if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
     if (!userProfile && !dbSeller) return notFound();
