@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from './ui/button';
-import { CalendarCheck2, Sparkles, Wallet, FileText } from 'lucide-react';
+import { CalendarCheck2, Sparkles, Wallet, FileText, LayoutList } from 'lucide-react';
 import Link from 'next/link';
 
 export function LifestyleWidget() {
@@ -56,6 +56,15 @@ export function LifestyleWidget() {
               >
                 <FileText className="mr-2 h-4 w-4" />
                 Notes
+              </Button>
+            </Link>
+            <Link href="/lifestyle/plans" className="block">
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-primary font-bold"
+              >
+                <LayoutList className="mr-2 h-4 w-4" />
+                Strategic Plans
               </Button>
             </Link>
           </div>

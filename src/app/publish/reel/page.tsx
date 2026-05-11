@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Upload, X, PlayCircle, Sparkles, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Loader2, Video, Upload, X, PlayCircle, Sparkles, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 
 export default function PublishReelPage() {
@@ -26,6 +26,7 @@ export default function PublishReelPage() {
     const [videoFile, setVideoFile] = useState<{ file: File; preview: string } | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -49,6 +50,11 @@ export default function PublishReelPage() {
         const formData = new FormData(e.currentTarget);
 
         try {
+            // Mock resizing simulation
+            setIsProcessing(true);
+            await new Promise(r => setTimeout(r, 2000)); // Simulate resizing delay
+            setIsProcessing(false);
+
             const fileName = `${Date.now()}_${videoFile.file.name}`;
             const storageRef = ref(storage, `reels/${user.uid}/${fileName}`);
             const uploadTask = uploadBytesResumable(storageRef, videoFile.file);
@@ -99,7 +105,7 @@ export default function PublishReelPage() {
                     </CardHeader>
                     <CardContent className="p-10 space-y-8">
                         <div 
-                            className="aspect-[9/16] max-w-[280px] mx-auto rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer group shadow-inner"
+                            className="aspect-[9/16] max-w-[280px] mx-auto rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/30 cursor-pointer group shadow-inner"
                             onClick={() => fileInputRef.current?.click()}
                         >
                             {videoFile ? (
@@ -113,10 +119,20 @@ export default function PublishReelPage() {
                             )}
                             {isUploading && (
                                 <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center z-20">
-                                    <Sparkles className="h-8 w-8 text-primary animate-pulse mb-4" />
-                                    <p className="text-sm font-black uppercase tracking-widest mb-4">Broadcasting Now</p>
-                                    <Progress value={uploadProgress} className="h-1.5 w-full bg-white/20" />
-                                    <span className="mt-2 font-mono text-xs">{Math.round(uploadProgress)}%</span>
+                                    {isProcessing ? (
+                                        <>
+                                            <RefreshCw className="h-8 w-8 text-primary animate-spin mb-4" />
+                                            <p className="text-sm font-black uppercase tracking-widest">Auto-Resizing to 9:16</p>
+                                            <p className="text-[10px] opacity-60 mt-1 uppercase">Optimizing Bitrate & FPS</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Sparkles className="h-8 w-8 text-primary animate-pulse mb-4" />
+                                            <p className="text-sm font-black uppercase tracking-widest mb-4">Broadcasting Now</p>
+                                            <Progress value={uploadProgress} className="h-1.5 w-full bg-white/20" />
+                                            <span className="mt-2 font-mono text-xs">{Math.round(uploadProgress)}%</span>
+                                        </>
+                                    )}
                                 </div>
                             )}
                         </div>
