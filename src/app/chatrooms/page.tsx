@@ -195,19 +195,17 @@ export default function ChatroomsHub() {
             </header>
 
             <Tabs value={selectedTopic} onValueChange={setSelectedTopic} className="w-full">
-                <ScrollArea className="w-full pb-4">
-                    <TabsList className="flex h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-2 w-max">
-                        {TOPICS.map(topic => (
-                            <TabsTrigger 
-                                key={topic} 
-                                value={topic} 
-                                className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-green-600 font-black uppercase text-[10px] tracking-widest px-6"
-                            >
-                                {topic}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </ScrollArea>
+                <TabsList className="flex h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-2 overflow-x-auto w-full no-scrollbar">
+                    {TOPICS.map(topic => (
+                        <TabsTrigger 
+                            key={topic} 
+                            value={topic} 
+                            className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-green-600 font-black uppercase text-[10px] tracking-widest px-6 whitespace-nowrap"
+                        >
+                            {topic}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
 
                 <div className="pt-8">
                     {isLoading ? (

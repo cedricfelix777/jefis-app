@@ -1,3 +1,4 @@
+
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";
@@ -6,7 +7,18 @@ import { ReelsRow } from "@/components/reels-row";
 import React, { useMemo, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { countries } from "@/lib/location-data";
-import { MapPin, Users, Handshake, UserPlus, Check, Loader2, Sparkles } from "lucide-react";
+import { 
+    MapPin, 
+    Users, 
+    Handshake, 
+    UserPlus, 
+    Check, 
+    Loader2, 
+    Sparkles, 
+    MoreVertical, 
+    MessageSquare,
+    PlusCircle
+} from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,6 +28,14 @@ import { useToast } from "@/hooks/use-toast";
 import { products } from "@/lib/data";
 import { RelativeTime } from "@/components/relative-time";
 import { cn } from "@/lib/utils";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    DropdownMenuSeparator,
+    DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 
 export default function SocializePage() {
     const searchParams = useSearchParams();
@@ -71,7 +91,6 @@ export default function SocializePage() {
     };
 
     const suggestedUsers = useMemo(() => {
-        // Simple suggestion algorithm: Sellers from products who are not current user and not already followed
         const sellers = products.map(p => p.seller);
         const uniqueSellers = Array.from(new Map(sellers.map(s => [s.id, s])).values());
         return uniqueSellers
@@ -92,15 +111,46 @@ export default function SocializePage() {
 
     return (
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32">
-        <div className="flex flex-col gap-1 mb-8">
-            <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
-                Socialize
-                <Handshake className="h-8 w-8 text-primary/40" />
-            </h1>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold uppercase tracking-widest">
-                <MapPin className="h-3 w-3" />
-                {currentCountryName}{regionQuery ? ` / ${regionQuery.replace(/-/g, ' ')}` : ''}
+        <div className="flex justify-between items-start mb-8">
+            <div className="flex flex-col gap-1">
+                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
+                    Socialize
+                    <Handshake className="h-8 w-8 text-primary/40" />
+                </h1>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold uppercase tracking-widest">
+                    <MapPin className="h-3 w-3" />
+                    {currentCountryName}{regionQuery ? ` / ${regionQuery.replace(/-/g, ' ')}` : ''}
+                </div>
             </div>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-full bg-muted/50 h-10 w-10">
+                        <MoreVertical className="h-5 w-5" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 shadow-2xl">
+                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Community Tools</DropdownMenuLabel>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/chatrooms')}>
+                        <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600"><MessageSquare className="h-4 w-4"/></div>
+                        <div className="flex flex-col">
+                            <span className="font-bold text-sm text-green-600">Global Chatrooms</span>
+                            <span className="text-[10px] opacity-60">Join 72-hour discussions</span>
+                        </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/chatrooms?action=create')}>
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><PlusCircle className="h-4 w-4"/></div>
+                        <div className="flex flex-col">
+                            <span className="font-bold text-sm text-primary">Create Discussion</span>
+                            <span className="text-[10px] opacity-60">Start a new topic</span>
+                        </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="rounded-xl gap-3" onClick={() => router.push('/saved')}>
+                        <Users className="h-4 w-4 opacity-40" /> <span className="text-sm font-medium">Friend List</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </div>
 
         <div className="space-y-12">
@@ -142,7 +192,7 @@ export default function SocializePage() {
                                 <UserCard 
                                     key={suggested.id} 
                                     user={suggested} 
-                                    isFollowing={false} 
+                                    isFollowing={followingIds.includes(suggested.id)} 
                                     onToggle={() => handleFollowToggle({ id: suggested.id, name: suggested.displayName })} 
                                 />
                             ))}

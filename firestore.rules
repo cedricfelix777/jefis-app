@@ -46,7 +46,7 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    // 3. CHATROOMS
+    // 3. CHATROOMS (Global Community Rooms)
     match /chatrooms/{roomId} {
       allow read: if true;
       allow create: if request.auth != null;
@@ -80,7 +80,6 @@ service cloud.firestore {
       match /transactions/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /tasks/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /notes/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-      match /noteFolders/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /notifications/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /blocked/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /following/{followedId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
