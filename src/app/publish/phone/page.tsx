@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useFirebase } from "@/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp } from "firebase/firestore";
+import { collection, serverTimestamp, Timestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import { ArrowLeft, Loader2, Smartphone, Zap, Info, Upload, X, Globe } from "luc
 import Image from "next/image";
 import { checkFileConstraints } from "@/lib/compression";
 import { countries, CURRENCIES } from "@/lib/filterConfig";
+import { OfferPublishSection, type OfferData } from "@/components/offer-publish-section";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
 
@@ -25,11 +26,10 @@ export default function PublishPhonePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [condition, setCondition] = useState<string>("New");
   const [price, setPrice] = useState<string>("");
-  const [marketPrice, setMarketPrice] = useState<string>("");
-  const [suggestedPrice, setSuggestedPrice] = useState<number | null>(null);
   const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
   const [currency, setCurrency] = useState('TZS');
   const [selectedCountryCode, setSelectedCountryCode] = useState('TZ');
+  const [offerData, setOfferData] = useState<OfferData | null>(null);
   
   const { storage, user, firestore } = useFirebase();
   const { toast } = useToast();
@@ -37,16 +37,6 @@ export default function PublishPhonePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const selectedCountry = countries.find(c => c.code === selectedCountryCode);
-
-  useEffect(() => {
-    const mPrice = parseFloat(marketPrice);
-    if (!isNaN(mPrice) && condition !== "New") {
-      const factor = condition === "Used" ? 0.7 : 0.85;
-      setSuggestedPrice(Math.round(mPrice * factor));
-    } else {
-      setSuggestedPrice(null);
-    }
-  }, [condition, marketPrice]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -72,6 +62,19 @@ export default function PublishPhonePage() {
       const uploadResult = await uploadBytes(storageRef, imageFile.file);
       const imageUrl = await getDownloadURL(uploadResult.ref);
 
+      let finalOffer = null;
+      if (offerData) {
+          finalOffer = {
+              active: true,
+              discountPercent: offerData.discountType === 'percent' ? offerData.discountValue : undefined,
+              discountAmount: offerData.discountType === 'fixed' ? offerData.discountValue : undefined,
+              endDate: Timestamp.fromDate(new Date(offerData.endDate)),
+              reason: offerData.reason,
+              criteria: offerData.criteria,
+              createdAt: serverTimestamp()
+          };
+      }
+
       const newListing = {
         userId: user.uid,
         category: "Phone",
@@ -85,6 +88,7 @@ export default function PublishPhonePage() {
         postedAt: serverTimestamp(),
         likes: 0,
         status: "available",
+        offer: finalOffer,
         seller: {
           id: user.uid,
           displayName: user.displayName || "Merchant",
@@ -208,6 +212,9 @@ export default function PublishPhonePage() {
                 </div>
               </div>
             </div>
+
+            {/* Promotional Offer Section */}
+            <OfferPublishSection onOfferChange={setOfferData} />
 
             <div className="space-y-2">
               <Label>Description</Label>

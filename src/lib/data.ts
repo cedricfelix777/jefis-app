@@ -12,6 +12,16 @@ export type JefisTag = {
   details: string;
 };
 
+export type Offer = {
+  active: boolean;
+  discountPercent?: number;
+  discountAmount?: number;
+  endDate: any; // Firestore Timestamp
+  reason: "Flash Sale" | "Seasonal" | "Clearance" | "Bundle Deal" | "New Seller" | "Custom";
+  criteria?: string;
+  createdAt: any; // Firestore Timestamp
+};
+
 export type Seller = {
     id: string;
     displayName: string;
@@ -56,6 +66,7 @@ export type Product = {
   postedAt: string;
   likes: number;
   jefisTags?: JefisTag[];
+  offer?: Offer | null;
 };
 
 export type Comment = {
@@ -117,6 +128,14 @@ export const products: Product[] = [
     description: 'The latest flagship from Apple with Titanium body and A17 Pro chip.',
     postedAt: '2024-08-01T10:00:00Z',
     likes: 150,
+    offer: {
+        active: true,
+        discountPercent: 10,
+        reason: "Flash Sale",
+        endDate: new Date(Date.now() + 1000 * 60 * 60 * 48), // 2 days
+        createdAt: new Date(),
+        criteria: "First 10 buyers only"
+    }
   },
   {
     id: 'p2',
