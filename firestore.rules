@@ -2,73 +2,99 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow anyone (authenticated or not) to READ reels
-    match /reels/{document=**} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == resource.data.sellerId;
-    }
     
-    // Allow public READ on listings with indexed queries
+    // 1. MARKETPLACE: Public READ for everyone. WRITE for owner only.
     match /phoneListings/{listingId} {
       allow read: if true;
       allow create: if request.auth != null;
       allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
-
-    // Allow authenticated users to READ and WRITE comments on reels
-    match /reels/{reelId}/comments/{document=**} {
+    
+    match /listings/{listingId} {
       allow read: if true;
       allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow update, delete: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.userId);
     }
 
-    // Allow authenticated users to READ and WRITE likes on reels
-    match /reels/{reelId}/likes/{document=**} {
+    // 2. REELS: Public READ for everyone.
+    match /reels/{reelId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == document;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && (request.auth.uid == resource.data.sellerId || request.auth.uid == resource.data.userId);
+
+      // Recursive match for reel interactions
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      }
+      
+      match /likes/{userId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
+      }
     }
 
-    // Lifestyle & Gaming rules preserved
-    match /users/{userId}/gameProgress/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /users/{userId}/gameStats/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /users/{userId}/transactions/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /users/{userId}/tasks/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /users/{userId}/notes/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /users/{userId}/noteFolders/{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Personalized ForYou subcollection
-    match /users/{userId}/forYou/{listingId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Public read on users (seller info)
+    // 3. USER PROFILES: Public READ (seller info). WRITE for self.
     match /users/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
+
+      // PRIVATE SUB-COLLECTIONS: Only owner can access
+      match /gameProgress/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /gameStats/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /transactions/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /tasks/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /notes/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /noteFolders/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /notifications/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /blocked/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /following/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+      match /forYou/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
     }
 
+    // 4. MESSAGING: Private participants only.
     match /chats/{chatId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.participants;
       allow create: if request.auth != null;
       allow update: if request.auth != null && (request.auth.uid in resource.data.participants || request.auth.uid in request.resource.data.participants);
+      
       match /messages/{msgId} {
-        allow read, write: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow delete: if request.auth != null && request.auth.uid == resource.data.senderId;
       }
     }
 
-    match /reports/{reportId} { allow create: if request.auth != null; }
+    // 5. CALLS: RTC signaling for participants.
+    match /calls/{callId} {
+      allow read, write: if request.auth != null && request.auth.uid in resource.data.participants;
+      allow create: if request.auth != null;
+      
+      match /callerCandidates/{docId} { allow read, write: if request.auth != null; }
+      match /receiverCandidates/{docId} { allow read, write: if request.auth != null; }
+    }
+
+    // 6. MODERATION: Authenticated reports.
+    match /reports/{reportId} { 
+      allow create: if request.auth != null; 
+      allow read: if false; // Only admins (via Console) should read reports
+    }
+
+    // 7. GAMES: RTDB handled separately, but some global game data in Firestore.
+    match /games/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    match /checkers_rooms/{roomCode} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    match /lastcard_rooms/{roomCode} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
   }
 }
