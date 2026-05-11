@@ -10,7 +10,7 @@ import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase"
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products, type Comment as CommentType, type JefisTag, type JefisTagType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, updateDoc, Timestamp } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info, Loader2, Zap, Settings2 } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info, Loader2, Zap, Settings2, Lock } from "lucide-react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { format } from 'date-fns';
@@ -31,6 +31,7 @@ import { RelativeTime } from '@/components/relative-time';
 import { useChatStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { OfferPublishSection, type OfferData } from '@/components/offer-publish-section';
+import Link from 'next/link';
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -42,7 +43,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { activeThemeId } = useChatStore();
   const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
 
-  const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
+  const productDocRef = useMemoFirebase(() => {
+    // Fix: Only create ref if user is authenticated
+    return (firestore && user && id) ? doc(firestore, 'phoneListings', id) : null;
+  }, [firestore, user, id]);
+
   const { data: dbProduct, isLoading: isProductLoading, error: productError } = useDoc<any>(productDocRef);
 
   const product = useMemo(() => dbProduct || products.find(p => p.id === id), [dbProduct, id]);
@@ -59,18 +64,42 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [localOfferData, setLocalOfferData] = useState<OfferData | null>(null);
 
   const commentsQuery = useMemoFirebase(() => {
-    if (!id || !firestore) return null;
+    if (!id || !firestore || !user) return null;
     return query(collection(firestore, 'phoneListings', id, 'comments'), orderBy('datePublished', 'asc'));
-  }, [firestore, id]);
+  }, [firestore, user, id]);
   const { data: comments } = useCollection<CommentType>(commentsQuery);
 
   useEffect(() => {
-    if (!isProductLoading && (!product || productError)) {
+    if (user && !isProductLoading && (!product || productError)) {
       notFound();
     }
-  }, [isProductLoading, product, productError]);
+  }, [isProductLoading, product, productError, user]);
 
-  if (isProductLoading) return <div className="h-screen flex items-center justify-center bg-background"><div className="flex flex-col items-center gap-4"><Loader2 className="animate-spin h-10 w-10 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest opacity-40">Loading Marketplace Data</p></div></div>;
+  if (!user) {
+    return (
+        <div className="container max-w-4xl mx-auto py-32 px-4 flex flex-col items-center justify-center text-center space-y-10">
+            <div className="relative">
+                <div className="h-28 w-28 rounded-[2.5rem] bg-primary/10 flex items-center justify-center text-primary shadow-xl">
+                    <Lock className="h-12 w-12" />
+                </div>
+                <div className="absolute -bottom-2 -right-2 h-10 w-10 bg-background rounded-full border-4 border-background flex items-center justify-center text-yellow-500 shadow-md">
+                    <Zap className="h-5 w-5 fill-current" />
+                </div>
+            </div>
+            <div className="space-y-4">
+                <h1 className="text-5xl font-black italic uppercase tracking-tighter">Locked Listing</h1>
+                <p className="text-xl text-muted-foreground max-w-md mx-auto leading-relaxed">
+                    This marketplace item is reserved for Simu Ze2 members. Sign in to view details, contact the seller, and check offers.
+                </p>
+            </div>
+            <Button size="lg" className="rounded-2xl px-16 h-16 text-xl font-black uppercase italic shadow-2xl shadow-primary/20 bg-primary" asChild>
+                <Link href="/login">Sign In to Unlock</Link>
+            </Button>
+        </div>
+    );
+  }
+
+  if (isProductLoading) return <div className="h-screen flex items-center justify-center bg-background"><div className="flex flex-col items-center gap-4"><Loader2 className="animate-spin h-10 w-10 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest opacity-40">Verifying Listing Access</p></div></div>;
   if (!product || productError) return null;
 
   const isHighValue = ['Cars and Motors', 'PC'].includes(product.category);
@@ -255,7 +284,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <div className="relative aspect-square sm:aspect-video rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 bg-muted">
                 <Image src={product.imageUrls?.[0] || PLACEHOLDER_IMAGE} alt={product.model} fill className="object-cover" />
                 
-                {/* Offer Badge Visualization */}
                 {hasOffer && (
                     <div className="absolute top-6 right-6 w-16 h-16 rounded-full bg-[#A32D2D] text-white flex flex-col items-center justify-center shadow-2xl border-4 border-white animate-bounce z-10">
                         <span className="text-xl font-black leading-none">{product.offer.discountPercent}%</span>
@@ -263,7 +291,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     </div>
                 )}
 
-                {/* Jefis Tags Overlay */}
                 <div className="absolute top-6 left-6 flex flex-wrap gap-2 z-10">
                     {product.jefisTags?.map((tag: any) => (
                         <Dialog key={tag.id}>

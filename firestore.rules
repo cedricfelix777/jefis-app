@@ -4,12 +4,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // 1. MARKETPLACE LISTINGS
-    // Read access restricted to authenticated users only.
+    // Access restricted to authenticated users only.
     // Write access restricted to the owner of the listing.
     match /phoneListings/{listingId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null;
       allow update, delete: if request.auth != null && (request.auth.uid == resource.data.userId || request.auth.uid == resource.data.sellerId);
+      
+      // Comments Sub-collection
+      match /comments/{commentId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      }
     }
     
     match /listings/{listingId} {
@@ -19,7 +26,7 @@ service cloud.firestore {
     }
 
     // 2. REELS & SOCIAL CONTENT
-    // Immersive feed and social posts require authentication to view or interact.
+    // Authentication required for viewing or interacting with social feeds.
     match /reels/{reelId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null;
@@ -45,13 +52,12 @@ service cloud.firestore {
     }
 
     // 3. USER PROFILES & PRIVATE DATA
-    // Public profile info (Identity) visible to all authenticated members.
+    // Basic profile info visible to all members. Private context restricted to owner.
     match /users/{userId} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == userId;
 
-      // Private User Context: Restricted to owner only.
-      // Includes Budgeting, Tasks, Notes, and Game Progression.
+      // Private User Context
       match /gameProgress/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /gameStats/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
       match /transactions/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
@@ -64,7 +70,6 @@ service cloud.firestore {
     }
 
     // 4. MESSAGING
-    // Private chats between users. Participant list used to verify access.
     match /chats/{chatId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.participants;
       allow create: if request.auth != null;
@@ -78,24 +83,12 @@ service cloud.firestore {
     }
 
     // 5. GAMING LOBBIES
-    // Transient room data for synchronous play.
-    match /checkers_rooms/{roomCode} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
-    }
-    
-    match /lastcard_rooms/{roomCode} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
-    }
-
     match /games/{document=**} {
       allow read: if request.auth != null;
       allow write: if request.auth != null;
     }
 
     // 6. GLOBAL SAFETY
-    // Deny all by default to protect data integrity.
     match /{document=**} {
       allow read, write: if false;
     }

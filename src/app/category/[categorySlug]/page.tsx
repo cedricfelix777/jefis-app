@@ -16,7 +16,8 @@ import {
     Check, 
     Loader2, 
     Filter,
-    X
+    X,
+    Lock
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -26,7 +27,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     DropdownMenuLabel,
-    DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
@@ -38,7 +38,7 @@ type SortOption = 'newest' | 'price-low' | 'price-high' | 'top-rated';
 
 export default function CategoryPage({ params: paramsPromise }: { params: Promise<{ categorySlug: string }> }) {
     const { categorySlug } = React.use(paramsPromise);
-    const { firestore } = useFirebase();
+    const { firestore, user } = useFirebase();
 
     // Filtering & Sorting State
     const [sortBy, setSortBy] = useState<SortOption>('newest');
@@ -51,20 +51,20 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
     }, [categorySlug]);
 
     const listingsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        // Fix: Check for user authentication before attempting the query
+        if (!firestore || !user) return null;
         
         let q = query(
             collection(firestore, 'phoneListings'),
             where('category', '==', categorySlug)
         );
 
-        // Sorting logic (Note: Requires composite indexes in production)
         if (sortBy === 'newest') q = query(q, orderBy('postedAt', 'desc'));
         if (sortBy === 'price-low') q = query(q, orderBy('price', 'asc'));
         if (sortBy === 'price-high') q = query(q, orderBy('price', 'desc'));
 
         return query(q, limit(40));
-    }, [firestore, categorySlug, sortBy]);
+    }, [firestore, user, categorySlug, sortBy]);
 
     const { data: listings, isLoading } = useCollection(listingsQuery);
 
@@ -82,9 +82,25 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
         setSelectedCities(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
     };
 
+    if (!user) {
+        return (
+            <div className="container py-32 flex flex-col items-center justify-center text-center space-y-8">
+                <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                    <Lock className="h-10 w-10" />
+                </div>
+                <div className="space-y-2">
+                    <h1 className="text-4xl font-black italic uppercase tracking-tighter">Member Access Required</h1>
+                    <p className="text-muted-foreground max-w-sm mx-auto">Please sign in to browse listings and discover the best tech deals.</p>
+                </div>
+                <Button size="lg" className="rounded-full px-12 h-14 text-lg font-black uppercase" asChild>
+                    <Link href="/login">Sign In Now</Link>
+                </Button>
+            </div>
+        );
+    }
+
     return (
         <div className="container py-8 space-y-8 animate-in fade-in duration-500">
-            {/* Breadcrumbs */}
             <nav className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
                 <Link href="/" className="hover:text-primary flex items-center gap-1 transition-colors">
                     <Home className="h-3 w-3" /> Home
@@ -104,7 +120,6 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                 </div>
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
-                    {/* Sort Dropdown */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="outline" className="rounded-full h-11 px-6 gap-2 border-primary/20 flex-1 md:flex-none">
@@ -120,7 +135,6 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                         </DropdownMenuContent>
                     </DropdownMenu>
 
-                    {/* Filter Sheet */}
                     <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
                         <SheetTrigger asChild>
                             <Button variant="outline" className={cn(
@@ -144,7 +158,6 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                                 </div>
                             </SheetHeader>
                             <div className="flex-1 overflow-y-auto p-8 space-y-10">
-                                {/* Price Range */}
                                 <div className="space-y-4">
                                     <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Price Range (TZS)</Label>
                                     <div className="grid grid-cols-2 gap-4">
@@ -165,7 +178,6 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                                     </div>
                                 </div>
 
-                                {/* Location */}
                                 <div className="space-y-4">
                                     <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Regional Focus</Label>
                                     <div className="grid grid-cols-2 gap-3">

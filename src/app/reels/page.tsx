@@ -4,9 +4,10 @@
 import { ReelCard } from "@/components/reel-card";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit } from "firebase/firestore";
-import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus } from "lucide-react";
+import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 /**
  * @fileOverview Immersive Reels Feed.
@@ -14,19 +15,39 @@ import { useRouter } from "next/navigation";
  */
 
 export default function ReelsPage() {
-    const { firestore } = useFirebase();
+    const { firestore, user } = useFirebase();
     const router = useRouter();
     
     const reelsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        // Fix: Restrict query to authenticated users only to match rules
+        if (!firestore || !user) return null;
         return query(
             collection(firestore, 'reels'),
             orderBy('createdAt', 'desc'),
             limit(20)
         );
-    }, [firestore]);
+    }, [firestore, user]);
 
     const { data: liveReels, isLoading, error } = useCollection(reelsQuery);
+
+    if (!user) {
+        return (
+            <div className="h-[calc(100vh-4rem)] flex flex-col items-center justify-center text-center p-12 bg-black text-white gap-8">
+                <div className="h-24 w-24 rounded-[2rem] bg-primary/20 flex items-center justify-center shadow-2xl">
+                    <Lock className="h-10 w-10 text-primary" />
+                </div>
+                <div className="space-y-4">
+                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">Exclusive Content</h2>
+                    <p className="text-white/60 max-w-xs mx-auto text-sm font-medium leading-relaxed">
+                        Watch immersive business stories and community highlights. Join Simu Ze2 to start exploring.
+                    </p>
+                </div>
+                <Button size="lg" className="rounded-full px-12 h-14 text-lg font-black uppercase italic shadow-xl bg-primary" asChild>
+                    <Link href="/login">Get Started</Link>
+                </Button>
+            </div>
+        );
+    }
 
     if (error) {
         return (
