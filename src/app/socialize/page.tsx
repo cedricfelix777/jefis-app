@@ -1,4 +1,3 @@
-
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";
@@ -16,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { products } from "@/lib/data";
 import { RelativeTime } from "@/components/relative-time";
+import { cn } from "@/lib/utils";
 
 export default function SocializePage() {
     const searchParams = useSearchParams();
