@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { products, type Comment as CommentType, type JefisTag, type JefisTagType, type Offer } from "@/lib/data";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { products, type Comment as CommentType, type JefisTag, type JefisTagType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, updateDoc, Timestamp } from "firebase/firestore";
 import { MapPin, Phone as PhoneIcon, Send, Share2, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Info, Loader2, Zap, Settings2 } from "lucide-react";
 import Image from "next/image";
@@ -70,7 +70,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     }
   }, [isProductLoading, product, productError]);
 
-  if (isProductLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+  if (isProductLoading) return <div className="h-screen flex items-center justify-center bg-background"><div className="flex flex-col items-center gap-4"><Loader2 className="animate-spin h-10 w-10 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest opacity-40">Loading Marketplace Data</p></div></div>;
   if (!product || productError) return null;
 
   const isHighValue = ['Cars and Motors', 'PC'].includes(product.category);
@@ -398,7 +398,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                                 <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100" onClick={async () => {
                                     if (firestore) {
                                         const commentRef = doc(firestore, 'phoneListings', id, 'comments', c.id);
-                                        await updateDoc(commentRef, { deleted: true }); // Example soft delete
+                                        await updateDoc(commentRef, { deleted: true });
                                         toast({ title: "Comment removed" });
                                     }
                                 }}>
