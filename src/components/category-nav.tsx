@@ -1,3 +1,4 @@
+
 'use client';
 
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -31,24 +32,26 @@ export function CategoryNav() {
   const searchParams = useSearchParams();
   const currentCategoryQuery = searchParams.get('query') || '';
 
-  if (pathname !== '/') {
+  if (pathname !== '/' && !pathname.startsWith('/category')) {
     return null;
   }
 
   return (
       <ScrollArea className="w-full whitespace-nowrap">
-        <div className="flex items-center h-12 space-x-4 px-4 text-sm">
+        <div className="flex items-center h-12 space-x-4 px-4 text-[10px] font-black uppercase tracking-widest">
           {mainCategories.map((category) => (
             <Link
               key={category.name}
-              href={category.query === 'for-you' ? '/feeds' : (category.query ? `/?query=${category.query}` : '/')}
+              href={category.query === 'for-you' ? '/feeds' : (category.query ? `/category/${category.query}` : '/')}
               className={cn(
-                "px-3 py-1.5 rounded-full transition-colors whitespace-nowrap flex items-center gap-1.5",
-                currentCategoryQuery === category.query ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-                category.query === 'for-you' && "border-2 border-primary/20 text-primary font-bold hover:bg-primary/10"
+                "px-4 py-2 rounded-full transition-all whitespace-nowrap flex items-center gap-1.5 border-2",
+                (pathname === `/category/${category.query}` || (pathname === '/' && category.query === '')) 
+                  ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-105" 
+                  : "hover:bg-muted border-transparent text-muted-foreground",
+                category.query === 'for-you' && "border-dashed border-primary/40 text-primary hover:bg-primary/5"
               )}
             >
-              {category.icon && <category.icon className="h-3.5 w-3.5" />}
+              {category.icon && <category.icon className="h-3 w-3" />}
               {category.name}
             </Link>
           ))}
