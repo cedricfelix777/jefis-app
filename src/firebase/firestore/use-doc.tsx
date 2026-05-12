@@ -1,3 +1,4 @@
+
 'use client';
     
 import { useState, useEffect } from 'react';
@@ -61,12 +62,12 @@ export function useDoc<T = any>(
         // Log as warning during dev to prevent fatal Next.js overlay
         if (err.code === 'permission-denied') {
           console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}. Check your firestore.rules.`);
-          setError(null); // Ensure error state is cleared
         } else {
           console.error("Firestore useDoc error:", err);
           setError(err);
         }
         
+        // Ensure state transition to non-loading even on error
         setData(null);
         setIsLoading(false);
       }

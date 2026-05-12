@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -6,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { MapPin, Check, Loader2 } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserCardProps {
@@ -18,6 +19,11 @@ interface UserCardProps {
     };
     initialIsFollowing: boolean;
 }
+
+/**
+ * @fileOverview Individual user connection card with high-performance follow logic.
+ * Handles immediate UI feedback and resilient dual-write sync to Firestore.
+ */
 
 export function UserCard({ user, initialIsFollowing }: UserCardProps) {
     const { user: currentUser, firestore } = useFirebase();
@@ -31,48 +37,51 @@ export function UserCard({ user, initialIsFollowing }: UserCardProps) {
         setIsFollowing(initialIsFollowing);
     }, [initialIsFollowing]);
 
-    const handleFollow = async () => {
+    const handleFollowToggle = async () => {
         if (!currentUser) {
             toast({ variant: 'destructive', title: 'Login required', description: 'Please sign in to follow members.' });
             return;
         }
 
-        if (!firestore || isLoading || isFollowing) return;
+        if (!firestore || isLoading) return;
 
-        // Step (2): Change state immediately
         setIsLoading(true);
-        const originalState = isFollowing;
-        setIsFollowing(true);
-
+        const nextState = !isFollowing;
+        
         try {
-            // Step (3): Update Firestore correctly
             const myFollowingDoc = doc(firestore, 'users', currentUser.uid, 'following', user.id);
             const theirFollowersDoc = doc(firestore, 'users', user.id, 'followers', currentUser.uid);
             
-            const timestamp = serverTimestamp();
-            
-            // Atomic writes for consistency
-            await Promise.all([
-                setDoc(myFollowingDoc, { 
-                    followedAt: timestamp, 
-                    name: user.displayName,
-                    avatarUrl: user.avatarUrl 
-                }),
-                setDoc(theirFollowersDoc, { 
-                    followedAt: timestamp, 
-                    name: currentUser.displayName, 
-                    avatarUrl: currentUser.photoURL 
-                })
-            ]);
+            if (nextState) {
+                const timestamp = serverTimestamp();
+                // Atomic writes for consistency
+                await Promise.all([
+                    setDoc(myFollowingDoc, { 
+                        followedAt: timestamp, 
+                        name: user.displayName,
+                        avatarUrl: user.avatarUrl 
+                    }),
+                    setDoc(theirFollowersDoc, { 
+                        followedAt: timestamp, 
+                        name: currentUser.displayName, 
+                        avatarUrl: currentUser.photoURL 
+                    })
+                ]);
+                toast({ title: `Following ${user.displayName}! 🌿` });
+            } else {
+                await Promise.all([
+                    deleteDoc(myFollowingDoc),
+                    deleteDoc(theirFollowersDoc)
+                ]);
+                toast({ title: `Unfollowed ${user.displayName}` });
+            }
 
-            toast({ title: `Following ${user.displayName}! 🌿` });
+            setIsFollowing(nextState);
         } catch (error) {
-            // Step (1): Proper error handling
-            console.error('Error following user:', error);
-            setIsFollowing(originalState); // Revert UI
+            console.error('Error toggling follow:', error);
             toast({ 
                 variant: 'destructive', 
-                title: "Follow failed", 
+                title: "Action failed", 
                 description: "We couldn't process your request. Please check your connection." 
             });
         } finally {
@@ -86,8 +95,8 @@ export function UserCard({ user, initialIsFollowing }: UserCardProps) {
                 <AvatarImage src={user.avatarUrl} />
                 <AvatarFallback>{user.displayName?.[0]}</AvatarFallback>
             </Avatar>
-            <div className="space-y-0.5">
-                <p className="text-xs font-black uppercase tracking-tighter truncate w-full px-2">{user.displayName}</p>
+            <div className="space-y-0.5 w-full">
+                <p className="text-xs font-black uppercase tracking-tighter truncate px-1">{user.displayName}</p>
                 <p className="text-[9px] text-muted-foreground font-bold uppercase opacity-60 flex items-center justify-center gap-1">
                     <MapPin className="h-2 w-2" /> {user.location}
                 </p>
@@ -95,9 +104,12 @@ export function UserCard({ user, initialIsFollowing }: UserCardProps) {
             <Button 
                 size="sm" 
                 variant={isFollowing ? "outline" : "default"} 
-                className={cn("w-full rounded-xl h-8 font-black uppercase text-[9px] tracking-widest mt-1", isFollowing && "border-primary text-primary hover:bg-primary/5")}
-                onClick={handleFollow}
-                disabled={isLoading || isFollowing}
+                className={cn(
+                    "w-full rounded-xl h-8 font-black uppercase text-[9px] tracking-widest mt-1 transition-all", 
+                    isFollowing && "border-primary/40 text-primary hover:bg-primary/5"
+                )}
+                onClick={handleFollowToggle}
+                disabled={isLoading}
             >
                 {isLoading ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

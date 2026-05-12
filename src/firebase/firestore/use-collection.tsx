@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -80,12 +81,12 @@ export function useCollection<T = any>(
               : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
 
           console.warn(`[Firestore Dev] Permission Denied for path: ${path}. Ensure rules allow public access during development.`);
-          setError(null); // Ensure error state is cleared to prevent crash
         } else {
           console.error("Firestore useCollection error:", err);
           setError(err);
         }
         
+        // Ensure state transition to non-loading even on error
         setData(null);
         setIsLoading(false);
       }

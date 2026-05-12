@@ -35,7 +35,6 @@ export default async function Home({
   searchParams: Promise<{ query?: string; subCategory?: string; country?: string; city?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const searchQuery = resolvedParams.query || "";
   
   const newsItems = [
     "Regional Expansion: Simu Ze2 is now active in Tanzania, Kenya, and Uganda! 🌍",
@@ -44,7 +43,7 @@ export default async function Home({
   ];
 
   return (
-    <div className="container py-8 space-y-12">
+    <div className="container py-8 space-y-12 pb-24">
       <div className="-mx-4 -mt-8 mb-8">
         <TickerTape items={newsItems} variant="primary" />
       </div>
