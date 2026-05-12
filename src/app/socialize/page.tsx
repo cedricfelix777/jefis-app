@@ -11,7 +11,6 @@ import {
     MapPin, 
     Users, 
     Handshake, 
-    UserPlus, 
     Check, 
     Loader2, 
     Sparkles, 
