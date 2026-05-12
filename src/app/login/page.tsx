@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -11,15 +12,16 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth, useUser, useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { useAuth, useUser, useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
-import { doc, serverTimestamp } from "firebase/firestore";
+import { doc, serverTimestamp, collection } from "firebase/firestore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -32,18 +34,43 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  const getIpAddress = async () => {
+    try {
+      const response = await fetch('https://api.ipify.org?format=json');
+      const data = await response.json();
+      return data.ip;
+    } catch {
+      return 'unknown';
+    }
+  };
+
+  const logActivity = async (userId: string, status: 'success' | 'failed') => {
+    if (!firestore) return;
+    const ip = await getIpAddress();
+    await addDocumentNonBlocking(collection(firestore, 'login_activity'), {
+      userId,
+      status,
+      ipAddress: ip,
+      userAgent: typeof window !== 'undefined' ? navigator.userAgent : 'unknown',
+      timestamp: serverTimestamp(),
+    });
+  };
+
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!auth) return;
     setIsLoading(true);
     
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      // Set a dummy cookie for the middleware prototype
+      const res = await signInWithEmailAndPassword(auth, email, password);
+      // Set session cookie for middleware
       document.cookie = "session=true; path=/";
+      await logActivity(res.user.uid, 'success');
+      
       router.push("/");
-      toast({ title: "Welcome back to the Jefis ecosystem! 🌿" });
+      toast({ title: "Welcome back to Jefis! 🌿" });
     } catch (error: any) {
+      await logActivity(email, 'failed'); // Log failed attempt using email as placeholder ID
       toast({ variant: 'destructive', title: "Login Failed", description: "Invalid email or password." });
     } finally {
       setIsLoading(false);
@@ -58,15 +85,17 @@ export default function LoginPage() {
       const user = result.user;
       
       const userDocRef = doc(firestore, 'users', user.uid);
-      await setDocumentNonBlocking(userDocRef, {
+      await addDocumentNonBlocking(collection(firestore, 'users'), {
         id: user.uid,
         displayName: user.displayName,
         email: user.email,
         profilePictureUrl: user.photoURL,
         createdAt: serverTimestamp(),
-      }, { merge: true });
+      });
 
       document.cookie = "session=true; path=/";
+      await logActivity(user.uid, 'success');
+      
       router.push("/");
       toast({ title: "Successfully logged in to Jefis ✨" });
     } catch (error) {
@@ -119,8 +148,4 @@ export default function LoginPage() {
       </Card>
     </div>
   );
-}
-
-function Loader2({ className }: any) {
-    return <svg className={cn("animate-spin h-8 w-8 text-primary", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }

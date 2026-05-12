@@ -17,6 +17,7 @@ import { ChatbotWidget } from '@/components/chatbot-widget';
 import { CallProvider } from '@/components/call-provider';
 import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
+import { LoginAlert } from '@/components/login-alert';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -90,6 +91,7 @@ export default function RootLayout({
                 <ComplianceProvider>
                   <ServiceWorkerRegistrar />
                   <CallProvider />
+                  <LoginAlert />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
                     <SiteHeader />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">

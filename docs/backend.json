@@ -24,6 +24,17 @@
         "deviceInfo": { "type": "string" }
       }
     },
+    "LoginActivity": {
+      "title": "LoginActivity",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "timestamp": { "type": "object" },
+        "ipAddress": { "type": "string" },
+        "userAgent": { "type": "string" },
+        "status": { "type": "string", "enum": ["success", "failed"] }
+      }
+    },
     "Seller": {
       "title": "Seller",
       "type": "object",
@@ -81,6 +92,7 @@
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
       { "path": "/userAgreements/{userId}", "definition": { "entityName": "UserAgreement" } },
+      { "path": "/login_activity/{activityId}", "definition": { "entityName": "LoginActivity" } },
       { "path": "/sellers/{sellerId}", "definition": { "entityName": "Seller" } },
       { "path": "/sellers/{sellerId}/reviews/{reviewId}", "definition": { "entityName": "Review" } },
       { "path": "/reels/{reelId}", "definition": { "entityName": "Reel" } },
