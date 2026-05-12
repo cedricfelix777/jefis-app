@@ -10,6 +10,7 @@ import Link from 'next/link';
 
 /**
  * @fileOverview Landing page for the email verification link.
+ * Automatically initiates validation via the Jefis Admin API.
  */
 
 export default function VerifyEmailPage({ params }: { params: Promise<{ userId: string }> }) {

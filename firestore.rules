@@ -10,16 +10,36 @@ service cloud.firestore {
      * =========================================================================
      */
 
+    // Helper to check if a user is verified
+    function isVerified() {
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.emailVerified == true;
+    }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
     match /userAgreements/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
       // Dev override for initial setup
       allow read, write: if true;
     }
 
+    // Listings and Social Posts require verification for writing
+    match /phoneListings/{itemId} {
+      allow read: if true;
+      allow write: if isVerified();
+    }
+
+    match /socialPosts/{postId} {
+      allow read: if true;
+      allow write: if isVerified();
+    }
+
     match /reports/{reportId} {
-      // Allow users to create reports, and admins (to be defined) to read them
       allow create: if request.auth != null;
-      allow read: if false; // Only admin accessible in production
+      allow read: if false; 
       allow write: if true; // Dev override
     }
 

@@ -56,10 +56,8 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Update Firebase Auth profile
       await updateProfile(user, { displayName: name });
 
-      // Create user document in Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
       setDocumentNonBlocking(userDocRef, {
         id: user.uid,
@@ -72,7 +70,6 @@ export default function SignupPage() {
         identityStatus: 'pending'
       }, {});
 
-      // Record User Agreement
       const agreementRef = doc(firestore, 'userAgreements', user.uid);
       setDocumentNonBlocking(agreementRef, {
         userId: user.uid,
@@ -84,7 +81,7 @@ export default function SignupPage() {
         deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : "unknown"
       }, {});
 
-      // Dispatch Verification Email
+      // Dispatch branded verification email
       await sendVerificationEmail(email, user.uid);
 
       toast({
@@ -123,7 +120,6 @@ export default function SignupPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
       
-      // Create user document in Firestore (merge to be safe)
       const userDocRef = doc(firestore, 'users', user.uid);
       setDocumentNonBlocking(userDocRef, {
         id: user.uid,
@@ -134,7 +130,6 @@ export default function SignupPage() {
         emailVerified: user.emailVerified || false,
       }, { merge: true });
 
-      // Record User Agreement
       const agreementRef = doc(firestore, 'userAgreements', user.uid);
       setDocumentNonBlocking(agreementRef, {
         userId: user.uid,
