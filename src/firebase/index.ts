@@ -27,9 +27,10 @@ export function initializeFirebase() {
       firebaseApp = initializeApp(firebaseConfig);
     }
 
-    // Configure Firestore for better connectivity in restrictive environments (Proxies/Cloud Workstations)
+    // Configure Firestore for maximum connectivity in restrictive environments (Proxies/Cloud Workstations)
+    // Using forced long polling to prevent "Could not reach backend" timeouts.
     initializeFirestore(firebaseApp, {
-      experimentalAutoDetectLongPolling: true,
+      experimentalForceLongPolling: true,
     });
 
     return getSdks(firebaseApp);
