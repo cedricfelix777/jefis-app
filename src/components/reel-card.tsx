@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -91,7 +92,10 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user) return toast({ title: "Please login to like." });
+        if (!user) {
+            toast({ title: "Please login to interact! 🌿" });
+            return;
+        }
         if (!firestore || !reel.id) return;
 
         const reelRef = doc(firestore, 'reels', reel.id);
@@ -115,7 +119,10 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleComment = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!user) return toast({ title: "Please login to comment." });
+        if (!user) {
+            toast({ title: "Please login to comment!" });
+            return;
+        }
         if (!commentText.trim() || !commentsRef) return;
 
         try {
@@ -147,7 +154,7 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleShare = (platform: string) => {
         const url = window.location.origin + '/reels?id=' + reel.id;
-        const text = `Check out this 9:16 reel from ${reel.sellerName} on Simu Ze2!`;
+        const text = `Check out this 9:16 reel from ${reel.sellerName || reel.user?.name} on Simu Ze2!`;
         
         switch (platform) {
             case 'copy':
@@ -161,16 +168,30 @@ export function ReelCard({ reel }: ReelCardProps) {
                 window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
                 break;
         }
-        if (firestore) updateDoc(doc(firestore, 'reels', reel.id), { shares: increment(1) });
+        if (firestore && reel.id) updateDoc(doc(firestore, 'reels', reel.id), { shares: increment(1) }).catch(() => {});
     };
 
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
+        
         const handleTimeUpdate = () => setProgress((video.currentTime / video.duration) * 100);
+        const handlePlay = () => setIsPlaying(true);
+        const handlePause = () => setIsPlaying(false);
+
         video.addEventListener('timeupdate', handleTimeUpdate);
-        return () => video.removeEventListener('timeupdate', handleTimeUpdate);
+        video.addEventListener('play', handlePlay);
+        video.addEventListener('pause', handlePause);
+        
+        return () => {
+            video.removeEventListener('timeupdate', handleTimeUpdate);
+            video.removeEventListener('play', handlePlay);
+            video.removeEventListener('pause', handlePause);
+        };
     }, []);
+
+    const sellerName = reel.sellerName || reel.user?.name || "Community Member";
+    const sellerAvatar = reel.sellerAvatar || reel.user?.avatarUrl || "";
 
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center">
@@ -202,14 +223,14 @@ export function ReelCard({ reel }: ReelCardProps) {
 
             <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10 pointer-events-none">
                 <div className="flex flex-col gap-3 max-w-[85%] pointer-events-auto">
-                    <Link href={`/profile/${reel.sellerId}`} className="flex items-center gap-3 w-fit group">
+                    <Link href={`/profile/${reel.sellerId || reel.userId}`} className="flex items-center gap-3 w-fit group">
                         <Avatar className="h-12 w-12 border-2 border-primary shadow-lg">
-                            <AvatarImage src={reel.sellerAvatar} />
-                            <AvatarFallback>{reel.sellerName?.[0]}</AvatarFallback>
+                            <AvatarImage src={sellerAvatar} />
+                            <AvatarFallback>{sellerName[0]}</AvatarFallback>
                         </Avatar>
-                        <span className="font-black text-sm text-white tracking-tight group-hover:text-primary transition-colors">{reel.sellerName}</span>
+                        <span className="font-black text-sm text-white tracking-tight group-hover:text-primary transition-colors">{sellerName}</span>
                     </Link>
-                    <h3 className="font-bold text-white text-lg leading-tight">{reel.title}</h3>
+                    <h3 className="font-bold text-white text-lg leading-tight">{reel.title || reel.caption}</h3>
                     <p className="text-sm text-white/80 line-clamp-2">{reel.description}</p>
                 </div>
             </div>
@@ -228,7 +249,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                             <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10 shadow-2xl">
                                 <MessageCircle className="h-6 w-6" />
                             </Button>
-                            <span className="text-[10px] font-black text-white uppercase">{reel.comments || 0}</span>
+                            <span className="text-[10px] font-black text-white uppercase">{reel.commentsCount || 0}</span>
                         </div>
                     </SheetTrigger>
                     <SheetContent side="bottom" className={cn("h-[80vh] flex flex-col rounded-t-[2.5rem] border-none transition-all duration-700", currentTheme.container)}>
@@ -261,6 +282,9 @@ export function ReelCard({ reel }: ReelCardProps) {
                                         </div>
                                     </div>
                                 ))}
+                                {(!comments || comments.length === 0) && (
+                                    <div className="py-20 text-center opacity-30 italic">No comments yet.</div>
+                                )}
                             </div>
                         </ScrollArea>
                         <div className={cn("p-4 border-t pb-10 transition-colors duration-500", currentTheme.header)}>

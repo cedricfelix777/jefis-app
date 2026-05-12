@@ -7,11 +7,13 @@ import { collection, query, orderBy, limit } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { allReels as fallbackReels } from "@/lib/reels-data";
+import { useMemo } from "react";
 
 /**
  * @fileOverview Immersive Reels Feed.
- * Displays a vertical 9:16 infinite-scrolling video feed from Firestore.
- * TEMPORARY: Unrestricted public access for development.
+ * Displays a vertical 9:16 infinite-scrolling video feed.
+ * Features a fallback to static data during development if Firestore is empty.
  */
 
 export default function ReelsPage() {
@@ -27,7 +29,14 @@ export default function ReelsPage() {
         );
     }, [firestore]);
 
-    const { data: liveReels, isLoading, error } = useCollection(reelsQuery);
+    const { data: dbReels, isLoading, error } = useCollection(reelsQuery);
+
+    // Combine Firestore reels with static fallbacks for a full feed during development
+    const reels = useMemo(() => {
+        if (!dbReels || dbReels.length === 0) return fallbackReels;
+        // Merge them but prioritize live ones
+        return [...dbReels, ...fallbackReels];
+    }, [dbReels]);
 
     if (error) {
         return (
@@ -43,7 +52,7 @@ export default function ReelsPage() {
     return (
         <div className="relative -mt-40 h-[calc(100vh-4rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black shadow-2xl border-x border-white/5 z-0">
             {/* Immersive Top Badge */}
-            <div className="absolute top-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
+            <div className="absolute top-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Live Stream</span>
             </div>
@@ -56,7 +65,7 @@ export default function ReelsPage() {
 
             {/* Vertical Scroll Container */}
             <div className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full">
-                {isLoading ? (
+                {isLoading && (!reels || reels.length === 0) ? (
                     <div className="h-full flex flex-col items-center justify-center text-white gap-6">
                         <div className="relative">
                             <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -64,9 +73,9 @@ export default function ReelsPage() {
                         </div>
                         <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning In</p>
                     </div>
-                ) : liveReels && liveReels.length > 0 ? (
-                    liveReels.map(reel => (
-                        <div key={`reel-${reel.id}`} className="h-full w-full snap-start snap-always flex-shrink-0">
+                ) : reels && reels.length > 0 ? (
+                    reels.map((reel, idx) => (
+                        <div key={`reel-${reel.id}-${idx}`} className="h-full w-full snap-start snap-always flex-shrink-0">
                             <ReelCard reel={reel} />
                         </div>
                     ))
