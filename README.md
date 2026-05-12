@@ -21,8 +21,9 @@ To make all features work, ensure the following are enabled in your [Firebase Co
 - [ ] Enable for **Media Uploads** (Images, Videos, Reels).
 
 ### 5. Cloud Messaging (FCM)
-- [ ] Enable FCM API.
-- [ ] Generate **Web Push (VAPID)** key.
+- [ ] Enable FCM API in the Google Cloud Console if prompted.
+- [ ] **Generate Web Push (VAPID) key**:
+    - Settings > Cloud Messaging > Web Push certificates > Generate Key Pair.
 - [ ] Add the key to `.env` as `NEXT_PUBLIC_VAPID_KEY`.
 
 ## 🛠️ Tech Stack
