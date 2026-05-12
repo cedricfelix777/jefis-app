@@ -14,7 +14,7 @@ import {
     ArrowLeft, 
     Send, 
     Search, 
-    MoreVertical,
+    EllipsisVertical,
     Plus,
     MapPin,
     ImageIcon,
@@ -233,7 +233,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon"><MoreVertical className={cn("h-5 w-5", currentTheme.textMain)}/></Button>
+                            <Button variant="ghost" size="icon"><EllipsisVertical className={cn("h-5 w-5", currentTheme.textMain)}/></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-60 rounded-[1.5rem] p-2">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Context Options</DropdownMenuLabel>

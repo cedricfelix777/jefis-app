@@ -1,4 +1,3 @@
-
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";

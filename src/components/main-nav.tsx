@@ -1,7 +1,6 @@
-
 import * as React from "react";
 import Link from "next/link";
-import { MoreVertical, Bookmark, Shield, UserCircle, Settings } from "lucide-react";
+import { EllipsisVertical, Bookmark, Shield, UserCircle, Settings } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -17,7 +16,7 @@ export function MainNav() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon">
-          <MoreVertical className="h-6 w-6" />
+          <EllipsisVertical className="h-6 w-6" />
           <span className="sr-only">Open main menu</span>
         </Button>
       </DropdownMenuTrigger>

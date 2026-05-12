@@ -5,7 +5,7 @@ service cloud.firestore {
     
     /**
      * =========================================================================
-     * OPEN DEVELOPMENT MODE SECURITY RULES (REINFORCED)
+     * OPEN DEVELOPMENT MODE SECURITY RULES
      * =========================================================================
      * 
      * [STATUS]: FULLY PERMISSIVE
@@ -13,10 +13,7 @@ service cloud.firestore {
      * These rules allow ANYONE (authenticated or not) to read and write to any 
      * document or sub-collection in the database. 
      * 
-     * This recursive wildcard covers all paths like:
-     * - /phoneListings/*
-     * - /reels/{id}/comments/*
-     * - /users/*
+     * WARNING: Replace with restricted, authenticated rules before publishing.
      */
 
     match /{document=**} {

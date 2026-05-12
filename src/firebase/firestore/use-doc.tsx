@@ -60,8 +60,8 @@ export function useDoc<T = any>(
       (err: FirestoreError) => {
         // Log as warning during dev to prevent fatal Next.js overlay
         if (err.code === 'permission-denied') {
-          console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}.`);
-          setError(null);
+          console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}. Check your firestore.rules.`);
+          setError(null); // Ensure error state is cleared
         } else {
           console.error("Firestore useDoc error:", err);
           setError(err);

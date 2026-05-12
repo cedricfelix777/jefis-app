@@ -79,8 +79,8 @@ export function useCollection<T = any>(
               ? (memoizedTargetRefOrQuery as CollectionReference).path
               : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
 
-          console.warn(`[Firestore Dev] Permission Denied for path: ${path}. Rules might still be propagating.`);
-          setError(null); 
+          console.warn(`[Firestore Dev] Permission Denied for path: ${path}. Ensure rules allow public access during development.`);
+          setError(null); // Ensure error state is cleared to prevent crash
         } else {
           console.error("Firestore useCollection error:", err);
           setError(err);

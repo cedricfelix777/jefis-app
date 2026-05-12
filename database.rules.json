@@ -5,8 +5,6 @@
      * 
      * Allows anyone to read and write to the entire database.
      * Required for testing Live Auctions and Multiplayer Games during development.
-     * 
-     * WARNING: Replace with authenticated rules before publishing.
      */
     ".read": true,
     ".write": true
