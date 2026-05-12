@@ -1,4 +1,3 @@
-
 'use client';
     
 import { useState, useEffect } from 'react';
@@ -30,9 +29,7 @@ export interface UseDocResult<T> {
 export function useDoc<T = any>(
   memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
 ): UseDocResult<T> {
-  type StateDataType = WithId<T> | null;
-
-  const [data, setData] = useState<StateDataType>(null);
+  const [data, setData] = useState<WithId<T> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
@@ -61,7 +58,7 @@ export function useDoc<T = any>(
       (err: FirestoreError) => {
         // Log as warning during dev to prevent fatal Next.js overlay
         if (err.code === 'permission-denied') {
-          console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}. Check your firestore.rules.`);
+          console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}. Check your rules.`);
         } else {
           console.error("Firestore useDoc error:", err);
           setError(err);

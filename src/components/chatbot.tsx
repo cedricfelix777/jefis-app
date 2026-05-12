@@ -13,6 +13,7 @@ import { doc } from "firebase/firestore";
 import { useChatStore, type ChatMessage } from "@/lib/store";
 
 export function Chatbot() {
+  const [isMounted, setIsMounted] = useState(false);
   const { user, firestore } = useFirebase();
   const { 
     sessions, 
@@ -27,6 +28,10 @@ export function Chatbot() {
   const [isLoading, setIsLoading] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const currentSession = sessions.find(s => s.id === currentSessionId);
   const messages = currentSession?.messages || [];
@@ -105,6 +110,13 @@ export function Chatbot() {
     setCurrentSessionId(null);
     setShowHistory(false);
   };
+
+  // Prevent hydration mismatch for persisted store state
+  if (!isMounted) return (
+    <div className="h-full w-full flex items-center justify-center bg-background">
+        <Loader2 className="animate-spin text-primary opacity-20" />
+    </div>
+  );
 
   return (
     <div className="h-full flex flex-row bg-background relative overflow-hidden">

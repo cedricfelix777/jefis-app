@@ -4,7 +4,7 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon } from "lucide-react";
+import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -177,15 +177,15 @@ export default function MessagesPage() {
 
                 <TabsContent value="messages" className="mt-4 space-y-4">
                     <SearchInput value={searchQuery} onChange={setSearchQuery}/>
-                    <div className="divide-y border rounded-lg bg-card">
+                    <div className="divide-y border rounded-lg bg-card overflow-hidden">
                         {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<MessagesSquare/>} text="No recent chats."/>}
                     </div>
                 </TabsContent>
 
                 <TabsContent value="groups" className="mt-4 space-y-4">
                     <SearchInput value={searchQuery} onChange={setSearchQuery}/>
-                    <div className="divide-y border rounded-lg bg-card">
-                        {filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<Shield/>} text="No groups yet."/>}
+                    <div className="divide-y border rounded-lg bg-card overflow-hidden">
+                        {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<Shield/>} text="No groups yet."/>}
                     </div>
                 </TabsContent>
 
@@ -193,7 +193,7 @@ export default function MessagesPage() {
             </Tabs>
 
             <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
-                <DialogContent>
+                <DialogContent className="rounded-[2rem]">
                     <DialogHeader><DialogTitle>Create Group</DialogTitle></DialogHeader>
                     <div className="space-y-4 py-4">
                         <div className="space-y-2"><Label>Name</Label><Input value={newGroupName} onChange={e => setNewGroupName(e.target.value)} placeholder="Group Name"/></div>
@@ -204,7 +204,7 @@ export default function MessagesPage() {
                             </RadioGroup>
                         </div>
                     </div>
-                    <DialogFooter><Button onClick={handleCreateGroup}>Create</Button></DialogFooter>
+                    <DialogFooter><Button onClick={handleCreateGroup} className="rounded-xl w-full">Create</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
@@ -212,39 +212,48 @@ export default function MessagesPage() {
 }
 
 function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => setIsMounted(true), []);
+
     const otherId = convo.participants?.find(p => p !== userId) || '';
     const details = convo.participantDetails?.[otherId] || {};
+    
     return (
         <Link href={`/messages/${convo.id}`} className="block hover:bg-muted/50 p-4 transition-colors">
             <div className="flex items-center gap-4">
                 <div className="relative">
-                    <Avatar className="h-12 w-12 border">
+                    <Avatar className="h-12 w-12 border shadow-sm">
                         <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/><AvatarFallback>{convo.isGroup ? <Shield/> : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
                     </Avatar>
                     {convo.mode === 'meeting' && <span className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full"><Zap className="h-2 w-2 text-white fill-current animate-pulse"/></span>}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-start">
-                        <h3 className="font-semibold truncate">{convo.isGroup ? convo.groupName : details.displayName}</h3>
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                          {convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : ''}
+                        <h3 className="font-bold text-sm truncate">{convo.isGroup ? convo.groupName : details.displayName}</h3>
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap opacity-60">
+                          {isMounted && convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : '...'}
                         </span>
                     </div>
-                    <p className="text-sm text-muted-foreground truncate">{convo.lastMessage}</p>
+                    <p className="text-xs text-muted-foreground truncate opacity-80 mt-0.5">{convo.lastMessage}</p>
                 </div>
+                {convo.unreadCount && convo.unreadCount > 0 && (
+                    <div className="h-5 w-5 bg-primary rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-lg">
+                        {convo.unreadCount}
+                    </div>
+                )}
             </div>
         </Link>
     )
 }
 
 function SearchInput({ value, onChange }: any) {
-    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none"/></div>
+    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none h-11"/></div>
 }
 
 function EmptyState({ icon, text }: { icon: React.ReactNode, text: string }) {
-    return <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2"><div className="opacity-20 scale-150">{icon}</div><p className="text-sm italic">{text}</p></div>
+    return <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2"><div className="opacity-10 scale-[2]">{icon}</div><p className="text-sm italic font-medium">{text}</p></div>
 }
 
 function ChatSkeleton() {
-    return <div className="p-4 space-y-4">{[1,2].map(i => <div key={i} className="flex gap-4"><Skeleton className="h-12 w-12 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/4"/><Skeleton className="h-4 w-3/4"/></div></div>)}</div>
+    return <div className="p-4 space-y-6">{[1,2,3].map(i => <div key={i} className="flex gap-4"><Skeleton className="h-12 w-12 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/4"/><Skeleton className="h-3 w-3/4"/></div></div>)}</div>
 }
