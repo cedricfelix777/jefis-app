@@ -1,6 +1,6 @@
-
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Popover,
   PopoverContent,
@@ -22,12 +22,22 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export function LifestyleWidget() {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!isMounted) return null;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           variant="default"
-          className="h-14 w-14 rounded-full shadow-2xl bg-primary text-primary-foreground border-4 border-background animate-in zoom-in"
+          className={cn(
+            "h-14 w-14 rounded-full shadow-2xl bg-primary text-primary-foreground border-4 border-background animate-in zoom-in"
+          )}
         >
           <Sparkles className="h-7 w-7" />
           <span className="sr-only">Open Lifestyle Tools</span>

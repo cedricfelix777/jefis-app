@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   Popover,
   PopoverContent,
@@ -10,6 +11,14 @@ import { Bot } from 'lucide-react';
 import { Chatbot } from './chatbot';
 
 export function ChatbotWidget() {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!isMounted) return null;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
