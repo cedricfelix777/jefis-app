@@ -15,6 +15,7 @@ import { SubCategoryNav } from '@/components/sub-category-nav';
 import { ChatbotWidget } from '@/components/chatbot-widget';
 import { CallProvider } from '@/components/call-provider';
 import { ShortcutProvider } from '@/components/shortcut-provider';
+import { ComplianceProvider } from '@/components/compliance-provider';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -105,24 +106,26 @@ export default function RootLayout({
         >
           <FirebaseClientProvider>
               <ShortcutProvider>
-                <ServiceWorkerRegistrar />
-                <CallProvider />
-                <div className="relative flex min-h-screen flex-col overflow-hidden">
-                  <SiteHeader />
-                  <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
-                    <CategoryNav />
-                    <SubCategoryNav />
+                <ComplianceProvider>
+                  <ServiceWorkerRegistrar />
+                  <CallProvider />
+                  <div className="relative flex min-h-screen flex-col overflow-hidden">
+                    <SiteHeader />
+                    <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
+                      <CategoryNav />
+                      <SubCategoryNav />
+                    </div>
+                    <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto">
+                      <SwipeWrapper>{children}</SwipeWrapper>
+                    </main>
+                    <div className="fixed bottom-20 right-4 z-40 flex flex-col gap-4">
+                      <ChatbotWidget />
+                      <LifestyleWidget />
+                    </div>
+                    <BottomNav />
                   </div>
-                  <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto">
-                    <SwipeWrapper>{children}</SwipeWrapper>
-                  </main>
-                  <div className="fixed bottom-20 right-4 z-40 flex flex-col gap-4">
-                    <ChatbotWidget />
-                    <LifestyleWidget />
-                  </div>
-                  <BottomNav />
-                </div>
-                <Toaster />
+                  <Toaster />
+                </ComplianceProvider>
               </ShortcutProvider>
           </FirebaseClientProvider>
         </ThemeProvider>
