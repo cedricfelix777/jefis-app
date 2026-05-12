@@ -1,9 +1,7 @@
-
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
-  // Forced reload triggered by updating configuration comment
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -34,6 +32,19 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXT_PUBLIC_VAPID_KEY: process.env.NEXT_PUBLIC_VAPID_KEY,
+  },
+  headers: async () => {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 's-maxage=1, stale-while-revalidate=59',
+          },
+        ],
+      },
+    ];
   },
 };
 
