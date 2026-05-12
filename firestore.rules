@@ -5,69 +5,21 @@ service cloud.firestore {
     
     /**
      * =========================================================================
-     * DEVELOPMENT MODE SECURITY RULES
+     * OPEN DEVELOPMENT MODE SECURITY RULES
      * =========================================================================
      * 
-     * [STATUS]: PERMISSIVE (DEVELOPMENT ONLY)
+     * [STATUS]: FULLY PERMISSIVE
      * 
-     * These rules allow anyone with your project ID to read and write to any 
-     * document in your Firestore database.
+     * These rules allow ANYONE (authenticated or not) to read and write to any 
+     * document in the database. This is intended ONLY for the current 
+     * development phase to prevent runtime crashes during testing.
      * 
-     * Use this ONLY for rapid prototyping and testing. This configuration is
-     * NOT SECURE and will allow malicious users to delete or modify your data.
-     * 
-     * [TODO]: Before deploying to production, replace the catch-all wildcard 
-     * below with restrictive rules based on 'request.auth != null'.
+     * [CRITICAL]: Before publishing or deploying to production, these MUST 
+     * be replaced with restrictive rules.
      */
 
-    // Catch-all: Allow read and write to all documents and sub-collections
     match /{document=**} {
       allow read, write: if true;
-    }
-
-    /**
-     * Explicit path documentation for key application features:
-     * - phoneListings: Marketplace data and user comments
-     * - reels: Vertical video feed and community engagement
-     * - chatrooms: 72-hour ephemeral discussion rooms
-     * - users: Basic and private user profile data
-     * - reports: Community moderation tracking
-     */
-    
-    match /phoneListings/{listingId} {
-      allow read, write: if true;
-      match /comments/{commentId} {
-        allow read, write: if true;
-      }
-    }
-
-    match /reels/{reelId} {
-      allow read, write: if true;
-      match /comments/{commentId} {
-        allow read, write: if true;
-      }
-      match /likes/{userId} {
-        allow read, write: if true;
-      }
-    }
-
-    match /chatrooms/{roomId} {
-      allow read, write: if true;
-      match /messages/{messageId} {
-        allow read, write: if true;
-        match /reactions/{userId} {
-          allow read, write: if true;
-        }
-      }
-    }
-
-    match /users/{userId} {
-      allow read, write: if true;
-      match /following/{followedId} { allow read, write: if true; }
-      match /followers/{followerId} { allow read, write: if true; }
-      match /tasks/{taskId} { allow read, write: if true; }
-      match /notes/{noteId} { allow read, write: if true; }
-      match /transactions/{transId} { allow read, write: if true; }
     }
   }
 }

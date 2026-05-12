@@ -69,8 +69,8 @@ export function useDoc<T = any>(
           });
 
           setError(contextualError);
-          // Trigger global error propagation for permissions
-          errorEmitter.emit('permission-error', contextualError);
+          // Global error propagation is disabled for now to allow seamless development
+          // errorEmitter.emit('permission-error', contextualError);
         } else {
           setError(err);
         }

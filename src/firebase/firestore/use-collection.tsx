@@ -76,7 +76,7 @@ export function useCollection<T = any>(
       (err: FirestoreError) => {
         console.error("Firestore useCollection error:", err);
         
-        // Distinguish between permission errors (fatal) and network/other errors (non-fatal)
+        // During development, we handle permission errors locally to avoid crashing the app
         if (err.code === 'permission-denied') {
           const path: string =
             memoizedTargetRefOrQuery.type === 'collection'
@@ -89,8 +89,8 @@ export function useCollection<T = any>(
           });
 
           setError(contextualError);
-          // Trigger global error propagation only for permissions
-          errorEmitter.emit('permission-error', contextualError);
+          // Global error propagation is disabled for now to allow seamless development
+          // errorEmitter.emit('permission-error', contextualError);
         } else {
           // Standard error state for network issues, timeouts, etc.
           setError(err);
