@@ -163,7 +163,6 @@ export default function SocializePage() {
         </div>
 
         <div className="space-y-12">
-            {/* Feed Section */}
             <div className="space-y-6">
                 {filteredPosts.length > 0 ? (
                     <>
@@ -182,7 +181,6 @@ export default function SocializePage() {
                 )}
             </div>
 
-            {/* Discovery Section */}
             <section className="space-y-6 pt-8 border-t">
                 <div className="flex items-center gap-2 mb-2 px-1">
                     <Sparkles className="h-5 w-5 text-primary animate-pulse" />

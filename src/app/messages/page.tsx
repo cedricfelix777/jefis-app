@@ -4,7 +4,7 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, MoreVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon } from "lucide-react";
+import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";

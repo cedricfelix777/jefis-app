@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -17,7 +16,7 @@ import {
     CornerDownRight, 
     MessageCircle,
     X,
-    MoreVertical,
+    EllipsisVertical,
     AlertCircle,
     ShieldCheck,
     Check
