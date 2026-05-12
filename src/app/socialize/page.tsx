@@ -14,7 +14,8 @@ import {
     Loader2, 
     Sparkles, 
     MessageSquare,
-    PlusCircle
+    PlusCircle,
+    EllipsisVertical
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
@@ -33,6 +34,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
+import { UserCard } from "@/components/UserCard";
 
 export default function SocializePage() {
     const searchParams = useSearchParams();
@@ -63,12 +65,12 @@ export default function SocializePage() {
         if (!user) return router.push('/login');
         if (!firestore) return;
 
-        const isFollowing = followingIds.includes(targetUser.id);
+        const isAlreadyFollowing = followingIds.includes(targetUser.id);
         const myFollowingDoc = doc(firestore, 'users', user.uid, 'following', targetUser.id);
         const theirFollowersDoc = doc(firestore, 'users', targetUser.id, 'followers', user.uid);
 
         try {
-            if (isFollowing) {
+            if (isAlreadyFollowing) {
                 await deleteDoc(myFollowingDoc);
                 await deleteDoc(theirFollowersDoc);
                 toast({ title: `Unfollowed ${targetUser.name}` });
@@ -198,9 +200,13 @@ export default function SocializePage() {
                             {suggestedUsers.map(suggested => (
                                 <UserCard 
                                     key={suggested.id} 
-                                    user={suggested} 
-                                    isFollowing={followingIds.includes(suggested.id)} 
-                                    onToggle={() => handleFollowToggle({ id: suggested.id, name: suggested.displayName })} 
+                                    user={{
+                                        id: suggested.id,
+                                        displayName: suggested.displayName,
+                                        avatarUrl: suggested.avatarUrl,
+                                        location: suggested.location
+                                    }} 
+                                    initialIsFollowing={followingIds.includes(suggested.id)} 
                                 />
                             ))}
                         </div>
@@ -257,30 +263,5 @@ export default function SocializePage() {
             }
         `}</style>
       </div>
-    );
-}
-
-function UserCard({ user, isFollowing, onToggle }: any) {
-    return (
-        <div className="min-w-[160px] max-w-[160px] bg-card border rounded-[2rem] p-5 flex flex-col items-center text-center gap-3 shadow-sm hover:shadow-md transition-shadow">
-            <Avatar className="h-16 w-16 border-2 border-primary/10">
-                <AvatarImage src={user.avatarUrl} />
-                <AvatarFallback>{user.displayName[0]}</AvatarFallback>
-            </Avatar>
-            <div className="space-y-0.5">
-                <p className="text-xs font-black uppercase tracking-tighter truncate w-full px-2">{user.displayName}</p>
-                <p className="text-[9px] text-muted-foreground font-bold uppercase opacity-60 flex items-center justify-center gap-1">
-                    <MapPin className="h-2 w-2" /> {user.location}
-                </p>
-            </div>
-            <Button 
-                size="sm" 
-                variant={isFollowing ? "outline" : "default"} 
-                className={cn("w-full rounded-xl h-8 font-black uppercase text-[9px] tracking-widest mt-1", isFollowing && "border-primary text-primary hover:bg-primary/5")}
-                onClick={onToggle}
-            >
-                {isFollowing ? <><Check className="h-3 w-3 mr-1"/> Following</> : 'Follow'}
-            </Button>
-        </div>
     );
 }
