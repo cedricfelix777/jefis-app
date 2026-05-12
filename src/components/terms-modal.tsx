@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState } from 'react';
-import { useFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp, doc } from 'firebase/firestore';
 import { 
   Dialog, 
   DialogContent, 
@@ -23,7 +24,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   Loader2,
-  Lock
+  Zap
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -34,10 +35,6 @@ interface TermsModalProps {
   userEmail: string;
 }
 
-/**
- * @fileOverview Mandatory Legal Compliance Modal for Jefis.
- * Features a two-step verification process for T&Cs and the Liability Disclaimer.
- */
 export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
   const { user, firestore } = useFirebase();
   const { toast } = useToast();
@@ -79,7 +76,9 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
         deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : 'unknown',
       };
 
-      await addDocumentNonBlocking(collection(firestore, 'userAgreements'), agreementData);
+      // Use setDoc with userId to ensure uniqueness per member
+      const agreementRef = doc(firestore, 'userAgreements', user.uid);
+      setDocumentNonBlocking(agreementRef, agreementData, {});
       
       toast({ 
         title: "Agreement Registered ✨", 
@@ -92,7 +91,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
       toast({ 
         variant: 'destructive', 
         title: "Compliance Error", 
-        description: "Failed to record your agreement. Please check your connection." 
+        description: "Failed to record your agreement. Please try again." 
       });
     } finally {
       setLoading(false);
@@ -102,13 +101,12 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
       <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-card">
-        {/* Step 1: Terms & Conditions */}
         {step === 'terms' && (
           <div className="animate-in fade-in slide-in-from-right-4 duration-500">
             <div className="bg-primary p-8 text-white text-center space-y-2">
               <FileText className="mx-auto h-12 w-12 mb-2" />
               <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Terms of Service</DialogTitle>
-              <DialogDescription className="text-white/80 font-medium">Please review our community standards and responsibilities.</DialogDescription>
+              <DialogDescription className="text-white/80 font-medium">Community standards and member responsibilities.</DialogDescription>
             </div>
             
             <div className="p-8 space-y-6">
@@ -116,27 +114,22 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
                 <div className="space-y-6 text-sm leading-relaxed text-foreground/80 font-medium">
                   <section>
                     <h3 className="font-black italic uppercase tracking-tighter text-lg text-primary mb-2">1. Acceptance of Terms</h3>
-                    <p>By signing in and using Jefis, you agree to comply with these Terms and Conditions. This is a legally binding agreement between you and the Jefis Ecosystem. If you do not agree, you must terminate your session immediately.</p>
+                    <p>By signing in and using Jefis, you agree to comply with these Terms and Conditions. This is a legally binding agreement. If you do not agree, you must terminate your session immediately.</p>
                   </section>
 
                   <section>
                     <h3 className="font-black italic uppercase tracking-tighter text-lg text-primary mb-2">2. User Responsibilities</h3>
-                    <p>You are responsible for keeping your login credentials private and secure. All activities that occur under your account are your sole responsibility. You ensure that all information provided to the ecosystem is accurate and truthful.</p>
+                    <p>You are responsible for keeping your login credentials private and secure. You ensure that all information provided to the ecosystem is accurate and truthful.</p>
                   </section>
 
                   <section>
                     <h3 className="font-black italic uppercase tracking-tighter text-lg text-primary mb-2">3. Prohibited Conduct</h3>
-                    <p>You agree NOT to: Upload illegal or harmful content; Harass or abuse other users; Engage in scams or deceptive practices; Share sexually inappropriate material; or attempt to exploit the application's infrastructure.</p>
+                    <p>You agree NOT to: Upload illegal content; Harass other users; Engage in scams; or attempt to exploit the platform infrastructure.</p>
                   </section>
 
                   <section>
-                    <h3 className="font-black italic uppercase tracking-tighter text-lg text-primary mb-2">4. Content Ownership</h3>
-                    <p>You retain ownership of content you create. By posting, you grant Jefis permission to store and display your content. We reserve the right to remove any content that violates these terms without prior notice.</p>
-                  </section>
-
-                  <section>
-                    <h3 className="font-black italic uppercase tracking-tighter text-lg text-primary mb-2">5. Limitation of Liability</h3>
-                    <p>We provide this service "AS IS" without warranties. To the fullest extent permitted by law, Jefis is not liable for indirect, incidental, or consequential damages resulting from user misconduct or technical issues.</p>
+                    <h3 className="font-black italic uppercase tracking-tighter text-lg text-primary mb-2">4. Limitation of Liability</h3>
+                    <p>Jefis is provided "AS IS". We are not liable for indirect damages resulting from user misconduct or technical issues.</p>
                   </section>
                 </div>
               </ScrollArea>
@@ -154,7 +147,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
               </div>
             </div>
 
-            <DialogFooter className="p-8 pt-0 flex-col sm:flex-row gap-4">
+            <DialogFooter className="p-8 pt-0">
               <Button 
                 onClick={handleAcceptTerms}
                 disabled={!termsChecked}
@@ -166,7 +159,6 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
           </div>
         )}
 
-        {/* Step 2: Safety Disclaimer */}
         {step === 'disclaimer' && (
           <div className="animate-in fade-in slide-in-from-right-4 duration-500">
             <div className="bg-[#A32D2D] p-8 text-white text-center space-y-2">
@@ -178,31 +170,19 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
             <div className="p-8 space-y-6">
               <ScrollArea className="h-[40vh] rounded-2xl border bg-red-50/30 p-6">
                 <div className="space-y-6 text-sm leading-relaxed text-foreground/80 font-medium">
-                  <div className="bg-red-50 border-l-4 border-[#A32D2D] p-4 rounded-r-xl">
-                    <p className="text-xs font-black text-[#A32D2D] uppercase tracking-widest mb-1 flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4" /> Liability Waiver
-                    </p>
-                    <p className="text-[#A32D2D] font-bold">Your safety and legal protection depends on reading this carefully.</p>
-                  </div>
-
                   <section>
                     <h3 className="font-black italic uppercase tracking-tighter text-lg text-[#A32D2D] mb-2">🚨 User Misconduct</h3>
-                    <p>We are NOT responsible for the conduct of other users. Jefis does not pre-screen users for criminal history. Any interactions, including fraud, scams, or harassment, are between users. You use this platform at your own risk.</p>
+                    <p>We are NOT responsible for the conduct of other users. Jefis does not pre-screen users for criminal history. Interactions are at your own risk.</p>
                   </section>
 
                   <section>
                     <h3 className="font-black italic uppercase tracking-tighter text-lg text-[#A32D2D] mb-2">🚨 Personal Safety</h3>
-                    <p>Meeting other users in person is at YOUR OWN RISK. Jefis cannot verify identities. We strongly recommend meeting in public places, informing others of your plans, and trusting your instincts. We are not liable for physical harm.</p>
+                    <p>Meeting users in person is at YOUR OWN RISK. Jefis cannot verify identities. We recommend meeting in public places and trusting your instincts.</p>
                   </section>
 
                   <section>
                     <h3 className="font-black italic uppercase tracking-tighter text-lg text-[#A32D2D] mb-2">🚨 Reporting Protocol</h3>
-                    <p>If you suspect criminal activity, abuse, or exploitation, you MUST report it to Jefis support and local law enforcement immediately. Failure to report does not make the platform liable for user-caused harm.</p>
-                  </section>
-                  
-                  <section>
-                    <h3 className="font-black italic uppercase tracking-tighter text-lg text-[#A32D2D] mb-2">🚨 No Personal Safety Guarantee</h3>
-                    <p>This is an online platform. We cannot protect you from physical harm or fraudulent behavior beyond digital restrictions. By clicking "Accept," you legally waive claims against Jefis for user misconduct.</p>
+                    <p>If you suspect criminal activity, you MUST report it to Jefis support and local authorities immediately.</p>
                   </section>
                 </div>
               </ScrollArea>
@@ -226,7 +206,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
                 disabled={!disclaimerChecked || loading}
                 className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-[#A32D2D] hover:bg-[#8B2626] gap-2"
               >
-                {loading ? <Loader2 className="animate-spin" /> : <><CheckCircle2 className="h-5 w-5" /> Confirm & Enter Ecosystem</>}
+                {loading ? <Loader2 className="animate-spin" /> : <><CheckCircle2 className="h-5 w-5" /> Confirm & Enter Jefis</>}
               </Button>
               <Button 
                 variant="ghost" 

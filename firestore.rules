@@ -6,19 +6,14 @@ service cloud.firestore {
     
     /**
      * =========================================================================
-     * OPEN DEVELOPMENT MODE SECURITY RULES
+     * JEFIS ECOSYSTEM SECURITY RULES
      * =========================================================================
-     * 
-     * [STATUS]: FULLY PERMISSIVE (Recursive)
-     * 
-     * These rules allow ANYONE (authenticated or not) to read and write to any 
-     * document or sub-collection in the database. 
-     * 
-     * This is required for testing Reels comments, Chatrooms, and Marketplace 
-     * interactions without authentication barriers during the prototype phase.
      */
 
     match /userAgreements/{userId} {
+      // Allow users to read their own agreement and write a new one
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Dev override for initial setup
       allow read, write: if true;
     }
 

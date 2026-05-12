@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
     default: 'Jefis | Digital Lifestyle Ecosystem',
     template: '%s | Jefis'
   },
-  description: 'Jefis is an all-in-one digital ecosystem for commerce, social interaction, gaming, and lifestyle management. Explore multi-category listings, immersive reels, and intelligent assistant features.',
+  description: 'Jefis is an all-in-one digital ecosystem for commerce, social interaction, gaming, and lifestyle management.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -49,26 +50,6 @@ export const metadata: Metadata = {
   },
   formatDetection: {
     telephone: false,
-  },
-  openGraph: {
-    type: 'website',
-    siteName: 'Jefis',
-    title: 'Jefis | Premium Digital Lifestyle Ecosystem',
-    description: 'Discover verified listings, join community discussions, and enjoy high-performance gaming in one unified platform.',
-    images: [
-      {
-        url: 'https://images.unsplash.com/photo-1592323360850-e317605f0526?w=1200&h=630&q=80',
-        width: 1200,
-        height: 630,
-        alt: 'Jefis Ecosystem Preview',
-      }
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Jefis | Digital Lifestyle Hub',
-    description: 'Elevate your daily digital experience with Jefis.',
-    images: ['https://images.unsplash.com/photo-1592323360850-e317605f0526?w=1200&h=630&q=80'],
   },
 };
 
