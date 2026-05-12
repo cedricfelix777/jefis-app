@@ -1,25 +1,14 @@
-
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null",
-    "auctions": {
-      "$auctionId": {
-        ".read": true,
-        ".write": "auth != null",
-        "current_bid": {
-          ".validate": "!data.exists() || (newData.isNumber() && newData.val() > data.val())"
-        },
-        "highest_bidder_id": {
-          ".validate": "newData.val() === auth.uid"
-        }
-      }
-    },
-    "games": {
-      "$gameId": {
-        ".read": "auth != null",
-        ".write": "auth != null"
-      }
-    }
+    /**
+     * DEVELOPMENT MODE REALTIME DATABASE RULES
+     * 
+     * Allows anyone to read and write to the entire database.
+     * Required for testing Live Auctions and Multiplayer Games during development.
+     * 
+     * WARNING: Replace with authenticated rules before publishing.
+     */
+    ".read": true,
+    ".write": true
   }
 }
