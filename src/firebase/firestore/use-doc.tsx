@@ -69,7 +69,7 @@ export function useDoc<T = any>(
           });
 
           setError(contextualError);
-          // Global error propagation is disabled for now to allow seamless development
+          // Global emission is disabled to prevent Unhandled Runtime Errors in dev mode
           // errorEmitter.emit('permission-error', contextualError);
         } else {
           setError(err);
