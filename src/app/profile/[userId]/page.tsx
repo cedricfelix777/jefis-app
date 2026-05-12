@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState, useRef } from 'react';
@@ -10,8 +9,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Loader2, Heart, Phone, Camera, Sparkles } from 'lucide-react';
+import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Loader2, Heart, Phone, Camera, Sparkles, Users, Video, LayoutGrid } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
+import { SocialPostCard } from '@/components/social-post-card';
+import { ReelCard } from '@/components/reel-card';
 import type { Product, Review, Seller } from '@/lib/data';
 import { VerificationBadge } from '@/components/verification-badge';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
@@ -38,6 +39,13 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
 
     const isOwner = currentUser?.uid === userId;
 
+    // Follow counts
+    const followersRef = useMemoFirebase(() => (firestore && userId ? collection(firestore, 'users', userId, 'followers') : null), [firestore, userId]);
+    const followingRef = useMemoFirebase(() => (firestore && userId ? collection(firestore, 'users', userId, 'following') : null), [firestore, userId]);
+    
+    const { data: followers } = useCollection(followersRef);
+    const { data: following } = useCollection(followingRef);
+
     const profile = useMemo(() => ({
         id: userId,
         displayName: userProfile?.displayName || dbSeller?.displayName || 'Merchant',
@@ -50,14 +58,29 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         joinedAt: userProfile?.createdAt?.toDate ? userProfile.createdAt.toDate() : (dbSeller?.joinedAt ? new Date(dbSeller.joinedAt) : null),
         hobbies: userProfile?.hobbies || '',
         other_contacts: userProfile?.other_contacts || '',
-        bio: userProfile?.bio_snippet || ''
+        bio: userProfile?.bio_snippet || '',
+        vibeStatus: userProfile?.vibeStatus || '',
+        emoji_status: userProfile?.emoji_status || '🌿'
     }), [userId, userProfile, dbSeller]);
 
+    // Data Queries
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        return query(collection(firestore, 'phoneListings'), where('userId', '==', userId));
+        return query(collection(firestore, 'phoneListings'), where('userId', '==', userId), orderBy('postedAt', 'desc'));
     }, [firestore, userId]);
     const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(listingsQuery);
+
+    const socialQuery = useMemoFirebase(() => {
+        if (!firestore || !userId) return null;
+        return query(collection(firestore, 'socialPosts'), where('userId', '==', userId), orderBy('createdAt', 'desc'));
+    }, [firestore, userId]);
+    const { data: socialPosts } = useCollection<any>(socialQuery);
+
+    const reelsQuery = useMemoFirebase(() => {
+        if (!firestore || !userId) return null;
+        return query(collection(firestore, 'reels'), where('userId', '==', userId), orderBy('createdAt', 'desc'));
+    }, [firestore, userId]);
+    const { data: reels } = useCollection<any>(reelsQuery);
 
     const reviewsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
@@ -88,15 +111,12 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
             const uploadResult = await uploadBytes(avatarRef, file);
             const downloadUrl = await getDownloadURL(uploadResult.ref);
 
-            // Update Auth Profile
             await updateProfile(currentUser, { photoURL: downloadUrl });
 
-            // Update Firestore User Doc
             if (userDocRef) {
                 await updateDoc(userDocRef, { profilePictureUrl: downloadUrl });
             }
 
-            // If seller doc exists, update it too for consistency
             if (sellerDocRef) {
                 await updateDoc(sellerDocRef, { avatarUrl: downloadUrl });
             }
@@ -110,7 +130,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         }
     };
 
-    if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
+    if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
     if (!userProfile && !dbSeller) return notFound();
 
     return (
@@ -168,12 +188,19 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                                 <Badge variant="outline" className="rounded-full gap-1 border-primary/20">
                                     <MapPin className="h-3 w-3" /> {profile.city}
                                 </Badge>
+                                {profile.vibeStatus && (
+                                    <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[10px] font-black uppercase italic flex items-center gap-1.5">
+                                        <span>{profile.emoji_status}</span>
+                                        <span>{profile.vibeStatus}</span>
+                                    </div>
+                                )}
                             </div>
                         </div>
-                        <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                            <StatBadge icon={<Star className="fill-yellow-500 text-yellow-500" />} label="Rating" value={`${profile.rating} (${profile.reviewCount})`} />
-                            <StatBadge icon={<ShoppingBag className="text-blue-500" />} label="Sales" value={profile.totalSales} />
-                            <StatBadge icon={<Clock className="text-muted-foreground" />} label="Member Since" value={profile.joinedAt ? format(profile.joinedAt, 'MMM yyyy') : 'Recently'} />
+                        <div className="flex flex-wrap justify-center md:justify-start gap-3">
+                            <StatBadge icon={<Star className="fill-yellow-500 text-yellow-500" />} label="Rating" value={`${profile.rating}`} />
+                            <StatBadge icon={<Users className="text-blue-500" />} label="Followers" value={followers?.length || 0} />
+                            <StatBadge icon={<UserPlus className="text-green-500" />} label="Following" value={following?.length || 0} />
+                            <StatBadge icon={<Clock className="text-muted-foreground" />} label="Joined" value={profile.joinedAt ? format(profile.joinedAt, 'MMM yyyy') : 'Recently'} />
                         </div>
                     </div>
                     <div className="flex gap-3">
@@ -193,16 +220,16 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                         <div className="space-y-4">
                             <div className="bg-background/40 p-5 rounded-[2rem] border border-white/50 shadow-inner">
                                 <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5"><Heart className="h-3 w-3" /> Passions & Hobbies</p>
-                                <p className="text-sm font-medium italic">"{profile.hobbies || 'Exploring life...'}"</p>
+                                <p className="text-sm font-medium italic">"{profile.hobbies || 'Exploring the Jefis ecosystem...'}"</p>
                             </div>
                             <div className="bg-background/40 p-5 rounded-[2rem] border border-white/50 shadow-inner">
                                 <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5"><Phone className="h-3 w-3" /> Extra Contact Info</p>
-                                <p className="text-sm font-bold">{profile.other_contacts || 'See primary contact options above'}</p>
+                                <p className="text-sm font-bold">{profile.other_contacts || 'See primary message options above'}</p>
                             </div>
                         </div>
                         <div className="bg-background/60 p-6 rounded-[2.5rem] border-2 border-dashed border-primary/10 flex items-center">
                             <p className="text-lg leading-relaxed font-medium text-foreground/80 italic">
-                                {profile.bio ? `"${profile.bio}"` : "This member is busy making moves and hasn't written their story yet."}
+                                {profile.bio ? `"${profile.bio}"` : "This member is active in the community but hasn't updated their story yet."}
                             </p>
                         </div>
                     </CardContent>
@@ -210,19 +237,69 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
             </Card>
 
             <Tabs defaultValue="listings" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto mb-10 h-14 rounded-full bg-muted/50 p-1">
-                    <TabsTrigger value="listings" className="rounded-full font-black uppercase tracking-tighter">Listings ({listings?.length || 0})</TabsTrigger>
-                    <TabsTrigger value="reviews" className="rounded-full font-black uppercase tracking-tighter">Reviews ({reviews?.length || 0})</TabsTrigger>
+                <TabsList className="flex h-14 bg-muted/50 p-1 rounded-full w-full max-w-2xl mx-auto mb-12">
+                    <TabsTrigger value="listings" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
+                        <ShoppingBag className="h-4 w-4" /> Listings ({listings?.length || 0})
+                    </TabsTrigger>
+                    <TabsTrigger value="social" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
+                        <LayoutGrid className="h-4 w-4" /> Social ({socialPosts?.length || 0})
+                    </TabsTrigger>
+                    <TabsTrigger value="reels" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
+                        <Video className="h-4 w-4" /> Reels ({reels?.length || 0})
+                    </TabsTrigger>
+                    <TabsTrigger value="reviews" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
+                        <Star className="h-4 w-4" /> Reviews ({reviews?.length || 0})
+                    </TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="listings">
+                <TabsContent value="listings" className="animate-in fade-in slide-in-from-bottom-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                         {listings?.map(l => <ProductCard key={l.id} product={l} />)}
-                        {(!listings || listings.length === 0) && <div className="col-span-full py-24 text-center italic opacity-30 font-bold">No active business listings yet.</div>}
+                        {(!listings || listings.length === 0) && (
+                            <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                                <ShoppingBag className="h-12 w-12 mx-auto opacity-10 mb-4" />
+                                <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No active business listings yet.</p>
+                            </div>
+                        )}
                     </div>
                 </TabsContent>
 
-                <TabsContent value="reviews" className="space-y-6">
+                <TabsContent value="social" className="animate-in fade-in slide-in-from-bottom-4">
+                    <div className="max-w-xl mx-auto space-y-8">
+                        {socialPosts?.map(post => <SocialPostCard key={post.id} post={post} />)}
+                        {(!socialPosts || socialPosts.length === 0) && (
+                            <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                                <LayoutGrid className="h-12 w-12 mx-auto opacity-10 mb-4" />
+                                <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No socializing posts shared yet.</p>
+                            </div>
+                        )}
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="reels" className="animate-in fade-in slide-in-from-bottom-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                        {reels?.map(reel => (
+                            <div key={reel.id} className="aspect-[9/16] rounded-3xl overflow-hidden bg-black relative group shadow-lg">
+                                <video src={reel.videoUrl} className="h-full w-full object-cover opacity-80" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                                <div className="absolute bottom-4 left-4 right-4">
+                                    <p className="text-white text-[10px] font-bold line-clamp-1 truncate">{reel.title}</p>
+                                </div>
+                                <Button variant="ghost" size="icon" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push('/reels')}>
+                                    <Video className="h-6 w-6 text-white" />
+                                </Button>
+                            </div>
+                        ))}
+                        {(!reels || reels.length === 0) && (
+                            <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                                <Video className="h-12 w-12 mx-auto opacity-10 mb-4" />
+                                <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No immersive reels published.</p>
+                            </div>
+                        )}
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="reviews" className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                     {reviews?.map(r => (
                         <Card key={r.id} className="rounded-3xl border-none shadow-lg bg-card p-8 group">
                             <div className="flex justify-between items-start mb-4">
@@ -242,7 +319,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                             <p className="text-sm font-medium italic opacity-80 leading-relaxed">"{r.text}"</p>
                         </Card>
                     ))}
-                    {(!reviews || reviews.length === 0) && <div className="py-24 text-center italic opacity-30 font-bold">No community reviews yet.</div>}
+                    {(!reviews || reviews.length === 0) && <div className="py-32 text-center italic opacity-30 font-bold uppercase text-sm tracking-widest">No ecosystem reviews yet.</div>}
                 </TabsContent>
             </Tabs>
         </div>
