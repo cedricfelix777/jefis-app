@@ -15,10 +15,8 @@ import {
     Check, 
     Loader2, 
     Sparkles, 
-    MoreVertical, 
     MessageSquare,
-    PlusCircle,
-    Zap
+    PlusCircle
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
