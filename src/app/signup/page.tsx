@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
+import { sendVerificationEmail } from "@/app/lib/email-service";
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
@@ -43,12 +44,14 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
 
   const handleSignup = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!auth || !firestore || !agreedToTerms) return;
 
+    setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -65,6 +68,8 @@ export default function SignupPage() {
         bio: bio,
         profilePictureUrl: user.photoURL,
         createdAt: serverTimestamp(),
+        emailVerified: false,
+        identityStatus: 'pending'
       }, {});
 
       // Record User Agreement
@@ -79,9 +84,12 @@ export default function SignupPage() {
         deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : "unknown"
       }, {});
 
+      // Dispatch Verification Email
+      await sendVerificationEmail(email, user.uid);
+
       toast({
-        title: "Welcome to Jefis!",
-        description: "Let's complete your profile within our ecosystem.",
+        title: "Welcome to Jefis! 🌿",
+        description: "Check your inbox for a verification link.",
       });
 
       router.push("/onboarding");
@@ -93,6 +101,8 @@ export default function SignupPage() {
         title: "Signup Failed",
         description: error.message || "An unexpected error occurred.",
       });
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -121,6 +131,7 @@ export default function SignupPage() {
         email: user.email,
         profilePictureUrl: user.photoURL,
         createdAt: serverTimestamp(),
+        emailVerified: user.emailVerified || false,
       }, { merge: true });
 
       // Record User Agreement
@@ -160,38 +171,39 @@ export default function SignupPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-            <CardTitle className="text-2xl font-headline">Join Jefis</CardTitle>
-            <CardDescription>
+      <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden">
+        <CardHeader className="bg-primary/5 pb-8">
+            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Join Jefis</CardTitle>
+            <CardDescription className="font-medium mt-1">
               Create your all-in-one digital identity.
             </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
-             <Button className="w-full" onClick={handleGuestSignIn} variant="secondary">Explore as Guest</Button>
-            <div className="relative">
+        <CardContent className="grid gap-4 p-8">
+             <Button className="w-full rounded-xl h-11 font-bold" onClick={handleGuestSignIn} variant="secondary">Explore as Guest</Button>
+            <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center">
                     <Separator />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                    Or create an account
+                    <span className="bg-background px-2 text-muted-foreground font-black tracking-widest">
+                    OR JOIN OFFICIAL
                     </span>
                 </div>
             </div>
             <form onSubmit={handleSignup} className="grid gap-4">
                 <div className="grid gap-2">
-                <Label htmlFor="name">Name</Label>
+                <Label htmlFor="name" className="text-xs uppercase font-black opacity-60 ml-1">Full Name</Label>
                 <Input 
                     id="name" 
                     placeholder="John Doe" 
                     required 
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    className="rounded-xl h-11"
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="text-xs uppercase font-black opacity-60 ml-1">Email Address</Label>
                 <Input 
                     id="email" 
                     type="email" 
@@ -199,10 +211,11 @@ export default function SignupPage() {
                     required 
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    className="rounded-xl h-11"
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="text-xs uppercase font-black opacity-60 ml-1">Password</Label>
                 <Input 
                     id="password" 
                     type="password" 
@@ -210,22 +223,24 @@ export default function SignupPage() {
                     minLength={4}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    className="rounded-xl h-11"
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="bio">Bio / Story</Label>
+                <Label htmlFor="bio" className="text-xs uppercase font-black opacity-60 ml-1">Bio / Story</Label>
                 <Textarea 
                     id="bio" 
                     placeholder="Tell the community about your vibe..."
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
+                    className="rounded-xl min-h-[80px]"
                 />
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2 bg-muted/40 p-3 rounded-xl">
                     <Checkbox id="terms" checked={agreedToTerms} onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)} />
                     <label
                         htmlFor="terms"
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        className="text-xs font-bold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
                         I agree to the{' '}
                         <Link href="/terms" className="underline text-primary" target="_blank">
@@ -233,32 +248,32 @@ export default function SignupPage() {
                         </Link>
                     </label>
                 </div>
-                <Button className="w-full" type="submit" disabled={!agreedToTerms}>Start My Jefis Journey</Button>
+                <Button className="w-full h-12 rounded-xl font-black uppercase tracking-tighter shadow-lg" type="submit" disabled={!agreedToTerms || isLoading}>
+                    {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Start My Jefis Journey"}
+                </Button>
             </form>
-        </CardContent>
-         <div className="relative mb-6 px-6">
-            <div className="absolute inset-0 flex items-center">
-                <Separator />
+            <div className="relative mt-2">
+                <div className="absolute inset-0 flex items-center"><Separator /></div>
+                <div className="relative flex justify-center text-[10px] font-black uppercase tracking-widest"><span className="bg-background px-2 text-muted-foreground">Social Sync</span></div>
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                Or
-                </span>
-            </div>
-        </div>
-        <CardFooter className="flex flex-col gap-4">
-             <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-                <GoogleIcon className="mr-2 h-4 w-4" />
-                Sign up with Google
+            <Button variant="outline" className="w-full h-11 rounded-xl gap-2 font-bold" onClick={handleGoogleSignIn} disabled={!agreedToTerms}>
+                <GoogleIcon className="h-4 w-4" />
+                Google Account
             </Button>
-            <div className="text-center text-sm">
+        </CardContent>
+        <CardFooter className="bg-muted/30 p-6">
+            <div className="text-center text-sm w-full font-medium">
               Already have an account?{" "}
-              <Link href="/login" className="underline">
-                Sign in
+              <Link href="/login" className="underline font-black text-primary italic">
+                Sign in here
               </Link>
             </div>
         </CardFooter>
       </Card>
     </div>
   );
+}
+
+function Loader2({ className }: { className?: string }) {
+    return <svg className={cn("animate-spin", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }
