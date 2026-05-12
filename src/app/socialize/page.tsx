@@ -17,7 +17,8 @@ import {
     Sparkles, 
     MoreVertical, 
     MessageSquare,
-    PlusCircle
+    PlusCircle,
+    Zap
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
@@ -125,29 +126,41 @@ export default function SocializePage() {
 
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="rounded-full bg-muted/50 h-10 w-10">
-                        <MoreVertical className="h-5 w-5" />
+                    <Button variant="outline" className="rounded-full gap-2 border-primary/20 h-11 px-5 hover:bg-primary/5 shadow-sm transition-all active:scale-95">
+                        <MessageSquare className="h-4 w-4 text-primary" />
+                        <span className="text-xs font-black uppercase tracking-tighter">Community</span>
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 shadow-2xl">
-                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Community Tools</DropdownMenuLabel>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/chatrooms')}>
-                        <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600"><MessageSquare className="h-4 w-4"/></div>
+                <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl border-none bg-background/95 backdrop-blur-md">
+                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-2 mb-2">Social Hub</DropdownMenuLabel>
+                    
+                    <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer group hover:bg-green-50/50" onClick={() => router.push('/chatrooms')}>
+                        <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform">
+                            <MessageSquare className="h-5 w-5"/>
+                        </div>
                         <div className="flex flex-col">
-                            <span className="font-bold text-sm text-green-600">Global Chatrooms</span>
-                            <span className="text-[10px] opacity-60">Join 72-hour discussions</span>
+                            <span className="font-black italic uppercase tracking-tighter text-sm text-green-700">Global Chatrooms</span>
+                            <span className="text-[10px] font-medium opacity-60">Join 72-hour discussions</span>
                         </div>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/chatrooms?action=create')}>
-                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><PlusCircle className="h-4 w-4"/></div>
+
+                    <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer group hover:bg-primary/5" onClick={() => router.push('/chatrooms?action=create')}>
+                        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                            <PlusCircle className="h-5 w-5"/>
+                        </div>
                         <div className="flex flex-col">
-                            <span className="font-bold text-sm text-primary">Create Discussion</span>
-                            <span className="text-[10px] opacity-60">Start a new topic</span>
+                            <span className="font-black italic uppercase tracking-tighter text-sm text-primary">Start Discussion</span>
+                            <span className="text-[10px] font-medium opacity-60">Create a new topic hub</span>
                         </div>
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="rounded-xl gap-3" onClick={() => router.push('/saved')}>
-                        <Users className="h-4 w-4 opacity-40" /> <span className="text-sm font-medium">Friend List</span>
+
+                    <DropdownMenuSeparator className="my-2 bg-muted" />
+                    
+                    <DropdownMenuItem className="rounded-2xl gap-3 py-3 cursor-pointer group" onClick={() => router.push('/saved')}>
+                        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center opacity-40 group-hover:opacity-100 transition-opacity">
+                            <Users className="h-4 w-4" />
+                        </div>
+                        <span className="text-xs font-bold uppercase tracking-widest opacity-60 group-hover:opacity-100">My Friend List</span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
