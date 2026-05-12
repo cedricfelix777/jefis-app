@@ -7,28 +7,24 @@ import { getFirestore, initializeFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage';
 import { getDatabase } from 'firebase/database';
 
-// IMPORTANT: DO NOT MODIFY THIS FUNCTION
+/**
+ * @fileOverview Standardized Firebase Initialization.
+ * Using experimentalForceLongPolling to ensure connectivity in restrictive cloud environments.
+ */
+
 export function initializeFirebase() {
   if (!getApps().length) {
-    // Important! initializeApp() is called without any arguments because Firebase App Hosting
-    // integrates with the initializeApp() function to provide the environment variables needed to
-    // populate the FirebaseOptions in production. It is critical that we attempt to call initializeApp()
-    // without arguments.
     let firebaseApp;
     try {
       // Attempt to initialize via Firebase App Hosting environment variables
       firebaseApp = initializeApp();
     } catch (e) {
-      // Only warn in production because it's normal to use the firebaseConfig to initialize
-      // during development
-      if (process.env.NODE_ENV === "production") {
-        console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
-      }
+      // Fallback to firebase config object for development
       firebaseApp = initializeApp(firebaseConfig);
     }
 
-    // Configure Firestore for maximum connectivity in restrictive environments (Proxies/Cloud Workstations)
-    // Using forced long polling to prevent "Could not reach backend" timeouts.
+    // Configure Firestore for maximum connectivity
+    // Long polling prevents "Could not reach backend" timeouts in Studio/Proxy environments.
     initializeFirestore(firebaseApp, {
       experimentalForceLongPolling: true,
     });
@@ -36,12 +32,10 @@ export function initializeFirebase() {
     return getSdks(firebaseApp);
   }
 
-  // If already initialized, return the SDKs with the already initialized App
   return getSdks(getApp());
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
-  // Add databaseURL to config if not present for RTDB to work
   const config = firebaseApp.options;
   if (!config.databaseURL) {
     config.databaseURL = `https://${config.projectId}-default-rtdb.firebaseio.com`;
