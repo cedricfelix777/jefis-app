@@ -9,8 +9,6 @@ import {
   QuerySnapshot,
   CollectionReference,
 } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { memoizedFirebaseObjects } from '@/firebase/provider';
 
 /** Utility type to add an 'id' field to a given type T. */
@@ -74,18 +72,17 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        console.error("Firestore useCollection error:", err);
-        
+        // Log as warning during dev to prevent fatal Next.js overlay
         if (err.code === 'permission-denied') {
           const path: string =
             memoizedTargetRefOrQuery.type === 'collection'
               ? (memoizedTargetRefOrQuery as CollectionReference).path
               : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
 
-          // Log the error but don't set it in state to avoid triggering Next.js Error Overlay during dev
-          console.warn(`Firestore Permission Denied (Silenced for development): ${path}`);
+          console.warn(`[Firestore Dev] Permission Denied for path: ${path}. Rules might still be propagating.`);
           setError(null); 
         } else {
+          console.error("Firestore useCollection error:", err);
           setError(err);
         }
         

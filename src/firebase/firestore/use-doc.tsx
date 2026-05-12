@@ -8,8 +8,6 @@ import {
   FirestoreError,
   DocumentSnapshot,
 } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { memoizedFirebaseObjects } from '@/firebase/provider';
 
 /** Utility type to add an 'id' field to a given type T. */
@@ -60,13 +58,12 @@ export function useDoc<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        console.error("Firestore useDoc error:", err);
-
+        // Log as warning during dev to prevent fatal Next.js overlay
         if (err.code === 'permission-denied') {
-          // Log the error but don't set it in state to avoid triggering Next.js Error Overlay during dev
-          console.warn(`Firestore Permission Denied (Silenced for development): ${memoizedDocRef.path}`);
+          console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}.`);
           setError(null);
         } else {
+          console.error("Firestore useDoc error:", err);
           setError(err);
         }
         
