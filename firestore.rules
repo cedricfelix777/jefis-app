@@ -11,10 +11,16 @@ service cloud.firestore {
      */
 
     match /userAgreements/{userId} {
-      // Allow users to read their own agreement and write a new one
       allow read, write: if request.auth != null && request.auth.uid == userId;
       // Dev override for initial setup
       allow read, write: if true;
+    }
+
+    match /reports/{reportId} {
+      // Allow users to create reports, and admins (to be defined) to read them
+      allow create: if request.auth != null;
+      allow read: if false; // Only admin accessible in production
+      allow write: if true; // Dev override
     }
 
     match /{document=**} {
