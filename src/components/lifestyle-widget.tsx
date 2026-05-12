@@ -7,8 +7,19 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from './ui/button';
-import { CalendarCheck2, Sparkles, Wallet, FileText, LayoutList } from 'lucide-react';
+import { 
+  CalendarCheck2, 
+  Sparkles, 
+  Wallet, 
+  FileText, 
+  LayoutList, 
+  BookOpen, 
+  Cloud,
+  Zap,
+  ChevronRight
+} from 'lucide-react';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 export function LifestyleWidget() {
   return (
@@ -16,60 +27,93 @@ export function LifestyleWidget() {
       <PopoverTrigger asChild>
         <Button
           variant="default"
-          className="h-14 w-14 rounded-full shadow-lg"
+          className="h-14 w-14 rounded-full shadow-2xl bg-primary text-primary-foreground border-4 border-background animate-in zoom-in"
         >
           <Sparkles className="h-7 w-7" />
           <span className="sr-only">Open Lifestyle Tools</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-2" align="end">
-        <div className="grid gap-4">
-          <div className="space-y-2">
-            <h4 className="font-medium leading-none">Lifestyle Tools</h4>
-            <p className="text-sm text-muted-foreground">
-              Your personal toolkit for daily life.
-            </p>
+      <PopoverContent className="w-72 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card" align="end" sideOffset={12}>
+        <div className="bg-primary p-6 text-white text-center space-y-1">
+          <div className="flex justify-between items-center mb-2">
+            <Zap className="h-4 w-4 opacity-50" />
+            <div className="flex items-center gap-1.5 bg-white/20 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest">
+              <Cloud className="h-2 w-2" /> Sync Active
+            </div>
           </div>
+          <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Tools</h4>
+          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Your Private Productivity Hub</p>
+        </div>
+
+        <div className="p-4 space-y-2">
           <div className="grid gap-2">
-            <Link href="/lifestyle/budgeting" className="block">
+            <ToolLink 
+              href="/lifestyle/budgeting" 
+              icon={<Wallet className="h-5 w-5 text-green-600" />} 
+              label="Budgeting" 
+              desc="Multi-currency tracking"
+              color="bg-green-50"
+            />
+            <ToolLink 
+              href="/lifestyle/scheduler" 
+              icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
+              label="Scheduler" 
+              desc="Reminders & Alarms"
+              color="bg-blue-50"
+            />
+            <ToolLink 
+              href="/lifestyle/notes" 
+              icon={<FileText className="h-5 w-5 text-purple-600" />} 
+              label="Smart Notes" 
+              desc="Cloud-synced ideas"
+              color="bg-purple-50"
+            />
+            <ToolLink 
+              href="/lifestyle/plans" 
+              icon={<LayoutList className="h-5 w-5 text-primary" />} 
+              label="Strategic Plans" 
+              desc="Goal fulfillment flow"
+              color="bg-primary/5"
+            />
+          </div>
+
+          <div className="pt-2 mt-2 border-t border-dashed">
+            <Link href="/how-to-use" className="block group">
               <Button
                 variant="ghost"
-                className="w-full justify-start"
+                className="w-full justify-between h-12 rounded-2xl bg-muted/30 hover:bg-muted"
               >
-                <Wallet className="mr-2 h-4 w-4" />
-                Budgetting
-              </Button>
-            </Link>
-             <Link href="/lifestyle/scheduler" className="block">
-              <Button
-                variant="ghost"
-                className="w-full justify-start"
-              >
-                <CalendarCheck2 className="mr-2 h-4 w-4" />
-                Scheduler
-              </Button>
-            </Link>
-            <Link href="/lifestyle/notes" className="block">
-              <Button
-                variant="ghost"
-                className="w-full justify-start"
-              >
-                <FileText className="mr-2 h-4 w-4" />
-                Notes
-              </Button>
-            </Link>
-            <Link href="/lifestyle/plans" className="block">
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-primary font-bold"
-              >
-                <LayoutList className="mr-2 h-4 w-4" />
-                Strategic Plans
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-8 rounded-xl bg-background flex items-center justify-center border shadow-sm">
+                    <BookOpen className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <span className="text-[11px] font-black uppercase tracking-tighter italic">Service Guide</span>
+                </div>
+                <ChevronRight className="h-3 w-3 opacity-30 group-hover:opacity-100 transition-opacity" />
               </Button>
             </Link>
           </div>
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function ToolLink({ href, icon, label, desc, color }: { href: string, icon: React.ReactNode, label: string, desc: string, color: string }) {
+  return (
+    <Link href={href} className="block group">
+      <div className={cn(
+        "flex items-center gap-3 p-3 rounded-2xl transition-all hover:translate-x-1",
+        "hover:bg-muted cursor-pointer active:scale-95"
+      )}>
+        <div className={cn("h-10 w-10 rounded-2xl flex items-center justify-center shadow-inner", color)}>
+          {icon}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-black italic uppercase tracking-tighter leading-none mb-0.5">{label}</p>
+          <p className="text-[9px] font-bold text-muted-foreground uppercase truncate opacity-60 tracking-wider">{desc}</p>
+        </div>
+      </div>
+    </Link>
   );
 }
