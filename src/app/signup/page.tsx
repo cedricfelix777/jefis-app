@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,18 @@ export default function SignupPage() {
         createdAt: serverTimestamp(),
       }, {});
 
+      // Record User Agreement
+      const agreementRef = doc(firestore, 'userAgreements', user.uid);
+      setDocumentNonBlocking(agreementRef, {
+        userId: user.uid,
+        termsAccepted: true,
+        disclaimerAccepted: true,
+        acceptedAt: serverTimestamp(),
+        version: "1.0",
+        ipAddress: "client-captured",
+        deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : "unknown"
+      }, {});
+
       toast({
         title: "Welcome to Jefis!",
         description: "Let's complete your profile within our ecosystem.",
@@ -108,6 +121,18 @@ export default function SignupPage() {
         email: user.email,
         profilePictureUrl: user.photoURL,
         createdAt: serverTimestamp(),
+      }, { merge: true });
+
+      // Record User Agreement
+      const agreementRef = doc(firestore, 'userAgreements', user.uid);
+      setDocumentNonBlocking(agreementRef, {
+        userId: user.uid,
+        termsAccepted: true,
+        disclaimerAccepted: true,
+        acceptedAt: serverTimestamp(),
+        version: "1.0",
+        ipAddress: "client-captured",
+        deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : "unknown"
       }, { merge: true });
 
       toast({

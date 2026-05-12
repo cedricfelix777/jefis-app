@@ -11,6 +11,19 @@
         "createdAt": { "type": "string", "format": "date-time" }
       }
     },
+    "UserAgreement": {
+      "title": "UserAgreement",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "termsAccepted": { "type": "boolean" },
+        "disclaimerAccepted": { "type": "boolean" },
+        "acceptedAt": { "type": "object" },
+        "version": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "deviceInfo": { "type": "string" }
+      }
+    },
     "Seller": {
       "title": "Seller",
       "type": "object",
@@ -67,6 +80,7 @@
   "firestore": {
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
+      { "path": "/userAgreements/{userId}", "definition": { "entityName": "UserAgreement" } },
       { "path": "/sellers/{sellerId}", "definition": { "entityName": "Seller" } },
       { "path": "/sellers/{sellerId}/reviews/{reviewId}", "definition": { "entityName": "Review" } },
       { "path": "/reels/{reelId}", "definition": { "entityName": "Reel" } },

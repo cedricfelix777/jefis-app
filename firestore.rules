@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -16,6 +17,10 @@ service cloud.firestore {
      * This is required for testing Reels comments, Chatrooms, and Marketplace 
      * interactions without authentication barriers during the prototype phase.
      */
+
+    match /userAgreements/{userId} {
+      allow read, write: if true;
+    }
 
     match /{document=**} {
       allow read, write: if true;

@@ -12,6 +12,16 @@ export type JefisTag = {
   details: string;
 };
 
+export type UserAgreement = {
+  userId: string;
+  termsAccepted: boolean;
+  disclaimerAccepted: boolean;
+  acceptedAt: any;
+  version: string;
+  ipAddress: string;
+  deviceInfo: string;
+};
+
 export type Offer = {
   active: boolean;
   discountPercent?: number;
