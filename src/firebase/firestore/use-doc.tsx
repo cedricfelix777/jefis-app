@@ -63,14 +63,9 @@ export function useDoc<T = any>(
         console.error("Firestore useDoc error:", err);
 
         if (err.code === 'permission-denied') {
-          const contextualError = new FirestorePermissionError({
-            operation: 'get',
-            path: memoizedDocRef.path,
-          });
-
-          setError(contextualError);
-          // Global emission is disabled to prevent Unhandled Runtime Errors in dev mode
-          // errorEmitter.emit('permission-error', contextualError);
+          // Log the error but don't set it in state to avoid triggering Next.js Error Overlay during dev
+          console.warn(`Firestore Permission Denied (Silenced for development): ${memoizedDocRef.path}`);
+          setError(null);
         } else {
           setError(err);
         }

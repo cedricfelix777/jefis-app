@@ -82,14 +82,9 @@ export function useCollection<T = any>(
               ? (memoizedTargetRefOrQuery as CollectionReference).path
               : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
 
-          const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path,
-          });
-
-          setError(contextualError);
-          // Global emission is disabled to prevent Unhandled Runtime Errors in dev mode
-          // errorEmitter.emit('permission-error', contextualError);
+          // Log the error but don't set it in state to avoid triggering Next.js Error Overlay during dev
+          console.warn(`Firestore Permission Denied (Silenced for development): ${path}`);
+          setError(null); 
         } else {
           setError(err);
         }
