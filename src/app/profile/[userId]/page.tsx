@@ -1,14 +1,16 @@
 
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { notFound, useRouter } from 'next/navigation';
-import { collection, doc, query, where, orderBy } from 'firebase/firestore';
+import { collection, doc, query, where, orderBy, updateDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { updateProfile } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Loader2, Heart, Phone } from 'lucide-react';
+import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Loader2, Heart, Phone, Camera, Sparkles } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import type { Product, Review, Seller } from '@/lib/data';
 import { VerificationBadge } from '@/components/verification-badge';
@@ -17,17 +19,24 @@ import { format } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
 import { RelativeTime } from '@/components/relative-time';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
-    const { firestore, user: currentUser } = useFirebase();
+    const { firestore, auth, storage, user: currentUser } = useFirebase();
     const router = useRouter();
+    const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [isUploading, setIsUploading] = useState(false);
 
     const userDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'users', userId) : null), [firestore, userId]);
     const sellerDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'sellers', userId) : null), [firestore, userId]);
 
     const { data: userProfile, isLoading: isUserLoading } = useDoc<any>(userDocRef);
     const { data: dbSeller } = useDoc<Seller>(sellerDocRef);
+
+    const isOwner = currentUser?.uid === userId;
 
     const profile = useMemo(() => ({
         id: userId,
@@ -56,6 +65,51 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
     }, [firestore, userId]);
     const { data: reviews } = useCollection<Review>(reviewsQuery);
 
+    const handleAvatarClick = () => {
+        if (isOwner && !isUploading) {
+            fileInputRef.current?.click();
+        }
+    };
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !currentUser || !storage || !firestore) return;
+
+        if (!file.type.startsWith('image/')) {
+            toast({ variant: 'destructive', title: "Invalid File", description: "Please select an image." });
+            return;
+        }
+
+        setIsUploading(true);
+        toast({ title: "Uploading Identity... 🌿", description: "Your profile picture is being updated." });
+
+        try {
+            const avatarRef = ref(storage, `avatars/${currentUser.uid}_${Date.now()}`);
+            const uploadResult = await uploadBytes(avatarRef, file);
+            const downloadUrl = await getDownloadURL(uploadResult.ref);
+
+            // Update Auth Profile
+            await updateProfile(currentUser, { photoURL: downloadUrl });
+
+            // Update Firestore User Doc
+            if (userDocRef) {
+                await updateDoc(userDocRef, { profilePictureUrl: downloadUrl });
+            }
+
+            // If seller doc exists, update it too for consistency
+            if (sellerDocRef) {
+                await updateDoc(sellerDocRef, { avatarUrl: downloadUrl });
+            }
+
+            toast({ title: "Identity Updated! ✨", description: "Your new profile picture is now live." });
+        } catch (error) {
+            console.error("Avatar Upload Error:", error);
+            toast({ variant: 'destructive', title: "Upload Failed", description: "We couldn't update your photo. Please try again." });
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
     if (isUserLoading || areListingsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
     if (!userProfile && !dbSeller) return notFound();
 
@@ -63,13 +117,52 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-12 animate-in fade-in duration-700">
             <Card className="rounded-[3rem] border-none shadow-2xl bg-gradient-to-br from-background to-primary/5 overflow-hidden">
                 <CardHeader className="p-10 flex flex-col md:flex-row items-center gap-8">
-                    <Avatar className="h-32 w-32 border-4 border-background shadow-xl">
-                        <AvatarImage src={profile.avatarUrl} />
-                        <AvatarFallback className="text-3xl font-black italic">{profile.displayName[0]}</AvatarFallback>
-                    </Avatar>
+                    <div className="relative group">
+                        <Avatar 
+                            className={cn(
+                                "h-32 w-32 border-4 border-background shadow-xl transition-all",
+                                isOwner && "cursor-pointer group-hover:scale-105 group-hover:ring-4 group-hover:ring-primary/20",
+                                isUploading && "opacity-50 grayscale"
+                            )}
+                            onClick={handleAvatarClick}
+                        >
+                            <AvatarImage src={profile.avatarUrl} className="object-cover" />
+                            <AvatarFallback className="text-3xl font-black italic bg-muted text-muted-foreground">
+                                {profile.displayName[0]}
+                            </AvatarFallback>
+                        </Avatar>
+                        
+                        {isOwner && (
+                            <div 
+                                className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none cursor-pointer"
+                                onClick={handleAvatarClick}
+                            >
+                                <Camera className="h-8 w-8 text-white mb-1" />
+                                <span className="text-[8px] font-black text-white uppercase tracking-widest">Edit</span>
+                            </div>
+                        )}
+
+                        {isUploading && (
+                            <div className="absolute inset-0 flex items-center justify-center z-10">
+                                <Loader2 className="h-8 w-8 text-primary animate-spin" />
+                            </div>
+                        )}
+                        
+                        <input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            className="hidden" 
+                            accept="image/*" 
+                            onChange={handleFileChange} 
+                        />
+                    </div>
+
                     <div className="flex-1 text-center md:text-left space-y-4">
                         <div>
-                            <h1 className="text-5xl font-black italic uppercase tracking-tighter mb-2">{profile.displayName}</h1>
+                            <div className="flex items-center justify-center md:justify-start gap-3 mb-1">
+                                <h1 className="text-5xl font-black italic uppercase tracking-tighter">{profile.displayName}</h1>
+                                {isOwner && <Sparkles className="h-5 w-5 text-primary animate-pulse" />}
+                            </div>
                             <div className="flex items-center justify-center md:justify-start gap-2">
                                 <VerificationBadge status={profile.verifiedStatus} isLarge />
                                 <Badge variant="outline" className="rounded-full gap-1 border-primary/20">
@@ -84,7 +177,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                         </div>
                     </div>
                     <div className="flex gap-3">
-                        {currentUser?.uid === userId ? (
+                        {isOwner ? (
                             <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push('/profile/edit')}><Edit className="h-5 w-5" /> Edit Vibe</Button>
                         ) : (
                             <>
