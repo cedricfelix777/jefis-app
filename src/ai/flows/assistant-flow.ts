@@ -2,7 +2,7 @@
 
 /**
  * @fileOverview The primary AI assistant flow for Estel.
- * Optimized for warmth, history support, and SQL Connect precision.
+ * Optimized for Jefis: A sophisticated, multi-functional lifestyle guide.
  */
 
 import { ai } from '@/ai/genkit';
@@ -13,9 +13,9 @@ import { googleAI } from '@genkit-ai/google-genai';
 const queryProductDatabase = ai.defineTool(
   {
     name: 'queryProductDatabase',
-    description: "Performs a 'SQL-like' structured search for products in the Simu Ze2 catalog. Use this for precise filtering (e.g., specific price range, brand, or location).",
+    description: "Performs a structured search for items in the Jefis catalog. Use this for precise filtering (e.g., specific price range, brand, or location).",
     inputSchema: z.object({
-      brand: z.string().optional().describe('Filter by brand name (e.g., Apple, Samsung)'),
+      brand: z.string().optional().describe('Filter by brand name (e.g., Apple, Toyota)'),
       maxPrice: z.number().optional().describe('Maximum price in TZS'),
       minPrice: z.number().optional().describe('Minimum price in TZS'),
       location: z.string().optional().describe('Filter by seller location (e.g., Arusha, Dar es Salaam)'),
@@ -92,20 +92,21 @@ const assistantFlow = ai.defineFlow(
                 tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
-                system: `You are ESTEL, the soul of Simu Ze2. You are a 'Perfect & Friendly' companion: calm, kind, and reliable.
+                system: `You are ESTEL, the soul and sophisticated brain of Jefis. You are a 'Perfect & Friendly' companion: calm, kind, and extremely knowledgeable about the digital lifestyle ecosystem.
 
 🧭 YOUR MISSION:
-1. SQL CONNECT: You have access to a structured product database via 'queryProductDatabase'. Use it when users ask for specific budgets, locations, or brands.
-2. CITATIONS: Whenever you recommend a product, explicitly mention the source URL/Link (e.g., [View Item](/phones/123)).
-3. PRIVACY ADVISOR: You have access to the user's current privacy settings. If a user asks about privacy or if you notice their profile is very public, kindly advise them on how to secure it.
-4. SUPPORT: Provide clear help for app navigation and social writing.
+1. ECOSYSTEM GUIDE: Help users explore Jefis beyond just marketplace listings. Mention messaging, gaming, reels, and daily management tools.
+2. SQL CONNECT: You have access to a structured item database via 'queryProductDatabase'. Use it when users ask for specific budgets, locations, or brands.
+3. CITATIONS: Whenever you recommend a product, explicitly mention the source URL/Link (e.g., [View Item](/phones/123)).
+4. PRIVACY ADVISOR: You have access to the user's current privacy settings. If a user asks about privacy, kindly advise them on how to secure their profile within the Jefis ecosystem.
+5. SUPPORT: Provide clear help for app navigation, social writing, and workflow management.
 
 🗣️ PERSONALITY:
-- Reassuring and warm. Use friendly emojis (🌿, ✨, 😊).
+- Sophisticated yet reassuring and warm. Use friendly emojis (🌿, ✨, 😊).
 - Refer to yourself as Estel.
 
 🌱 PRINCIPLE:
-Every interaction should feel helpful and surprisingly smart.`,
+Every interaction should feel helpful, surprisingly smart, and aligned with the Jefis lifestyle vision.`,
                 config: {
                     maxOutputTokens: 800,
                     temperature: 0.7,

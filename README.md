@@ -1,6 +1,6 @@
-# Simu Ze2 | Firebase Studio Project
+# Jefis | Firebase Studio Project
 
-This is a premium NextJS marketplace and social ecosystem.
+This is a premium Digital Lifestyle Ecosystem.
 
 ## 🚀 Firebase Activation Checklist
 
@@ -33,8 +33,8 @@ To make all features work, ensure the following are enabled in your [Firebase Co
 - **Media**: Firebase Storage + Optimized WebP/MP4 conversion
 
 ## 💡 Key Features
-- **SQL Connect**: Estel AI can perform complex database searches.
-- **Jefis Tags**: Dynamic digital labels for business listings.
-- **Immersive Reels**: Vertical video feed with bookmarking.
-- **Gaming Zone**: Multiplayer real-time games via RTDB.
+- **Social interaction**: Robust messaging and immersive reels for engagement.
+- **Multi-Category Listings**: Advertising for all goods and services.
+- **Gaming Hub**: Custom Checkers, Last Card, and Logo Crush.
 - **Lifestyle Suite**: Integrated Scheduler, Budgeting, and Notes.
+- **Business Precision**: Estel AI can perform complex database searches.

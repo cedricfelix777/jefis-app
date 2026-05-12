@@ -1,8 +1,7 @@
-
 'use server';
 
 /**
- * @fileOverview AI flow for suggesting friendly social bios.
+ * @fileOverview AI flow for suggesting friendly social bios for the Jefis ecosystem.
  */
 
 import { ai } from '@/ai/genkit';
@@ -28,11 +27,11 @@ const bioSuggestFlow = ai.defineFlow(
   async (input) => {
     const response = await ai.generate({
       model: googleAI.model('gemini-1.5-flash'),
-      system: "You are Estel's creative writing assistant. Write a warm, friendly, and short (max 150 chars) social bio for a user based on their activities. Use 1 or 2 emojis. Keep it casual and inviting.",
+      system: "You are Estel's creative writing assistant for Jefis. Write a warm, friendly, and short (max 150 chars) social bio for a user based on their activities within our digital ecosystem. Use 1 or 2 emojis. Keep it casual, inviting, and community-focused.",
       prompt: `User Activity: ${input.userActivity}`,
     });
 
-    return { suggestion: response.text || "Just another friendly soul exploring Simu Ze2! 🌿✨" };
+    return { suggestion: response.text || "Just another friendly soul exploring the Jefis ecosystem! 🌿✨" };
   }
 );
 

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Chatbot } from '@/components/chatbot';
@@ -6,7 +5,7 @@ import { Bot, Info } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
 /**
- * @fileOverview Full-page Chatbot experience for Estel.
+ * @fileOverview Full-page Chatbot experience for Estel, the Brain of Jefis.
  */
 
 export default function ChatbotPage() {
@@ -21,7 +20,7 @@ export default function ChatbotPage() {
               Estel
             </h1>
             <p className="text-muted-foreground mt-2">
-              Your intelligent companion for Simu Ze2.
+              The intelligent guide to the Jefis ecosystem.
             </p>
           </div>
 
@@ -32,11 +31,11 @@ export default function ChatbotPage() {
                 <div className="text-sm">
                   <p className="font-semibold">How Estel helps you:</p>
                   <ul className="list-disc list-inside mt-2 space-y-1 text-muted-foreground">
-                    <li>Find specific products</li>
-                    <li>Summarize conversations</li>
-                    <li>Draft social posts</li>
-                    <li>Budgeting advice</li>
-                    <li>App navigation tips</li>
+                    <li>Multi-category structured search</li>
+                    <li>Community behavior advisory</li>
+                    <li>Personalized social bio drafting</li>
+                    <li>Ecosystem workflow management</li>
+                    <li>Real-time data insights</li>
                   </ul>
                 </div>
               </div>
@@ -45,7 +44,7 @@ export default function ChatbotPage() {
 
           <div className="mt-auto">
             <p className="text-xs text-muted-foreground italic">
-              "My goal is to make your business and lifestyle management as smooth as possible." — Estel
+              "My goal is to make your digital lifestyle as smooth and sophisticated as possible." — Estel
             </p>
           </div>
         </div>

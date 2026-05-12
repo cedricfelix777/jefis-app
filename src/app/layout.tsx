@@ -36,37 +36,37 @@ const courierPrime = Courier_Prime({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Simu Ze2 | Electronics Marketplace & Social Hub',
-    template: '%s | Simu Ze2'
+    default: 'Jefis | Digital Lifestyle Ecosystem',
+    template: '%s | Jefis'
   },
-  description: 'Find the best deals on phones, laptops, and gadgets in Tanzania. Connect with verified sellers, watch business reels, and join the community.',
+  description: 'Jefis is an all-in-one digital ecosystem for commerce, social interaction, gaming, and lifestyle management. Explore multi-category listings, immersive reels, and intelligent assistant features.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Simu Ze2',
+    title: 'Jefis',
   },
   formatDetection: {
     telephone: false,
   },
   openGraph: {
     type: 'website',
-    siteName: 'Simu Ze2',
-    title: 'Simu Ze2 | Premium Electronics Marketplace',
-    description: 'Discover verified sellers and the best tech deals across Tanzania.',
+    siteName: 'Jefis',
+    title: 'Jefis | Premium Digital Lifestyle Ecosystem',
+    description: 'Discover verified listings, join community discussions, and enjoy high-performance gaming in one unified platform.',
     images: [
       {
         url: 'https://images.unsplash.com/photo-1592323360850-e317605f0526?w=1200&h=630&q=80',
         width: 1200,
         height: 630,
-        alt: 'Simu Ze2 Marketplace Preview',
+        alt: 'Jefis Ecosystem Preview',
       }
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Simu Ze2 | Tech Marketplace',
-    description: 'The heartbeat of electronics in Tanzania.',
+    title: 'Jefis | Digital Lifestyle Hub',
+    description: 'Elevate your daily digital experience with Jefis.',
     images: ['https://images.unsplash.com/photo-1592323360850-e317605f0526?w=1200&h=630&q=80'],
   },
 };

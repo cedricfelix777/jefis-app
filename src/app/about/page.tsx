@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -6,38 +5,57 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-
 export default function AboutPage() {
-
     return (
       <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
 
         <div className="flex justify-between items-center mb-8">
-            <h1 className="text-4xl font-headline font-bold text-primary">About Simu Ze2</h1>
+            <h1 className="text-4xl font-headline font-bold text-primary">About Jefis</h1>
         </div>
 
         <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-          Simu Ze2 is your one-stop platform for finding the best deals on electronic devices—from phones and laptops to gadgets and air conditioners—across Africa, starting with our pilot in Tanzania. We connect you directly with a wide network of wholesalers and retailers, ensuring you get the best prices and a vast selection.
-        </p>
-        <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Our Mission</h2>
-        <p className="text-lg text-foreground/80 leading-relaxed">
-         Our mission is to bring transparency and convenience to the electronics market. We empower both buyers and sellers by providing a reliable, easy-to-use platform for discovering, discussing, and dealing in electronic devices. Whether you're looking for the latest flagship smartphone or a budget-friendly home appliance, Simu Ze2 is here to help you connect and transact with confidence.
+          Jefis is your premier Digital Lifestyle Ecosystem. We have evolved beyond a simple marketplace to provide an all-in-one platform for commerce, social interaction, gaming, and daily life management across Africa.
         </p>
         
-        <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Community Guidelines</h2>
+        <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Our Mission</h2>
+        <p className="text-lg text-foreground/80 leading-relaxed">
+         Our mission is to bring transparency, convenience, and community to the digital world. Jefis empowers users by providing a reliable platform for discovering high-quality goods, engaging in real-time social discussions, enjoying competitive games, and managing complex business workflows with the help of Estel, our intelligent AI assistant.
+        </p>
+        
+        <h2 className="text-3xl font-headline font-bold mt-8 mb-4">A Holistic Ecosystem</h2>
+        <div className="grid sm:grid-cols-2 gap-6 mt-6">
+            <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
+                <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Commerce</h3>
+                <p className="text-sm">Advertise and list any goods or services with high-precision localized pricing.</p>
+            </div>
+            <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
+                <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Social</h3>
+                <p className="text-sm">Engage through immersive reels, robust messaging, and 72-hour community chatrooms.</p>
+            </div>
+            <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
+                <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Gaming</h3>
+                <p className="text-sm">Test your tactical skills in our dedicated Gaming Zone with synchronous multiplayer support.</p>
+            </div>
+            <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
+                <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Lifestyle</h3>
+                <p className="text-sm">Manage your routines with our integrated budgeting, scheduler, and note-taking tools.</p>
+            </div>
+        </div>
+
+        <h2 className="text-3xl font-headline font-bold mt-12 mb-4">Community Guidelines</h2>
         <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-            We are committed to maintaining a safe and respectful community. There is a zero-tolerance policy for abuse, harassment, hate speech, or any form of harmful content in public posts or comments. Accounts that violate this policy may be suspended or permanently banned. We encourage our users to help us maintain a positive environment by reporting any inappropriate behavior.
+            We are committed to maintaining a safe and respectful community. There is a zero-tolerance policy for abuse, harassment, or hate speech within the Jefis ecosystem. Accounts that violate these policies may be permanently banned to protect our members.
         </p>
 
         <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Contact Us</h2>
         <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-            If you encounter any problems or have questions, please feel free to email us at <a href="mailto:cedricfelix777@gmail.com" className="text-primary hover:underline">cedricfelix777@gmail.com</a>.
+            If you have questions or want to partner with us, please reach out at <a href="mailto:cedricfelix777@gmail.com" className="text-primary hover:underline">cedricfelix777@gmail.com</a>.
         </p>
 
         <div className="mt-12">
-            <h2 className="text-3xl font-headline font-bold mb-4">Leave Feedback</h2>
+            <h2 className="text-3xl font-headline font-bold mb-4">Ecosystem Feedback</h2>
             <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-                Have a suggestion or want to leave a comment about the app? We'd love to hear from you!
+                Have a suggestion on how we can improve the Jefis experience? We'd love to hear from you!
             </p>
             <form className="space-y-4">
                 <div>

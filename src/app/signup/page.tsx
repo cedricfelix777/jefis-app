@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -68,8 +67,8 @@ export default function SignupPage() {
       }, {});
 
       toast({
-        title: "Account Created!",
-        description: "Let's complete your profile.",
+        title: "Welcome to Jefis!",
+        description: "Let's complete your profile within our ecosystem.",
       });
 
       router.push("/onboarding");
@@ -91,7 +90,7 @@ export default function SignupPage() {
         toast({
             variant: "destructive",
             title: "Agreement Required",
-            description: "You must agree to the Terms and Conditions to sign up.",
+            description: "You must agree to the Terms and Conditions to join Jefis.",
         });
         return;
     }
@@ -113,7 +112,7 @@ export default function SignupPage() {
 
       toast({
         title: "Account Created!",
-        description: "Let's complete your profile.",
+        description: "Welcome to the Jefis lifestyle.",
       });
 
       router.push("/onboarding");
@@ -138,13 +137,13 @@ export default function SignupPage() {
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-            <CardTitle className="text-2xl font-headline">Sign Up</CardTitle>
+            <CardTitle className="text-2xl font-headline">Join Jefis</CardTitle>
             <CardDescription>
-              Create an account to start selling and chatting.
+              Create your all-in-one digital identity.
             </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-             <Button className="w-full" onClick={handleGuestSignIn} variant="secondary">Continue as Guest</Button>
+             <Button className="w-full" onClick={handleGuestSignIn} variant="secondary">Explore as Guest</Button>
             <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                     <Separator />
@@ -189,10 +188,10 @@ export default function SignupPage() {
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="bio">Bio</Label>
+                <Label htmlFor="bio">Bio / Story</Label>
                 <Textarea 
                     id="bio" 
-                    placeholder="Tell us a little about yourself..."
+                    placeholder="Tell the community about your vibe..."
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                 />
@@ -209,7 +208,7 @@ export default function SignupPage() {
                         </Link>
                     </label>
                 </div>
-                <Button className="w-full" type="submit" disabled={!agreedToTerms}>Create Account</Button>
+                <Button className="w-full" type="submit" disabled={!agreedToTerms}>Start My Jefis Journey</Button>
             </form>
         </CardContent>
          <div className="relative mb-6 px-6">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -8,8 +7,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 /**
- * @fileOverview Global 404 Fallback page.
- * Catches undefined routes and guides users back to the ecosystem.
+ * @fileOverview Global 404 Fallback page for the Jefis Ecosystem.
+ * Catches undefined routes and guides users back to the hub.
  */
 
 export default function GlobalNotFound() {
@@ -25,9 +24,9 @@ export default function GlobalNotFound() {
       </div>
 
       <div className="text-center space-y-6 mb-12">
-        <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary">Route Lost</h1>
+        <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary">Vision Fragmented</h1>
         <p className="text-muted-foreground text-lg font-medium max-w-sm mx-auto leading-relaxed">
-          Estel couldn't find this page in the Simu Ze2 archives. It might have moved or is still being built. 🌿
+          Estel couldn't find this specific coordinate in the Jefis archives. It might have moved or is yet to be built. 🌿
         </p>
       </div>
 
@@ -37,13 +36,13 @@ export default function GlobalNotFound() {
             className="flex-1 rounded-2xl h-14 font-black uppercase tracking-tighter gap-2"
             onClick={() => router.back()}
         >
-          <ArrowLeft className="h-5 w-5" /> Go Back
+          <ArrowLeft className="h-5 w-5" /> Return
         </Button>
         <Button 
             className="flex-1 rounded-2xl h-14 font-black uppercase tracking-tighter gap-2 shadow-xl shadow-primary/20"
             asChild
         >
-          <Link href="/"><Home className="h-5 w-5" /> Home Hub</Link>
+          <Link href="/"><Home className="h-5 w-5" /> Ecosystem Hub</Link>
         </Button>
       </div>
     </div>

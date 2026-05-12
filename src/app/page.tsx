@@ -1,11 +1,10 @@
-
 import { ProductCard } from "@/components/product-card";
 import { products } from "@/lib/data";
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { ReelsRow } from "@/components/reels-row";
-import { TrendingUp, Sparkles, ArrowRight, Video, RefreshCw, Compass } from "lucide-react";
+import { TrendingUp, Sparkles, ArrowRight, Video, RefreshCw, Compass, ShieldCheck } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -37,9 +36,9 @@ export default async function Home({
   const resolvedParams = await searchParams;
   
   const newsItems = [
-    "Regional Expansion: Simu Ze2 is now active in Tanzania, Kenya, and Uganda! 🌍",
-    "Flash Sale: 20% off all Apple accessories in Dar es Salaam stores! ✨",
-    "Business Stream: Watch live product reels from verified sellers now. 🎬",
+    "Welcome to Jefis: Your All-in-One Digital Lifestyle Ecosystem! 🌍",
+    "Estel AI: High-precision SQL search and privacy management active. ✨",
+    "Gaming Zone: Classic Checkers and multiplayer Last Card now live! 🎮",
   ];
 
   return (
@@ -54,12 +53,12 @@ export default async function Home({
             <div className="flex items-center gap-3">
               <h2 className="text-2xl font-headline font-bold flex items-center gap-2 italic uppercase tracking-tighter">
                 <Sparkles className="text-primary h-6 w-6" />
-                For You
+                Ecosystem Feed
               </h2>
               <ForYouAlgorithmModal />
             </div>
             <Button variant="ghost" size="sm" className="rounded-full h-8 px-3 gap-1.5 text-[10px] font-black uppercase tracking-widest opacity-60 hover:opacity-100">
-              <RefreshCw className="h-3 w-3" /> Refresh Feed
+              <RefreshCw className="h-3 w-3" /> Sync Data
             </Button>
           </div>
           
@@ -68,13 +67,13 @@ export default async function Home({
                 <Compass className="h-8 w-8 text-primary animate-pulse" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-xl font-black italic uppercase tracking-tighter">Your feed is evolving</h3>
+                <h3 className="text-xl font-black italic uppercase tracking-tighter">Evolving Personalization</h3>
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                  Start liking and saving items to help Estel AI understand your preferences.
+                  Start interacting with listings, games, and discussions to help Estel AI optimize your Jefis experience.
                 </p>
               </div>
               <Button size="sm" className="rounded-full px-6 font-bold" asChild>
-                <Link href="/socialize">Explore Community</Link>
+                <Link href="/socialize">Join Discussions</Link>
               </Button>
           </div>
       </section>
@@ -102,10 +101,10 @@ export default async function Home({
         <div className="flex items-center justify-between mb-6 px-2">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter">
                 <Video className="text-primary h-6 w-6" />
-                Business Spotlight
+                Immersive Reels
             </h2>
             <Button variant="link" asChild className="font-black uppercase tracking-widest text-[10px] text-primary">
-                <Link href="/reels">Watch All Reels <ArrowRight className="ml-1 h-3 w-3"/></Link>
+                <Link href="/reels">View All Reels <ArrowRight className="ml-1 h-3 w-3"/></Link>
             </Button>
         </div>
         <ReelsRow type="business" />
@@ -131,8 +130,8 @@ function CategorySection({ category }: { category: { name: string, slug: string 
             <div className="flex items-center justify-between px-2">
                 <Link href={`/category/${category.slug.toLowerCase()}`} className="group">
                   <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter group-hover:text-primary transition-colors">
-                      <Sparkles className="h-6 w-6 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                      Latest {category.name}
+                      <ShieldCheck className="h-6 w-6 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {category.name} Market
                   </h2>
                 </Link>
                 <Button variant="link" className="text-primary font-black uppercase tracking-tighter text-[10px]" asChild>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -66,23 +65,22 @@ export default function GamingZoneHub() {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'simu-ze2-gaming-data.json';
+        link.download = 'jefis-gaming-data.json';
         link.click();
-        toast({ title: "Data Exported", description: "Your game progress and settings have been downloaded." });
+        toast({ title: "Data Exported", description: "Your Jefis game progress has been downloaded." });
     };
 
     const handleReset = () => {
         setSettings(DEFAULT_SETTINGS);
         localStorage.removeItem('tictactoe-xp');
-        // In a real app, clear relevant Firestore docs here
         toast({ title: "Progress Reset", description: "All local gaming data has been cleared." });
         audioManager.refreshSettings();
     };
 
     const games = [
         { id: 'swap-puzzle', title: 'Swap Puzzle', description: 'Reconstruct fragmented images in a high-speed logic race.', icon: Puzzle, href: '/gaming/swap-puzzle', color: 'text-primary', bg: 'bg-primary/5', border: 'border-primary/20', isNew: true },
-        { id: 'checkers', title: 'Classic Checkers', description: 'Battle for the board in this high-stakes strategy game.', icon: Grid3X3, href: '/gaming/checkers', color: 'text-red-500', bg: 'bg-red-500/5', border: 'border-red-500/20' },
-        { id: 'logo-crush', title: 'Logo Crush', description: 'The ultimate bubble-shooter challenge. Match brand icons!', icon: Target, href: '/gaming/logo-crush', color: 'text-indigo-500', bg: 'bg-indigo-500/5', border: 'border-indigo-500/20' },
+        { id: 'checkers', title: 'Classic Checkers', description: 'Battle for the board in this high-stakes strategy game with custom King logic.', icon: Grid3X3, href: '/gaming/checkers', color: 'text-red-500', bg: 'bg-red-500/5', border: 'border-red-500/20' },
+        { id: 'logo-crush', title: 'Logo Crush', description: 'The ultimate bubble-shooter challenge. Match Jefis ecosystem icons!', icon: Target, href: '/gaming/logo-crush', color: 'text-indigo-500', bg: 'bg-indigo-500/5', border: 'border-indigo-500/20' },
         { id: 'last-card', title: 'Last Card', description: 'Tactical card battle. First one to empty their hand wins!', icon: Layers, href: '/gaming/last-card', color: 'text-emerald-500', bg: 'bg-emerald-500/5', border: 'border-emerald-500/20' },
         { id: 'pattern-recall', title: 'Pattern Recall', description: 'Test your focus. Repeat the sequence as the grid grows!', icon: Brain, href: '/gaming/memory', color: 'text-pink-500', bg: 'bg-pink-500/5', border: 'border-pink-500/20' },
         { id: 'circuit', title: 'Circuit Connect', description: 'Rotate terminals to restore power. 100 levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
@@ -98,8 +96,8 @@ export default function GamingZoneHub() {
                         <Gamepad2 className="h-8 w-8 text-primary" />
                     </div>
                     <div>
-                        <h1 className="text-4xl font-headline font-bold text-primary italic uppercase tracking-tighter">Gaming Zone</h1>
-                        <p className="text-muted-foreground text-sm font-medium">Choose a battle and start the fun!</p>
+                        <h1 className="text-4xl font-headline font-bold text-primary italic uppercase tracking-tighter">Gaming Hub</h1>
+                        <p className="text-muted-foreground text-sm font-medium">Elevate your leisure within the Jefis ecosystem.</p>
                     </div>
                 </div>
 
@@ -112,7 +110,7 @@ export default function GamingZoneHub() {
                     </DialogTrigger>
                     <DialogContent className="rounded-[2.5rem] max-w-lg bg-slate-900 text-white border-white/10 p-0 overflow-hidden">
                         <div className="p-8 pb-4 flex items-center justify-between border-b border-white/5">
-                            <h2 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Game Settings</h2>
+                            <h2 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Ecosystem Console</h2>
                         </div>
                         
                         <div className="p-8 h-[60vh] overflow-y-auto space-y-10 scrollbar-hide">
@@ -134,29 +132,13 @@ export default function GamingZoneHub() {
                                         <ToggleOption label="Game Sounds" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
                                         <ToggleOption label="Music" checked={settings.musicEnabled} onChange={(v) => updateSetting('musicEnabled', v)} />
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-bold uppercase opacity-60">Music Style</Label>
-                                        <div className="flex gap-2">
-                                            <Select value={settings.musicStyle} onValueChange={(v: any) => updateSetting('musicStyle', v)}>
-                                                <SelectTrigger className="bg-white/5 border-none h-12 rounded-xl flex-1"><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    {['Calm', 'Energetic', 'Retro', 'Electronic', 'None'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                            {settings.musicStyle !== 'None' && (
-                                                <Button variant="ghost" size="icon" className="h-12 w-12 bg-white/5 rounded-xl" onClick={() => audioManager.previewBGM(settings.musicStyle)}>
-                                                    <PlayCircle className="h-5 w-5" />
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </div>
                                 </div>
                             </section>
 
                             {/* Section 2: Haptics */}
                             <section className="space-y-6">
                                 <h3 className="text-xs font-black uppercase tracking-widest text-primary/60 flex items-center gap-2">
-                                    <Vibrate className="h-4 w-4" /> Haptic Feedback
+                                    <Vibrate className="h-4 w-4" /> Haptic Sync
                                 </h3>
                                 <div className="space-y-6">
                                     <ToggleOption label="Vibration Feedback" checked={settings.hapticEnabled} onChange={(v) => updateSetting('hapticEnabled', v)} />
@@ -170,14 +152,13 @@ export default function GamingZoneHub() {
                                             ))}
                                         </div>
                                     </div>
-                                    <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 font-bold" onClick={() => audioManager.vibrate([100, 50, 100])}>Feel it now</Button>
                                 </div>
                             </section>
 
                             {/* Section 3: Difficulty */}
                             <section className="space-y-6">
                                 <h3 className="text-xs font-black uppercase tracking-widest text-primary/60 flex items-center gap-2">
-                                    <Target className="h-4 w-4" /> Global Challenge
+                                    <Target className="h-4 w-4" /> Logic Level
                                 </h3>
                                 <div className="space-y-4">
                                     <div className="grid grid-cols-3 gap-2">
@@ -187,40 +168,20 @@ export default function GamingZoneHub() {
                                             </Button>
                                         ))}
                                     </div>
-                                    <p className="text-[10px] text-center text-white/40 italic">Changes AI strength and level time limits globally.</p>
+                                    <p className="text-[10px] text-center text-white/40 italic">Global AI strength management.</p>
                                 </div>
                             </section>
 
-                            {/* Section 4: Display */}
-                            <section className="space-y-6">
-                                <h3 className="text-xs font-black uppercase tracking-widest text-primary/60 flex items-center gap-2">
-                                    <Sparkles className="h-4 w-4" /> Display & UI
-                                </h3>
-                                <div className="space-y-4">
-                                    <ToggleOption label="Atmospheric Backgrounds" checked={settings.showBackgrounds} onChange={(v) => updateSetting('showBackgrounds', v)} />
-                                    <div className="space-y-3">
-                                        <Label className="text-[10px] font-bold uppercase opacity-60">Animation Speed</Label>
-                                        <div className="grid grid-cols-3 gap-2">
-                                            {['Slow', 'Normal', 'Fast'].map((s: any) => (
-                                                <Button key={s} variant={settings.animationSpeed === s ? 'default' : 'outline'} className="h-10 text-[10px] uppercase font-black rounded-xl border-white/5" onClick={() => updateSetting('animationSpeed', s)}>
-                                                    {s}
-                                                </Button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            </section>
-
-                            {/* Section 5: Data */}
+                            {/* Section 4: Data */}
                             <section className="space-y-4 pt-4 border-t border-white/5">
                                 <div className="grid grid-cols-1 gap-3">
-                                    <Button variant="outline" className="h-12 rounded-xl border-white/10 gap-2" onClick={handleExport}><Download className="h-4 w-4" /> Export Data</Button>
-                                    <Button variant="destructive" className="h-12 rounded-xl gap-2" onClick={handleReset}><Trash2 className="h-4 w-4" /> Reset All Progress</Button>
+                                    <Button variant="outline" className="h-12 rounded-xl border-white/10 gap-2" onClick={handleExport}><Download className="h-4 w-4" /> Export Progress</Button>
+                                    <Button variant="destructive" className="h-12 rounded-xl gap-2" onClick={handleReset}><Trash2 className="h-4 w-4" /> Reset Gaming Data</Button>
                                 </div>
                             </section>
                         </div>
                         <div className="p-4 bg-black/20 text-center">
-                            <DialogClose asChild><Button variant="ghost" className="uppercase font-black text-xs tracking-widest opacity-60 hover:opacity-100">Close Settings</Button></DialogClose>
+                            <DialogClose asChild><Button variant="ghost" className="uppercase font-black text-xs tracking-widest opacity-60 hover:opacity-100">Exit Console</Button></DialogClose>
                         </div>
                     </DialogContent>
                 </Dialog>
@@ -232,7 +193,7 @@ export default function GamingZoneHub() {
                         <Card className={cn("h-full hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer group relative overflow-hidden", game.border)}>
                             {game.isNew && (
                                 <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-black uppercase px-3 py-1 rounded-bl-xl z-10 animate-pulse">
-                                    New
+                                    Featured
                                 </div>
                             )}
                             <CardHeader>
@@ -244,7 +205,7 @@ export default function GamingZoneHub() {
                             </CardHeader>
                             <CardContent>
                                 <div className={cn("flex items-center font-black text-sm uppercase tracking-wider", game.color)}>
-                                    Launch <ArrowRight className="ml-2 h-4 w-4" />
+                                    Enter Duel <ArrowRight className="ml-2 h-4 w-4" />
                                 </div>
                             </CardContent>
                         </Card>

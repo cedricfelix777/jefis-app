@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -43,7 +42,7 @@ export default function LoginPage() {
       // Set a dummy cookie for the middleware prototype
       document.cookie = "session=true; path=/";
       router.push("/");
-      toast({ title: "Welcome back! 🌿" });
+      toast({ title: "Welcome back to the Jefis ecosystem! 🌿" });
     } catch (error: any) {
       toast({ variant: 'destructive', title: "Login Failed", description: "Invalid email or password." });
     } finally {
@@ -69,7 +68,7 @@ export default function LoginPage() {
 
       document.cookie = "session=true; path=/";
       router.push("/");
-      toast({ title: "Successfully logged in with Google ✨" });
+      toast({ title: "Successfully logged in to Jefis ✨" });
     } catch (error) {
       console.error("Google Sign-In Error:", error);
     }
@@ -83,7 +82,7 @@ export default function LoginPage() {
         <CardHeader className="bg-primary/5 pb-8">
           <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Sign In</CardTitle>
           <CardDescription>
-            Join the Simu Ze2 marketplace ecosystem.
+            Access your personalized Jefis Digital Lifestyle.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 p-8">

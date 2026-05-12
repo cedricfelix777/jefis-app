@@ -126,7 +126,7 @@ export function Chatbot() {
         showHistory ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-4 border-b flex items-center justify-between">
-          <h3 className="font-bold text-xs uppercase tracking-widest text-muted-foreground">History</h3>
+          <h3 className="font-bold text-xs uppercase tracking-widest text-muted-foreground">Ecosystem History</h3>
           <Button variant="ghost" size="icon" onClick={() => setShowHistory(false)}><ChevronLeft className="h-4 w-4"/></Button>
         </div>
         <ScrollArea className="h-[calc(100%-8rem)]">
@@ -155,7 +155,7 @@ export function Chatbot() {
         </ScrollArea>
         <div className="p-4 border-t">
           <Button className="w-full gap-2 rounded-full" variant="outline" onClick={startNewChat}>
-            <PlusCircle className="h-4 w-4" /> New Chat
+            <PlusCircle className="h-4 w-4" /> New Vision
           </Button>
         </div>
       </div>
@@ -165,10 +165,10 @@ export function Chatbot() {
         <div className="border-b p-2 flex items-center gap-2 bg-background/50">
             <Button variant="ghost" size="sm" onClick={() => setShowHistory(!showHistory)} className="gap-2">
                 <History className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase">Sessions</span>
+                <span className="text-xs font-bold uppercase">Archive</span>
             </Button>
             <div className="h-4 w-px bg-border mx-1" />
-            <span className="text-xs font-bold text-muted-foreground truncate">{currentSession?.title || "New Conversation"}</span>
+            <span className="text-xs font-bold text-muted-foreground truncate">{currentSession?.title || "New Consultation"}</span>
         </div>
 
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
@@ -179,9 +179,9 @@ export function Chatbot() {
                   <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
                   <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
                 </div>
-                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Hello, I'm Estel</h2>
+                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Welcome to Jefis</h2>
                 <p className="max-w-xs mx-auto mt-2 text-sm font-medium">
-                  Your intelligent companion for Simu Ze2. I can perform SQL searches, find deals, and manage your privacy. 🌿✨
+                  Hello, I'm Estel, the sophisticated guide to your digital ecosystem. How can I assist you today? 🌿✨
                 </p>
               </div>
             )}
@@ -230,7 +230,7 @@ export function Chatbot() {
                 </Avatar>
                 <div className="p-4 rounded-2xl bg-muted rounded-tl-none flex items-center gap-2">
                   <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is connecting...</span>
+                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is analyzing ecosystem data...</span>
                 </div>
               </div>
             )}
@@ -242,7 +242,7 @@ export function Chatbot() {
               <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask Estel anything..."
+                  placeholder="Consult with Estel..."
                   autoComplete="off"
                   className="rounded-full bg-muted/50 border-none focus-visible:ring-1 h-11 px-6 font-medium"
                   disabled={isLoading}
