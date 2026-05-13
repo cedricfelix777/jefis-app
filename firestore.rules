@@ -36,6 +36,30 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if true; // Public profiles
       allow write: if isAuthenticated() && request.auth.uid == userId;
+
+      // Private Lifestyle & Productivity Data (Budgeting, Scheduler, Notes, Plans)
+      match /transactions/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      match /tasks/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      match /noteFolders/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      match /notes/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      
+      match /lifestyle/plans/{id} { 
+        allow read, write: if isAuthenticated() && request.auth.uid == userId; 
+      }
+      
+      // Gaming Progress & Stats
+      match /gameStats/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      match /gameProgress/{allPaths=**} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      
+      // Social Identity Data
+      match /following/{id} { allow read: if true; allow write: if isAuthenticated() && request.auth.uid == userId; }
+      match /followers/{id} { allow read: if true; allow write: if isAuthenticated(); }
+      
+      // System Notifications
+      match /notifications/{id} { 
+        allow read: if isAuthenticated() && request.auth.uid == userId; 
+        allow create: if isAuthenticated(); 
+      }
     }
 
     match /userAgreements/{userId} {
@@ -100,17 +124,13 @@ service cloud.firestore {
         allow read: if isChatParticipant(chatId);
         allow create: if isChatParticipant(chatId);
         
-        // Validation logic for Admin verification
         allow update: if isChatParticipant(chatId) && (
-          // Allow regular updates by participants to non-restricted fields
           (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'approverId', 'approverName', 'approvedAt'])) ||
-          // Allow admins to verify status
           (isChatAdmin(chatId))
         );
         
         allow delete: if isChatAdmin(chatId) || (isAuthenticated() && resource.data.creatorId == request.auth.uid);
         
-        // Attendance nested subcollection
         match /attendance/{attendeeId} {
           allow read, write: if isChatParticipant(chatId);
         }
@@ -121,7 +141,7 @@ service cloud.firestore {
     match /chatrooms/{roomId} {
       allow read: if true;
       allow create: if isVerified();
-      allow update: if isAuthenticated(); // For participant counts
+      allow update: if isAuthenticated();
       
       match /messages/{msgId} {
         allow read: if true;
@@ -148,12 +168,6 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow create: if isAuthenticated();
       allow read: if false; // Admin only
-    }
-
-    // --- System Notifications ---
-    match /users/{userId}/notifications/{notifId} {
-      allow read: if isAuthenticated() && request.auth.uid == userId;
-      allow create: if isAuthenticated(); // Allow system or other users to trigger notifs
     }
   }
 }
