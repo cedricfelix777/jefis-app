@@ -18,16 +18,18 @@ export function AgendaSection({ convoId }: { convoId: string }) {
     const [view, setView] = useState<'current' | 'history' | 'attendance'>('current');
     const [isCreating, setIsCreating] = useState(false);
 
-    const agendaRef = useMemoFirebase(() => {
+    const agendaQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return collection(firestore, 'chats', convoId, 'professional_data', 'agendas', 'records');
+        const colRef = collection(firestore, 'chats', convoId, 'professional_data', 'agendas', 'records');
+        return query(colRef, orderBy('createdAt', 'desc'));
     }, [firestore, convoId]);
 
-    const { data: agendas, isLoading } = useCollection<any>(query(agendaRef!, orderBy('createdAt', 'desc')));
+    const { data: agendas, isLoading } = useCollection<any>(agendaQuery);
 
     const handleCreateAgenda = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!user || !agendaRef) return;
+        if (!user || !firestore) return;
+        const agendaRef = collection(firestore, 'chats', convoId, 'professional_data', 'agendas', 'records');
         const formData = new FormData(e.currentTarget);
         
         const newRecord = {

@@ -14,15 +14,17 @@ export function StrategySection({ convoId }: { convoId: string }) {
     const [newGoal, setNewGoal] = useState('');
     const [activePhases, setActivePhases] = useState('weekly');
 
-    const goalsRef = useMemoFirebase(() => {
+    const goalsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return collection(firestore, 'chats', convoId, 'professional_data', 'goals', 'records');
+        const colRef = collection(firestore, 'chats', convoId, 'professional_data', 'goals', 'records');
+        return query(colRef, orderBy('createdAt', 'asc'));
     }, [firestore, convoId]);
 
-    const { data: goals } = useCollection<any>(query(goalsRef!, orderBy('createdAt', 'asc')));
+    const { data: goals } = useCollection<any>(goalsQuery);
 
     const handleAddGoal = async () => {
-        if (!newGoal.trim() || !goalsRef) return;
+        if (!newGoal.trim() || !firestore) return;
+        const goalsRef = collection(firestore, 'chats', convoId, 'professional_data', 'goals', 'records');
         await setDoc(doc(goalsRef), {
             text: newGoal,
             phase: activePhases,
@@ -33,7 +35,8 @@ export function StrategySection({ convoId }: { convoId: string }) {
     };
 
     const toggleGoal = async (id: string, current: boolean) => {
-        if (!goalsRef) return;
+        if (!firestore) return;
+        const goalsRef = collection(firestore, 'chats', convoId, 'professional_data', 'goals', 'records');
         await updateDoc(doc(goalsRef, id), { completed: !current });
     };
 

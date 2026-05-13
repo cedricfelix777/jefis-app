@@ -14,15 +14,17 @@ export function ReminderSection({ convoId }: { convoId: string }) {
     const [text, setText] = useState('');
     const [time, setTime] = useState('');
 
-    const reminderRef = useMemoFirebase(() => {
+    const reminderQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return collection(firestore, 'chats', convoId, 'professional_data', 'reminders', 'records');
+        const colRef = collection(firestore, 'chats', convoId, 'professional_data', 'reminders', 'records');
+        return query(colRef, orderBy('createdAt', 'desc'));
     }, [firestore, convoId]);
 
-    const { data: reminders } = useCollection<any>(query(reminderRef!, orderBy('createdAt', 'desc')));
+    const { data: reminders } = useCollection<any>(reminderQuery);
 
     const handleAdd = async () => {
-        if (!text.trim() || !time || !reminderRef) return;
+        if (!text.trim() || !time || !firestore) return;
+        const reminderRef = collection(firestore, 'chats', convoId, 'professional_data', 'reminders', 'records');
         await setDoc(doc(reminderRef), {
             text,
             scheduledTime: time,
@@ -33,6 +35,12 @@ export function ReminderSection({ convoId }: { convoId: string }) {
         });
         setText('');
         setTime('');
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!firestore) return;
+        const reminderRef = collection(firestore, 'chats', convoId, 'professional_data', 'reminders', 'records');
+        await deleteDoc(doc(reminderRef, id));
     };
 
     return (
@@ -63,7 +71,7 @@ export function ReminderSection({ convoId }: { convoId: string }) {
                                     <span className="flex items-center gap-1"><Calendar className="h-3 w-3"/> {format(new Date(r.scheduledTime), 'MMM dd')}</span>
                                 </div>
                             </div>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => deleteDoc(doc(reminderRef!, r.id))}><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDelete(r.id)}><Trash2 className="h-4 w-4" /></Button>
                         </CardContent>
                     </Card>
                 ))}

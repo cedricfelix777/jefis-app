@@ -15,12 +15,13 @@ export function BudgetSection({ convoId }: { convoId: string }) {
     const [desc, setDesc] = useState('');
     const [type, setType] = useState<'income' | 'expense'>('expense');
 
-    const budgetRef = useMemoFirebase(() => {
+    const budgetQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return collection(firestore, 'chats', convoId, 'professional_data', 'budget', 'records');
+        const colRef = collection(firestore, 'chats', convoId, 'professional_data', 'budget', 'records');
+        return query(colRef, orderBy('createdAt', 'desc'));
     }, [firestore, convoId]);
 
-    const { data: records } = useCollection<any>(query(budgetRef!, orderBy('createdAt', 'desc')));
+    const { data: records } = useCollection<any>(budgetQuery);
 
     const total = useMemo(() => {
         if (!records) return { income: 0, expense: 0, balance: 0 };
@@ -30,7 +31,8 @@ export function BudgetSection({ convoId }: { convoId: string }) {
     }, [records]);
 
     const handleAdd = async () => {
-        if (!amount || !desc.trim() || !budgetRef) return;
+        if (!amount || !desc.trim() || !firestore) return;
+        const budgetRef = collection(firestore, 'chats', convoId, 'professional_data', 'budget', 'records');
         await setDoc(doc(budgetRef), {
             amount: parseFloat(amount),
             description: desc,
@@ -40,6 +42,12 @@ export function BudgetSection({ convoId }: { convoId: string }) {
         });
         setAmount('');
         setDesc('');
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!firestore) return;
+        const budgetRef = collection(firestore, 'chats', convoId, 'professional_data', 'budget', 'records');
+        await deleteDoc(doc(budgetRef, id));
     };
 
     return (
@@ -92,7 +100,7 @@ export function BudgetSection({ convoId }: { convoId: string }) {
                                     {r.type === 'income' ? '+' : '-'}{r.amount.toLocaleString()}
                                 </TableCell>
                                 <TableCell>
-                                    <button onClick={() => deleteDoc(doc(budgetRef!, r.id))} className="opacity-20 hover:opacity-100 hover:text-red-500"><Trash2 className="h-3 w-3" /></button>
+                                    <button onClick={() => handleDelete(r.id)} className="opacity-20 hover:opacity-100 hover:text-red-500"><Trash2 className="h-3 w-3" /></button>
                                 </TableCell>
                             </TableRow>
                         ))}
