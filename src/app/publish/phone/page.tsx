@@ -120,7 +120,7 @@ export default function PublishPhonePage() {
       <form onSubmit={handlePublish}>
         <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
           <CardHeader className="bg-primary/5 border-b pb-8">
-            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center gap-3">
+            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3">
               <Smartphone className="h-8 w-8 text-primary" />
               Sell Phone
             </CardTitle>
@@ -191,8 +191,19 @@ export default function PublishPhonePage() {
                 <div className="space-y-2">
                   <Label>Currency</Label>
                   <Select value={currency} onValueChange={setCurrency}>
-                    <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}</SelectContent>
+                    <SelectTrigger className="rounded-2xl h-12">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CURRENCIES.map(c => (
+                        <SelectItem key={c.code} value={c.code}>
+                          <div className="flex items-center gap-2">
+                            <span>{c.flag}</span>
+                            <span>{c.code}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </div>
                 <div className="col-span-2 space-y-2">
@@ -213,7 +224,6 @@ export default function PublishPhonePage() {
               </div>
             </div>
 
-            {/* Promotional Offer Section */}
             <OfferPublishSection onOfferChange={setOfferData} />
 
             <div className="space-y-2">
@@ -227,7 +237,7 @@ export default function PublishPhonePage() {
             </div>
           </CardContent>
           <CardFooter className="p-8 bg-muted/10 border-t">
-            <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl" type="submit" disabled={isUploading}>
+            <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
               {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Publish Listing"}
             </Button>
           </CardFooter>

@@ -3,8 +3,8 @@
 
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CURRENCIES, EXCHANGE_RATES } from '@/lib/filterConfig';
-import { Coins, ArrowRightLeft } from 'lucide-react';
+import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
+import { Coins } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -14,8 +14,8 @@ export function CurrencyConverterWidget() {
   const [from, setFrom] = useState('TZS');
 
   const convert = (val: number, fromCode: string, toCode: string) => {
-    const inBase = val / EXCHANGE_RATES[fromCode];
-    return inBase * EXCHANGE_RATES[toCode];
+    const inTZS = val * (RATES_IN_TZS[fromCode] || 1);
+    return inTZS / (RATES_IN_TZS[toCode] || 1);
   };
 
   return (
@@ -37,26 +37,38 @@ export function CurrencyConverterWidget() {
               className="h-10 rounded-xl"
             />
           </div>
-          <div className="w-24 space-y-1">
+          <div className="w-28 space-y-1">
             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">From</Label>
             <Select value={from} onValueChange={setFrom}>
-              <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-10 rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
+                {CURRENCIES.map(c => (
+                  <SelectItem key={c.code} value={c.code}>
+                    <div className="flex items-center gap-2">
+                      <span>{c.flag}</span>
+                      <span>{c.code}</span>
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          {CURRENCIES.filter(c => c.code !== from).map(c => (
+          {CURRENCIES.filter(c => c.code !== from && ['USD', 'EUR', 'GBP', 'KES', 'UGX', 'ZAR'].includes(c.code)).map(c => (
             <div key={c.code} className="bg-background/60 p-2.5 rounded-xl border border-primary/5 flex items-center justify-between">
-              <span className="text-[10px] font-black text-muted-foreground">{c.code}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px]">{c.flag}</span>
+                <span className="text-[10px] font-black text-muted-foreground">{c.code}</span>
+              </div>
               <span className="text-xs font-bold">{convert(parseFloat(amount) || 0, from, c.code).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
             </div>
           ))}
         </div>
-        <p className="text-[8px] text-center font-bold text-muted-foreground opacity-50 uppercase tracking-widest">Fixed Estimations Only</p>
+        <p className="text-[8px] text-center font-bold text-muted-foreground opacity-50 uppercase tracking-widest">Fixed Jefis Estimates</p>
       </CardContent>
     </Card>
   );

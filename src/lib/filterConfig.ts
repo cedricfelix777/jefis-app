@@ -12,8 +12,6 @@ export type Country = {
 
 /**
  * Jefis Global Location Registry.
- * Tanzania is positioned at the top as the default market.
- * All other countries are sorted alphabetically.
  */
 export const countries: Country[] = [
   {
@@ -182,19 +180,62 @@ export const countries: Country[] = [
 ];
 
 export const CURRENCIES = [
-  { code: 'TZS', symbol: 'TSh', label: 'Tanzanian Shilling' },
-  { code: 'KES', symbol: 'KSh', label: 'Kenyan Shilling' },
-  { code: 'UGX', symbol: 'USh', label: 'Ugandan Shilling' },
-  { code: 'RWF', symbol: 'RWF', label: 'Rwandan Franc' },
-  { code: 'BIF', symbol: 'BIF', label: 'Burundi Franc' },
-  { code: 'USD', symbol: '$', label: 'US Dollar' },
+  { code: 'TZS', symbol: 'TSh', label: 'Tanzanian Shilling', flag: '🇹🇿' },
+  { code: 'USD', symbol: '$', label: 'US Dollar', flag: '🇺🇸' },
+  { code: 'EUR', symbol: '€', label: 'Euro', flag: '🇪🇺' },
+  { code: 'GBP', symbol: '£', label: 'British Pound', flag: '🇬🇧' },
+  { code: 'KES', symbol: 'KSh', label: 'Kenyan Shilling', flag: '🇰🇪' },
+  { code: 'UGX', symbol: 'USh', label: 'Ugandan Shilling', flag: '🇺🇬' },
+  { code: 'ZAR', symbol: 'R', label: 'South African Rand', flag: '🇿🇦' },
+  { code: 'NGN', symbol: '₦', label: 'Nigerian Naira', flag: '🇳🇬' },
+  { code: 'GHS', symbol: 'GH₵', label: 'Ghanaian Cedi', flag: '🇬🇭' },
+  { code: 'EGP', symbol: 'E£', label: 'Egyptian Pound', flag: '🇪🇬' },
+  { code: 'CNY', symbol: '¥', label: 'Chinese Yuan', flag: '🇨🇳' },
+  { code: 'JPY', symbol: '¥', label: 'Japanese Yen', flag: '🇯🇵' },
+  { code: 'INR', symbol: '₹', label: 'Indian Rupee', flag: '🇮🇳' },
+  { code: 'CAD', symbol: 'C$', label: 'Canadian Dollar', flag: '🇨🇦' },
+  { code: 'AUD', symbol: 'A$', label: 'Australian Dollar', flag: '🇦🇺' },
+  { code: 'AED', symbol: 'د.إ', label: 'UAE Dirham', flag: '🇦🇪' },
+  { code: 'SAR', symbol: '﷼', label: 'Saudi Riyal', flag: '🇸🇦' },
+  { code: 'TRY', symbol: '₺', label: 'Turkish Lira', flag: '🇹🇷' },
+  { code: 'CHF', symbol: 'Fr', label: 'Swiss Franc', flag: '🇨🇭' },
+  { code: 'RWF', symbol: 'FRw', label: 'Rwandan Franc', flag: '🇷🇼' },
+  { code: 'BIF', symbol: 'FBu', label: 'Burundian Franc', flag: '🇧🇮' },
+  { code: 'ETB', symbol: 'Br', label: 'Ethiopian Birr', flag: '🇪🇹' },
 ];
 
-export const EXCHANGE_RATES: Record<string, number> = {
+/**
+ * Exchange rates relative to TZS.
+ * Values indicate how many TZS equal 1 unit of the currency.
+ * e.g., 1 USD = 2650 TZS.
+ */
+export const RATES_IN_TZS: Record<string, number> = {
   TZS: 1,
-  KES: 0.048,
-  UGX: 1.45,
-  RWF: 0.49,
-  BIF: 1.10,
-  USD: 0.00037,
+  USD: 2650,
+  EUR: 2880,
+  GBP: 3350,
+  KES: 20.5,
+  UGX: 0.72,
+  ZAR: 145.2,
+  NGN: 1.6,
+  GHS: 175.5,
+  EGP: 55.4,
+  CNY: 365.4,
+  JPY: 17.5,
+  INR: 31.8,
+  CAD: 1940.0,
+  AUD: 1750.0,
+  AED: 721.5,
+  SAR: 706.4,
+  TRY: 81.2,
+  CHF: 3080.0,
+  RWF: 2.05,
+  BIF: 0.92,
+  ETB: 22.5,
 };
+
+// Legacy support for older components
+export const EXCHANGE_RATES: Record<string, number> = Object.keys(RATES_IN_TZS).reduce((acc, key) => {
+    acc[key] = 1 / RATES_IN_TZS[key];
+    return acc;
+}, {} as Record<string, number>);

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -10,24 +11,7 @@ import { Wallet, Plus, Trash2, TrendingUp, TrendingDown, Coins, CheckCircle2, Us
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-
-const CURRENCIES = [
-    { code: 'TZS', symbol: 'Sh', label: 'Tanzanian Shilling' },
-    { code: 'USD', symbol: '$', label: 'US Dollar' },
-    { code: 'KES', symbol: 'KSh', label: 'Kenyan Shilling' },
-    { code: 'UGX', symbol: 'USh', label: 'Ugandan Shilling' },
-    { code: 'EUR', symbol: '€', label: 'Euro' },
-    { code: 'GBP', symbol: '£', label: 'British Pound' },
-];
-
-const RATES_IN_TZS: Record<string, number> = {
-    TZS: 1,
-    USD: 2650,
-    KES: 20.5,
-    UGX: 0.72,
-    EUR: 2880,
-    GBP: 3350,
-};
+import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
 
 export function BudgetSection({ convoId }: { convoId: string }) {
     const { firestore, user } = useFirebase();
@@ -65,7 +49,6 @@ export function BudgetSection({ convoId }: { convoId: string }) {
 
     const stats = useMemo(() => {
         if (!records) return { income: 0, expense: 0, balance: 0 };
-        // Only include approved records in stats
         const approvedRecords = records.filter((r: any) => r.status === 'approved');
         const inc = approvedRecords
             .filter((r: any) => r.type === 'income')
@@ -126,11 +109,23 @@ export function BudgetSection({ convoId }: { convoId: string }) {
                         <Coins className="h-5 w-5"/>
                     </div>
                     <Select value={displayCurrency} onValueChange={setDisplayCurrency}>
-                        <SelectTrigger className="h-8 w-24 rounded-full text-[10px] font-black uppercase">
-                            <SelectValue />
+                        <SelectTrigger className="h-8 w-32 rounded-full text-[10px] font-black uppercase">
+                            <SelectValue>
+                              <div className="flex items-center gap-1.5">
+                                <span>{CURRENCIES.find(c => c.code === displayCurrency)?.flag}</span>
+                                <span>{displayCurrency}</span>
+                              </div>
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                            {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
+                            {CURRENCIES.map(c => (
+                                <SelectItem key={c.code} value={c.code}>
+                                    <div className="flex items-center gap-2">
+                                        <span>{c.flag}</span>
+                                        <span>{c.code}</span>
+                                    </div>
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                 </div>
@@ -160,7 +155,14 @@ export function BudgetSection({ convoId }: { convoId: string }) {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
+                            {CURRENCIES.map(c => (
+                                <SelectItem key={c.code} value={c.code}>
+                                    <div className="flex items-center gap-2">
+                                        <span>{c.flag}</span>
+                                        <span>{c.code}</span>
+                                    </div>
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                 </div>
@@ -187,20 +189,12 @@ export function BudgetSection({ convoId }: { convoId: string }) {
                                     <div className="space-y-1">
                                         <p className="font-bold truncate max-w-[150px]">{r.description}</p>
                                         <div className="flex flex-wrap gap-2 items-center">
-                                            <span className="text-[9px] font-black opacity-40 uppercase">{formatCurrency(r.amount, r.currency || 'TZS')}</span>
+                                            <span className="text-[9px] font-black opacity-40 uppercase">
+                                                {CURRENCIES.find(c => c.code === r.currency)?.flag} {formatCurrency(r.amount, r.currency || 'TZS')}
+                                            </span>
                                             <div className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded text-[8px] font-bold">
                                                 <User className="h-2 w-2" /> {r.creatorName}
                                             </div>
-                                            {r.status === 'approved' && (
-                                                <div className="flex items-center gap-1 bg-green-50 text-green-700 px-1.5 py-0.5 rounded text-[8px] font-black">
-                                                    <ShieldCheck className="h-2 w-2" /> Verified by {r.approverName}
-                                                </div>
-                                            )}
-                                            {r.status === 'pending' && (
-                                                <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded text-[8px] font-black">
-                                                    <Clock className="h-2 w-2" /> Pending
-                                                </div>
-                                            )}
                                         </div>
                                     </div>
                                 </TableCell>
