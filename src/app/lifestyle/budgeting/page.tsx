@@ -2,49 +2,39 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Calendar } from '@/components/ui/calendar';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity } from 'lucide-react';
+import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
-import { useForm, Controller, useWatch } from 'react-hook-form';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from 'date-fns';
-import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, Timestamp, doc } from 'firebase/firestore';
-import { useSearchParams } from 'next/navigation';
+import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 
-const transactionSchema = z.object({
-  description: z.string().min(1, 'Description is required'),
-  quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
-  unitPrice: z.coerce.number().positive('Unit price must be positive'),
-  amount: z.coerce.number(),
-  currency: z.string().default('TZS'),
-  category: z.string().min(1, 'Category is required'),
-  type: z.enum(['income', 'expense']),
-  subdivision: z.enum(['cashInHand', 'cashAtBank', 'assets', 'other']).optional(),
-});
-
-type TransactionFormValues = z.infer<typeof transactionSchema>;
-
-type Transaction = TransactionFormValues & {
+type Transaction = {
   id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  currency: string;
+  category: string;
+  type: 'income' | 'expense';
+  subdivision?: 'cashInHand' | 'cashAtBank' | 'assets' | 'other';
   date: any;
 };
 
 export default function BudgetingPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { toast } = useToast();
   const [date, setDate] = useState<Date | undefined>(undefined);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState('TZS');
   const [mounted, setMounted] = useState(false);
   const { user, firestore } = useFirebase();
@@ -82,28 +72,6 @@ export default function BudgetingPage() {
           maximumFractionDigits: code === 'UGX' || code === 'TZS' ? 0 : 2,
       }).format(val);
   };
-
-  const form = useForm<TransactionFormValues>({
-    resolver: zodResolver(transactionSchema),
-    defaultValues: {
-      type: 'expense',
-      quantity: 1,
-      currency: 'TZS',
-      description: '',
-      category: '',
-      unitPrice: 0,
-      amount: 0,
-    }
-  });
-  
-  const quantity = useWatch({ control: form.control, name: 'quantity' });
-  const unitPrice = useWatch({ control: form.control, name: 'unitPrice' });
-  const { setValue, formState: { isSubmitting } } = form;
-
-  useEffect(() => {
-    const total = (Number(quantity) || 0) * (Number(unitPrice) || 0);
-    setValue('amount', total, { shouldValidate: true });
-  }, [quantity, unitPrice, setValue]);
 
   const getPeriodStats = (start: Date, end: Date) => {
     const periodTransactions = transactions.filter(t => {
@@ -152,24 +120,6 @@ export default function BudgetingPage() {
     };
     return { income: inc, expenses: exp, balance: inc - exp, subdivisions: subs };
   }, [dailyTransactions, displayCurrency, mounted]);
-
-  async function onSubmit(data: TransactionFormValues) {
-    if (!date || !transactionsCollectionRef) return;
-
-    try {
-        const newTransaction = {
-            ...data,
-            date: Timestamp.fromDate(date),
-            userId: user?.uid || 'guest-user',
-        };
-        await addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
-        toast({ title: 'Success!', description: 'Transaction saved to your budget.' });
-        form.reset({ type: 'expense', quantity: 1, currency: 'TZS', description: '', category: '', unitPrice: 0 });
-        setIsDialogOpen(false);
-    } catch (err) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Failed to save transaction.' });
-    }
-  }
 
   const deleteTransaction = (id: string) => {
     if (!transactionsCollectionRef) return;
@@ -220,86 +170,12 @@ export default function BudgetingPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-                <Button size="lg" className="shadow-xl rounded-full px-8 font-black uppercase italic tracking-widest">
-                <PlusCircle className="mr-2 h-5 w-5" />
-                New Entry
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0 max-h-[90vh] flex flex-col">
-                <div className="bg-primary p-6 text-white text-center shrink-0">
-                    <PlusCircle className="mx-auto h-10 w-10 mb-2" />
-                    <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Add Transaction</DialogTitle>
-                    <DialogDescription className="text-white/80 font-medium">Log your income or expenditure details.</DialogDescription>
-                </div>
-                <ScrollArea className="flex-1 overflow-y-auto">
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="p-8 space-y-6">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Type</Label>
-                                <Controller control={form.control} name="type" render={({ field }) => (
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="expense">Expense (-)</SelectItem>
-                                            <SelectItem value="income">Income (+)</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                )} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Currency</Label>
-                                <Controller control={form.control} name="currency" render={({ field }) => (
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <SelectTrigger className="rounded-xl h-11">
-                                        <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {CURRENCIES.map(c => (
-                                            <SelectItem key={c.code} value={c.code}>
-                                                <div className="flex items-center gap-2">
-                                                <span>{c.flag}</span>
-                                                <span>{c.code}</span>
-                                                </div>
-                                            </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                )} />
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Description</Label>
-                            <Input {...form.register('description')} placeholder="e.g., Office Supplies" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner font-bold" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Category</Label>
-                            <Input {...form.register('category')} placeholder="e.g., Logistics" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner font-bold" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Quantity</Label>
-                                <Input {...form.register('quantity')} type="number" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Unit Price</Label>
-                                <Input {...form.register('unitPrice')} type="number" step="any" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner" />
-                            </div>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-primary/5 border border-dashed border-primary/20 text-center">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Total Calculated Amount</p>
-                            <p className="text-2xl font-black italic tracking-tighter text-primary">{formatCurrency(quantity * unitPrice, form.getValues('currency'))}</p>
-                        </div>
-                        <DialogFooter className="pt-4">
-                            <Button type="submit" className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-lg" disabled={isSubmitting}>
-                                {isSubmitting ? <Loader2 className="animate-spin" /> : "Verify & Save Entry"}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </ScrollArea>
-            </DialogContent>
-            </Dialog>
+            <Button size="lg" className="shadow-xl rounded-full px-8 font-black uppercase italic tracking-widest" asChild>
+                <Link href="/lifestyle/budgeting/new">
+                    <PlusCircle className="mr-2 h-5 w-5" />
+                    New Entry
+                </Link>
+            </Button>
         </div>
       </div>
 
