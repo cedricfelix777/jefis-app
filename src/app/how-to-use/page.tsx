@@ -2,6 +2,7 @@
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Keyboard, Zap, MousePointer2, Smartphone, Gamepad2, ShoppingBag, Video, MessagesSquare, Users } from 'lucide-react';
 import Link from 'next/link';
 
