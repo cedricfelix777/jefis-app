@@ -21,6 +21,7 @@ import { useSearchParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -227,75 +228,77 @@ export default function BudgetingPage() {
                 New Entry
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0">
-                <div className="bg-primary p-6 text-white text-center">
+            <DialogContent className="sm:max-w-lg rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0 max-h-[90vh] flex flex-col">
+                <div className="bg-primary p-6 text-white text-center shrink-0">
                     <PlusCircle className="mx-auto h-10 w-10 mb-2" />
                     <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Add Transaction</DialogTitle>
                     <DialogDescription className="text-white/80 font-medium">Log your income or expenditure details.</DialogDescription>
                 </div>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="p-8 space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Type</Label>
-                        <Controller control={form.control} name="type" render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="expense">Expense (-)</SelectItem>
-                                    <SelectItem value="income">Income (+)</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        )} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Currency</Label>
-                        <Controller control={form.control} name="currency" render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-xl h-11">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {CURRENCIES.map(c => (
-                                      <SelectItem key={c.code} value={c.code}>
-                                        <div className="flex items-center gap-2">
-                                          <span>{c.flag}</span>
-                                          <span>{c.code}</span>
-                                        </div>
-                                      </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )} />
-                    </div>
-                </div>
-                <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Description</Label>
-                    <Input {...form.register('description')} placeholder="e.g., Office Supplies" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner font-bold" />
-                </div>
-                <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Category</Label>
-                    <Input {...form.register('category')} placeholder="e.g., Logistics" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner font-bold" />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Quantity</Label>
-                        <Input {...form.register('quantity')} type="number" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Unit Price</Label>
-                        <Input {...form.register('unitPrice')} type="number" step="any" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner" />
-                    </div>
-                </div>
-                <div className="p-4 rounded-2xl bg-primary/5 border border-dashed border-primary/20 text-center">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Total Calculated Amount</p>
-                    <p className="text-2xl font-black italic tracking-tighter text-primary">{formatCurrency(quantity * unitPrice, form.getValues('currency'))}</p>
-                </div>
-                <DialogFooter className="pt-4">
-                    <Button type="submit" className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-lg" disabled={isSubmitting}>
-                        {isSubmitting ? <Loader2 className="animate-spin" /> : "Verify & Save Entry"}
-                    </Button>
-                </DialogFooter>
-                </form>
+                <ScrollArea className="flex-1 overflow-y-auto">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="p-8 space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Type</Label>
+                                <Controller control={form.control} name="type" render={({ field }) => (
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="expense">Expense (-)</SelectItem>
+                                            <SelectItem value="income">Income (+)</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                )} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Currency</Label>
+                                <Controller control={form.control} name="currency" render={({ field }) => (
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <SelectTrigger className="rounded-xl h-11">
+                                        <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {CURRENCIES.map(c => (
+                                            <SelectItem key={c.code} value={c.code}>
+                                                <div className="flex items-center gap-2">
+                                                <span>{c.flag}</span>
+                                                <span>{c.code}</span>
+                                                </div>
+                                            </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )} />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Description</Label>
+                            <Input {...form.register('description')} placeholder="e.g., Office Supplies" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner font-bold" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Category</Label>
+                            <Input {...form.register('category')} placeholder="e.g., Logistics" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner font-bold" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Quantity</Label>
+                                <Input {...form.register('quantity')} type="number" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Unit Price</Label>
+                                <Input {...form.register('unitPrice')} type="number" step="any" className="rounded-xl h-11 bg-muted/30 border-none shadow-inner" />
+                            </div>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-primary/5 border border-dashed border-primary/20 text-center">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Total Calculated Amount</p>
+                            <p className="text-2xl font-black italic tracking-tighter text-primary">{formatCurrency(quantity * unitPrice, form.getValues('currency'))}</p>
+                        </div>
+                        <DialogFooter className="pt-4">
+                            <Button type="submit" className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-lg" disabled={isSubmitting}>
+                                {isSubmitting ? <Loader2 className="animate-spin" /> : "Verify & Save Entry"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </ScrollArea>
             </DialogContent>
             </Dialog>
         </div>
