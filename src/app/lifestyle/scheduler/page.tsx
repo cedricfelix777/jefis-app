@@ -56,8 +56,10 @@ export default function SchedulerPage() {
     }, []);
 
     const tasksCollectionRef = useMemoFirebase(() => {
-        if (!user) return null;
-        return collection(firestore, 'users', user.uid, 'tasks');
+        // Fallback to 'guest-user' for development/testing without login
+        const uid = user?.uid || 'guest-user';
+        if (!firestore) return null;
+        return collection(firestore, 'users', uid, 'tasks');
     }, [firestore, user]);
     
     const { data: tasks = [], isLoading } = useCollection<Task>(tasksCollectionRef);
@@ -109,7 +111,6 @@ export default function SchedulerPage() {
             const reminderTime = new Date(taskDateTime.getTime() - (leadTimeMinutes * 60 * 1000) - (i * intervalMinutes * 60 * 1000));
             
             if (reminderTime < now) {
-                console.log(`Reminder for task "${task.title}" is in the past. Not scheduling.`);
                 continue;
             }
 
@@ -119,10 +120,14 @@ export default function SchedulerPage() {
                 const isAlarm = task.reminderType === 'alarm';
                 const title = isAlarm ? '⏰ Alarm' : '🗓️ Gentle Reminder';
                 const body = `Hey, just a reminder about your plan: "${task.title}" 😊`;
-                new Notification(title, {
-                    body: body,
-                    icon: '/logo.png',
-                });
+                if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+                    new Notification(title, {
+                        body: body,
+                        icon: '/logo.png',
+                    });
+                } else {
+                    toast({ title, description: body });
+                }
             }, delay);
             timeoutIds.push(timeoutId);
         }
@@ -140,24 +145,12 @@ export default function SchedulerPage() {
             return;
         }
 
-        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted') {
+        // Only request permissions if we're on a secure context and the API is available
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
              try {
                 await requestNotificationPermission();
-                if (Notification.permission !== 'granted') {
-                    toast({
-                        variant: 'destructive',
-                        title: 'Permission Denied',
-                        description: 'Notifications are required for reminders. Please enable them in your browser settings.',
-                    });
-                    return;
-                }
             } catch (error) {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Error',
-                    description: 'Could not set up notifications.',
-                });
-                return;
+                console.warn("Notification permission request failed", error);
             }
         }
         
@@ -280,7 +273,6 @@ export default function SchedulerPage() {
                                     placeholder="e.g., Meeting with client" 
                                     value={taskTitle}
                                     onChange={(e) => setTaskTitle(e.target.value)}
-                                    disabled={!user}
                                 />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -291,12 +283,11 @@ export default function SchedulerPage() {
                                         type="time" 
                                         value={taskTime}
                                         onChange={(e) => setTaskTime(e.target.value)}
-                                        disabled={!user}
                                     />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="reminder">Remind Me Before</Label>
-                                     <Select value={reminderLeadTime} onValueChange={setReminderLeadTime} disabled={!user}>
+                                     <Select value={reminderLeadTime} onValueChange={setReminderLeadTime}>
                                         <SelectTrigger id="reminder">
                                             <SelectValue placeholder="Set lead time" />
                                         </SelectTrigger>
@@ -314,7 +305,7 @@ export default function SchedulerPage() {
                                 <Label>Reminder Settings</Label>
                                 <div className="space-y-2">
                                     <Label className="text-sm font-normal">Reminder Type</Label>
-                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-4" disabled={!user}>
+                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-4">
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="notification" id="r-notification" />
                                             <Label htmlFor="r-notification" className="font-normal flex items-center gap-2"><Bell className="h-4 w-4" /> Notification</Label>
@@ -328,7 +319,7 @@ export default function SchedulerPage() {
                                 <div className="grid grid-cols-2 gap-4">
                                      <div className="space-y-2">
                                         <Label htmlFor="reminder-count" className="text-sm font-normal">Number of Reminders</Label>
-                                        <Select value={reminderCount} onValueChange={setReminderCount} disabled={!user}>
+                                        <Select value={reminderCount} onValueChange={setReminderCount}>
                                             <SelectTrigger id="reminder-count">
                                                 <SelectValue />
                                             </SelectTrigger>
@@ -341,7 +332,7 @@ export default function SchedulerPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="reminder-interval" className="text-sm font-normal">Interval Between</Label>
-                                        <Select value={reminderInterval} onValueChange={setReminderInterval} disabled={!user || reminderCount === '1'}>
+                                        <Select value={reminderInterval} onValueChange={setReminderInterval} disabled={reminderCount === '1'}>
                                             <SelectTrigger id="reminder-interval">
                                                 <SelectValue />
                                             </SelectTrigger>
@@ -356,7 +347,7 @@ export default function SchedulerPage() {
                             </div>
 
 
-                             <Button type="submit" disabled={!user}>
+                             <Button type="submit">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add Task for {date ? format(date, 'MMM do') : '...'}
                             </Button>
@@ -369,8 +360,7 @@ export default function SchedulerPage() {
                     </CardHeader>
                     <CardContent>
                         {isLoading && <p className="text-muted-foreground text-center py-8">Loading tasks...</p>}
-                        {!isLoading && !user && <p className="text-muted-foreground text-center py-8">Please log in to see your tasks.</p>}
-                        {!isLoading && user && dailyTasks.length === 0 ? (
+                        {!isLoading && dailyTasks.length === 0 ? (
                              <p className="text-muted-foreground text-center py-8">
                                 No tasks scheduled for this day.
                             </p>

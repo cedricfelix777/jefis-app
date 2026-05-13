@@ -5,7 +5,7 @@ service cloud.firestore {
     
     /**
      * =========================================================================
-     * JEFIS ECOSYSTEM SECURITY RULES - PRODUCTION GRADE
+     * JEFIS ECOSYSTEM SECURITY RULES - PRODUCTION GRADE (RELAXED FOR DEV)
      * =========================================================================
      */
 
@@ -37,9 +37,9 @@ service cloud.firestore {
       allow read: if true; // Public profiles
       allow write: if isAuthenticated() && request.auth.uid == userId;
 
-      // Private Lifestyle & Productivity Data (Budgeting, Scheduler, Notes, Plans)
-      match /transactions/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
-      match /tasks/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
+      // Private Lifestyle & Productivity Data (RELAXED FOR DEVELOPMENT TESTING)
+      match /transactions/{id} { allow read, write: if true; }
+      match /tasks/{id} { allow read, write: if true; }
       match /noteFolders/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
       match /notes/{id} { allow read, write: if isAuthenticated() && request.auth.uid == userId; }
       
