@@ -5,10 +5,10 @@ import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Bell, Trash2, AlarmClock, CalendarDays } from 'lucide-react';
+import { PlusCircle, Bell, Trash2, AlarmClock, CalendarDays, History, Clock } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, isBefore, startOfDay } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { requestNotificationPermission } from '@/firebase/messaging';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { ToastAction } from '@/components/ui/toast';
 import { useLifeSyncStore } from '@/lib/store';
 import { TickerTape } from '@/components/ticker-tape';
+import { cn } from '@/lib/utils';
 
 type ReminderType = 'notification' | 'alarm';
 
@@ -86,10 +87,21 @@ export default function SchedulerPage() {
         return tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr).sort((a,b) => a.time.localeCompare(b.time));
     }, [tasks, date]);
 
+    const historyTasks = useMemo(() => {
+        if (!tasks) return [];
+        const today = startOfDay(new Date());
+        return tasks.filter(t => {
+            if (!t.date) return false;
+            return isBefore(startOfDay(t.date.toDate()), today);
+        }).sort((a, b) => b.date.toMillis() - a.date.toMillis() || b.time.localeCompare(a.time));
+    }, [tasks]);
+
     const tickerItems = useMemo(() => {
-        if (!dailyTasks || dailyTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
-        return dailyTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
-    }, [dailyTasks]);
+        const todayStr = format(new Date(), 'yyyy-MM-dd');
+        const todayTasks = tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
+        if (todayTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
+        return todayTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
+    }, [tasks]);
 
     const scheduleNotificationsForTask = (task: Task) => {
         // Clear any existing timeouts for this task to prevent duplicates
@@ -256,39 +268,41 @@ export default function SchedulerPage() {
         </h1>
 
         <div className="grid md:grid-cols-3 gap-8">
-            <div className="md:col-span-2">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Add a New Task</CardTitle>
+            <div className="md:col-span-2 space-y-8">
+                 <Card className="rounded-[2.5rem] shadow-lg border-primary/10 overflow-hidden">
+                    <CardHeader className="bg-primary/5 pb-8">
+                        <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Draft New Plan</CardTitle>
                         <CardDescription>
                             Select a day, add your task, and set reminders.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-8">
                         <form onSubmit={handleAddTask} className="space-y-6">
                             <div className="space-y-2">
-                                <Label htmlFor="task-title">Task Title</Label>
+                                <Label htmlFor="task-title" className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Task Title</Label>
                                 <Input 
                                     id="task-title" 
-                                    placeholder="e.g., Meeting with client" 
+                                    placeholder="e.g., Strategic Meeting" 
                                     value={taskTitle}
                                     onChange={(e) => setTaskTitle(e.target.value)}
+                                    className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
                                 />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="task-time">Task Time</Label>
+                                    <Label htmlFor="task-time" className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Execution Time</Label>
                                     <Input 
                                         id="task-time" 
                                         type="time" 
                                         value={taskTime}
                                         onChange={(e) => setTaskTime(e.target.value)}
+                                        className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="reminder">Remind Me Before</Label>
+                                    <Label htmlFor="reminder" className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Lead Time</Label>
                                      <Select value={reminderLeadTime} onValueChange={setReminderLeadTime}>
-                                        <SelectTrigger id="reminder">
+                                        <SelectTrigger id="reminder" className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold">
                                             <SelectValue placeholder="Set lead time" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -301,45 +315,45 @@ export default function SchedulerPage() {
                                 </div>
                             </div>
                             
-                            <div className="space-y-4 rounded-md border p-4">
-                                <Label>Reminder Settings</Label>
-                                <div className="space-y-2">
-                                    <Label className="text-sm font-normal">Reminder Type</Label>
-                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-4">
+                            <div className="space-y-4 rounded-3xl border border-dashed p-6 bg-muted/10">
+                                <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Reminder Configuration</Label>
+                                <div className="space-y-3">
+                                    <Label className="text-xs font-bold uppercase opacity-60">Alert Style</Label>
+                                    <RadioGroup value={reminderType} onValueChange={(v) => setReminderType(v as ReminderType)} className="flex items-center gap-6">
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="notification" id="r-notification" />
-                                            <Label htmlFor="r-notification" className="font-normal flex items-center gap-2"><Bell className="h-4 w-4" /> Notification</Label>
+                                            <Label htmlFor="r-notification" className="font-bold flex items-center gap-2"><Bell className="h-4 w-4 text-blue-500" /> Gentle</Label>
                                         </div>
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="alarm" id="r-alarm" />
-                                            <Label htmlFor="r-alarm" className="font-normal flex items-center gap-2"><AlarmClock className="h-4 w-4" /> Alarm</Label>
+                                            <Label htmlFor="r-alarm" className="font-bold flex items-center gap-2"><AlarmClock className="h-4 w-4 text-red-500" /> Alarm</Label>
                                         </div>
                                     </RadioGroup>
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-2 gap-4 pt-2">
                                      <div className="space-y-2">
-                                        <Label htmlFor="reminder-count" className="text-sm font-normal">Number of Reminders</Label>
+                                        <Label htmlFor="reminder-count" className="text-[10px] font-bold uppercase opacity-40">Repeats</Label>
                                         <Select value={reminderCount} onValueChange={setReminderCount}>
-                                            <SelectTrigger id="reminder-count">
+                                            <SelectTrigger id="reminder-count" className="h-10 rounded-xl bg-background border-none shadow-sm font-bold">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="1">1</SelectItem>
-                                                <SelectItem value="2">2</SelectItem>
-                                                <SelectItem value="3">3</SelectItem>
+                                                <SelectItem value="1">1 Alert</SelectItem>
+                                                <SelectItem value="2">2 Alerts</SelectItem>
+                                                <SelectItem value="3">3 Alerts</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="reminder-interval" className="text-sm font-normal">Interval Between</Label>
+                                        <Label htmlFor="reminder-interval" className="text-[10px] font-bold uppercase opacity-40">Interval</Label>
                                         <Select value={reminderInterval} onValueChange={setReminderInterval} disabled={reminderCount === '1'}>
-                                            <SelectTrigger id="reminder-interval">
+                                            <SelectTrigger id="reminder-interval" className="h-10 rounded-xl bg-background border-none shadow-sm font-bold">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="1">1 minute</SelectItem>
-                                                <SelectItem value="5">5 minutes</SelectItem>
-                                                <SelectItem value="10">10 minutes</SelectItem>
+                                                <SelectItem value="1">1 min apart</SelectItem>
+                                                <SelectItem value="5">5 min apart</SelectItem>
+                                                <SelectItem value="10">10 min apart</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -347,53 +361,137 @@ export default function SchedulerPage() {
                             </div>
 
 
-                             <Button type="submit">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Task for {date ? format(date, 'MMM do') : '...'}
+                             <Button type="submit" className="w-full h-14 rounded-2xl text-lg font-black uppercase italic tracking-widest shadow-xl">
+                                <PlusCircle className="mr-2 h-5 w-5" />
+                                Deploy Task for {date ? format(date, 'MMM do') : '...'}
                             </Button>
                         </form>
                     </CardContent>
                 </Card>
-                <Card className="mt-8">
-                    <CardHeader>
-                        <CardTitle>Tasks for {date ? format(date, 'PPP') : '...'}</CardTitle>
+
+                <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
+                    <CardHeader className="bg-muted/30 border-b p-8">
+                        <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center justify-between">
+                            <span>Tasks for {date ? format(date, 'PPP') : '...'}</span>
+                            <Badge variant="outline" className="rounded-full bg-background">{dailyTasks.length} Plans</Badge>
+                        </CardTitle>
                     </CardHeader>
-                    <CardContent>
-                        {isLoading && <p className="text-muted-foreground text-center py-8">Loading tasks...</p>}
-                        {!isLoading && dailyTasks.length === 0 ? (
-                             <p className="text-muted-foreground text-center py-8">
-                                No tasks scheduled for this day.
-                            </p>
+                    <CardContent className="p-0">
+                        {isLoading ? (
+                            <div className="p-12 text-center">
+                                <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-20" />
+                            </div>
+                        ) : dailyTasks.length === 0 ? (
+                             <div className="text-center py-20 bg-muted/5">
+                                <CalendarDays className="h-12 w-12 mx-auto opacity-10 mb-4" />
+                                <p className="text-sm font-bold italic text-muted-foreground">
+                                    No tasks scheduled for this day.
+                                </p>
+                            </div>
                         ) : (
-                            <ul className="space-y-4">
+                            <div className="divide-y divide-muted/50">
                                 {dailyTasks.map(task => (
-                                    <li key={task.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                                        <div>
-                                            <p className="font-semibold">{task.title}</p>
-                                            <p className="text-sm text-muted-foreground">
-                                                At {task.time} &bull; Reminder: {task.reminderCount} {task.reminderType}(s), {task.reminderInterval} min apart
-                                            </p>
+                                    <div key={task.id} className="flex items-center justify-between p-6 hover:bg-muted/20 transition-colors group">
+                                        <div className="flex items-center gap-4">
+                                            <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                                                <Clock className="h-5 w-5" />
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-lg leading-tight">{task.title}</p>
+                                                <div className="flex items-center gap-3 mt-1 text-[10px] font-black uppercase tracking-widest opacity-40">
+                                                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {task.time}</span>
+                                                    <span className="flex items-center gap-1">
+                                                        {task.reminderType === 'alarm' ? <AlarmClock className="h-3 w-3 text-red-500" /> : <Bell className="h-3 w-3 text-blue-500" />}
+                                                        {task.reminderCount} Alert(s)
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <Button variant="ghost" size="icon" onClick={() => handleDeleteTask(task.id)}>
-                                            <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive"/>
+                                        <Button variant="ghost" size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5" onClick={() => handleDeleteTask(task.id)}>
+                                            <Trash2 className="h-5 w-5" />
                                         </Button>
-                                    </li>
+                                    </div>
                                 ))}
-                            </ul>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* HISTORY SECTION */}
+                <Card className="rounded-[2.5rem] border-none shadow-md bg-muted/20 overflow-hidden">
+                    <CardHeader className="p-8 pb-4">
+                        <CardTitle className="text-lg font-black italic uppercase tracking-tighter flex items-center gap-2 text-muted-foreground">
+                            <History className="h-5 w-5" />
+                            Schedule History
+                        </CardTitle>
+                        <CardDescription>Archive of previous ecosystem tasks.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        {historyTasks.length > 0 ? (
+                            <div className="divide-y divide-muted/20">
+                                {historyTasks.slice(0, 5).map(task => (
+                                    <div key={task.id} className="flex items-center justify-between p-6 opacity-60">
+                                        <div className="flex items-center gap-4">
+                                            <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
+                                                <CalendarDays className="h-4 w-4" />
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-sm">{task.title}</p>
+                                                <p className="text-[9px] font-black uppercase tracking-widest opacity-60">
+                                                    {format(task.date.toDate(), 'MMM dd, yyyy')} • {task.time}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <CheckCircle2 className="h-4 w-4 text-green-600/50" />
+                                    </div>
+                                ))}
+                                {historyTasks.length > 5 && (
+                                    <div className="p-4 text-center">
+                                        <Button variant="link" className="text-[10px] font-black uppercase tracking-widest opacity-40">View Full Archive</Button>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="py-12 text-center opacity-30 italic text-xs">No execution history recorded yet.</div>
                         )}
                     </CardContent>
                 </Card>
             </div>
-            <div>
-                <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={setDate}
-                    className="rounded-md border shadow-lg bg-card"
-                    weekStartsOn={1}
-                />
+
+            <div className="space-y-6">
+                <div className="bg-card rounded-[2.5rem] border-2 border-primary/10 shadow-xl p-2">
+                    <Calendar
+                        mode="single"
+                        selected={date}
+                        onSelect={setDate}
+                        className="rounded-[2rem] w-full"
+                        weekStartsOn={1}
+                    />
+                </div>
+                
+                <Card className="bg-primary text-white border-none rounded-[2rem] p-6 shadow-2xl">
+                    <CardHeader className="p-0 mb-4">
+                        <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-2">
+                            <Sparkles className="h-5 w-5" /> Life-Sync AI
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-0 space-y-4">
+                        <p className="text-[11px] leading-relaxed font-medium italic opacity-90">
+                            "Scheduling a 'Meeting' or 'Study' session? Estel will automatically prompt you to bridge these to your Notes or Budget."
+                        </p>
+                        <div className="h-px bg-white/20" />
+                        <div className="flex items-center justify-between">
+                            <span className="text-[9px] font-black uppercase tracking-widest">Global Automation</span>
+                            <span className="bg-white/20 px-2 py-0.5 rounded-full text-[8px] font-black">ACTIVE</span>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
         </div>
     </div>
   );
+}
+
+function Loader2({ className }: { className?: string }) {
+    return <svg className={cn("animate-spin", className)} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
 }
