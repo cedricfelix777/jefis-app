@@ -1,0 +1,105 @@
+'use client';
+
+import React, { useState } from 'react';
+import { 
+    Sheet, 
+    SheetContent, 
+    SheetHeader, 
+    SheetTitle 
+} from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+    Calendar, 
+    Target, 
+    LayoutList, 
+    FileEdit, 
+    Users, 
+    Bell, 
+    Wallet,
+    TrendingUp,
+    Zap,
+    Plus,
+    Loader2
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+// Sub-components (Drafted below for modularity)
+import { AgendaSection } from './agenda-section';
+import { StrategySection } from './strategy-section';
+import { BudgetSection } from './budget-section';
+import { AttendanceSection } from './attendance-section';
+import { ReminderSection } from './reminder-section';
+
+interface ProfessionalToolboxProps {
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+    convoId: string;
+}
+
+export function ProfessionalToolbox({ isOpen, onOpenChange, convoId }: ProfessionalToolboxProps) {
+    const [activeTab, setActiveTab] = useState('strategy');
+
+    return (
+        <Sheet open={isOpen} onOpenChange={onOpenChange}>
+            <SheetContent side="right" className="w-full sm:max-w-xl p-0 flex flex-col bg-background border-l shadow-2xl">
+                <SheetHeader className="p-6 border-b bg-primary text-white space-y-1">
+                    <div className="flex items-center gap-3">
+                        <div className="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
+                            <Zap className="h-6 w-6" />
+                        </div>
+                        <div>
+                            <SheetTitle className="text-2xl font-black italic uppercase tracking-tighter text-white">Professional Toolbox</SheetTitle>
+                            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Jefis Strategic Ecosystem</p>
+                        </div>
+                    </div>
+                </SheetHeader>
+
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+                    <TabsList className="grid grid-cols-5 h-14 bg-muted/50 rounded-none border-b p-1">
+                        <ToolTab value="strategy" icon={<Target className="h-4 w-4" />} label="Goals" />
+                        <ToolTab value="calendar" icon={<Calendar className="h-4 w-4" />} label="Schedule" />
+                        <ToolTab value="meeting" icon={<FileEdit className="h-4 w-4" />} label="Meet" />
+                        <ToolTab value="finance" icon={<Wallet className="h-4 w-4" />} label="Budget" />
+                        <ToolTab value="reminders" icon={<Bell className="h-4 w-4" />} label="Alerts" />
+                    </TabsList>
+
+                    <div className="flex-1 overflow-y-auto">
+                        <TabsContent value="strategy" className="m-0 h-full">
+                            <StrategySection convoId={convoId} />
+                        </TabsContent>
+                        <TabsContent value="calendar" className="m-0 h-full p-6 text-center py-32 space-y-4">
+                            <Calendar className="h-12 w-12 mx-auto opacity-10" />
+                            <p className="font-black uppercase text-xs opacity-40">Timeline Sync Pending</p>
+                        </TabsContent>
+                        <TabsContent value="meeting" className="m-0 h-full">
+                            <AgendaSection convoId={convoId} />
+                        </TabsContent>
+                        <TabsContent value="finance" className="m-0 h-full">
+                            <BudgetSection convoId={convoId} />
+                        </TabsContent>
+                        <TabsContent value="reminders" className="m-0 h-full">
+                            <ReminderSection convoId={convoId} />
+                        </TabsContent>
+                    </div>
+                </Tabs>
+
+                <div className="p-4 border-t bg-muted/20 text-center pb-10">
+                    <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-40">Strategic Data Encrypted • Simu Ze2 Standard</p>
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+function ToolTab({ value, icon, label }: { value: string, icon: React.ReactNode, label: string }) {
+    return (
+        <TabsTrigger 
+            value={value} 
+            className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm flex flex-col items-center justify-center gap-1 h-full py-1"
+        >
+            {icon}
+            <span className="text-[8px] font-black uppercase tracking-tighter">{label}</span>
+        </TabsTrigger>
+    );
+}

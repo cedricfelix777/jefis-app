@@ -36,7 +36,8 @@ import {
     Briefcase,
     Calendar,
     Wallet,
-    FileEdit
+    FileEdit,
+    CheckCircle2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -61,6 +62,7 @@ import { Label } from '@/components/ui/label';
 import { ReportDialog } from '@/components/report-dialog';
 import { useChatStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
+import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-sheet';
 
 type Message = {
     id: string;
@@ -82,6 +84,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isSearching, setIsSearching] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
+    const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     
     // Feature States
     const [isReportOpen, setIsReportOpen] = useState(false);
@@ -106,6 +109,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 id: conversationId,
                 isGroup: conversationId.includes('group') || conversationId.includes('tech'),
                 groupName: 'Sample Group Chat',
+                groupType: conversationId.includes('tech') ? 'professional' : 'socializing',
                 participants: [myId, 'demo_jane', 'demo_asha', 'demo_brian'],
                 participantDetails: {
                     'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
@@ -117,6 +121,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         }
         return dbConvo;
     }, [isDemo, dbConvo, conversationId, myId, currentUser]);
+
+    const isProfessionalGroup = convo?.isGroup && convo?.groupType === 'professional';
 
     const otherParticipantId = useMemo(() => convo?.participants?.find((p: any) => p !== myId), [convo, myId]);
     const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
@@ -191,39 +197,39 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                    {convo?.isGroup && (
+                    {isProfessionalGroup && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className={cn("rounded-full h-9 w-9", convo?.mode === 'meeting' ? "text-indigo-600 bg-indigo-50" : "text-primary bg-primary/5")}>
-                                    <Zap className="h-5 w-5" />
+                                    <Briefcase className="h-5 w-5" />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2">
-                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Channel Modes</DropdownMenuLabel>
+                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Context Execution</DropdownMenuLabel>
                                 <DropdownMenuItem onClick={() => handleToggleMode('discussion')} className="rounded-xl gap-3">
                                     <div className="h-8 w-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600"><Mic className="h-4 w-4"/></div>
                                     <div className="flex flex-col">
                                         <span className="font-bold text-sm">Normal Mode</span>
-                                        <span className="text-[10px] opacity-60">General casual discussion</span>
+                                        <span className="text-[10px] opacity-60">Standard group talk</span>
                                     </div>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleToggleMode('meeting')} className="rounded-xl gap-3">
                                     <div className="h-8 w-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600"><Zap className="h-4 w-4"/></div>
                                     <div className="flex flex-col">
                                         <span className="font-bold text-sm">Meeting Mode</span>
-                                        <span className="text-[10px] opacity-60">High-focus business session</span>
+                                        <span className="text-[10px] opacity-60">High-focus team sync</span>
                                     </div>
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Professional Toolbox</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => router.push('/lifestyle/scheduler')} className="rounded-xl gap-3">
-                                    <Calendar className="h-4 w-4 text-primary" /> <span>Open Scheduler</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => router.push('/lifestyle/budgeting')} className="rounded-xl gap-3">
-                                    <Wallet className="h-4 w-4 text-primary" /> <span>Quick Budgeting</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => router.push('/lifestyle/notes')} className="rounded-xl gap-3">
-                                    <FileEdit className="h-4 w-4 text-primary" /> <span>Group Notes</span>
+                                <DropdownMenuItem onClick={() => setIsToolboxOpen(true)} className="rounded-xl gap-3">
+                                    <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                        <Grid3X3 className="h-4 w-4" />
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-sm">Open Workspace</span>
+                                        <span className="text-[10px] opacity-60">Strategies, Agendas, Budgets</span>
+                                    </div>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -351,6 +357,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     )}
                 </form>
             </footer>
+
+            {isProfessionalGroup && (
+                <ProfessionalToolbox 
+                    isOpen={isToolboxOpen} 
+                    onOpenChange={setIsToolboxOpen} 
+                    convoId={conversationId} 
+                />
+            )}
 
             <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
                 <DialogContent className="rounded-[2.5rem] max-w-sm">
