@@ -6,45 +6,138 @@ service cloud.firestore {
     
     /**
      * =========================================================================
-     * JEFIS ECOSYSTEM SECURITY RULES
+     * JEFIS ECOSYSTEM SECURITY RULES - PRODUCTION GRADE
      * =========================================================================
      */
 
-    // Helper to check if a user is verified
-    function isVerified() {
-      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.emailVerified == true;
+    // Helper: Check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
+    // Helper: Check if a user has verified their identity (email)
+    function isVerified() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.emailVerified == true;
+    }
+
+    // Helper: Check if user is a participant in a specific chat
+    function isChatParticipant(chatId) {
+      return isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+    }
+
+    // --- User Profiles & Compliance ---
     match /users/{userId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if true; // Public profiles
+      allow write: if isAuthenticated() && request.auth.uid == userId;
     }
 
     match /userAgreements/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      // Dev override for initial setup
-      allow read, write: if true;
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Listings and Social Posts require verification for writing
+    match /login_activity/{activityId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // --- Marketplace Listings ---
     match /phoneListings/{itemId} {
       allow read: if true;
-      allow write: if isVerified();
+      allow create: if isVerified();
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // Comments Subcollection
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuthenticated();
+        allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      }
     }
 
+    // --- Social & Reels ---
     match /socialPosts/{postId} {
       allow read: if true;
-      allow write: if isVerified();
+      allow create: if isVerified();
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
+    match /reels/{reelId} {
+      allow read: if true;
+      allow create: if isVerified();
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuthenticated();
+        allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || get(/databases/$(database)/documents/reels/$(reelId)).data.userId == request.auth.uid);
+      }
+      match /likes/{userId} {
+        allow read: if true;
+        allow write: if isAuthenticated() && request.auth.uid == userId;
+      }
+    }
+
+    // --- Messaging & Professional Toolbox ---
+    match /chats/{chatId} {
+      allow read: if isChatParticipant(chatId);
+      allow create: if isAuthenticated();
+      allow update: if isChatParticipant(chatId);
+
+      match /messages/{msgId} {
+        allow read: if isChatParticipant(chatId);
+        allow create: if isChatParticipant(chatId);
+      }
+
+      // Toolbox Data (Agendas, Budgets, Strategies)
+      match /professional_data/{toolType}/records/{recordId} {
+        allow read, write: if isChatParticipant(chatId);
+        
+        // Attendance nested subcollection
+        match /attendance/{attendeeId} {
+          allow read, write: if isChatParticipant(chatId);
+        }
+      }
+    }
+
+    // --- Global Discussion Rooms ---
+    match /chatrooms/{roomId} {
+      allow read: if true;
+      allow create: if isVerified();
+      allow update: if isAuthenticated(); // For participant counts
+      
+      match /messages/{msgId} {
+        allow read: if true;
+        allow create: if isAuthenticated();
+        
+        match /reactions/{userId} {
+          allow read: if true;
+          allow write: if isAuthenticated() && request.auth.uid == userId;
+        }
+      }
+    }
+
+    // --- Gaming Zone ---
+    match /checkers_rooms/{roomCode} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+    match /lastcard_rooms/{roomCode} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // --- Security Reporting ---
     match /reports/{reportId} {
-      allow create: if request.auth != null;
-      allow read: if false; 
-      allow write: if true; // Dev override
+      allow create: if isAuthenticated();
+      allow read: if false; // Admin only
     }
 
-    match /{document=**} {
-      allow read, write: if true;
+    // --- System Notifications ---
+    match /users/{userId}/notifications/{notifId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated(); // Allow system or other users to trigger notifs
     }
   }
 }

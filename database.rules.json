@@ -1,12 +1,29 @@
+
 {
   "rules": {
-    /**
-     * DEVELOPMENT MODE REALTIME DATABASE RULES
-     * 
-     * Allows anyone to read and write to the entire database.
-     * Required for testing Live Auctions and Multiplayer Games during development.
-     */
-    ".read": true,
-    ".write": true
+    "auctions": {
+      ".read": "true",
+      "$auctionId": {
+        ".write": "auth != null",
+        "current_bid": {
+          ".validate": "newData.isNumber() && (!data.exists() || newData.val() > data.val())"
+        }
+      }
+    },
+    "games": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$type": {
+        "$roomCode": {
+          ".validate": "newData.hasChildren(['players', 'status'])"
+        }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    }
   }
 }
