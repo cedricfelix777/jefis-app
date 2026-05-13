@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -25,6 +24,12 @@ service cloud.firestore {
     function isChatParticipant(chatId) {
       return isAuthenticated() && 
         request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+    }
+
+    // Helper: Check if user is an admin of a specific chat
+    function isChatAdmin(chatId) {
+      return isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.admins;
     }
 
     // --- User Profiles & Compliance ---
@@ -92,7 +97,18 @@ service cloud.firestore {
 
       // Toolbox Data (Agendas, Budgets, Strategies)
       match /professional_data/{toolType}/records/{recordId} {
-        allow read, write: if isChatParticipant(chatId);
+        allow read: if isChatParticipant(chatId);
+        allow create: if isChatParticipant(chatId);
+        
+        // Validation logic for Admin verification
+        allow update: if isChatParticipant(chatId) && (
+          // Allow regular updates by participants to non-restricted fields
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'approverId', 'approverName', 'approvedAt'])) ||
+          // Allow admins to verify status
+          (isChatAdmin(chatId))
+        );
+        
+        allow delete: if isChatAdmin(chatId) || (isAuthenticated() && resource.data.creatorId == request.auth.uid);
         
         // Attendance nested subcollection
         match /attendance/{attendeeId} {

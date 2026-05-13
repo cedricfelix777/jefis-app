@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, serverTimestamp, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { useFirebase, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, query, orderBy, serverTimestamp, doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Wallet, Plus, Trash2, TrendingUp, TrendingDown, Coins, ArrowRightLeft } from 'lucide-react';
+import { Wallet, Plus, Trash2, TrendingUp, TrendingDown, Coins, CheckCircle2, User, ShieldCheck, Clock } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const CURRENCIES = [
     { code: 'TZS', symbol: 'Sh', label: 'Tanzanian Shilling' },
@@ -30,11 +31,16 @@ const RATES_IN_TZS: Record<string, number> = {
 
 export function BudgetSection({ convoId }: { convoId: string }) {
     const { firestore, user } = useFirebase();
+    const { toast } = useToast();
     const [amount, setAmount] = useState('');
     const [desc, setDesc] = useState('');
     const [type, setType] = useState<'income' | 'expense'>('expense');
     const [entryCurrency, setEntryCurrency] = useState('TZS');
     const [displayCurrency, setDisplayCurrency] = useState('TZS');
+
+    const convoRef = useMemoFirebase(() => (firestore ? doc(firestore, 'chats', convoId) : null), [firestore, convoId]);
+    const { data: convo } = useDoc<any>(convoRef);
+    const isAdmin = convo?.admins?.includes(user?.uid);
 
     const budgetQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -59,10 +65,12 @@ export function BudgetSection({ convoId }: { convoId: string }) {
 
     const stats = useMemo(() => {
         if (!records) return { income: 0, expense: 0, balance: 0 };
-        const inc = records
+        // Only include approved records in stats
+        const approvedRecords = records.filter((r: any) => r.status === 'approved');
+        const inc = approvedRecords
             .filter((r: any) => r.type === 'income')
             .reduce((s: number, r: any) => s + convertValue(r.amount, r.currency || 'TZS', displayCurrency), 0);
-        const exp = records
+        const exp = approvedRecords
             .filter((r: any) => r.type === 'expense')
             .reduce((s: number, r: any) => s + convertValue(r.amount, r.currency || 'TZS', displayCurrency), 0);
         return { income: inc, expense: exp, balance: inc - exp };
@@ -77,10 +85,25 @@ export function BudgetSection({ convoId }: { convoId: string }) {
             type,
             currency: entryCurrency,
             creatorId: user?.uid,
+            creatorName: user?.displayName || 'Unknown',
+            status: 'pending',
             createdAt: serverTimestamp()
         });
         setAmount('');
         setDesc('');
+        toast({ title: "Entry Logged", description: "Awaiting admin verification." });
+    };
+
+    const handleApprove = async (recordId: string) => {
+        if (!isAdmin || !firestore) return;
+        const recordRef = doc(firestore, 'chats', convoId, 'professional_data', 'budget', 'records', recordId);
+        await updateDoc(recordRef, {
+            status: 'approved',
+            approverId: user?.uid,
+            approverName: user?.displayName || 'Admin',
+            approvedAt: serverTimestamp()
+        });
+        toast({ title: "Entry Verified ✨" });
     };
 
     const handleDelete = async (id: string) => {
@@ -93,7 +116,7 @@ export function BudgetSection({ convoId }: { convoId: string }) {
         <div className="p-6 space-y-8">
             <header className="flex justify-between items-start">
                 <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase text-primary tracking-widest">Finance Center</p>
+                    <p className="text-[10px] font-black uppercase text-primary tracking-widest">Verified Balance</p>
                     <h3 className="text-4xl font-black italic tracking-tighter">
                         {formatCurrency(stats.balance, displayCurrency)}
                     </h3>
@@ -115,11 +138,11 @@ export function BudgetSection({ convoId }: { convoId: string }) {
 
             <div className="grid grid-cols-2 gap-4">
                 <div className="bg-green-50 p-4 rounded-2xl border border-green-100 shadow-sm">
-                    <p className="text-[9px] font-black uppercase text-green-600 mb-1">Inflow</p>
+                    <p className="text-[9px] font-black uppercase text-green-600 mb-1">Verified Inflow</p>
                     <p className="text-lg font-black text-green-700 truncate">{formatCurrency(stats.income, displayCurrency)}</p>
                 </div>
                 <div className="bg-red-50 p-4 rounded-2xl border border-red-100 shadow-sm">
-                    <p className="text-[9px] font-black uppercase text-red-600 mb-1">Outflow</p>
+                    <p className="text-[9px] font-black uppercase text-red-600 mb-1">Verified Outflow</p>
                     <p className="text-lg font-black text-red-700 truncate">{formatCurrency(stats.expense, displayCurrency)}</p>
                 </div>
             </div>
@@ -152,28 +175,54 @@ export function BudgetSection({ convoId }: { convoId: string }) {
                 <Table>
                     <TableHeader className="bg-muted/50">
                         <TableRow className="border-none">
-                            <TableHead className="text-[9px] font-black uppercase py-4">Transaction</TableHead>
-                            <TableHead className="text-right text-[9px] font-black uppercase">Converted</TableHead>
-                            <TableHead className="w-8"></TableHead>
+                            <TableHead className="text-[9px] font-black uppercase py-4">Transaction Details</TableHead>
+                            <TableHead className="text-right text-[9px] font-black uppercase">Value</TableHead>
+                            <TableHead className="w-10"></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {records?.map((r: any) => (
-                            <TableRow key={r.id} className="text-xs group border-muted/30">
+                            <TableRow key={r.id} className={cn("text-xs group border-muted/30", r.status === 'pending' && "bg-amber-50/30")}>
                                 <TableCell className="py-4">
-                                    <p className="font-bold truncate max-w-[120px]">{r.description}</p>
-                                    <p className="text-[9px] font-black opacity-40 uppercase">{formatCurrency(r.amount, r.currency || 'TZS')}</p>
+                                    <div className="space-y-1">
+                                        <p className="font-bold truncate max-w-[150px]">{r.description}</p>
+                                        <div className="flex flex-wrap gap-2 items-center">
+                                            <span className="text-[9px] font-black opacity-40 uppercase">{formatCurrency(r.amount, r.currency || 'TZS')}</span>
+                                            <div className="flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded text-[8px] font-bold">
+                                                <User className="h-2 w-2" /> {r.creatorName}
+                                            </div>
+                                            {r.status === 'approved' && (
+                                                <div className="flex items-center gap-1 bg-green-50 text-green-700 px-1.5 py-0.5 rounded text-[8px] font-black">
+                                                    <ShieldCheck className="h-2 w-2" /> Verified by {r.approverName}
+                                                </div>
+                                            )}
+                                            {r.status === 'pending' && (
+                                                <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded text-[8px] font-black">
+                                                    <Clock className="h-2 w-2" /> Pending
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
                                 </TableCell>
                                 <TableCell className={cn("text-right font-black", r.type === 'income' ? "text-green-600" : "text-red-600")}>
                                     {r.type === 'income' ? '+' : '-'}{formatCurrency(convertValue(r.amount, r.currency || 'TZS', displayCurrency), displayCurrency)}
                                 </TableCell>
                                 <TableCell>
-                                    <button onClick={() => handleDelete(r.id)} className="opacity-0 group-hover:opacity-100 hover:text-red-500 transition-opacity"><Trash2 className="h-4 w-4" /></button>
+                                    <div className="flex items-center gap-1">
+                                        {isAdmin && r.status === 'pending' && (
+                                            <button onClick={() => handleApprove(r.id)} className="p-1.5 bg-green-500 text-white rounded-lg shadow-sm hover:bg-green-600 transition-colors">
+                                                <CheckCircle2 className="h-3 w-3" />
+                                            </button>
+                                        )}
+                                        <button onClick={() => handleDelete(r.id)} className="p-1.5 opacity-0 group-hover:opacity-100 hover:text-red-500 transition-opacity">
+                                            <Trash2 className="h-3 w-3" />
+                                        </button>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))}
                         {(!records || records.length === 0) && (
-                            <TableRow><TableCell colSpan={3} className="text-center py-20 opacity-20 italic font-medium">No entries logged in this project.</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={3} className="text-center py-20 opacity-20 italic font-medium">No financial movements logged.</TableCell></TableRow>
                         )}
                     </TableBody>
                 </Table>
