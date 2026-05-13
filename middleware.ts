@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/request';
 
@@ -9,9 +8,8 @@ import type { NextRequest } from 'next/request';
  */
 
 // Simple in-memory rate limiter simulation for the prototype
-// In production, this would use Redis (e.g., Upstash)
 const rateLimitMap = new Map<string, { count: number; lastReset: number }>();
-const RATE_LIMIT_THRESHOLD = 15; // Max requests
+const RATE_LIMIT_THRESHOLD = 25; // Max requests
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
 
 export function middleware(request: NextRequest) {
@@ -39,7 +37,10 @@ export function middleware(request: NextRequest) {
 
   // 2. Route Protection
   const session = request.cookies.get('session');
-  const protectedRoutes = ['/publish', '/messages', '/profile', '/lifestyle'];
+  
+  // Sensitive management paths are protected
+  // Note: /profile/[userId] is public, but /profile/edit is private.
+  const protectedRoutes = ['/publish', '/messages', '/profile/edit', '/lifestyle', '/onboarding'];
   const isProtected = protectedRoutes.some(route => pathname.startsWith(route));
 
   if (isProtected && !session) {
@@ -53,5 +54,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/publish/:path*', '/messages/:path*', '/profile/:path*', '/lifestyle/:path*', '/login', '/signup'],
+  matcher: ['/publish/:path*', '/messages/:path*', '/profile/:path*', '/lifestyle/:path*', '/onboarding', '/login', '/signup'],
 };

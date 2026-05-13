@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -42,8 +41,30 @@ export const metadata: Metadata = {
     default: 'Jefis | Digital Lifestyle Ecosystem',
     template: '%s | Jefis'
   },
-  description: 'Jefis is an all-in-one digital ecosystem for commerce, social interaction, gaming, and lifestyle management.',
+  description: 'Jefis is an all-in-one digital ecosystem for commerce, social interaction, gaming, and lifestyle management across East Africa.',
   manifest: '/manifest.json',
+  openGraph: {
+    title: 'Jefis | Digital Lifestyle Ecosystem',
+    description: 'The premier African digital lifestyle platform for commerce, social interaction, and high-performance gaming.',
+    url: 'https://jefis.app',
+    siteName: 'Jefis',
+    images: [
+      {
+        url: 'https://picsum.photos/seed/jefis-og/1200/630',
+        width: 1200,
+        height: 630,
+        alt: 'Jefis Ecosystem Preview',
+      },
+    ],
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Jefis | Digital Lifestyle Ecosystem',
+    description: 'The premier African digital lifestyle platform.',
+    images: ['https://picsum.photos/seed/jefis-og/1200/630'],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
