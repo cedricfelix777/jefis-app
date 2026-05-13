@@ -16,10 +16,17 @@ import {
   BookOpen, 
   Cloud,
   Zap,
-  ChevronRight
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
@@ -43,7 +50,7 @@ export function LifestyleWidget() {
           <span className="sr-only">Open Lifestyle Tools</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card" align="end" sideOffset={12}>
+      <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card" align="end" sideOffset={12}>
         <div className="bg-primary p-6 text-white text-center space-y-1">
           <div className="flex justify-between items-center mb-2">
             <Zap className="h-4 w-4 opacity-50" />
@@ -87,7 +94,25 @@ export function LifestyleWidget() {
             />
           </div>
 
-          <div className="pt-2 mt-2 border-t border-dashed">
+          <div className="pt-2 mt-4 border-t border-dashed">
+            <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="help" className="border-none">
+                    <AccordionTrigger className="hover:no-underline py-2 group">
+                        <div className="flex items-center gap-2">
+                            <Info className="h-4 w-4 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100">Tool Instructions</span>
+                        </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="space-y-4 pt-2">
+                        <HelpSnippet icon={<Wallet />} title="Finance" text="Log entries in USD/TZS. Conversions are high-precision." />
+                        <HelpSnippet icon={<CalendarCheck2 />} title="Scheduler" text="Syncs tasks to notes. Set Alarms for critical items." />
+                        <HelpSnippet icon={<LayoutList />} title="Strategy" text="Track vision phases with live progress audits." />
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
+          </div>
+
+          <div className="pt-2">
             <Link href="/how-to-use" className="block group">
               <Button
                 variant="ghost"
@@ -126,4 +151,16 @@ function ToolLink({ href, icon, label, desc, color }: { href: string, icon: Reac
       </div>
     </Link>
   );
+}
+
+function HelpSnippet({ icon, title, text }: any) {
+    return (
+        <div className="flex gap-3 px-1">
+            <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0 text-primary">{icon}</div>
+            <div className="space-y-0.5">
+                <p className="text-[10px] font-black uppercase italic tracking-tighter">{title}</p>
+                <p className="text-[9px] font-medium leading-relaxed opacity-60">{text}</p>
+            </div>
+        </div>
+    );
 }
