@@ -1,0 +1,44 @@
+## JEFIS PRODUCTION & SECURITY CHECKLIST
+
+### 🔐 AUTHENTICATION & IDENTITY
+- [x] Terms & Conditions agreed by users (Enforced via ComplianceProvider)
+- [x] Disclaimer signed (Enforced via ComplianceProvider)
+- [x] Email verification REQUIRED before full account access
+- [x] Rate limiting on login (Implemented in middleware.ts)
+- [x] Anonymous auth logic implemented (via non-blocking flow)
+- [ ] Password minimum 8 characters enforced
+- [ ] Password reset flow fully tested
+- [x] Branded Email sender configured (Gmail/Nodemailer)
+
+### 🛡️ BACKEND SECURITY (FIRESTORE & STORAGE)
+- [x] All collections have security rules (firestore.rules)
+- [x] Users can only write their own data (identity-linked matches)
+- [x] Sub-collections have inherited rules
+- [x] File upload size limits enforced (storage.rules - 7MB images / 50MB video)
+- [x] File types validated (No executables; Image/Video/PDF only)
+- [x] Only authenticated users can upload
+- [x] Composite indexes created for all queries (firestore.indexes.json)
+
+### 🚀 ENVIRONMENT & DEPLOYMENT
+- [x] Environment variables NOT exposed in git (.env added to .gitignore)
+- [x] Firebase config initialized securely
+- [ ] API keys restricted to your domain in Google Cloud Console
+- [x] Next.js App Router performance optimized
+- [x] Mobile responsiveness tested (9:16 Reels & Fluid Grids)
+- [x] PWA Manifest and Icons configured
+
+### 📦 PERFORMANCE & SCALE
+- [x] Batch/Non-blocking operations used for bulk writes
+- [x] Query limits set to prevent data leaks (limit(20) on feeds)
+- [x] Image optimization active (next/image + WebP conversion)
+- [x] Low-latency RTDB used for Auctions and Gaming
+- [x] Hydration error prevention (Safe RelativeTime & Effect hooks)
+
+### 📋 NEXT STEPS BEFORE FINAL PUBLISH
+- [ ] Configure Content Security Policy (CSP) headers
+- [ ] Set up Firebase Analytics for ecosystem insights
+- [ ] Verify custom domain in Firebase Console
+- [ ] Conduct full cross-browser testing (Safari/Chrome/Firefox)
+
+---
+*Note: This checklist is dynamic. Items marked [x] have been implemented in the current codebase.*
