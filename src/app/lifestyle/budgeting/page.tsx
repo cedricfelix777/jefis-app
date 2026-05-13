@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -75,8 +74,9 @@ export default function BudgetingPage() {
   }, [searchParams]);
 
   const transactionsCollectionRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return collection(firestore, 'users', user.uid, 'transactions');
+    if (!firestore) return null;
+    const uid = user?.uid || 'guest-user';
+    return collection(firestore, 'users', uid, 'transactions');
   }, [firestore, user]);
   
   const { data: rawTransactions, isLoading } = useCollection<Transaction>(transactionsCollectionRef);
@@ -184,16 +184,15 @@ export default function BudgetingPage() {
   }, [dailyTransactions, displayCurrency, mounted]);
 
   async function onSubmit(data: TransactionFormValues) {
-    if (!user) return;
-    if (!date) return;
+    if (!date || !transactionsCollectionRef) return;
 
     try {
         const newTransaction = {
             ...data,
             date: Timestamp.fromDate(date),
-            userId: user.uid,
+            userId: user?.uid || 'guest-user',
         };
-        await addDocumentNonBlocking(transactionsCollectionRef!, newTransaction);
+        await addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
         toast({ title: 'Success!', description: 'Transaction saved to your cloud storage.' });
         form.reset({ type: 'expense', quantity: 1, currency: 'TZS', description: '', category: '', unitPrice: 0 });
         setIsDialogOpen(false);
@@ -253,7 +252,7 @@ export default function BudgetingPage() {
         <div className="flex items-center gap-2">
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-                <Button disabled={!user} size="lg" className="shadow-lg rounded-full px-8">
+                <Button size="lg" className="shadow-lg rounded-full px-8">
                 <PlusCircle className="mr-2 h-5 w-5" />
                 New Entry
                 </Button>
