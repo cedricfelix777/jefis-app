@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Calendar } from '@/components/ui/calendar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins } from 'lucide-react';
+import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -61,8 +60,8 @@ export default function BudgetingPage() {
   }, [searchParams]);
 
   const transactionsCollectionRef = useMemoFirebase(() => {
-    if (!firestore) return null;
     const uid = user?.uid || 'guest-user';
+    if (!firestore) return null;
     return collection(firestore, 'users', uid, 'transactions');
   }, [firestore, user]);
   
@@ -316,11 +315,11 @@ export default function BudgetingPage() {
           </CardHeader>
           <CardContent className="grid sm:grid-cols-3 gap-6 p-10">
             <div className="bg-background/60 backdrop-blur-md p-8 rounded-[2rem] border shadow-inner text-center">
-              <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 tracking-widest">Inflow</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 tracking-widest">Inflow / Income</p>
               <p className="text-3xl font-black text-green-600 truncate">{formatCurrency(income)}</p>
             </div>
             <div className="bg-background/60 backdrop-blur-md p-8 rounded-[2rem] border shadow-inner text-center">
-              <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 tracking-widest">Outflow</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 tracking-widest">Outflow / Expenditures</p>
               <p className="text-3xl font-black text-red-500 truncate">{formatCurrency(expenses)}</p>
             </div>
             <div className="bg-background p-8 rounded-[2rem] border-4 border-primary shadow-2xl text-center ring-4 ring-primary/10">
@@ -328,11 +327,18 @@ export default function BudgetingPage() {
               <p className="text-3xl font-black truncate text-primary italic tracking-tighter">{formatCurrency(balance)}</p>
             </div>
           </CardContent>
-          <div className="px-10 pb-8 grid grid-cols-2 lg:grid-cols-4 gap-6 border-t pt-8 bg-muted/5 backdrop-blur-sm">
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">CASH</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashInHand)}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">BANK</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashAtBank)}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">ASSETS</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.assets)}</span></div>
-             <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">OTHER</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.other)}</span></div>
+          
+          <div className="px-10 border-t pt-8">
+            <div className="flex items-center gap-2 mb-6">
+                <Activity className="h-4 w-4 text-primary" />
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Available Financial Status</h3>
+            </div>
+            <div className="pb-10 grid grid-cols-2 lg:grid-cols-4 gap-6 bg-muted/5 backdrop-blur-sm">
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">CASH</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashInHand)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">BANK</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashAtBank)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">ASSETS</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.assets)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">OTHER</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.other)}</span></div>
+            </div>
           </div>
         </Card>
 
