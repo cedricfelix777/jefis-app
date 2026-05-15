@@ -15,10 +15,13 @@ const ScrollArea = React.forwardRef<
     {...props}
     suppressHydrationWarning
   >
-    <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">
+    <ScrollAreaPrimitive.Viewport 
+      className="h-full w-full rounded-[inherit]" 
+      suppressHydrationWarning
+    >
       {children}
     </ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
+    <ScrollBar suppressHydrationWarning />
     <ScrollAreaPrimitive.Corner />
   </ScrollAreaPrimitive.Root>
 ))
@@ -40,6 +43,7 @@ const ScrollBar = React.forwardRef<
       className
     )}
     {...props}
+    suppressHydrationWarning
   >
     <ScrollAreaPrimitive.Thumb className="relative flex-1 rounded-full bg-border" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
