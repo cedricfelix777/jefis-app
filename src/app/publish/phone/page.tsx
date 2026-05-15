@@ -14,11 +14,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Smartphone, Zap, Info, Upload, X, Globe } from "lucide-react";
+import { ArrowLeft, Loader2, Smartphone, Zap, Info, Upload, X, Globe, FileText } from "lucide-react";
 import Image from "next/image";
 import { checkFileConstraints } from "@/lib/compression";
 import { countries, CURRENCIES } from "@/lib/filterConfig";
 import { OfferPublishSection, type OfferData } from "@/components/offer-publish-section";
+import { Switch } from "@/components/ui/switch";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
 
@@ -30,6 +31,7 @@ export default function PublishPhonePage() {
   const [currency, setCurrency] = useState('TZS');
   const [selectedCountryCode, setSelectedCountryCode] = useState('TZ');
   const [offerData, setOfferData] = useState<OfferData | null>(null);
+  const [hasFixedPrice, setHasFixedPrice] = useState(true);
   
   const { storage, user, firestore } = useFirebase();
   const { toast } = useToast();
@@ -63,7 +65,7 @@ export default function PublishPhonePage() {
       const imageUrl = await getDownloadURL(uploadResult.ref);
 
       let finalOffer = null;
-      if (offerData) {
+      if (offerData && hasFixedPrice) {
           finalOffer = {
               active: true,
               discountPercent: offerData.discountType === 'percent' ? offerData.discountValue : undefined,
@@ -82,7 +84,8 @@ export default function PublishPhonePage() {
         model: formData.get("model"),
         storage: formData.get("storage"),
         condition: condition,
-        price: Number(price),
+        hasFixedPrice: hasFixedPrice,
+        price: hasFixedPrice ? Number(price) : 0,
         currency: currency,
         description: formData.get("description"),
         postedAt: serverTimestamp(),
@@ -120,7 +123,7 @@ export default function PublishPhonePage() {
       <form onSubmit={handlePublish}>
         <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
           <CardHeader className="bg-primary/5 border-b pb-8">
-            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3">
+            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center gap-3">
               <Smartphone className="h-8 w-8 text-primary" />
               Sell Phone
             </CardTitle>
@@ -181,50 +184,58 @@ export default function PublishPhonePage() {
               </div>
             </div>
 
-            <div className="space-y-4 pt-4 border-t">
-              <div className="flex items-center gap-2 text-primary">
-                <Zap className="h-4 w-4 fill-current" />
-                <span className="text-xs font-black uppercase tracking-widest">Pricing & Currency</span>
+            <div className="space-y-6 pt-4 border-t">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-primary">
+                    <Zap className="h-4 w-4 fill-current" />
+                    <span className="text-xs font-black uppercase tracking-widest">Pricing Structure</span>
+                </div>
+                <div className="flex items-center gap-2 bg-muted/40 px-3 py-1.5 rounded-full border">
+                    <span className="text-[10px] font-black uppercase opacity-60">Fixed Price Mode</span>
+                    <Switch checked={hasFixedPrice} onCheckedChange={setHasFixedPrice} />
+                </div>
               </div>
               
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-2">
-                  <Label>Currency</Label>
-                  <Select value={currency} onValueChange={setCurrency}>
-                    <SelectTrigger className="rounded-2xl h-12">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CURRENCIES.map(c => (
-                        <SelectItem key={c.code} value={c.code}>
-                          <div className="flex items-center gap-2">
-                            <span>{c.flag}</span>
-                            <span>{c.code}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              {hasFixedPrice ? (
+                <div className="grid grid-cols-3 gap-3 animate-in slide-in-from-top-2">
+                    <div className="space-y-2">
+                        <Label>Currency</Label>
+                        <Select value={currency} onValueChange={setCurrency}>
+                            <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                            {CURRENCIES.map(c => (
+                                <SelectItem key={c.code} value={c.code}>
+                                <div className="flex items-center gap-2">
+                                    <span>{c.flag}</span>
+                                    <span>{c.code}</span>
+                                </div>
+                                </SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="col-span-2 space-y-2">
+                        <Label>Asking Price</Label>
+                        <div className="relative">
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-primary text-xs">{CURRENCIES.find(c => c.code === currency)?.symbol}</span>
+                            <Input name="price" type="number" placeholder="0.00" required value={price} onChange={(e) => setPrice(e.target.value)} className="rounded-2xl h-12 pl-12 font-black text-primary" />
+                        </div>
+                    </div>
                 </div>
-                <div className="col-span-2 space-y-2">
-                  <Label>Asking Price</Label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-primary text-xs">{CURRENCIES.find(c => c.code === currency)?.symbol}</span>
-                    <Input 
-                      name="price" 
-                      type="number" 
-                      placeholder="0.00" 
-                      required 
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      className="rounded-2xl h-12 pl-12 font-black text-primary" 
-                    />
-                  </div>
+              ) : (
+                <div className="bg-primary/5 p-6 rounded-[2rem] border-2 border-dashed border-primary/20 flex items-start gap-4 animate-in zoom-in-95">
+                    <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary shrink-0">
+                        <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-black italic uppercase tracking-tighter">Bidding / RFQ Mode Active</p>
+                        <p className="text-xs text-muted-foreground font-medium mt-1">Interested buyers will request custom quotations directly from you. You can respond with itemized prices and delivery terms.</p>
+                    </div>
                 </div>
-              </div>
+              )}
             </div>
 
-            <OfferPublishSection onOfferChange={setOfferData} />
+            {hasFixedPrice && <OfferPublishSection onOfferChange={setOfferData} />}
 
             <div className="space-y-2">
               <Label>Description</Label>

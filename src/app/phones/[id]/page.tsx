@@ -10,7 +10,7 @@ import { useDoc, useFirebase, useMemoFirebase, useCollection } from "@/firebase"
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products, type Comment as CommentType, type JefisTag, type JefisTagType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, updateDoc, Timestamp } from "firebase/firestore";
-import { MapPin, Phone as PhoneIcon, Send, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Loader2, Zap } from "lucide-react";
+import { MapPin, Phone as PhoneIcon, Send, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Loader2, Zap, FileText } from "lucide-react";
 import Image from "next/image";
 import { notFound, useRouter } from "next/navigation";
 import { format } from 'date-fns';
@@ -31,6 +31,7 @@ import { RelativeTime } from '@/components/relative-time';
 import { useChatStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { OfferPublishSection, type OfferData } from '@/components/offer-publish-section';
+import { RFQRequestModal } from '@/components/rfq/request-modal';
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -79,6 +80,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const isHighValue = ['Cars and Motors', 'PC'].includes(product.category);
   const isOwner = user?.uid === product.userId;
   const seller = product.seller;
+  const hasFixedPrice = product.hasFixedPrice !== false;
 
   const handleUpdateOffer = async () => {
       if (!productDocRef) return;
@@ -315,24 +317,34 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 {product.brand} <span className="text-primary">{product.model}</span>
             </h1>
             
-            {hasOffer ? (
-                <div className="flex items-end gap-4">
-                    <p className="text-5xl font-black text-[#A32D2D] tracking-tighter">
-                        {product.currency || 'TZS'} {
-                            (product.offer.discountPercent 
-                                ? product.price * (1 - product.offer.discountPercent / 100) 
-                                : product.price - (product.offer.discountAmount || 0)
-                            ).toLocaleString()
-                        }
-                    </p>
-                    <p className="text-xl font-bold text-muted-foreground line-through opacity-40 mb-1.5">
+            {hasFixedPrice ? (
+                hasOffer ? (
+                    <div className="flex items-end gap-4">
+                        <p className="text-5xl font-black text-[#A32D2D] tracking-tighter">
+                            {product.currency || 'TZS'} {
+                                (product.offer.discountPercent 
+                                    ? product.price * (1 - product.offer.discountPercent / 100) 
+                                    : product.price - (product.offer.discountAmount || 0)
+                                ).toLocaleString()
+                            }
+                        </p>
+                        <p className="text-xl font-bold text-muted-foreground line-through opacity-40 mb-1.5">
+                            {product.currency || 'TZS'} {product.price.toLocaleString()}
+                        </p>
+                    </div>
+                ) : (
+                    <p className="text-5xl font-black text-primary tracking-tighter">
                         {product.currency || 'TZS'} {product.price.toLocaleString()}
                     </p>
-                </div>
+                )
             ) : (
-                <p className="text-5xl font-black text-primary tracking-tighter">
-                    {product.currency || 'TZS'} {product.price.toLocaleString()}
-                </p>
+                <div className="py-2">
+                    <RFQRequestModal product={product}>
+                        <Button className="rounded-2xl h-16 px-10 text-xl font-black italic uppercase tracking-widest shadow-2xl bg-primary gap-3">
+                            <FileText className="h-6 w-6" /> Request Quotation
+                        </Button>
+                    </RFQRequestModal>
+                </div>
             )}
           </div>
           
@@ -415,7 +427,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </div>
         
         <div className="fixed bottom-20 left-0 right-0 p-4 bg-background/80 backdrop-blur-xl border-t z-40">
-            <div className="max-w-4xl mx-auto flex gap-3">
+            <div className="max-w-4xl auto flex gap-3">
                 <Input placeholder="Ask the seller a question..." className="h-12 rounded-full px-6 border-none bg-muted shadow-inner" value={commentText} onChange={(e) => setCommentText(e.target.value)} />
                 <Button size="icon" className="h-12 w-12 rounded-full shadow-lg shrink-0" onClick={handlePostComment}><Send className="h-5 w-5" /></Button>
             </div>
