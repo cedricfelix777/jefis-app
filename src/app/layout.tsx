@@ -1,8 +1,10 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
+import { Toaster as HotToaster } from 'react-hot-toast';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SiteHeader } from '@/components/site-header';
 import { FirebaseClientProvider } from '@/firebase';
@@ -129,6 +131,7 @@ export default function RootLayout({
                     <BottomNav />
                   </div>
                   <Toaster />
+                  <HotToaster position="top-center" reverseOrder={false} />
                 </ComplianceProvider>
               </ShortcutProvider>
           </FirebaseClientProvider>
