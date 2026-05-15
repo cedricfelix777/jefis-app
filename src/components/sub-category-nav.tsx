@@ -22,13 +22,18 @@ import {
   rentalSubCategories,
   type SubCategory 
 } from "@/lib/data";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 
 export function SubCategoryNav() {
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentCategoryQuery = searchParams.get('query') || '';
   const currentSubCategoryQuery = searchParams.get('subCategory') || '';
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const subCategories: Record<string, SubCategory> | null = useMemo(() => {
     switch (currentCategoryQuery) {
@@ -51,6 +56,10 @@ export function SubCategoryNav() {
     }
   }, [currentCategoryQuery]);
 
+  if (!mounted) {
+    return null;
+  }
+
   if (pathname !== '/' || !subCategories) {
     return null;
   }
@@ -66,7 +75,7 @@ export function SubCategoryNav() {
   }
 
   return (
-    <div className="border-t bg-muted/5">
+    <div className="border-t bg-muted/5" suppressHydrationWarning>
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="container flex items-center h-11 space-x-4 text-xs">
           {Object.values(subCategories).map((category) => (
