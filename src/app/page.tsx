@@ -4,13 +4,15 @@ import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { ReelsRow } from "@/components/reels-row";
-import { TrendingUp, Sparkles, ArrowRight, Video, RefreshCw, Compass, ShieldCheck } from "lucide-react";
+import { TrendingUp, Sparkles, ArrowRight, Video, RefreshCw, Compass, ShieldCheck, Home as HomeIcon } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ForYouAlgorithmModal } from "@/components/for-you-algorithm-modal";
+import { RentalCard } from "@/components/rental-card";
 
 const categoriesOrder = [
+  { name: "Rentals & Accommodations", slug: "rental", specialized: true },
   { name: "Phones", slug: "phone" },
   { name: "Cars & Motors", slug: "car" },
   { name: "PCs", slug: "pc" },
@@ -39,6 +41,7 @@ export default async function Home({
     "Welcome to Jefis: Your All-in-One Digital Lifestyle Ecosystem! 🌍",
     "Estel AI: High-precision SQL search and privacy management active. ✨",
     "Gaming Zone: Classic Checkers and multiplayer Last Card now live! 🎮",
+    "Rentals: List your property or book an accommodation today! 🏠",
   ];
 
   return (
@@ -119,7 +122,7 @@ export default async function Home({
   );
 }
 
-function CategorySection({ category }: { category: { name: string, slug: string } }) {
+function CategorySection({ category }: { category: { name: string, slug: string, specialized?: boolean } }) {
     if (category.slug === 'events') return null;
 
     const filtered = products.filter(p => p.category.toLowerCase() === category.slug.toLowerCase()).slice(0, 6);
@@ -130,7 +133,7 @@ function CategorySection({ category }: { category: { name: string, slug: string 
             <div className="flex items-center justify-between px-2">
                 <Link href={`/category/${category.slug.toLowerCase()}`} className="group">
                   <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter group-hover:text-primary transition-colors">
-                      <ShieldCheck className="h-6 w-6 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {category.slug === 'rental' ? <HomeIcon className="h-6 w-6 text-primary" /> : <ShieldCheck className="h-6 w-6 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />}
                       {category.name} Market
                   </h2>
                 </Link>
@@ -142,7 +145,11 @@ function CategorySection({ category }: { category: { name: string, slug: string 
                 <div className="flex space-x-6 pb-6 px-2">
                     {filtered.map((product) => (
                         <div key={product.id} className="w-64 sm:w-72 flex-shrink-0">
-                            <ProductCard product={product} />
+                            {category.slug === 'rental' ? (
+                                <RentalCard rental={product} />
+                            ) : (
+                                <ProductCard product={product} />
+                            )}
                         </div>
                     ))}
                 </div>

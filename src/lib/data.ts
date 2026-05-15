@@ -1,4 +1,3 @@
-
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -69,7 +68,7 @@ export type Product = {
   imageUrls: string[];
   imageHints: string[];
   storage: string;
-  condition: 'New' | 'Used';
+  condition: 'New' | 'Used' | 'Excellent' | 'Good' | 'Fair' | 'Needs Renovation';
   status: 'available' | 'sold-out';
   color: string;
   description: string;
@@ -77,6 +76,24 @@ export type Product = {
   likes: number;
   jefisTags?: JefisTag[];
   offer?: Offer | null;
+  
+  // Rental specific fields
+  roomsAvailable?: number;
+  roomType?: string;
+  roomSize?: number;
+  amenities?: string[];
+  hasFixedPrice?: boolean;
+  pricingStructure?: string;
+  availabilityType?: string;
+  availableFromDate?: any;
+  checkInTime?: string;
+  checkOutTime?: string;
+  minimumStay?: number;
+  smokingAllowed?: boolean;
+  petsAllowed?: boolean;
+  partiesAllowed?: boolean;
+  cancellationPolicy?: string;
+  houseRules?: string;
 };
 
 export type Comment = {
@@ -177,37 +194,6 @@ export const products: Product[] = [
     description: 'Experience Galaxy AI with the new S24 Ultra.',
     postedAt: '2024-08-02T09:00:00Z',
     likes: 95,
-  },
-  {
-    id: 'c1',
-    category: 'Cars and Motors',
-    brand: 'Toyota',
-    model: 'Vanguard',
-    price: 45000000,
-    currency: 'TZS',
-    seller: { 
-      id: 's6', 
-      displayName: 'Mwanza Motors', 
-      country: 'Tanzania',
-      location: 'Mwanza', 
-      contact: '076', 
-      avatarUrl: findImage('user-2'), 
-      avatarHint: 'woman', 
-      verifiedStatus: true, 
-      averageRating: 4.8, 
-      reviewCount: 50, 
-      totalSales: 40, 
-      joinedAt: '2020-01-01' 
-    },
-    imageUrls: ['https://picsum.photos/seed/vanguard/800/600'],
-    imageHints: ['toyota vanguard'],
-    storage: '2.4L Engine',
-    condition: 'Used',
-    status: 'available',
-    color: 'Silver',
-    description: 'Clean import from Japan, 7-seater, low mileage.',
-    postedAt: '2024-08-01T12:00:00Z',
-    likes: 88,
   }
 ];
 
@@ -296,4 +282,14 @@ export const hardwareSubCategories: Record<string, SubCategory> = {
   'all': { name: 'All Hardware', query: '' },
   'plumbing': { name: 'Plumbing', query: 'plumbing' },
   'electrical': { name: 'Electrical', query: 'electrical' },
+};
+
+export const rentalSubCategories: Record<string, SubCategory> = {
+  'all': { name: 'All Rentals', query: '' },
+  'guest-house': { name: 'Guest Houses', query: 'guest-house' },
+  'rental-room': { name: 'Rental Rooms', query: 'rental-room' },
+  'hotel-room': { name: 'Hotel Rooms', query: 'hotel-room' },
+  'rental-land': { name: 'Land for Rent', query: 'rental-land' },
+  'entertainment-hall': { name: 'Entertainment Halls', query: 'entertainment-hall' },
+  'event-hall': { name: 'Event/Conference Halls', query: 'event-hall' },
 };

@@ -19,6 +19,7 @@ import {
   decorativeSubCategories,
   staysEatsSubCategories,
   consultingSubCategories,
+  rentalSubCategories,
   type SubCategory 
 } from "@/lib/data";
 import { useMemo } from "react";
@@ -31,6 +32,7 @@ export function SubCategoryNav() {
 
   const subCategories: Record<string, SubCategory> | null = useMemo(() => {
     switch (currentCategoryQuery) {
+      case 'rental': return rentalSubCategories;
       case 'services': return serviceSubCategories;
       case 'phone': return phoneSubCategories;
       case 'pc': return pcSubCategories;
