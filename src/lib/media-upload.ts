@@ -1,4 +1,3 @@
-
 import { initializeFirebase } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
@@ -38,7 +37,6 @@ export async function uploadMedia(
     const storageRef = ref(storage, filename);
 
     // 4. Perform Atomic Upload
-    // Note: uploadBytes is used for simplicity in dev; resumable is preferred for large videos.
     onProgress(10); // Initial progress
     const snapshot = await uploadBytes(storageRef, file);
     onProgress(100);
