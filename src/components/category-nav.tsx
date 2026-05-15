@@ -37,6 +37,7 @@ export function CategoryNav() {
   }
 
   return (
+    <div suppressHydrationWarning>
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="flex items-center h-12 space-x-4 px-4 text-[10px] font-black uppercase tracking-widest">
           {mainCategories.map((category) => (
@@ -58,5 +59,6 @@ export function CategoryNav() {
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
+    </div>
   );
 }
