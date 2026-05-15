@@ -38,9 +38,8 @@ export function middleware(request: NextRequest) {
   // 2. Route Protection
   const session = request.cookies.get('session');
   
-  // Sensitive management paths are protected
-  // Note: /profile/[userId] is public, but /profile/edit is private.
-  const protectedRoutes = ['/publish', '/messages', '/profile/edit', '/lifestyle', '/onboarding'];
+  // Admin and sensitive management paths are protected
+  const protectedRoutes = ['/publish', '/messages', '/profile/edit', '/lifestyle', '/onboarding', '/admin'];
   const isProtected = protectedRoutes.some(route => pathname.startsWith(route));
 
   if (isProtected && !session) {
@@ -54,5 +53,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/publish/:path*', '/messages/:path*', '/profile/:path*', '/lifestyle/:path*', '/onboarding', '/login', '/signup'],
+  matcher: ['/publish/:path*', '/messages/:path*', '/profile/:path*', '/lifestyle/:path*', '/onboarding', '/login', '/signup', '/admin/:path*'],
 };
