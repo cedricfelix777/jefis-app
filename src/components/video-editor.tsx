@@ -8,13 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { 
   Loader2, 
   Rewind, 
-  FastForward, 
   Play, 
   Video as VideoIcon, 
   Sparkles, 
   Zap,
   Trash2,
-  CheckCircle2,
   Wind
 } from 'lucide-react';
 import { useFirebase } from '@/firebase';
@@ -22,11 +20,6 @@ import { uploadMedia } from '@/lib/media-upload';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
-
-/**
- * @fileOverview High-fidelity client-side Video Editor for the Jefis Ecosystem.
- * Uses FFmpeg WASM to apply cinematic effects locally.
- */
 
 interface VideoEditorProps {
   videoFile: File;
@@ -56,8 +49,6 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
     const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
     const ffmpeg = ffmpegRef.current;
     
-    // Bind progress events
-    ffmpeg.on('log', ({ message }) => console.log(message));
     ffmpeg.on('progress', ({ progress }) => {
       setProgress(Math.round(progress * 100));
     });
@@ -73,7 +64,7 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
 
     setIsProcessing(true);
     setProgress(0);
-    toast({ title: "Processing Video... 🎬", description: "Applying cinematic filters via local WASM engine." });
+    toast({ title: "Processing Video... 🎬" });
 
     try {
       const ffmpeg = ffmpegRef.current;
@@ -82,10 +73,8 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
       const inputName = 'input.mp4';
       const outputName = 'output.mp4';
 
-      // 1. Write the source file to virtual FS
       await ffmpeg.writeFile(inputName, await fetchFile(videoFile));
 
-      // 2. Determine and execute FFmpeg command
       const commands = ['-i', inputName];
       
       switch (activeEffect) {
@@ -109,25 +98,17 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
       commands.push(outputName);
       await ffmpeg.exec(commands);
 
-      // 3. Read processed data
       const data = await ffmpeg.readFile(outputName);
       const blob = new Blob([data as any], { type: 'video/mp4' });
       const processedFile = new File([blob], `jefis_edit_${Date.now()}.mp4`, { type: 'video/mp4' });
 
-      // 4. Route through Unified Media Engine
-      const uploadedUrl = await uploadMedia(processedFile, user.uid, 'video', (p) => {
-        console.log(`Cloud Sync: ${p}%`);
-      });
+      const uploadedUrl = await uploadMedia(processedFile, user.uid, 'video', (p) => {});
 
       onSave(uploadedUrl);
-      toast({ title: "Edit Successful! ✨", description: "Your processed video is now in the cloud." });
+      toast({ title: "Sync Successful! ✨" });
     } catch (error: any) {
       console.error("FFmpeg Error:", error);
-      toast({ 
-        variant: 'destructive', 
-        title: "Processing Failed", 
-        description: "The video engine encountered an error. Ensure your file is under 50MB." 
-      });
+      toast({ variant: 'destructive', title: "Processing Failed" });
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -141,7 +122,6 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
           <VideoIcon className="h-7 w-7 text-primary" />
         </div>
         <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Cinematic Studio</CardTitle>
-        <CardDescription className="text-slate-400 font-medium italic">Apply high-performance effects directly on your device.</CardDescription>
       </CardHeader>
       
       <CardContent className="p-8 space-y-8">
@@ -156,10 +136,9 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
             />
            
            {isProcessing && (
-              <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-8 text-center z-10 animate-in fade-in">
+              <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-8 text-center z-10">
                  <Loader2 className="h-12 w-12 text-primary animate-spin mb-6" />
                  <div className="space-y-2 w-full max-w-[200px]">
-                    <p className="text-sm font-black uppercase tracking-widest">Processing Frames</p>
                     <Progress value={progress} className="h-1.5 bg-white/20" />
                     <p className="text-[10px] font-mono text-primary animate-pulse">{progress}% COMPLETE</p>
                  </div>
@@ -167,56 +146,34 @@ export function VideoEditor({ videoFile, onSave, onCancel }: VideoEditorProps) {
            )}
         </div>
 
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 mb-2 px-1">
-             <Sparkles className="h-4 w-4 text-primary" />
-             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Available Filters & Speed</p>
-          </div>
-          
-          <div className="grid grid-cols-5 gap-3">
-            {EFFECTS.map((effect) => (
-              <button
-                key={effect.id}
-                onClick={() => setActiveEffect(effect.id as EffectType)}
-                disabled={isProcessing}
-                className={cn(
-                  "flex flex-col items-center gap-2 p-3 rounded-2xl transition-all group",
-                  activeEffect === effect.id 
-                    ? "bg-white/10 ring-2 ring-primary shadow-lg scale-105" 
-                    : "bg-white/5 hover:bg-white/10"
-                )}
-              >
-                <div className={cn("h-8 w-8 rounded-lg bg-slate-800 flex items-center justify-center transition-transform group-hover:rotate-12", effect.color)}>
-                  <effect.icon className="h-4 w-4" />
-                </div>
-                <span className="text-[8px] font-black uppercase tracking-tighter truncate w-full text-center">{effect.label}</span>
-              </button>
-            ))}
-          </div>
+        <div className="grid grid-cols-5 gap-3">
+          {EFFECTS.map((effect) => (
+            <button
+              key={effect.id}
+              onClick={() => setActiveEffect(effect.id as EffectType)}
+              disabled={isProcessing}
+              className={cn(
+                "flex flex-col items-center gap-2 p-3 rounded-2xl transition-all group",
+                activeEffect === effect.id 
+                  ? "bg-white/10 ring-2 ring-primary shadow-lg scale-105" 
+                  : "bg-white/5 hover:bg-white/10"
+              )}
+            >
+              <div className={cn("h-8 w-8 rounded-lg bg-slate-800 flex items-center justify-center transition-transform group-hover:rotate-12", effect.color)}>
+                <effect.icon className="h-4 w-4" />
+              </div>
+              <span className="text-[8px] font-black uppercase tracking-tighter truncate w-full text-center">{effect.label}</span>
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
-          <Button 
-            variant="ghost" 
-            onClick={onCancel} 
-            className="rounded-xl h-14 font-black uppercase tracking-widest text-slate-400 hover:text-white"
-            disabled={isProcessing}
-          >
-            <Trash2 className="h-4 w-4 mr-2" /> Discard
-          </Button>
-          <Button 
-            onClick={applyEffect}
-            disabled={isProcessing || activeEffect === 'none'}
-            className="rounded-xl h-14 font-black uppercase italic tracking-widest bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20"
-          >
+          <Button variant="ghost" onClick={onCancel} className="rounded-xl h-14 font-black uppercase tracking-widest text-slate-400 hover:text-white" disabled={isProcessing}>Discard</Button>
+          <Button onClick={applyEffect} disabled={isProcessing || activeEffect === 'none'} className="rounded-xl h-14 font-black uppercase italic tracking-widest bg-primary shadow-xl">
             {isProcessing ? <Loader2 className="animate-spin" /> : <><Play className="h-4 w-4 mr-2" /> Process & Sync</>}
           </Button>
         </div>
       </CardContent>
-
-      <div className="bg-black/40 p-4 text-center">
-        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500">WASM Multi-threaded Engine Enabled</p>
-      </div>
     </Card>
   );
 }

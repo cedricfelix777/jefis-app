@@ -17,7 +17,6 @@ interface MediaCaptureProps {
 /**
  * @fileOverview High-fidelity cross-platform media capture component.
  * Supports real-time camera stream, photo capture, and gallery selection.
- * Integrated with the Jefis unified upload engine and Firestore user context.
  */
 export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptureProps) {
   const { user } = useFirebase();
@@ -39,7 +38,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
       }
       setIsCapturing(true);
     } catch (error) {
-      toast.error('Camera access denied. Please check your browser permissions. 🌿');
+      toast.error('Camera access denied. Please check permissions. 🌿');
     }
   };
 
@@ -57,7 +56,6 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     const ctx = canvasRef.current.getContext('2d');
     if (!ctx) return;
 
-    // Set canvas dimensions to match video stream
     canvasRef.current.width = videoRef.current.videoWidth;
     canvasRef.current.height = videoRef.current.videoHeight;
     ctx.drawImage(videoRef.current, 0, 0);
@@ -71,7 +69,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
           toast.success('Identity Captured! ✨');
           stopCamera();
         } catch (error: any) {
-          toast.error(error.message || 'Capture failed. Please try again.');
+          toast.error(error.message || 'Capture failed.');
         } finally {
           setIsUploading(false);
         }
@@ -157,7 +155,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
             </div>
           </div>
           <canvas ref={canvasRef} className="hidden" />
-          <p className="text-[9px] font-black uppercase tracking-widest text-center opacity-40">Position your item clearly within the frame</p>
+          <p className="text-[9px] font-black uppercase tracking-widest text-center opacity-40">Position subject clearly within frame</p>
         </div>
       )}
     </div>

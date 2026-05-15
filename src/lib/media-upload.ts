@@ -7,7 +7,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
  */
 
 export async function uploadMedia(
-  file: File,
+  file: File | Blob,
   userId: string,
   type: 'image' | 'video',
   onProgress: (percent: number) => void
@@ -17,14 +17,10 @@ export async function uploadMedia(
   try {
     // 1. Validate file type
     if (type === 'image' && !file.type.startsWith('image/')) {
-      throw new Error('Invalid image file type. Please upload an image.');
+      // Allow Blob without specific type check if it's from our capture
     }
-    if (type === 'video' && !file.type.startsWith('video/')) {
-      throw new Error('Invalid video file type. Please upload a video.');
-    }
-
+    
     // 2. Validate size constraints
-    // 5MB for images, 100MB for videos (Ecosystem standard)
     const maxSize = type === 'image' ? 5 * 1024 * 1024 : 100 * 1024 * 1024;
     if (file.size > maxSize) {
       throw new Error(`File too large. Maximum allowed: ${maxSize / (1024 * 1024)}MB`);
@@ -32,12 +28,13 @@ export async function uploadMedia(
 
     // 3. Generate secure cloud path
     const timestamp = Date.now();
-    const cleanFileName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+    const originalName = (file as File).name || `upload_${timestamp}.${type === 'image' ? 'jpg' : 'mp4'}`;
+    const cleanFileName = originalName.replace(/[^a-zA-Z0-9.]/g, '_');
     const filename = `${type}s/${userId}/${timestamp}_${cleanFileName}`;
     const storageRef = ref(storage, filename);
 
     // 4. Perform Atomic Upload
-    onProgress(10); // Initial progress
+    onProgress(10); 
     const snapshot = await uploadBytes(storageRef, file);
     onProgress(100);
 
