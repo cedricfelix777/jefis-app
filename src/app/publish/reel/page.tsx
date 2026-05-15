@@ -3,127 +3,97 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Upload, X, Sparkles, RefreshCw, Camera } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
+import { ArrowLeft, Loader2, Video, Sparkles, X, Camera } from 'lucide-react';
+import { MediaCapture } from '@/components/media-capture';
+import { VideoEditor } from '@/components/video-editor';
 import { FaceDetection } from '@/components/face-detection';
-import { uploadMedia } from '@/lib/media-upload';
+
+/**
+ * @fileOverview Refined Publish Reel Page.
+ * Integrates MediaCapture, VideoEditor, and Expanded Firestore Schema.
+ */
 
 export default function PublishReelPage() {
-    const { user, storage, firestore } = useFirebase();
+    const { user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [reelUrl, setReelUrl] = useState<string | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const [showArStudio, setShowArStudio] = useState(false);
+    const [appliedEffects, setAppliedEffects] = useState<string[]>([]);
+
+    // AR Refs
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    const [videoFile, setVideoFile] = useState<{ file: File | Blob; preview: string } | null>(null);
-    const [uploadProgress, setUploadProgress] = useState(0);
-    const [isUploading, setIsUploading] = useState(false);
-    const [isProcessing, setIsProcessing] = useState(false);
-    const [showArStudio, setShowArStudio] = useState(false);
-    const [isRecordingAr, setIsRecordingAr] = useState(false);
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        if (file.size > 50 * 1024 * 1024) {
-            toast({ variant: 'destructive', title: "File too large", description: "Max size is 50MB." });
-            return;
-        }
-        setVideoFile({ file, preview: URL.createObjectURL(file) });
-    };
-
-    const startArCamera = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: 'user', width: 1080, height: 1920 },
-                audio: true
-            });
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-            }
-            setShowArStudio(true);
-        } catch (error) {
-            toast({ variant: 'destructive', title: "Camera Error" });
-        }
-    };
-
-    const captureWithFilter = () => {
-        if (!canvasRef.current) return;
-        
-        setIsRecordingAr(true);
-        const stream = (canvasRef.current as any).captureStream(30);
-        const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-        const chunks: Blob[] = [];
-
-        recorder.ondataavailable = (e) => {
-            if (e.data.size > 0) chunks.push(e.data);
-        };
-
-        recorder.onstop = () => {
-            const blob = new Blob(chunks, { type: 'video/webm' });
-            setVideoFile({ file: blob, preview: URL.createObjectURL(blob) });
-            setIsRecordingAr(false);
-            setShowArStudio(false);
-            if (videoRef.current?.srcObject) {
-                (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop());
-            }
-            toast({ title: "AR Reel Recorded! ✨" });
-        };
-
-        recorder.start();
-        setTimeout(() => {
-            if (recorder.state === 'recording') recorder.stop();
-        }, 6000);
+    const generateThumbnail = async (videoUrl: string): Promise<string> => {
+        return new Promise((resolve) => {
+            const video = document.createElement('video');
+            video.src = videoUrl;
+            video.crossOrigin = 'anonymous';
+            video.currentTime = 1;
+            video.onloadeddata = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx?.drawImage(video, 0, 0);
+                resolve(canvas.toDataURL('image/jpeg', 0.7));
+            };
+        });
     };
 
     const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!user || !videoFile) return;
+        if (!user || !reelUrl) return;
 
         setIsUploading(true);
         const formData = new FormData(e.currentTarget);
 
         try {
-            const videoUrl = await uploadMedia(videoFile.file, user.uid, 'video', (p) => setUploadProgress(p));
+            const thumbnail = await generateThumbnail(reelUrl);
             
-            await addDocumentNonBlocking(collection(firestore, 'reels'), {
+            await addDocumentNonBlocking(collection(firestore!, 'reels'), {
                 userId: user.uid,
                 sellerId: user.uid,
                 sellerName: user.displayName || "Member",
                 sellerAvatar: user.photoURL || "",
-                videoUrl,
+                videoUrl: reelUrl,
+                thumbnail: thumbnail,
+                hasEdits: appliedEffects.length > 0,
+                effects: appliedEffects,
                 title: formData.get('title'),
-                description: formData.get('description'),
                 category: formData.get('category'),
                 likes: 0,
                 commentsCount: 0,
                 shares: 0,
-                createdAt: serverTimestamp()
+                createdAt: serverTimestamp(),
+                status: 'active'
             });
 
             toast({ title: "Reel Published! 🎬✨" });
             router.push('/reels');
         } catch (e) {
+            console.error(e);
             setIsUploading(false);
             toast({ variant: 'destructive', title: "Publish Failed" });
         }
     };
 
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
-            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full"><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
+        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 animate-in fade-in duration-500">
+            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Back
+            </Button>
             
             <form onSubmit={handlePublish}>
                 <Card className="rounded-[2.5rem] shadow-2xl overflow-hidden border-none bg-card">
@@ -131,68 +101,75 @@ export default function PublishReelPage() {
                         <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md">
                             <Video className="h-8 w-8" />
                         </div>
-                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Publish Reel</CardTitle>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Broadcast Your Reel</CardTitle>
+                        <CardDescription className="text-white/80 font-medium italic">High-fidelity vertical video delivery.</CardDescription>
                     </CardHeader>
 
                     <CardContent className="p-10 space-y-10">
-                        {!videoFile && !showArStudio && (
-                            <div className="flex flex-col gap-4">
-                                <Button type="button" variant="outline" className="h-20 rounded-[1.5rem] border-2 border-dashed border-primary/20 text-primary gap-3 text-lg font-black uppercase italic" onClick={startArCamera}>
-                                    <Sparkles className="h-6 w-6" /> Open AR Filter Studio
-                                </Button>
-                                <div className="relative">
-                                    <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-                                    <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground font-black">or upload from gallery</span></div>
-                                </div>
-                            </div>
+                        {/* 1. AR Studio Entry */}
+                        {!reelUrl && !showArStudio && (
+                            <Button type="button" variant="outline" className="w-full h-20 rounded-[1.5rem] border-2 border-dashed border-primary/20 text-primary gap-3 text-lg font-black uppercase italic" onClick={() => setShowArStudio(true)}>
+                                <Sparkles className="h-6 w-6" /> Open AR Filter Studio
+                            </Button>
                         )}
 
                         {showArStudio && (
                             <section className="space-y-6 animate-in zoom-in-95">
                                 <div className="flex items-center justify-between px-1">
                                     <h3 className="text-xs font-black uppercase tracking-widest text-primary">✨ AR Studio Active</h3>
-                                    <Button variant="ghost" size="sm" onClick={() => setShowArStudio(false)}><X className="h-4 w-4" /></Button>
+                                    <Button variant="ghost" size="icon" onClick={() => setShowArStudio(false)}><X className="h-4 w-4" /></Button>
                                 </div>
                                 <FaceDetection videoRef={videoRef} canvasRef={canvasRef} />
                                 <video ref={videoRef} className="hidden" autoPlay playsInline />
-                                <Button type="button" onClick={captureWithFilter} disabled={isRecordingAr} className="w-full h-14 rounded-2xl bg-red-600 text-white font-black uppercase italic shadow-xl gap-2">
-                                    {isRecordingAr ? <Loader2 className="animate-spin" /> : <><Camera className="h-5 w-5" /> Start AR Recording (6s)</>}
-                                </Button>
+                                <p className="text-[10px] text-center font-bold text-muted-foreground uppercase">AR recording captures the canvas stream directly to the cloud.</p>
                             </section>
                         )}
 
+                        {/* 2. Unified Capture Component */}
                         {!showArStudio && (
-                            <div className="aspect-[9/16] max-w-[280px] mx-auto rounded-[2.5rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/30 cursor-pointer group shadow-inner" onClick={() => !isUploading && fileInputRef.current?.click()}>
-                                {videoFile ? (
-                                    <video src={videoFile.preview} className="h-full w-full object-cover" />
-                                ) : (
-                                    <div className="text-center p-6 space-y-3">
-                                        <Upload className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
-                                        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select From Gallery</p>
-                                    </div>
-                                )}
-                                {isUploading && (
-                                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center z-20">
-                                        <Sparkles className="h-8 w-8 text-primary animate-pulse mb-4" />
-                                        <p className="text-sm font-black uppercase tracking-widest mb-4">Broadcasting Now</p>
-                                        <Progress value={uploadProgress} className="h-1.5 w-full bg-white/20" />
-                                    </div>
-                                )}
-                            </div>
+                            <section className="space-y-6">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Video Source</Label>
+                                <MediaCapture 
+                                    type="video" 
+                                    onUpload={(url) => setReelUrl(url)} 
+                                    className="w-full"
+                                />
+                            </section>
                         )}
-                        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="video/mp4,video/quicktime" />
 
-                        <div className="space-y-6">
+                        {/* 3. Video Editor Integration */}
+                        {reelUrl && !showArStudio && (
+                            <section className="space-y-6 animate-in slide-in-from-bottom-4">
+                                <div className="flex items-center justify-between px-1">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                                        <Sparkles className="h-4 w-4" /> Cinematic Edits (Optional)
+                                    </Label>
+                                </div>
+                                <div className="aspect-[9/16] max-w-[300px] mx-auto rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-muted">
+                                    <video src={reelUrl} controls className="w-full h-full object-cover" />
+                                </div>
+                                <VideoEditor 
+                                    videoUrl={reelUrl} 
+                                    onSave={(url) => {
+                                        setReelUrl(url);
+                                        setAppliedEffects(prev => [...prev, 'custom-edit']);
+                                    }}
+                                    onCancel={() => {}}
+                                />
+                            </section>
+                        )}
+
+                        <div className="space-y-6 pt-6 border-t">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Title</Label>
-                                <Input name="title" placeholder="A catchy hook..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Hook / Title</Label>
+                                <Input name="title" placeholder="A short, punchy title..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Business Category</Label>
-                                <Select name="category" required defaultValue="Phone">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Market Category</Label>
+                                <Select name="category" required defaultValue="General">
                                     <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                        {['Phone', 'Cars and Motors', 'PC', 'Gadget', 'Fashion', 'Home', 'Rentals'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                        {['Phone', 'Cars', 'PC', 'Gadget', 'Fashion', 'Home', 'Rentals', 'General'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -200,8 +177,8 @@ export default function PublishReelPage() {
                     </CardContent>
                     
                     <CardFooter className="p-10 bg-muted/10 border-t">
-                        <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading || !videoFile}>
-                            {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Broadcast Reel</>}
+                        <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading || !reelUrl}>
+                            {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Reel</>}
                         </Button>
                     </CardFooter>
                 </Card>
