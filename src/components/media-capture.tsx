@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef } from 'react';
@@ -6,7 +5,7 @@ import { uploadMedia } from '@/lib/media-upload';
 import { toast } from 'react-hot-toast';
 import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Camera, Upload, X, Check, Loader2 } from 'lucide-react';
+import { Camera, Upload, X, Check, Loader2, Image as ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MediaCaptureProps {
@@ -18,7 +17,7 @@ interface MediaCaptureProps {
 /**
  * @fileOverview High-fidelity cross-platform media capture component.
  * Supports real-time camera stream, photo capture, and gallery selection.
- * Integrated with the Jefis unified upload engine.
+ * Integrated with the Jefis unified upload engine and Firestore user context.
  */
 export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptureProps) {
   const { user } = useFirebase();
@@ -40,7 +39,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
       }
       setIsCapturing(true);
     } catch (error) {
-      toast.error('Camera access denied. Please allow permissions in your settings.');
+      toast.error('Camera access denied. Please check your browser permissions. 🌿');
     }
   };
 
@@ -56,9 +55,12 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     
     setIsUploading(true);
     const ctx = canvasRef.current.getContext('2d');
+    if (!ctx) return;
+
+    // Set canvas dimensions to match video stream
     canvasRef.current.width = videoRef.current.videoWidth;
     canvasRef.current.height = videoRef.current.videoHeight;
-    ctx?.drawImage(videoRef.current, 0, 0);
+    ctx.drawImage(videoRef.current, 0, 0);
     
     canvasRef.current.toBlob(async (blob) => {
       if (blob) {
@@ -69,7 +71,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
           toast.success('Identity Captured! ✨');
           stopCamera();
         } catch (error: any) {
-          toast.error(error.message || 'Capture failed');
+          toast.error(error.message || 'Capture failed. Please try again.');
         } finally {
           setIsUploading(false);
         }
@@ -100,7 +102,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
           <Button 
             type="button"
             onClick={startCamera} 
-            className="rounded-full gap-2 font-black uppercase tracking-widest text-[10px] h-11 px-6 shadow-lg"
+            className="rounded-full gap-2 font-black uppercase tracking-widest text-[10px] h-12 px-8 shadow-xl bg-primary text-white"
             disabled={isUploading}
           >
             {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
@@ -110,10 +112,10 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
             type="button"
             variant="outline"
             onClick={() => fileInputRef.current?.click()} 
-            className="rounded-full gap-2 border-primary/20 text-primary font-black uppercase tracking-widest text-[10px] h-11 px-6"
+            className="rounded-full gap-2 border-primary/20 text-primary font-black uppercase tracking-widest text-[10px] h-12 px-8 bg-background/50 backdrop-blur-sm"
             disabled={isUploading}
           >
-            <Upload className="h-4 w-4" />
+            <ImageIcon className="h-4 w-4" />
             From Gallery
           </Button>
           <input
@@ -129,32 +131,33 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
           <div className="relative rounded-[2.5rem] overflow-hidden bg-black aspect-video border-4 border-primary/20 shadow-2xl">
             <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
             {isUploading && (
-               <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center text-white text-center">
-                  <Loader2 className="h-10 w-10 text-primary animate-spin mb-2" />
-                  <p className="text-[10px] font-black uppercase tracking-widest">Broadcasting...</p>
+               <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white text-center z-10">
+                  <Loader2 className="h-12 w-12 text-primary animate-spin mb-4" />
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] animate-pulse">Broadcasting to Cloud</p>
                </div>
             )}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-4">
+              <Button 
+                type="button"
+                onClick={capturePhoto} 
+                className="h-16 w-16 rounded-full bg-white text-primary shadow-2xl hover:scale-110 active:scale-95 transition-transform"
+                disabled={isUploading}
+              >
+                <Check className="h-8 w-8" />
+              </Button>
+              <Button 
+                type="button"
+                variant="destructive"
+                onClick={stopCamera} 
+                className="h-16 w-16 rounded-full shadow-2xl hover:scale-110 active:scale-95 transition-transform"
+                disabled={isUploading}
+              >
+                <X className="h-8 w-8" />
+              </Button>
+            </div>
           </div>
           <canvas ref={canvasRef} className="hidden" />
-          <div className="flex gap-3">
-            <Button 
-              type="button"
-              onClick={capturePhoto} 
-              className="flex-1 rounded-2xl h-14 bg-primary font-black uppercase italic tracking-widest gap-2 shadow-xl"
-              disabled={isUploading}
-            >
-              <Check className="h-5 w-5" /> Confirm Capture
-            </Button>
-            <Button 
-              type="button"
-              variant="outline"
-              onClick={stopCamera} 
-              className="rounded-2xl h-14 w-14 p-0 border-2"
-              disabled={isUploading}
-            >
-              <X className="h-5 w-5" />
-            </Button>
-          </div>
+          <p className="text-[9px] font-black uppercase tracking-widest text-center opacity-40">Position your item clearly within the frame</p>
         </div>
       )}
     </div>
