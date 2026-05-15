@@ -3,16 +3,92 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    /**
-     * =========================================================================
-     * JEFIS ECOSYSTEM SECURITY RULES - DEVELOPMENT MODE
-     * =========================================================================
-     * Broadly permissive rules to ensure no permission-denied errors occur
-     * during the building and testing stage of the application.
-     */
+    // Core helper for authentication
+    function isAuthenticated() {
+      return request.auth != null;
+    }
 
-    match /{document=**} {
-      allow read, write: if true;
+    // Helper for checking document ownership
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Member Profiles
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId);
+      
+      match /following/{followId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /followers/{followerId} {
+        allow read: if isAuthenticated();
+        allow write: if isAuthenticated(); // Allow others to follow
+      }
+      match /notifications/{notifId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Marketplace Listings
+    match /phoneListings/{listingId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isOwner(resource.data.userId);
+      
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuthenticated();
+        allow delete: if isOwner(resource.data.userId);
+      }
+    }
+
+    // Social Content (Reels, Posts)
+    match /reels/{reelId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+    
+    match /socialPosts/{postId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+
+    // Chatrooms & Private Messaging
+    match /chatrooms/{roomId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated(); // For incrementing participantCount
+      
+      match /messages/{msgId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+      }
+    }
+
+    match /chats/{chatId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      
+      match /messages/{msgId} {
+        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isAuthenticated();
+      }
+    }
+
+    // Global Registry & Config
+    match /config/{document=**} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Reserved for Admin API
+    }
+
+    // Safety Reports
+    match /reports/{reportId} {
+      allow create: if isAuthenticated();
+      allow read, write: if false; // Admin only access
     }
   }
 }

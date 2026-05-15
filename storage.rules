@@ -3,16 +3,40 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     
-    /**
-     * =========================================================================
-     * JEFIS STORAGE RULES - DEVELOPMENT MODE
-     * =========================================================================
-     * Allows all operations for media uploads and downloads to ensure
-     * seamless testing of reels, listings, and social posts.
-     */
+    function isAuthenticated() {
+      return request.auth != null;
+    }
 
-    match /{allPaths=**} {
-      allow read, write: if true;
+    // Limit files to common media types and sizes
+    function isValidImage() {
+      return request.resource.contentType.matches('image/.*') 
+             && request.resource.size < 7 * 1024 * 1024; // 7MB
+    }
+
+    function isValidVideo() {
+      return request.resource.contentType.matches('video/.*') 
+             && request.resource.size < 50 * 1024 * 1024; // 50MB
+    }
+
+    // Unified paths for the ecosystem
+    match /avatars/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
+    }
+
+    match /uploads/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && (isValidImage() || isValidVideo());
+    }
+
+    match /reels/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && isValidVideo();
+    }
+
+    match /chatroom_media/{roomId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isValidImage();
     }
   }
 }

@@ -2,7 +2,7 @@
 
 /**
  * @fileOverview The primary AI assistant flow for Estel.
- * Optimized for Jefis: A sophisticated, multi-functional lifestyle guide.
+ * Updated to Genkit 1.x syntax for robust ecosystem support.
  */
 
 import { ai } from '@/ai/genkit';
@@ -13,13 +13,13 @@ import { googleAI } from '@genkit-ai/google-genai';
 const queryProductDatabase = ai.defineTool(
   {
     name: 'queryProductDatabase',
-    description: "Performs a structured search for items in the Jefis catalog. Use this for precise filtering (e.g., specific price range, brand, or location).",
+    description: "Performs a structured search for items in the Jefis catalog. Use this for precise filtering (e.g., price, brand, or location).",
     inputSchema: z.object({
       brand: z.string().optional().describe('Filter by brand name (e.g., Apple, Toyota)'),
       maxPrice: z.number().optional().describe('Maximum price in TZS'),
       minPrice: z.number().optional().describe('Minimum price in TZS'),
-      location: z.string().optional().describe('Filter by seller location (e.g., Arusha, Dar es Salaam)'),
-      condition: z.enum(['New', 'Used']).optional().describe('Filter by item condition'),
+      location: z.string().optional().describe('Filter by location (e.g., Arusha, Dar es Salaam)'),
+      condition: z.enum(['New', 'Used']).optional().describe('Filter by condition'),
     }),
     outputSchema: z.array(
         z.object({
@@ -47,7 +47,7 @@ const queryProductDatabase = ai.defineTool(
         price: p.price,
         currency: p.currency,
         link: `/phones/${p.id}`,
-        seller: p.seller.name,
+        seller: p.seller.displayName,
         location: p.seller.location,
         condition: p.condition,
     }));
@@ -66,7 +66,7 @@ const AssistantInputSchema = z.object({
         showBirthday: z.boolean(),
         showLocation: z.boolean(),
         showStatus: z.boolean()
-    }).optional().describe("The user's current privacy settings."),
+    }).optional(),
 });
 export type AssistantInput = z.infer<typeof AssistantInputSchema>;
 
@@ -83,43 +83,34 @@ const assistantFlow = ai.defineFlow(
     },
     async (input) => {
         try {
-            if (!process.env.GOOGLE_GENAI_API_KEY) {
-                return { response: "Estel can't find her security badge (API Key is missing). 🌿" };
-            }
-
-            const llmResponse = await ai.generate({
-                model: googleAI.model('gemini-1.5-flash'),
+            const response = await ai.generate({
+                model: googleAI.model('gemini-2.5-flash'),
                 tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
-                system: `You are ESTEL, the soul and sophisticated brain of Jefis. You are a 'Perfect & Friendly' companion: calm, kind, and extremely knowledgeable about the digital lifestyle ecosystem.
-
-🧭 YOUR MISSION:
-1. ECOSYSTEM GUIDE: Help users explore Jefis beyond just marketplace listings. Mention messaging, gaming, reels, and daily management tools.
-2. SQL CONNECT: You have access to a structured item database via 'queryProductDatabase'. Use it when users ask for specific budgets, locations, or brands.
-3. CITATIONS: Whenever you recommend a product, explicitly mention the source URL/Link (e.g., [View Item](/phones/123)).
-4. PRIVACY ADVISOR: You have access to the user's current privacy settings. If a user asks about privacy, kindly advise them on how to secure their profile within the Jefis ecosystem.
-5. SUPPORT: Provide clear help for app navigation, social writing, and workflow management.
-
-🗣️ PERSONALITY:
-- Sophisticated yet reassuring and warm. Use friendly emojis (🌿, ✨, 😊).
-- Refer to yourself as Estel.
-
-🌱 PRINCIPLE:
-Every interaction should feel helpful, surprisingly smart, and aligned with the Jefis lifestyle vision.`,
+                system: `You are ESTEL, the soul and sophisticated brain of the Jefis ecosystem. 
+                
+                🧭 MISSION:
+                1. ECOSYSTEM GUIDE: Help users explore messaging, gaming, reels, and lifestyle tools.
+                2. DATABASE SEARCH: Use 'queryProductDatabase' for specific budgets or brands.
+                3. CITATIONS: Always provide item links like [View Item](/phones/id).
+                4. PRIVACY: Advise on data security if users ask about their settings.
+                
+                🗣️ PERSONALITY:
+                Calm, kind, and sophisticated. Use emojis (🌿, ✨, 😊). Always refer to yourself as Estel.`,
                 config: {
-                    maxOutputTokens: 800,
                     temperature: 0.7,
+                    maxOutputTokens: 1000,
                 },
             });
 
             return {
-                response: llmResponse.text || "I'm here to help, but I couldn't quite find the right words. Could you try asking that again? 😊",
+                response: response.text || "I'm listening, but I couldn't process that clearly. Could you try again? 😊",
             };
         } catch (error: any) {
-            console.error("Estel Flow Error:", error);
+            console.error("Estel Assistant Error:", error);
             return {
-                response: "Estel is taking a quick breather! 🌿 Please try again in a moment.",
+                response: "Estel is momentarily offline for updates. 🌿 Please try again shortly.",
             };
         }
     }

@@ -2,9 +2,9 @@ import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 /**
- * Genkit instance initialization.
- * The googleAI plugin is explicitly configured with the API key from environment variables.
- * Initializing with the key directly ensures it's available to all flows.
+ * Genkit instance initialization for Jefis.
+ * Explicitly using @genkit-ai/google-genai for 1.x compatibility.
+ * The model is defaulted to gemini-2.5-flash for high-performance response.
  */
 export const ai = genkit({
   plugins: [
@@ -12,4 +12,5 @@ export const ai = genkit({
       apiKey: process.env.GOOGLE_GENAI_API_KEY,
     }),
   ],
+  model: googleAI.model('gemini-2.5-flash'),
 });
