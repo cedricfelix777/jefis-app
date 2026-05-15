@@ -1,8 +1,7 @@
 'use client';
 
-import { Bell, PhoneMissed, MessageSquare, ThumbsUp } from 'lucide-react';
-import { useFirebase, useUser, useMemoFirebase } from '@/firebase';
-import { requestNotificationPermission } from '@/firebase/messaging';
+import { Bell, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
+import { useFirebase, useUser, useMemoFirebase, useCollection } from '@/firebase';
 import { Button } from './ui/button';
 import {
     Sheet,
@@ -12,103 +11,109 @@ import {
     SheetTitle,
     SheetTrigger,
   } from '@/components/ui/sheet';
-import { useCollection } from '@/firebase/firestore/use-collection';
-import { collection, orderBy, query } from 'firebase/firestore';
+import { collection, orderBy, query, where, limit, updateDoc, doc } from 'firebase/firestore';
 import { RelativeTime } from './relative-time';
-
-type Notification = {
-    id: string;
-    type: 'like' | 'comment' | 'missed_call';
-    content: string;
-    timestamp: any;
-    isRead: boolean;
-}
+import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 export function NotificationBell() {
     const { user, firestore } = useFirebase();
+    const router = useRouter();
 
-    const notificationsCollectionRef = useMemoFirebase(() => {
-        if (!user) return null;
+    const notifRef = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'notifications');
     }, [firestore, user]);
 
-    const notificationsQuery = useMemoFirebase(() => {
-        if (!notificationsCollectionRef) return null;
-        return query(notificationsCollectionRef, orderBy('timestamp', 'desc'));
-    }, [notificationsCollectionRef]);
+    const unreadQuery = useMemoFirebase(() => {
+        if (!notifRef) return null;
+        return query(notifRef, where('read', '==', false));
+    }, [notifRef]);
 
-    const { data: notifications, isLoading } = useCollection<Notification>(notificationsQuery);
+    const recentQuery = useMemoFirebase(() => {
+        if (!notifRef) return null;
+        return query(notifRef, orderBy('timestamp', 'desc'), limit(5));
+    }, [notifRef]);
 
-    const handleEnableNotifications = () => {
-        if (!user) return;
-        requestNotificationPermission();
-    };
+    const { data: unreadNotifs } = useCollection(unreadQuery);
+    const { data: recentNotifs, isLoading } = useCollection(recentQuery);
 
-    const getIcon = (type: Notification['type']) => {
-        switch (type) {
-            case 'like': return <ThumbsUp className="h-5 w-5 text-blue-500" />;
-            case 'comment': return <MessageSquare className="h-5 w-5 text-green-500" />;
-            case 'missed_call': return <PhoneMissed className="h-5 w-5 text-red-500" />;
-            default: return <Bell className="h-5 w-5" />;
-        }
-    }
+    const unreadCount = unreadNotifs?.length || 0;
 
     return (
         <Sheet>
             <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative">
-                    <Bell className="h-5 w-5" />
-                    {notifications && notifications.filter(n => !n.isRead).length > 0 && (
-                        <span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-destructive flex items-center justify-center text-xs text-white">
-                           
+                <Button variant="ghost" size="icon" className="relative group rounded-full hover:bg-primary/5 h-10 w-10">
+                    <Bell className={cn("h-5 w-5 transition-transform group-hover:scale-110", unreadCount > 0 && "text-primary")} />
+                    {unreadCount > 0 && (
+                        <span className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-primary border-2 border-background flex items-center justify-center text-[8px] font-black text-white shadow-lg animate-in zoom-in">
+                            {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                     )}
-                    <span className="sr-only">Toggle notifications</span>
+                    <span className="sr-only">Ecosystem Notifications</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent>
-                <SheetHeader>
-                    <SheetTitle>Notifications</SheetTitle>
-                    <SheetDescription>
-                        Here are your recent updates.
-                    </SheetDescription>
-                </SheetHeader>
-                <div className="mt-4">
-                    {!user ? (
-                        <div className="text-center text-sm text-muted-foreground py-8">
-                            <p className="mb-4">Please log in to see your notifications.</p>
-                            <Button asChild>
-                                <a href="/login">Login</a>
-                            </Button>
+            <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col bg-background border-l shadow-2xl">
+                <SheetHeader className="p-8 border-b bg-primary text-white space-y-1">
+                    <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
+                            <Sparkles className="h-6 w-6" />
                         </div>
-                    ) : isLoading ? (
-                         <p>Loading notifications...</p>
-                    ) : notifications && notifications.length > 0 ? (
-                        <div className="space-y-4">
-                            {notifications.map(notif => (
-                                <div key={notif.id} className={`p-3 rounded-lg ${!notif.isRead ? 'bg-primary/10' : ''}`}>
-                                    <div className="flex items-start gap-3">
-                                        <div className="mt-1">{getIcon(notif.type)}</div>
-                                        <div className="flex-1">
-                                            <p className="text-sm">{notif.content}</p>
-                                            <p className="text-xs text-muted-foreground mt-1">
-                                                {notif.timestamp?.toDate ? <RelativeTime date={notif.timestamp.toDate()} /> : 'Just now'}
-                                            </p>
-                                        </div>
+                        <div className="text-left">
+                            <SheetTitle className="text-2xl font-black italic uppercase tracking-tighter text-white leading-none">Notifications</SheetTitle>
+                            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Jefis Activity Stream</p>
+                        </div>
+                    </div>
+                </SheetHeader>
+
+                <div className="flex-1 flex flex-col overflow-hidden">
+                    {isLoading ? (
+                        <div className="flex-1 flex items-center justify-center">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                        </div>
+                    ) : recentNotifs && recentNotifs.length > 0 ? (
+                        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                            {recentNotifs.map(n => (
+                                <div key={n.id} className={cn(
+                                    "p-4 rounded-2xl border-2 transition-all flex items-start gap-4",
+                                    !n.read ? "bg-primary/5 border-primary/10 shadow-sm" : "bg-muted/30 border-transparent opacity-60"
+                                )}>
+                                    <div className="h-10 w-10 rounded-full bg-background border flex items-center justify-center font-black italic text-xs uppercase shadow-inner text-primary">
+                                        {n.senderName?.[0]}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium leading-relaxed">
+                                            <span className="font-bold italic uppercase mr-1">{n.senderName}</span>
+                                            {n.content}
+                                        </p>
+                                        <p className="text-[9px] font-black uppercase opacity-40 mt-1 tracking-widest">
+                                            <RelativeTime date={n.timestamp?.toDate ? n.timestamp.toDate() : new Date()} />
+                                        </p>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center text-sm text-muted-foreground py-8">
-                            <p className="mb-4">You have no new notifications.</p>
-                            {typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted' && (
-                               <Button onClick={handleEnableNotifications}>
-                                    Enable Push Notifications
-                               </Button>
-                            )}
+                        <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
+                            <div className="h-20 w-20 bg-muted/40 rounded-full flex items-center justify-center">
+                                <Bell className="h-10 w-10 text-muted-foreground opacity-20" />
+                            </div>
+                            <div className="space-y-1">
+                                <h4 className="font-black italic uppercase tracking-tighter text-lg opacity-40">Frequency Silent</h4>
+                                <p className="text-sm text-muted-foreground font-medium">No recent ecosystem activity to report.</p>
+                            </div>
                         </div>
                     )}
+                </div>
+
+                <div className="p-8 border-t bg-muted/10 space-y-4 pb-12">
+                    <Button className="w-full h-12 rounded-xl font-black uppercase tracking-widest shadow-xl" onClick={() => router.push('/notifications')}>
+                        Enter Activity Center
+                    </Button>
+                    <div className="flex items-center justify-center gap-2 text-[9px] font-black uppercase tracking-widest opacity-40">
+                        <ShieldCheck className="h-3 w-3 text-green-600" />
+                        <span>Encrypted Protocol 1.0</span>
+                    </div>
                 </div>
             </SheetContent>
         </Sheet>

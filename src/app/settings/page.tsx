@@ -21,7 +21,9 @@ import {
     Info,
     Database,
     Palette,
-    Check
+    Check,
+    Lock,
+    ShieldAlert
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
@@ -29,6 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useChatStore, ChatThemeId } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 export default function SettingsPage() {
     const { user, auth } = useFirebase();
@@ -64,6 +67,25 @@ export default function SettingsPage() {
                     <p className="text-sm text-muted-foreground font-medium">Manage your account and preferences.</p>
                 </div>
             </header>
+
+            {/* Security Dashboard Card */}
+            <Card className="rounded-[2.5rem] border-none shadow-2xl bg-indigo-950 text-white overflow-hidden relative group">
+                <div className="absolute top-0 right-0 p-10 opacity-10 rotate-12 transition-transform group-hover:scale-110"><ShieldAlert className="h-32 w-32" /></div>
+                <CardHeader className="p-8 relative z-10">
+                    <div className="flex items-center gap-3 mb-2">
+                        <div className="h-10 w-10 bg-white/10 rounded-xl flex items-center justify-center backdrop-blur-md">
+                            <Lock className="h-5 w-5 text-primary" />
+                        </div>
+                        <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Security Center</CardTitle>
+                    </div>
+                    <CardDescription className="text-indigo-200 font-medium">Review encryption logs and identity status.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-8 pt-0 relative z-10">
+                    <Button variant="outline" className="w-full rounded-xl border-white/20 text-white hover:bg-white/5 h-12 font-black uppercase italic tracking-widest text-xs" asChild>
+                        <Link href="/security">Enter Security Vault <ChevronRight className="ml-2 h-4 w-4" /></Link>
+                    </Button>
+                </CardContent>
+            </Card>
 
             {/* Account Section */}
             <section className="space-y-4">
@@ -208,7 +230,7 @@ export default function SettingsPage() {
 
             <div className="pt-8">
                 <Button variant="destructive" className="w-full h-14 rounded-[1.5rem] font-black italic uppercase tracking-tighter gap-3 shadow-xl" onClick={handleLogout}>
-                    <LogOut className="h-5 w-5" /> Sign Out from Studio
+                    <LogOut className="h-5 w-5" /> Sign Out
                 </Button>
             </div>
         </div>

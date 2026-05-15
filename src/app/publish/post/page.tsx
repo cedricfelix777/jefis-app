@@ -1,5 +1,4 @@
-
-"use client";
+'use client';
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +35,7 @@ import Image from "next/image";
 import { useFirebase } from "@/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp } from "firebase/firestore";
+import { collection, serverTimestamp, getDocs, query, where, doc, setDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -45,6 +44,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEditorStore } from "@/lib/store";
 import { compressImage, checkFileConstraints } from "@/lib/compression";
+import { AudienceSelector, type AudienceType } from "@/components/audience-selector";
 
 const FONT_FAMILIES = [
   { name: 'Sans', value: 'font-sans' },
@@ -57,6 +57,7 @@ export default function PublishPostPage() {
   const [postContent, setPostContent] = useState('');
   const [caption, setCaption] = useState('');
   const [activeTab, setActiveTab] = useState('framez');
+  const [audience, setAudience] = useState<AudienceType>('everyone');
   
   const [textStyle, setTextStyle] = useState({
     fontWeight: 'normal',
@@ -94,7 +95,7 @@ export default function PublishPostPage() {
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return router.push('/login');
+    if (!user || !firestore) return router.push('/login');
     
     if (activeTab === 'framez' && !postContent.trim()) {
         return toast({ variant: 'destructive', title: "Empty Post", description: "Please write something for your Framez post." });
@@ -128,10 +129,34 @@ export default function PublishPostPage() {
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
-            isEdited: false
+            isEdited: false,
+            audience // Audience Privacy Field
         };
 
-        await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
+        const postDoc = await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
+        
+        // Activity & Notifications for Followers
+        if (audience !== 'private') {
+            const followersRef = collection(firestore, 'users', user.uid, 'followers');
+            const followersSnap = await getDocs(followersRef);
+            
+            followersSnap.forEach(fDoc => {
+                const followerId = fDoc.id;
+                const notifRef = collection(firestore, 'users', followerId, 'notifications');
+                setDoc(doc(notifRef), {
+                    type: 'social',
+                    content: `just published a new ${activeTab} post. 🌿`,
+                    senderId: user.uid,
+                    senderName: user.displayName,
+                    senderAvatar: user.photoURL,
+                    timestamp: serverTimestamp(),
+                    read: false,
+                    targetId: postDoc?.id,
+                    targetType: 'post'
+                });
+            });
+        }
+
         toast({ title: "Post Published! ✨" });
         setMediaFile(null);
         router.push('/socialize');
@@ -179,7 +204,7 @@ export default function PublishPostPage() {
             </CardDescription>
           </CardHeader>
           
-          <CardContent className="p-8 space-y-6">
+          <CardContent className="p-8 space-y-8">
             <TabsContent value="framez" className="space-y-4 m-0">
                 <div className="flex flex-wrap items-center gap-2 bg-muted/30 p-2 rounded-2xl border border-dashed">
                     <Button 
@@ -319,7 +344,7 @@ export default function PublishPostPage() {
                 accept={activeTab === 'photo' ? "image/*" : activeTab === 'video' ? "video/*" : "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"} 
             />
 
-            <div className="space-y-4 pt-6 border-t">
+            <div className="grid sm:grid-cols-2 gap-8 pt-6 border-t">
                 <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Heading</Label>
                     <Input 
@@ -329,6 +354,7 @@ export default function PublishPostPage() {
                         className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
                     />
                 </div>
+                <AudienceSelector value={audience} onChange={setAudience} />
             </div>
           </CardContent>
 
@@ -339,12 +365,6 @@ export default function PublishPostPage() {
           </CardFooter>
         </Card>
       </Tabs>
-
-      <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 text-center">
-        <p className="text-xs font-bold text-primary/80 leading-relaxed italic">
-          "Simu Ze2 social posts are optimized for all network conditions. Your followers in Arusha and Dar will see your content clearly! 🌿"
-        </p>
-      </div>
     </div>
   );
 }

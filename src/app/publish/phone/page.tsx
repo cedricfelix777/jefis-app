@@ -1,11 +1,10 @@
-
-"use client";
+'use client';
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useFirebase } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, serverTimestamp, Timestamp } from "firebase/firestore";
+import { collection, serverTimestamp, Timestamp, getDocs, doc, setDoc } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,6 +18,7 @@ import { OfferPublishSection, type OfferData } from "@/components/offer-publish-
 import { Switch } from "@/components/ui/switch";
 import { MediaCapture } from '@/components/media-capture';
 import { ImageEditor } from '@/components/image-editor';
+import { AudienceSelector, type AudienceType } from "@/components/audience-selector";
 import { cn } from "@/lib/utils";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
@@ -32,6 +32,7 @@ export default function PublishPhonePage() {
   const [selectedCountryCode, setSelectedCountryCode] = useState('TZ');
   const [offerData, setOfferData] = useState<OfferData | null>(null);
   const [hasFixedPrice, setHasFixedPrice] = useState(true);
+  const [audience, setAudience] = useState<AudienceType>('everyone');
   
   const { user, firestore } = useFirebase();
   const { toast } = useToast();
@@ -41,7 +42,7 @@ export default function PublishPhonePage() {
 
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!user) return router.push("/login");
+    if (!user || !firestore) return router.push("/login");
     if (imageUrls.length === 0) return toast({ variant: "destructive", title: "Missing Media", description: "Please upload at least one photo." });
 
     setIsUploading(true);
@@ -76,6 +77,7 @@ export default function PublishPhonePage() {
         likes: 0,
         status: "available",
         offer: finalOffer,
+        audience,
         seller: {
           id: user.uid,
           displayName: user.displayName || "Merchant",
@@ -88,7 +90,29 @@ export default function PublishPhonePage() {
         imageUrls: imageUrls,
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      const listingDoc = await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      
+      // Activity Center Notification for Followers
+      if (audience !== 'private') {
+          const followersRef = collection(firestore, 'users', user.uid, 'followers');
+          const followersSnap = await getDocs(followersRef);
+          followersSnap.forEach(fDoc => {
+              const followerId = fDoc.id;
+              const notifRef = collection(firestore, 'users', followerId, 'notifications');
+              setDoc(doc(notifRef), {
+                  type: 'listing',
+                  content: `listed a new ${formData.get("brand")} ${formData.get("model")} for sale. 📱`,
+                  senderId: user.uid,
+                  senderName: user.displayName,
+                  senderAvatar: user.photoURL,
+                  timestamp: serverTimestamp(),
+                  read: false,
+                  targetId: listingDoc?.id,
+                  targetType: 'listing'
+              });
+          });
+      }
+
       toast({ title: "Listing Live! 📱", description: "Your phone is now on the marketplace." });
       router.push("/");
     } catch (error) {
@@ -99,9 +123,9 @@ export default function PublishPhonePage() {
   };
 
   return (
-    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
-      <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full">
-        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
+      <Button variant="ghost" onClick={() => router.back()} className="rounded-full h-12 px-6 gap-2">
+        <ArrowLeft className="h-4 w-4" /> Back
       </Button>
 
       <form onSubmit={handlePublish}>
@@ -191,6 +215,20 @@ export default function PublishPhonePage() {
               </div>
             </div>
 
+            <div className="grid sm:grid-cols-2 gap-8 pt-6 border-t">
+                <AudienceSelector value={audience} onChange={setAudience} />
+                <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Condition</Label>
+                    <Select value={condition} onValueChange={setCondition}>
+                        <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="New">New / Sealed</SelectItem>
+                            <SelectItem value="Used">Used / Refurbished</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+
             <div className="space-y-6 pt-4 border-t">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-primary">
@@ -236,7 +274,7 @@ export default function PublishPhonePage() {
                     </div>
                     <div>
                         <p className="text-sm font-black italic uppercase tracking-tighter">Bidding / RFQ Mode Active</p>
-                        <p className="text-xs text-muted-foreground font-medium mt-1">Interested buyers will request custom quotations directly from you. You can respond with itemized prices and delivery terms.</p>
+                        <p className="text-xs text-muted-foreground font-medium mt-1">Interested buyers will request custom quotations directly from you.</p>
                     </div>
                 </div>
               )}
@@ -246,7 +284,7 @@ export default function PublishPhonePage() {
 
             <div className="space-y-2">
               <Label>Description</Label>
-              <Textarea name="description" placeholder="Battery health, screen state, etc..." required minLength={20} className="min-h-[100px] rounded-2xl p-4" />
+              <Textarea name="description" placeholder="Battery health, screen state, storage specs..." required minLength={20} className="min-h-[100px] rounded-2xl p-4" />
             </div>
 
             <div className="space-y-2">

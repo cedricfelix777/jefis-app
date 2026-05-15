@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, getDocs, doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,11 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Loader2, Video, Sparkles, X } from 'lucide-react';
 import { VideoEditor } from '@/components/video-editor';
 import { FaceDetection } from '@/components/face-detection';
-
-/**
- * @fileOverview Refined Publish Reel Page.
- * Uses a simplified VideoEditor for native uploads and CSS filter metadata.
- */
+import { AudienceSelector, type AudienceType } from '@/components/audience-selector';
 
 export default function PublishReelPage() {
     const { user, firestore } = useFirebase();
@@ -30,6 +25,7 @@ export default function PublishReelPage() {
     const [activeFilter, setActiveFilter] = useState('none');
     const [isUploading, setIsUploading] = useState(false);
     const [showArStudio, setShowArStudio] = useState(false);
+    const [audience, setAudience] = useState<AudienceType>('everyone');
 
     // AR Refs
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -55,7 +51,7 @@ export default function PublishReelPage() {
 
     const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!user || !reelUrl) return;
+        if (!user || !reelUrl || !firestore) return;
 
         setIsUploading(true);
         const formData = new FormData(e.currentTarget);
@@ -63,7 +59,7 @@ export default function PublishReelPage() {
         try {
             const thumbnail = await generateThumbnail(reelUrl);
             
-            await addDocumentNonBlocking(collection(firestore!, 'reels'), {
+            const reelData = {
                 userId: user.uid,
                 sellerId: user.uid,
                 sellerName: user.displayName || "Member",
@@ -77,8 +73,32 @@ export default function PublishReelPage() {
                 commentsCount: 0,
                 shares: 0,
                 createdAt: serverTimestamp(),
-                status: 'active'
-            });
+                status: 'active',
+                audience
+            };
+
+            const reelDoc = await addDocumentNonBlocking(collection(firestore, 'reels'), reelData);
+            
+            // Notification Broadcast
+            if (audience !== 'private') {
+                const followersRef = collection(firestore, 'users', user.uid, 'followers');
+                const followersSnap = await getDocs(followersRef);
+                followersSnap.forEach(fDoc => {
+                    const followerId = fDoc.id;
+                    const notifRef = collection(firestore, 'users', followerId, 'notifications');
+                    setDoc(doc(notifRef), {
+                        type: 'reel',
+                        content: `broadcasted a new immersive reel. 🎬`,
+                        senderId: user.uid,
+                        senderName: user.displayName,
+                        senderAvatar: user.photoURL,
+                        timestamp: serverTimestamp(),
+                        read: false,
+                        targetId: reelDoc?.id,
+                        targetType: 'reel'
+                    });
+                });
+            }
 
             toast({ title: "Reel Published! 🎬✨" });
             router.push('/reels');
@@ -121,11 +141,9 @@ export default function PublishReelPage() {
                                 </div>
                                 <FaceDetection videoRef={videoRef} canvasRef={canvasRef} />
                                 <video ref={videoRef} className="hidden" autoPlay playsInline />
-                                <p className="text-[10px] text-center font-bold text-muted-foreground uppercase mt-4">Record and capture your AR style before broadcasting.</p>
                             </section>
                         )}
 
-                        {/* Simplified Video Selection & Preview */}
                         {!showArStudio && (
                             <section className="space-y-6">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Video Component</Label>
@@ -139,20 +157,23 @@ export default function PublishReelPage() {
                             </section>
                         )}
 
-                        <div className="space-y-6 pt-6 border-t">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Title</Label>
-                                <Input name="title" placeholder="A short, punchy title..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
+                        <div className="space-y-8 pt-6 border-t">
+                            <div className="grid sm:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Title</Label>
+                                    <Input name="title" placeholder="A short title..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Channel Category</Label>
+                                    <Select name="category" required defaultValue="General">
+                                        <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            {['Phone', 'Cars', 'PC', 'Gadget', 'Fashion', 'Home', 'Rentals', 'General'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Channel Category</Label>
-                                <Select name="category" required defaultValue="General">
-                                    <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        {['Phone', 'Cars', 'PC', 'Gadget', 'Fashion', 'Home', 'Rentals', 'General'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                            <AudienceSelector value={audience} onChange={setAudience} />
                         </div>
                     </CardContent>
                     
