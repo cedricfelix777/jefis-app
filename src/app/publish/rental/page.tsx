@@ -1,9 +1,9 @@
+
 'use client';
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -20,21 +20,17 @@ import {
     ArrowLeft, 
     Loader2, 
     Home, 
-    Upload, 
     X, 
     Zap, 
-    Wifi, 
-    Wind, 
-    Car, 
-    Waves, 
+    Trash2,
     Calendar,
     ShieldCheck,
     Briefcase
 } from 'lucide-react';
-import Image from 'next/image';
-import { checkFileConstraints } from '@/lib/compression';
 import { countries, CURRENCIES } from '@/lib/filterConfig';
 import { rentalSubCategories } from '@/lib/data';
+import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
 
 const AMENITIES = [
     "WiFi", "Air Conditioning", "Parking", "Pool", "Gym", "Kitchen", "Private Bathroom",
@@ -44,33 +40,16 @@ const AMENITIES = [
 
 export default function PublishRentalPage() {
   const [isUploading, setIsUploading] = useState(false);
-  const [mediaFiles, setMediaFiles] = useState<{ file: File; preview: string }[]>([]);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [hasFixedPrice, setHasFixedPrice] = useState(true);
   const [selectedCountryCode, setSelectedCountryCode] = useState('TZ');
   
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const selectedCountry = countries.find(c => c.code === selectedCountryCode);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    
-    if (mediaFiles.length + files.length > 20) {
-      toast({ variant: "destructive", title: "Too many photos", description: "Maximum 20 images allowed." });
-      return;
-    }
-
-    const newFiles = Array.from(files).map(f => ({
-      file: f,
-      preview: URL.createObjectURL(f)
-    }));
-    setMediaFiles(prev => [...prev, ...newFiles]);
-  };
 
   const handleAmenityToggle = (amenity: string) => {
     setSelectedAmenities(prev => 
@@ -81,25 +60,17 @@ export default function PublishRentalPage() {
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return router.push("/login");
-    if (mediaFiles.length < 5) return toast({ variant: "destructive", title: "Insufficient Media", description: "Please upload at least 5 photos for property listings." });
+    if (imageUrls.length < 5) return toast({ variant: "destructive", title: "Insufficient Media", description: "Please upload at least 5 photos for property listings." });
 
     setIsUploading(true);
     const formData = new FormData(e.currentTarget);
 
     try {
-      const imageUrls: string[] = [];
-      for (const m of mediaFiles) {
-        const storageRef = ref(storage, `listings/rentals/${user.uid}/${Date.now()}_${m.file.name}`);
-        const res = await uploadBytes(storageRef, m.file);
-        const url = await getDownloadURL(res.ref);
-        imageUrls.push(url);
-      }
-
       const newListing = {
         userId: user.uid,
         category: "rental",
         subCategory: formData.get("subCategory"),
-        model: formData.get("propertyName"), // Mapping title to model for consistency
+        model: formData.get("propertyName"), 
         description: formData.get("description"),
         roomsAvailable: Number(formData.get("roomsAvailable")),
         condition: formData.get("roomCondition"),
@@ -428,33 +399,44 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 7: Media */}
+          {/* Section 7: Standardized Media Section */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-2 border-dashed">
             <CardHeader className="p-8">
                 <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
-                    <Upload className="h-6 w-6 text-primary" />
-                    (7) Visual Media
+                    <Zap className="h-6 w-6 text-primary" />
+                    (7) High-Precision Gallery
                 </CardTitle>
-                <CardDescription>Property listings require 5-20 high-quality images.</CardDescription>
+                <CardDescription>Property listings require 5-20 high-quality images. Multi-angle capture is suggested.</CardDescription>
             </CardHeader>
-            <CardContent className="p-8">
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-                    {mediaFiles.map((m, i) => (
-                        <div key={i} className="aspect-square relative rounded-2xl overflow-hidden border bg-muted shadow-sm group">
-                            <Image src={m.preview} alt="Preview" fill className="object-cover" />
-                            <button type="button" className="absolute top-1 right-1 h-6 w-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100" onClick={() => setMediaFiles(prev => prev.filter((_, idx) => idx !== i))}>
-                                <X className="h-3 w-3" />
-                            </button>
-                        </div>
-                    ))}
-                    {mediaFiles.length < 20 && (
-                        <button type="button" onClick={() => fileInputRef.current?.click()} className="aspect-square rounded-2xl border-4 border-dashed flex flex-col items-center justify-center hover:bg-muted/30 transition-colors">
-                            <Plus className="h-6 w-6 text-muted-foreground" />
-                            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">Add Photo</span>
-                        </button>
-                    )}
+            <CardContent className="p-8 space-y-6">
+                <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />
+                
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 animate-in fade-in duration-500">
+                        {imageUrls.map((url, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
+                                <img src={url} alt="Property" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                                    <ImageEditor 
+                                        imageUrl={url}
+                                        userId={user?.uid || ''}
+                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = e; setImageUrls(n); }}
+                                        className="h-8 text-[10px] font-black uppercase bg-white text-black"
+                                    />
+                                    <button onClick={() => setImageUrls(p => p.filter((_, i) => i !== idx))} type="button" className="h-8 w-20 bg-red-600 text-white rounded-full text-[10px] font-black flex items-center justify-center gap-1.5">
+                                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                                    </button>
+                                </div>
+                                {idx === 0 && <div className="absolute top-2 left-2 bg-primary text-white text-[8px] font-black px-2 py-0.5 rounded-full shadow-lg">Cover</div>}
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <div className="text-center">
+                    <p className={cn("text-[10px] font-bold uppercase tracking-widest", imageUrls.length < 5 ? "text-red-500" : "text-green-600")}>
+                        {imageUrls.length}/20 Images Uploaded {imageUrls.length < 5 && "(Min 5 required)"}
+                    </p>
                 </div>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" multiple />
             </CardContent>
           </Card>
 
@@ -490,7 +472,7 @@ export default function PublishRentalPage() {
 
           <div className="grid sm:grid-cols-2 gap-6">
             <Button variant="outline" className="h-16 rounded-[2rem] text-lg font-black italic uppercase tracking-widest border-2">Save as Draft</Button>
-            <Button className="h-16 rounded-[2rem] text-lg font-black italic uppercase tracking-widest shadow-2xl shadow-primary/20" type="submit" disabled={isUploading}>
+            <Button className="h-16 rounded-[2rem] text-lg font-black italic uppercase tracking-widest shadow-2xl shadow-primary/20" type="submit" disabled={isUploading || imageUrls.length < 5}>
               {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Deploy Property Listing"}
             </Button>
           </div>

@@ -4,7 +4,6 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -15,30 +14,24 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Briefcase, Upload, Languages, ShieldCheck } from 'lucide-react';
-import Image from 'next/image';
+import { ArrowLeft, Loader2, Briefcase, Trash2, Languages, ShieldCheck } from 'lucide-react';
+import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
 
 const TYPES = ["Business", "Tax", "Legal", "Marketing", "IT", "HR", "Education", "Health", "Other"];
 const LANGUAGES = ["English", "Swahili", "French", "Chinese", "Arabic"];
 
 export default function PublishConsultingPage() {
   const [isUploading, setIsUploading] = useState(false);
-  const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleLanguageToggle = (lang: string) => {
     setSelectedLanguages(prev => prev.includes(lang) ? prev.filter(l => l !== lang) : [...prev, lang]);
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageFile({ file, preview: URL.createObjectURL(file) });
   };
 
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -49,13 +42,6 @@ export default function PublishConsultingPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
-      let imageUrl = "";
-      if (imageFile) {
-        const storageRef = ref(storage, `listings/consultants/${user.uid}/${Date.now()}_${imageFile.file.name}`);
-        const res = await uploadBytes(storageRef, imageFile.file);
-        imageUrl = await getDownloadURL(res.ref);
-      }
-
       const newListing = {
         userId: user.uid,
         category: "consulting",
@@ -68,7 +54,7 @@ export default function PublishConsultingPage() {
         meetingType: formData.get("meetingType"),
         languages: selectedLanguages,
         description: formData.get("description"),
-        imageUrls: imageUrl ? [imageUrl] : [],
+        imageUrls,
         postedAt: serverTimestamp(),
         likes: 0,
         status: "available",
@@ -107,6 +93,33 @@ export default function PublishConsultingPage() {
             <CardDescription>Professional expertise for business growth.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
+            
+            {/* Standardized Media Section */}
+            <section className="space-y-6">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Professional Photo</Label>
+                <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-3 gap-4">
+                        {imageUrls.map((url, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted">
+                                <img src={url} alt="Profile" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
+                                    <ImageEditor 
+                                        imageUrl={url}
+                                        userId={user?.uid || ''}
+                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = e; setImageUrls(n); }}
+                                        className="h-7 text-[8px] font-black uppercase bg-white text-black"
+                                    />
+                                    <button onClick={() => setImageUrls(p => p.filter((_, i) => i !== idx))} type="button" className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black flex items-center justify-center gap-1">
+                                        <Trash2 className="h-2.5 w-2.5" /> Remove
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label>Consultant Category</Label>
@@ -172,21 +185,6 @@ export default function PublishConsultingPage() {
             <div className="space-y-2">
               <Label>Description (Min 40 chars)</Label>
               <Textarea name="description" placeholder="Success stories, typical workflow, what clients can expect..." required minLength={40} className="rounded-2xl h-32" />
-            </div>
-
-            <div className="space-y-4">
-              <Label>Professional Photo (Optional)</Label>
-              <div 
-                className="h-32 w-32 rounded-3xl border-4 border-dashed flex flex-col items-center justify-center relative overflow-hidden bg-muted/30 cursor-pointer"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {imageFile ? (
-                  <Image src={imageFile.preview} alt="Preview" fill className="object-cover" />
-                ) : (
-                  <Upload className="h-6 w-6 text-muted-foreground" />
-                )}
-              </div>
-              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
             </div>
           </CardContent>
           <CardFooter className="p-8 bg-muted/10 border-t">

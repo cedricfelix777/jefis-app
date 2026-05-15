@@ -4,7 +4,6 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useFirebase } from "@/firebase";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
@@ -15,9 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Car, Upload, X, CheckCircle2 } from "lucide-react";
-import Image from "next/image";
-import { checkFileConstraints } from "@/lib/compression";
+import { ArrowLeft, Loader2, Car, X, Trash2 } from "lucide-react";
+import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
 
 const BRANDS = ["Toyota", "Honda", "Nissan", "Mercedes-Benz", "BMW", "Audi", "Land Rover", "Suzuki", "Subaru"];
 const YEARS = Array.from({ length: 26 }, (_, i) => (2025 - i).toString());
@@ -25,29 +24,12 @@ const FEATURES = ["Air Conditioning", "Power Steering", "GPS Navigation", "Leath
 
 export default function PublishCarPage() {
   const [isUploading, setIsUploading] = useState(false);
-  const [mediaFiles, setMediaFiles] = useState<{ file: File; preview: string }[]>([]);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    
-    if (mediaFiles.length + files.length > 10) {
-      toast({ variant: "destructive", title: "Too many photos", description: "Maximum 10 images allowed." });
-      return;
-    }
-
-    const newFiles = Array.from(files).map(f => ({
-      file: f,
-      preview: URL.createObjectURL(f)
-    }));
-    setMediaFiles(prev => [...prev, ...newFiles]);
-  };
 
   const handleFeatureToggle = (feature: string) => {
     setSelectedFeatures(prev => 
@@ -58,20 +40,12 @@ export default function PublishCarPage() {
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return router.push("/login");
-    if (mediaFiles.length < 3) return toast({ variant: "destructive", title: "Insufficient Media", description: "Please upload at least 3 photos." });
+    if (imageUrls.length < 3) return toast({ variant: "destructive", title: "Insufficient Media", description: "Please upload at least 3 photos for car listings." });
 
     setIsUploading(true);
     const formData = new FormData(e.currentTarget);
 
     try {
-      const imageUrls: string[] = [];
-      for (const m of mediaFiles) {
-        const storageRef = ref(storage, `listings/cars/${user.uid}/${Date.now()}_${m.file.name}`);
-        const res = await uploadBytes(storageRef, m.file);
-        const url = await getDownloadURL(res.ref);
-        imageUrls.push(url);
-      }
-
       const newListing = {
         userId: user.uid,
         category: "car",
@@ -121,30 +95,51 @@ export default function PublishCarPage() {
               <Car className="h-8 w-8 text-primary" />
               List a Vehicle
             </CardTitle>
-            <CardDescription>Premium vehicle listings require at least 3 high-quality photos.</CardDescription>
+            <CardDescription>Premium vehicle listings require high-quality visual documentation.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
-            {/* Multi-Image Upload */}
-            <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Vehicle Gallery ({mediaFiles.length}/10)</Label>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {mediaFiles.map((m, i) => (
-                  <div key={i} className="aspect-square relative rounded-2xl overflow-hidden border bg-muted shadow-sm group">
-                    <Image src={m.preview} alt="Preview" fill className="object-cover" />
-                    <Button variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => setMediaFiles(prev => prev.filter((_, idx) => idx !== i))}>
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
-                {mediaFiles.length < 10 && (
-                  <button type="button" onClick={() => fileInputRef.current?.click()} className="aspect-square rounded-2xl border-2 border-dashed flex flex-col items-center justify-center hover:bg-muted/30 transition-colors">
-                    <Upload className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">Add Photo</span>
-                  </button>
+            
+            {/* Standardized Media Section */}
+            <section className="space-y-6">
+                <div className="flex items-center justify-between">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Vehicle Gallery (Min 3)</Label>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">{imageUrls.length}/10 Photos</span>
+                </div>
+                
+                <MediaCapture 
+                    onUpload={(url) => setImageUrls(prev => [...prev, url])}
+                    className="w-full"
+                />
+
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 animate-in fade-in">
+                        {imageUrls.map((url, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
+                                <img src={url} alt="Preview" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
+                                    <ImageEditor 
+                                        imageUrl={url}
+                                        userId={user?.uid || ''}
+                                        onSave={(edited) => {
+                                            const updated = [...imageUrls];
+                                            updated[idx] = edited;
+                                            setImageUrls(updated);
+                                        }}
+                                        className="h-7 text-[8px] font-black uppercase tracking-tighter bg-white text-black"
+                                    />
+                                    <button 
+                                        type="button"
+                                        onClick={() => setImageUrls(prev => prev.filter((_, i) => i !== idx))}
+                                        className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black uppercase tracking-tighter flex items-center justify-center gap-1"
+                                    >
+                                        <Trash2 className="h-2.5 w-2.5" /> Remove
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 )}
-              </div>
-              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" multiple />
-            </div>
+            </section>
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">

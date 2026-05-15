@@ -4,7 +4,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -14,23 +13,23 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, HardHat, Upload, Calculator, ShieldCheck } from 'lucide-react';
-import Image from 'next/image';
+import { ArrowLeft, Loader2, HardHat, Trash2, Calculator } from 'lucide-react';
+import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
 
 const ITEM_TYPES = ["Cement", "Iron Rods", "Bricks", "Sand", "Gravel", "Tiles", "Paint", "Plywood", "Timber", "Other"];
 const UNITS = ["bags", "tons", "m3", "liters", "pcs"];
 
 export default function PublishConstructionPage() {
   const [isUploading, setIsUploading] = useState(false);
-  const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [quantity, setQuantity] = useState<string>("1");
   const [unitPrice, setUnitPrice] = useState<string>("0");
   const [totalPrice, setTotalPrice] = useState<number>(0);
   
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const q = parseFloat(quantity) || 0;
@@ -38,25 +37,15 @@ export default function PublishConstructionPage() {
     setTotalPrice(q * u);
   }, [quantity, unitPrice]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageFile({ file, preview: URL.createObjectURL(file) });
-  };
-
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return router.push("/login");
-    if (!imageFile) return toast({ variant: "destructive", title: "Missing Photo" });
+    if (imageUrls.length === 0) return toast({ variant: "destructive", title: "Missing Photo" });
 
     setIsUploading(true);
     const formData = new FormData(e.currentTarget);
 
     try {
-      const storageRef = ref(storage, `listings/construction/${user.uid}/${Date.now()}_${imageFile.file.name}`);
-      const res = await uploadBytes(storageRef, imageFile.file);
-      const imageUrl = await getDownloadURL(res.ref);
-
       const newListing = {
         userId: user.uid,
         category: "construction",
@@ -69,7 +58,7 @@ export default function PublishConstructionPage() {
         bulkOrders: formData.get("bulkOrders") === "yes",
         description: formData.get("description"),
         location: formData.get("location"),
-        imageUrls: [imageUrl],
+        imageUrls,
         postedAt: serverTimestamp(),
         likes: 0,
         status: "available",
@@ -108,20 +97,32 @@ export default function PublishConstructionPage() {
             <CardDescription>Supply the backbone of new developments.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
-            <div 
-              className="aspect-video rounded-3xl border-4 border-dashed flex flex-col items-center justify-center relative overflow-hidden bg-muted/30 cursor-pointer"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {imageFile ? (
-                <Image src={imageFile.preview} alt="Preview" fill className="object-cover" />
-              ) : (
-                <>
-                  <Upload className="h-10 w-10 text-muted-foreground mb-2" />
-                  <span className="text-sm font-bold text-muted-foreground">Upload Material Photo</span>
-                </>
-              )}
-            </div>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
+            
+            {/* Standardized Media Section */}
+            <section className="space-y-6">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Material Media</Label>
+                <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-3 gap-4">
+                        {imageUrls.map((url, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted">
+                                <img src={url} alt="Material" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
+                                    <ImageEditor 
+                                        imageUrl={url}
+                                        userId={user?.uid || ''}
+                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = e; setImageUrls(n); }}
+                                        className="h-7 text-[8px] font-black uppercase bg-white text-black"
+                                    />
+                                    <button onClick={() => setImageUrls(p => p.filter((_, i) => i !== idx))} type="button" className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black flex items-center justify-center gap-1">
+                                        <Trash2 className="h-2.5 w-2.5" /> Remove
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">

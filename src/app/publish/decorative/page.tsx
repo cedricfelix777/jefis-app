@@ -4,7 +4,6 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -15,45 +14,30 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Palette, Upload, X, Heart } from 'lucide-react';
-import Image from 'next/image';
+import { ArrowLeft, Loader2, Palette, Trash2, Heart } from 'lucide-react';
+import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
 
 const ITEM_TYPES = ["Wall Art", "Vases", "Sculptures", "Mirrors", "Cushions", "Rugs", "Lighting", "Clocks", "Other"];
 
 export default function PublishDecorativePage() {
   const [isUploading, setIsUploading] = useState(false);
-  const [mediaFiles, setMediaFiles] = useState<{ file: File; preview: string }[]>([]);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isHandmade, setIsHandmade] = useState<boolean>(false);
   
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    const newFiles = Array.from(files).map(f => ({ file: f, preview: URL.createObjectURL(f) }));
-    setMediaFiles(prev => [...prev, ...newFiles]);
-  };
 
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return router.push("/login");
-    if (mediaFiles.length < 2) return toast({ variant: "destructive", title: "Missing Photos", description: "Upload at least 2 photos." });
+    if (imageUrls.length < 2) return toast({ variant: "destructive", title: "Missing Photos", description: "Upload at least 2 photos." });
 
     setIsUploading(true);
     const formData = new FormData(e.currentTarget);
 
     try {
-      const imageUrls: string[] = [];
-      for (const m of mediaFiles) {
-        const storageRef = ref(storage, `listings/decor/${user.uid}/${Date.now()}_${m.file.name}`);
-        const res = await uploadBytes(storageRef, m.file);
-        const url = await getDownloadURL(res.ref);
-        imageUrls.push(url);
-      }
-
       const newListing = {
         userId: user.uid,
         category: "decorative",
@@ -105,26 +89,32 @@ export default function PublishDecorativePage() {
             <CardDescription>Bring beauty to homes with unique decor pieces.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
-            <div className="space-y-4">
-              <Label>Gallery (At least 2 photos)</Label>
-              <div className="grid grid-cols-4 gap-3">
-                {mediaFiles.map((m, i) => (
-                  <div key={i} className="aspect-square relative rounded-2xl overflow-hidden border group shadow-sm">
-                    <Image src={m.preview} alt="Preview" fill className="object-cover" />
-                    <button type="button" className="absolute top-1 right-1 h-6 w-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100" onClick={() => setMediaFiles(prev => prev.filter((_, idx) => idx !== i))}>
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-                {mediaFiles.length < 10 && (
-                  <button type="button" onClick={() => fileInputRef.current?.click()} className="aspect-square rounded-2xl border-4 border-dashed flex flex-col items-center justify-center hover:bg-muted/30">
-                    <Upload className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-[10px] font-bold mt-1 text-muted-foreground">Add</span>
-                  </button>
+            
+            {/* Standardized Media Section */}
+            <section className="space-y-6">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Gallery (Min 2)</Label>
+                <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-3 gap-4">
+                        {imageUrls.map((url, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted">
+                                <img src={url} alt="Decor" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
+                                    <ImageEditor 
+                                        imageUrl={url}
+                                        userId={user?.uid || ''}
+                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = e; setImageUrls(n); }}
+                                        className="h-7 text-[8px] font-black uppercase bg-white text-black"
+                                    />
+                                    <button onClick={() => setImageUrls(p => p.filter((_, i) => i !== idx))} type="button" className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black flex items-center justify-center gap-1">
+                                        <Trash2 className="h-2.5 w-2.5" /> Remove
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 )}
-              </div>
-              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" multiple />
-            </div>
+            </section>
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">

@@ -1,10 +1,9 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useFirebase } from "@/firebase";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp, Timestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
@@ -14,12 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Smartphone, Zap, Info, Upload, X, Globe, FileText } from "lucide-react";
-import Image from "next/image";
-import { checkFileConstraints } from "@/lib/compression";
+import { ArrowLeft, Loader2, Smartphone, Zap, Info, X, Globe, FileText, Trash2 } from "lucide-react";
 import { countries, CURRENCIES } from "@/lib/filterConfig";
 import { OfferPublishSection, type OfferData } from "@/components/offer-publish-section";
 import { Switch } from "@/components/ui/switch";
+import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
+import { cn } from "@/lib/utils";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
 
@@ -27,43 +27,27 @@ export default function PublishPhonePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [condition, setCondition] = useState<string>("New");
   const [price, setPrice] = useState<string>("");
-  const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [currency, setCurrency] = useState('TZS');
   const [selectedCountryCode, setSelectedCountryCode] = useState('TZ');
   const [offerData, setOfferData] = useState<OfferData | null>(null);
   const [hasFixedPrice, setHasFixedPrice] = useState(true);
   
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const selectedCountry = countries.find(c => c.code === selectedCountryCode);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const check = checkFileConstraints(file);
-    if (!check.isValid) {
-      toast({ variant: "destructive", title: "Error", description: check.error });
-      return;
-    }
-    setImageFile({ file, preview: URL.createObjectURL(file) });
-  };
 
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return router.push("/login");
-    if (!imageFile) return toast({ variant: "destructive", title: "Missing Image" });
+    if (imageUrls.length === 0) return toast({ variant: "destructive", title: "Missing Media", description: "Please upload at least one photo." });
 
     setIsUploading(true);
     const formData = new FormData(e.currentTarget);
 
     try {
-      const storageRef = ref(storage, `listings/phones/${user.uid}/${Date.now()}_${imageFile.file.name}`);
-      const uploadResult = await uploadBytes(storageRef, imageFile.file);
-      const imageUrl = await getDownloadURL(uploadResult.ref);
-
       let finalOffer = null;
       if (offerData && hasFixedPrice) {
           finalOffer = {
@@ -101,7 +85,7 @@ export default function PublishPhonePage() {
           location: formData.get("city") as string,
           contact: formData.get("contact") as string,
         },
-        imageUrls: [imageUrl],
+        imageUrls: imageUrls,
       };
 
       await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
@@ -130,28 +114,51 @@ export default function PublishPhonePage() {
             <CardDescription>Target buyers across East Africa with localized pricing.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
-            <div className="space-y-4">
-              <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Primary Photo</Label>
-              <div 
-                className="aspect-video rounded-3xl border-4 border-dashed flex flex-col items-center justify-center relative overflow-hidden bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {imageFile ? (
-                  <>
-                    <Image src={imageFile.preview} alt="Preview" fill className="object-cover" />
-                    <Button variant="destructive" size="icon" className="absolute top-2 right-2 rounded-full h-8 w-8" onClick={(e) => { e.stopPropagation(); setImageFile(null); }}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-10 w-10 text-muted-foreground mb-2" />
-                    <span className="text-sm font-bold text-muted-foreground">Tap to upload (Max 5MB)</span>
-                  </>
+            
+            {/* Standardized Media Section */}
+            <section className="space-y-6">
+                <div className="flex items-center justify-between">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Listing Gallery</Label>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">{imageUrls.length}/10 Photos</span>
+                </div>
+                
+                <MediaCapture 
+                    onUpload={(url) => setImageUrls(prev => [...prev, url])}
+                    className="w-full"
+                />
+
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 animate-in fade-in duration-500">
+                        {imageUrls.map((url, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
+                                <img src={url} alt="Listing preview" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                                    <ImageEditor 
+                                        imageUrl={url}
+                                        userId={user?.uid || ''}
+                                        onSave={(edited) => {
+                                            const updated = [...imageUrls];
+                                            updated[idx] = edited;
+                                            setImageUrls(updated);
+                                        }}
+                                        className="h-8 text-[10px] font-black uppercase tracking-widest bg-white text-black hover:bg-white/90"
+                                    />
+                                    <Button 
+                                        type="button"
+                                        variant="destructive" 
+                                        size="sm"
+                                        className="h-8 rounded-full gap-1.5 font-black uppercase text-[10px]"
+                                        onClick={() => setImageUrls(prev => prev.filter((_, i) => i !== idx))}
+                                    >
+                                        <Trash2 className="h-3 w-3" /> Remove
+                                    </Button>
+                                </div>
+                                {idx === 0 && <div className="absolute top-2 left-2 bg-primary text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-full shadow-lg">Cover</div>}
+                            </div>
+                        ))}
+                    </div>
                 )}
-              </div>
-              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-            </div>
+            </section>
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">
