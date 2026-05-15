@@ -2,14 +2,31 @@
 
 import React, { useMemo, useState, useRef } from 'react';
 import { notFound, useRouter } from 'next/navigation';
-import { collection, doc, query, where, orderBy, updateDoc } from 'firebase/firestore';
+import { collection, doc, query, where, orderBy, updateDoc, limit } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { updateProfile } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Edit, UserPlus, MessageCircle, ShoppingBag, Star, Clock, MapPin, Loader2, Heart, Phone, Camera, Sparkles, Users, Video, LayoutGrid } from 'lucide-react';
+import { 
+    Edit, 
+    UserPlus, 
+    MessageCircle, 
+    ShoppingBag, 
+    Star, 
+    Clock, 
+    MapPin, 
+    Loader2, 
+    Heart, 
+    Phone, 
+    Camera, 
+    Sparkles, 
+    Users, 
+    Video, 
+    LayoutGrid,
+    BookOpen
+} from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import { SocialPostCard } from '@/components/social-post-card';
 import { ReelCard } from '@/components/reel-card';
@@ -21,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
 import { RelativeTime } from '@/components/relative-time';
 import { useToast } from '@/hooks/use-toast';
+import { StoryViewer } from '@/components/story-viewer';
 
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
@@ -30,6 +48,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [isUploading, setIsUploading] = useState(false);
+    const [selectedStory, setSelectedStory] = useState<any>(null);
 
     const userDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'users', userId) : null), [firestore, userId]);
     const sellerDocRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'sellers', userId) : null), [firestore, userId]);
@@ -39,7 +58,21 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
 
     const isOwner = currentUser?.uid === userId;
 
-    // Follow counts
+    // Stories Query
+    const storiesRef = useMemoFirebase(() => (firestore && userId ? collection(firestore, 'users', userId, 'stories') : null), [firestore, userId]);
+    const activeStoriesQuery = useMemoFirebase(() => {
+        if (!storiesRef) return null;
+        return query(
+            storiesRef,
+            where('status', '==', 'active'),
+            where('expiresAt', '>', new Date()),
+            orderBy('expiresAt', 'desc'),
+            limit(12)
+        );
+    }, [storiesRef]);
+
+    const { data: activeStories } = useCollection(activeStoriesQuery);
+
     const followersRef = useMemoFirebase(() => (firestore && userId ? collection(firestore, 'users', userId, 'followers') : null), [firestore, userId]);
     const followingRef = useMemoFirebase(() => (firestore && userId ? collection(firestore, 'users', userId, 'following') : null), [firestore, userId]);
     
@@ -63,7 +96,6 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         emoji_status: userProfile?.emoji_status || '🌿'
     }), [userId, userProfile, dbSeller]);
 
-    // Data Queries
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
         return query(collection(firestore, 'phoneListings'), where('userId', '==', userId), orderBy('postedAt', 'desc'));
@@ -97,34 +129,17 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file || !currentUser || !storage || !firestore) return;
-
-        if (!file.type.startsWith('image/')) {
-            toast({ variant: 'destructive', title: "Invalid File", description: "Please select an image." });
-            return;
-        }
-
         setIsUploading(true);
-        toast({ title: "Uploading Identity... 🌿", description: "Your profile picture is being updated." });
-
         try {
             const avatarRef = ref(storage, `avatars/${currentUser.uid}_${Date.now()}`);
             const uploadResult = await uploadBytes(avatarRef, file);
             const downloadUrl = await getDownloadURL(uploadResult.ref);
-
             await updateProfile(currentUser, { photoURL: downloadUrl });
-
-            if (userDocRef) {
-                await updateDoc(userDocRef, { profilePictureUrl: downloadUrl });
-            }
-
-            if (sellerDocRef) {
-                await updateDoc(sellerDocRef, { avatarUrl: downloadUrl });
-            }
-
-            toast({ title: "Identity Updated! ✨", description: "Your new profile picture is now live." });
+            if (userDocRef) await updateDoc(userDocRef, { profilePictureUrl: downloadUrl });
+            if (sellerDocRef) await updateDoc(sellerDocRef, { avatarUrl: downloadUrl });
+            toast({ title: "Identity Updated! ✨" });
         } catch (error) {
-            console.error("Avatar Upload Error:", error);
-            toast({ variant: 'destructive', title: "Upload Failed", description: "We couldn't update your photo. Please try again." });
+            toast({ variant: 'destructive', title: "Upload Failed" });
         } finally {
             setIsUploading(false);
         }
@@ -147,34 +162,15 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                             onClick={handleAvatarClick}
                         >
                             <AvatarImage src={profile.avatarUrl} className="object-cover" />
-                            <AvatarFallback className="text-3xl font-black italic bg-muted text-muted-foreground">
-                                {profile.displayName[0]}
-                            </AvatarFallback>
+                            <AvatarFallback className="text-3xl font-black italic bg-muted text-muted-foreground">{profile.displayName[0]}</AvatarFallback>
                         </Avatar>
-                        
                         {isOwner && (
-                            <div 
-                                className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none cursor-pointer"
-                                onClick={handleAvatarClick}
-                            >
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none cursor-pointer">
                                 <Camera className="h-8 w-8 text-white mb-1" />
                                 <span className="text-[8px] font-black text-white uppercase tracking-widest">Edit</span>
                             </div>
                         )}
-
-                        {isUploading && (
-                            <div className="absolute inset-0 flex items-center justify-center z-10">
-                                <Loader2 className="h-8 w-8 text-primary animate-spin" />
-                            </div>
-                        )}
-                        
-                        <input 
-                            type="file" 
-                            ref={fileInputRef} 
-                            className="hidden" 
-                            accept="image/*" 
-                            onChange={handleFileChange} 
-                        />
+                        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
                     </div>
 
                     <div className="flex-1 text-center md:text-left space-y-4">
@@ -200,128 +196,95 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                             <StatBadge icon={<Star className="fill-yellow-500 text-yellow-500" />} label="Rating" value={`${profile.rating}`} />
                             <StatBadge icon={<Users className="text-blue-500" />} label="Followers" value={followers?.length || 0} />
                             <StatBadge icon={<UserPlus className="text-green-500" />} label="Following" value={following?.length || 0} />
-                            <StatBadge icon={<Clock className="text-muted-foreground" />} label="Joined" value={profile.joinedAt ? format(profile.joinedAt, 'MMM yyyy') : 'Recently'} />
                         </div>
                     </div>
                     <div className="flex gap-3">
                         {isOwner ? (
                             <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push('/profile/edit')}><Edit className="h-5 w-5" /> Edit Vibe</Button>
                         ) : (
-                            <>
-                                <Button variant="outline" className="rounded-2xl h-14 w-14 p-0 border-2 border-primary/20"><UserPlus className="h-6 w-6" /></Button>
-                                <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push(`/messages/${userId}`)}><MessageCircle className="h-6 w-6" /> Chat</Button>
-                            </>
+                            <Button className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push(`/messages/${userId}`)}><MessageCircle className="h-6 w-6" /> Chat</Button>
                         )}
                     </div>
                 </CardHeader>
-                
-                {(profile.hobbies || profile.other_contacts || profile.bio) && (
-                    <CardContent className="px-10 pb-10 grid md:grid-cols-2 gap-8 border-t border-primary/5 pt-10">
-                        <div className="space-y-4">
-                            <div className="bg-background/40 p-5 rounded-[2rem] border border-white/50 shadow-inner">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5"><Heart className="h-3 w-3" /> Passions & Hobbies</p>
-                                <p className="text-sm font-medium italic">"{profile.hobbies || 'Exploring the Jefis ecosystem...'}"</p>
-                            </div>
-                            <div className="bg-background/40 p-5 rounded-[2rem] border border-white/50 shadow-inner">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5"><Phone className="h-3 w-3" /> Extra Contact Info</p>
-                                <p className="text-sm font-bold">{profile.other_contacts || 'See primary message options above'}</p>
-                            </div>
-                        </div>
-                        <div className="bg-background/60 p-6 rounded-[2.5rem] border-2 border-dashed border-primary/10 flex items-center">
-                            <p className="text-lg leading-relaxed font-medium text-foreground/80 italic">
-                                {profile.bio ? `"${profile.bio}"` : "This member is active in the community but hasn't updated their story yet."}
-                            </p>
-                        </div>
-                    </CardContent>
-                )}
             </Card>
+
+            {/* Active Stories Grid */}
+            {activeStories && activeStories.length > 0 && (
+                <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary ml-4 flex items-center gap-2">
+                        <BookOpen className="h-3 w-3" /> Active Moments
+                    </h3>
+                    <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4 px-2">
+                        {activeStories.map(story => (
+                            <button 
+                                key={story.id} 
+                                onClick={() => setSelectedStory(story)}
+                                className="aspect-[3/4] relative rounded-2xl overflow-hidden border-2 border-primary/20 shadow-md group transition-all hover:scale-105 active:scale-95"
+                            >
+                                <Image src={story.mediaUrl} alt="" fill className="object-cover" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                {story.mediaType === 'video' && <div className="absolute top-1 right-1"><Video className="h-3 w-3 text-white shadow-sm" /></div>}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <Tabs defaultValue="listings" className="w-full">
                 <TabsList className="flex h-14 bg-muted/50 p-1 rounded-full w-full max-w-2xl mx-auto mb-12">
-                    <TabsTrigger value="listings" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
-                        <ShoppingBag className="h-4 w-4" /> Listings ({listings?.length || 0})
-                    </TabsTrigger>
-                    <TabsTrigger value="social" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
-                        <LayoutGrid className="h-4 w-4" /> Social ({socialPosts?.length || 0})
-                    </TabsTrigger>
-                    <TabsTrigger value="reels" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
-                        <Video className="h-4 w-4" /> Reels ({reels?.length || 0})
-                    </TabsTrigger>
-                    <TabsTrigger value="reviews" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2">
-                        <Star className="h-4 w-4" /> Reviews ({reviews?.length || 0})
-                    </TabsTrigger>
+                    <TabsTrigger value="listings" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><ShoppingBag className="h-4 w-4" /> Listings ({listings?.length || 0})</TabsTrigger>
+                    <TabsTrigger value="social" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><LayoutGrid className="h-4 w-4" /> Social ({socialPosts?.length || 0})</TabsTrigger>
+                    <TabsTrigger value="reels" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><Video className="h-4 w-4" /> Reels ({reels?.length || 0})</TabsTrigger>
+                    <TabsTrigger value="reviews" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><Star className="h-4 w-4" /> Reviews ({reviews?.length || 0})</TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="listings" className="animate-in fade-in slide-in-from-bottom-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                        {listings?.map(l => <ProductCard key={l.id} product={l} />)}
-                        {(!listings || listings.length === 0) && (
-                            <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
-                                <ShoppingBag className="h-12 w-12 mx-auto opacity-10 mb-4" />
-                                <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No active business listings yet.</p>
-                            </div>
-                        )}
-                    </div>
+                <TabsContent value="listings" className="grid grid-cols-1 sm:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-4">
+                    {listings?.map(l => <ProductCard key={l.id} product={l} />)}
+                    {(!listings || listings.length === 0) && <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed italic opacity-30 font-bold uppercase text-sm tracking-widest">No active business listings.</div>}
                 </TabsContent>
 
-                <TabsContent value="social" className="animate-in fade-in slide-in-from-bottom-4">
-                    <div className="max-w-xl mx-auto space-y-8">
-                        {socialPosts?.map(post => <SocialPostCard key={post.id} post={post} />)}
-                        {(!socialPosts || socialPosts.length === 0) && (
-                            <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
-                                <LayoutGrid className="h-12 w-12 mx-auto opacity-10 mb-4" />
-                                <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No socializing posts shared yet.</p>
-                            </div>
-                        )}
-                    </div>
+                <TabsContent value="social" className="max-w-xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4">
+                    {socialPosts?.map(post => <SocialPostCard key={post.id} post={post} />)}
+                    {(!socialPosts || socialPosts.length === 0) && <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed italic opacity-30 font-bold uppercase text-sm tracking-widest">No socializing posts shared.</div>}
                 </TabsContent>
 
-                <TabsContent value="reels" className="animate-in fade-in slide-in-from-bottom-4">
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-                        {reels?.map(reel => (
-                            <div key={reel.id} className="aspect-[9/16] rounded-3xl overflow-hidden bg-black relative group shadow-lg">
-                                <video src={reel.videoUrl} className="h-full w-full object-cover opacity-80" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                                <div className="absolute bottom-4 left-4 right-4">
-                                    <p className="text-white text-[10px] font-bold line-clamp-1 truncate">{reel.title}</p>
-                                </div>
-                                <Button variant="ghost" size="icon" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push('/reels')}>
-                                    <Video className="h-6 w-6 text-white" />
-                                </Button>
-                            </div>
-                        ))}
-                        {(!reels || reels.length === 0) && (
-                            <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
-                                <Video className="h-12 w-12 mx-auto opacity-10 mb-4" />
-                                <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No immersive reels published.</p>
-                            </div>
-                        )}
-                    </div>
+                <TabsContent value="reels" className="grid grid-cols-2 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4">
+                    {reels?.map(reel => (
+                        <div key={reel.id} className="aspect-[9/16] rounded-3xl overflow-hidden bg-black relative group shadow-lg">
+                            <video src={reel.videoUrl} className="h-full w-full object-cover opacity-80" />
+                            <Button variant="ghost" size="icon" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push('/reels')}><Video className="h-6 w-6 text-white" /></Button>
+                        </div>
+                    ))}
+                    {(!reels || reels.length === 0) && <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed italic opacity-30 font-bold uppercase text-sm tracking-widest">No immersive reels published.</div>}
                 </TabsContent>
 
                 <TabsContent value="reviews" className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                     {reviews?.map(r => (
-                        <Card key={r.id} className="rounded-3xl border-none shadow-lg bg-card p-8 group">
+                        <Card key={r.id} className="rounded-3xl border-none shadow-lg bg-card p-8">
                             <div className="flex justify-between items-start mb-4">
                                 <div className="flex items-center gap-4">
                                     <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center font-black text-primary uppercase">{r.buyerName[0]}</div>
                                     <div>
                                         <p className="font-black italic uppercase tracking-tighter">{r.buyerName}</p>
-                                        <div className="flex gap-0.5">
-                                            {[...Array(5)].map((_, i) => <Star key={i} className={cn("h-3 w-3", i < r.rating ? "fill-yellow-500 text-yellow-500" : "text-muted opacity-20")} />)}
-                                        </div>
+                                        <div className="flex gap-0.5">{[...Array(5)].map((_, i) => <Star key={i} className={cn("h-3 w-3", i < r.rating ? "fill-yellow-500 text-yellow-500" : "text-muted opacity-20")} />)}</div>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-black uppercase opacity-30">
-                                  {r.timestamp?.toDate ? <RelativeTime date={r.timestamp.toDate()} /> : 'Recently'}
-                                </span>
+                                <span className="text-[10px] font-black uppercase opacity-30"><RelativeTime date={r.timestamp?.toDate ? r.timestamp.toDate() : new Date()} /></span>
                             </div>
-                            <p className="text-sm font-medium italic opacity-80 leading-relaxed">"{r.text}"</p>
+                            <p className="text-sm font-medium italic opacity-80">"{r.text}"</p>
                         </Card>
                     ))}
                     {(!reviews || reviews.length === 0) && <div className="py-32 text-center italic opacity-30 font-bold uppercase text-sm tracking-widest">No ecosystem reviews yet.</div>}
                 </TabsContent>
             </Tabs>
+
+            {selectedStory && (
+                <StoryViewer 
+                    story={selectedStory} 
+                    onClose={() => setSelectedStory(null)} 
+                    currentUserId={currentUser?.uid || ''} 
+                />
+            )}
         </div>
     );
 }
