@@ -86,10 +86,10 @@ export default function SignupPage() {
 
       toast({
         title: "Welcome to Jefis! 🌿",
-        description: "Check your inbox for a verification link.",
+        description: "Your account is created. Please finalize your vibe.",
       });
 
-      router.push("/onboarding");
+      router.push("/profile/edit");
 
     } catch (error: any) {
       console.error("Signup Error:", error);
@@ -143,10 +143,10 @@ export default function SignupPage() {
 
       toast({
         title: "Account Created!",
-        description: "Welcome to the Jefis lifestyle.",
+        description: "Welcome to Jefis. Let's finish your profile.",
       });
 
-      router.push("/onboarding");
+      router.push("/profile/edit");
     } catch (error: any) {
       console.error("Google Sign-In Error:", error);
        toast({

@@ -1,27 +1,31 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { updateProfile } from 'firebase/auth';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Sparkles, Loader2, Save, MapPin, Building, Calendar as CalendarIcon, Phone, Heart } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Save, MapPin, Building, Calendar as CalendarIcon, Phone, Heart, Camera, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { suggestBio } from '@/ai/flows/bio-suggest-flow';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
+import { compressImage } from '@/lib/compression';
 
 export default function FriendlyProfileEditor() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore, storage } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const userDocRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -48,6 +52,7 @@ export default function FriendlyProfileEditor() {
     });
 
     const [isGenerating, setIsGenerating] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
 
     useEffect(() => {
         if (profile) {
@@ -80,10 +85,40 @@ export default function FriendlyProfileEditor() {
         router.back();
     };
 
+    const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !user || !storage || !firestore) return;
+
+        setIsUploading(true);
+        toast({ title: "Uploading Photo... 🌿" });
+
+        try {
+            const compressed = await compressImage(file);
+            const avatarRef = ref(storage, `avatars/${user.uid}_${Date.now()}.webp`);
+            const result = await uploadBytes(avatarRef, compressed.blob);
+            const url = await getDownloadURL(result.ref);
+
+            // Update Auth Profile
+            await updateProfile(user, { photoURL: url });
+
+            // Update Firestore Document
+            if (userDocRef) {
+                await updateDoc(userDocRef, { profilePictureUrl: url });
+            }
+
+            toast({ title: "Profile Photo Updated! ✨" });
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: "Upload Failed", description: "Could not update your photo." });
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
     const handleHelpMeWrite = async () => {
         setIsGenerating(true);
         try {
-            const activity = `User is interested in ${profile?.accountType || 'lifestyle'} and wants a warm Simu Ze2 bio. Their hobbies include ${formData.hobbies || 'tech and community'}.`;
+            const activity = `User is interested in ${profile?.accountType || 'lifestyle'} and wants a warm bio. Their hobbies include ${formData.hobbies || 'tech and community'}.`;
             const { suggestion } = await suggestBio({ userActivity: activity });
             setFormData(prev => ({ ...prev, bio_snippet: suggestion }));
             toast({ title: "Estel drafted a bio for you! 🌿" });
@@ -110,9 +145,31 @@ export default function FriendlyProfileEditor() {
             <div className="grid lg:grid-cols-5 gap-10">
                 {/* Editor Side */}
                 <div className="lg:col-span-3 space-y-8">
-                    <div>
-                        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Edit My Vibe</h1>
-                        <p className="text-muted-foreground font-medium mt-1">Personalize how the community sees you.</p>
+                    <div className="flex flex-col items-center sm:items-start gap-6">
+                        <div className="relative group">
+                            <Avatar className="h-32 w-32 border-4 border-primary/10 shadow-xl transition-all group-hover:ring-4 group-hover:ring-primary/20">
+                                <AvatarImage src={profile?.profilePictureUrl || user?.photoURL} />
+                                <AvatarFallback className="text-3xl font-black italic bg-muted">{user?.displayName?.[0]}</AvatarFallback>
+                            </Avatar>
+                            <button 
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="absolute -bottom-2 -right-2 h-10 w-10 bg-primary text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition-transform z-20"
+                            >
+                                {isUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+                            </button>
+                            <input 
+                                type="file" 
+                                ref={fileInputRef} 
+                                className="hidden" 
+                                accept="image/*" 
+                                onChange={handleAvatarUpload} 
+                            />
+                        </div>
+                        <div>
+                            <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Edit My Vibe</h1>
+                            <p className="text-muted-foreground font-medium mt-1">Personalize how the community sees you.</p>
+                        </div>
                     </div>
 
                     <div className="space-y-6">
@@ -251,7 +308,7 @@ export default function FriendlyProfileEditor() {
                     <Card className="rounded-[3rem] overflow-hidden border-none shadow-2xl bg-gradient-to-br from-background to-primary/5 ring-4 ring-primary/5">
                         <CardHeader className="p-10 text-center border-b border-primary/5">
                             <Avatar className="h-28 w-28 mx-auto mb-6 border-4 border-background shadow-2xl">
-                                <AvatarImage src={profile?.profilePictureUrl} />
+                                <AvatarImage src={profile?.profilePictureUrl || user?.photoURL} />
                                 <AvatarFallback className="text-3xl font-black italic">{profile?.displayName?.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <h2 className="text-3xl font-black italic uppercase tracking-tighter">{profile?.displayName || 'Your Name'}</h2>
