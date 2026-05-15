@@ -48,15 +48,7 @@ const nextConfig: NextConfig = {
           {
             key: 'Cache-Control',
             value: 's-maxage=1, stale-while-revalidate=59',
-          },
-          {
-            key: 'Cross-Origin-Embedder-Policy',
-            value: 'require-corp',
-          },
-          {
-            key: 'Cross-Origin-Opener-Policy',
-            value: 'same-origin',
-          },
+          }
         ],
       },
     ];

@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -11,14 +12,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Sparkles, X, Camera } from 'lucide-react';
-import { MediaCapture } from '@/components/media-capture';
+import { ArrowLeft, Loader2, Video, Sparkles, X } from 'lucide-react';
 import { VideoEditor } from '@/components/video-editor';
 import { FaceDetection } from '@/components/face-detection';
 
 /**
  * @fileOverview Refined Publish Reel Page.
- * Integrates MediaCapture, VideoEditor, and Expanded Firestore Schema.
+ * Uses a simplified VideoEditor for native uploads and CSS filter metadata.
  */
 
 export default function PublishReelPage() {
@@ -27,9 +27,9 @@ export default function PublishReelPage() {
     const { toast } = useToast();
     
     const [reelUrl, setReelUrl] = useState<string | null>(null);
+    const [activeFilter, setActiveFilter] = useState('none');
     const [isUploading, setIsUploading] = useState(false);
     const [showArStudio, setShowArStudio] = useState(false);
-    const [appliedEffects, setAppliedEffects] = useState<string[]>([]);
 
     // AR Refs
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -49,6 +49,7 @@ export default function PublishReelPage() {
                 ctx?.drawImage(video, 0, 0);
                 resolve(canvas.toDataURL('image/jpeg', 0.7));
             };
+            video.onerror = () => resolve('https://picsum.photos/seed/reel/800/600');
         });
     };
 
@@ -69,8 +70,7 @@ export default function PublishReelPage() {
                 sellerAvatar: user.photoURL || "",
                 videoUrl: reelUrl,
                 thumbnail: thumbnail,
-                hasEdits: appliedEffects.length > 0,
-                effects: appliedEffects,
+                filter: activeFilter,
                 title: formData.get('title'),
                 category: formData.get('category'),
                 likes: 0,
@@ -101,12 +101,12 @@ export default function PublishReelPage() {
                         <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md">
                             <Video className="h-8 w-8" />
                         </div>
-                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Broadcast Your Reel</CardTitle>
-                        <CardDescription className="text-white/80 font-medium italic">High-fidelity vertical video delivery.</CardDescription>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Broadcast Reel</CardTitle>
+                        <CardDescription className="text-white/80 font-medium italic">Share your high-impact vertical moments.</CardDescription>
                     </CardHeader>
 
                     <CardContent className="p-10 space-y-10">
-                        {/* 1. AR Studio Entry */}
+                        {/* AR Studio Option */}
                         {!reelUrl && !showArStudio && (
                             <Button type="button" variant="outline" className="w-full h-20 rounded-[1.5rem] border-2 border-dashed border-primary/20 text-primary gap-3 text-lg font-black uppercase italic" onClick={() => setShowArStudio(true)}>
                                 <Sparkles className="h-6 w-6" /> Open AR Filter Studio
@@ -121,51 +121,31 @@ export default function PublishReelPage() {
                                 </div>
                                 <FaceDetection videoRef={videoRef} canvasRef={canvasRef} />
                                 <video ref={videoRef} className="hidden" autoPlay playsInline />
-                                <p className="text-[10px] text-center font-bold text-muted-foreground uppercase">AR recording captures the canvas stream directly to the cloud.</p>
+                                <p className="text-[10px] text-center font-bold text-muted-foreground uppercase mt-4">Record and capture your AR style before broadcasting.</p>
                             </section>
                         )}
 
-                        {/* 2. Unified Capture Component */}
+                        {/* Simplified Video Selection & Preview */}
                         {!showArStudio && (
                             <section className="space-y-6">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Video Source</Label>
-                                <MediaCapture 
-                                    type="video" 
-                                    onUpload={(url) => setReelUrl(url)} 
-                                    className="w-full"
-                                />
-                            </section>
-                        )}
-
-                        {/* 3. Video Editor Integration */}
-                        {reelUrl && !showArStudio && (
-                            <section className="space-y-6 animate-in slide-in-from-bottom-4">
-                                <div className="flex items-center justify-between px-1">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                                        <Sparkles className="h-4 w-4" /> Cinematic Edits (Optional)
-                                    </Label>
-                                </div>
-                                <div className="aspect-[9/16] max-w-[300px] mx-auto rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-muted">
-                                    <video src={reelUrl} controls className="w-full h-full object-cover" />
-                                </div>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Video Component</Label>
                                 <VideoEditor 
-                                    videoUrl={reelUrl} 
-                                    onSave={(url) => {
+                                    userId={user?.uid || ''}
+                                    onSave={(url, filter) => {
                                         setReelUrl(url);
-                                        setAppliedEffects(prev => [...prev, 'custom-edit']);
-                                    }}
-                                    onCancel={() => {}}
+                                        setActiveFilter(filter);
+                                    }} 
                                 />
                             </section>
                         )}
 
                         <div className="space-y-6 pt-6 border-t">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Hook / Title</Label>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Reel Title</Label>
                                 <Input name="title" placeholder="A short, punchy title..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" maxLength={100} />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Market Category</Label>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Channel Category</Label>
                                 <Select name="category" required defaultValue="General">
                                     <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue /></SelectTrigger>
                                     <SelectContent>
@@ -178,7 +158,7 @@ export default function PublishReelPage() {
                     
                     <CardFooter className="p-10 bg-muted/10 border-t">
                         <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading || !reelUrl}>
-                            {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Reel</>}
+                            {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Broadcast</>}
                         </Button>
                     </CardFooter>
                 </Card>
