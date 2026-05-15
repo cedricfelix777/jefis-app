@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,7 +20,9 @@ import {
   ChevronRight,
   PlusCircle,
   Video,
-  MessageSquare
+  MessageSquare,
+  BookOpen,
+  Zap
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -73,19 +74,30 @@ export default function PublishPage() {
         </div>
         <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Publish Channel</h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          Share products, services, or immersive reels with the community.
+          Share products, services, or immersive moments with the community.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-         <Link href="/publish/reel" className="group">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+         <Link href="/publish/story" className="group">
             <Card className="h-full border-2 border-primary/20 bg-primary/5 hover:bg-primary/10 transition-all rounded-[2rem] overflow-hidden shadow-lg">
                 <CardHeader className="p-8">
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-primary text-white shadow-xl group-hover:scale-110 transition-transform">
+                        <BookOpen className="h-7 w-7" />
+                    </div>
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Post a Story 📖</CardTitle>
+                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Ephemeral 24-hour visual moments.</CardDescription>
+                </CardHeader>
+            </Card>
+         </Link>
+         <Link href="/publish/reel" className="group">
+            <Card className="h-full border-2 border-dashed border-muted hover:bg-muted/50 transition-all rounded-[2rem] overflow-hidden">
+                <CardHeader className="p-8">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-zinc-800 text-white shadow-xl group-hover:scale-110 transition-transform">
                         <Video className="h-7 w-7" />
                     </div>
                     <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Share a Reel 🎬</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Upload a short 9:16 video showcasing your products.</CardDescription>
+                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Upload short vertical videos for engagement.</CardDescription>
                 </CardHeader>
             </Card>
          </Link>
@@ -93,10 +105,10 @@ export default function PublishPage() {
             <Card className="h-full border-2 border-dashed border-indigo-200 hover:bg-indigo-50/50 transition-all rounded-[2rem] overflow-hidden">
                 <CardHeader className="p-8">
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-indigo-600 text-white shadow-xl group-hover:scale-110 transition-transform">
-                        <PlusCircle className="h-7 w-7" />
+                        <Zap className="h-7 w-7" />
                     </div>
                     <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Social Post</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Share text updates, news, or a single photo.</CardDescription>
+                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Share text updates or single photos.</CardDescription>
                 </CardHeader>
             </Card>
          </Link>
@@ -107,7 +119,7 @@ export default function PublishPage() {
                         <MessageSquare className="h-7 w-7" />
                     </div>
                     <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Discussion 💬</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Create a chatroom for global topics (Expires in 72h).</CardDescription>
+                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Join or create 72-hour community topics.</CardDescription>
                 </CardHeader>
             </Card>
          </Link>
@@ -142,9 +154,4 @@ export default function PublishPage() {
       </div>
     </div>
   );
-}
-
-function Button({ children, className, asChild, ...props }: any) {
-  const Comp = asChild ? "div" : "button";
-  return <Comp className={cn("inline-flex items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors", className)} {...props}>{children}</Comp>;
 }
