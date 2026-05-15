@@ -7,6 +7,7 @@ import {
   DocumentData,
   FirestoreError,
   DocumentSnapshot,
+  Unsubscribe
 } from 'firebase/firestore';
 import { memoizedFirebaseObjects } from '@/firebase/provider';
 
@@ -44,7 +45,9 @@ export function useDoc<T = any>(
     setIsLoading(true);
     setError(null);
 
-    const unsubscribe = onSnapshot(
+    let unsubscribe: Unsubscribe;
+
+    unsubscribe = onSnapshot(
       memoizedDocRef,
       (snapshot: DocumentSnapshot<DocumentData>) => {
         if (snapshot.exists()) {
@@ -56,11 +59,10 @@ export function useDoc<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        // Log as warning during dev to prevent fatal Next.js overlay
+        console.warn("Firestore useDoc handled an error gracefully:", err);
         if (err.code === 'permission-denied') {
           console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}. Check your rules.`);
         } else {
-          console.error("Firestore useDoc error:", err);
           setError(err);
         }
         
@@ -70,7 +72,11 @@ export function useDoc<T = any>(
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
   }, [memoizedDocRef]);
 
   if(memoizedDocRef && typeof memoizedDocRef === 'object' && !memoizedFirebaseObjects.has(memoizedDocRef)) {

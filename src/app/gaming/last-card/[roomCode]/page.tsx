@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card as CardContainer, CardContent } from '@/components/ui/card';
 import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, Layers, Hand, Settings2, UserPlus, Check, Copy } from 'lucide-react';
@@ -33,16 +33,30 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
     useEffect(() => {
         if (!firestore || !roomCode) return;
         const col = isSolo ? 'last_card_solo' : 'lastcard_rooms';
-        const unsubscribe = onSnapshot(doc(firestore, col, roomCode), (snapshot) => {
-            if (snapshot.exists()) {
-                setGame(snapshot.data());
-            } else if (!isSolo) {
-                router.push('/gaming/last-card');
+        let unsubscribe: Unsubscribe;
+
+        unsubscribe = onSnapshot(
+            doc(firestore, col, roomCode), 
+            (snapshot) => {
+                if (snapshot.exists()) {
+                    setGame(snapshot.data());
+                } else if (!isSolo) {
+                    router.push('/gaming/last-card');
+                }
+                setIsLoading(false);
+            },
+            (error) => {
+                console.warn("Last Card Firestore listener handled an error gracefully:", error);
+                setIsLoading(false);
             }
-            setIsLoading(false);
-        });
-        return () => unsubscribe();
-    }, [firestore, roomCode, isSolo]);
+        );
+
+        return () => {
+            if (typeof unsubscribe === 'function') {
+                unsubscribe();
+            }
+        };
+    }, [firestore, roomCode, isSolo, router]);
 
     const handleStartGame = async () => {
         if (!firestore || !game) return;

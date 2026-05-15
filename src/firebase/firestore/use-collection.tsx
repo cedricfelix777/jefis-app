@@ -8,6 +8,7 @@ import {
   FirestoreError,
   QuerySnapshot,
   CollectionReference,
+  Unsubscribe
 } from 'firebase/firestore';
 import { memoizedFirebaseObjects } from '@/firebase/provider';
 
@@ -57,7 +58,10 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    const unsubscribe = onSnapshot(
+    let unsubscribe: Unsubscribe;
+
+    // onSnapshot returns the unsubscribe function synchronously
+    unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
         const results: WithId<T>[] = [];
@@ -69,6 +73,7 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
+        console.warn("Firestore useCollection handled an error gracefully:", err);
         // Log as warning during dev to prevent fatal Next.js overlay
         if (err.code === 'permission-denied') {
           const path: string =
@@ -78,7 +83,6 @@ export function useCollection<T = any>(
 
           console.warn(`[Firestore Dev] Permission Denied for path: ${path}. Access to this collection is restricted.`);
         } else {
-          console.error("Firestore useCollection error:", err);
           setError(err);
         }
         
@@ -88,7 +92,12 @@ export function useCollection<T = any>(
       }
     );
 
-    return () => unsubscribe();
+    // Defensive cleanup wrapper
+    return () => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
   }, [memoizedTargetRefOrQuery]);
 
   if(memoizedTargetRefOrQuery && typeof memoizedTargetRefOrQuery === 'object' && !memoizedFirebaseObjects.has(memoizedTargetRefOrQuery)) {

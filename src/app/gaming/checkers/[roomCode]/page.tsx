@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check } from 'lucide-react';
@@ -50,6 +50,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     const difficulty: any = level ? (lvlNum <= 10 ? 'easy' : lvlNum <= 20 ? 'medium' : 'hard') : 'medium';
 
     useEffect(() => {
+        let unsubscribe: Unsubscribe;
+
         if (isSolo) {
             setLocalGame({
                 board: initializeBoard(),
@@ -63,7 +65,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             setIsLoading(false);
             audioManager.playBGM();
         } else if (firestore) {
-            const unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
+            unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
                 if (snapshot.exists()) {
                     const data = snapshot.data();
                     if (!data.boardState || data.boardState.length === 0) {
@@ -75,14 +77,19 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                     router.push('/gaming/checkers');
                 }
                 setIsLoading(false);
+            }, (error) => {
+                console.warn("Checkers Firestore listener handled an error gracefully:", error);
+                setIsLoading(false);
             });
             audioManager.playBGM();
-            return () => {
-                unsubscribe();
-                audioManager.stopBGM();
-            }
         }
-        return () => audioManager.stopBGM();
+        
+        return () => {
+            if (typeof unsubscribe === 'function') {
+                unsubscribe();
+            }
+            audioManager.stopBGM();
+        }
     }, [firestore, roomCode, isSolo, user, router]);
 
     useEffect(() => {

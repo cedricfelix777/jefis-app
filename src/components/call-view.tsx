@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, collection, onSnapshot, updateDoc, writeBatch, getDocs, serverTimestamp, addDoc } from 'firebase/firestore';
+import { doc, collection, onSnapshot, updateDoc, writeBatch, getDocs, serverTimestamp, addDoc, Unsubscribe } from 'firebase/firestore';
 import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { servers } from '@/lib/webrtc';
 import { Button } from '@/components/ui/button';
@@ -146,17 +146,28 @@ export function CallView({ callId }: CallViewProps) {
     // Listen for ICE candidates
     const isCaller = callDoc.callerId === user.uid;
     const remoteCandidatesCollection = collection(firestore, 'calls', callId, isCaller ? 'receiverCandidates' : 'callerCandidates');
-    const unsubscribeCandidates = onSnapshot(remoteCandidatesCollection, (snapshot) => {
-        snapshot.docChanges().forEach((change) => {
-            if (change.type === "added") {
-                const candidate = new RTCIceCandidate(change.doc.data());
-                pcRef.current?.addIceCandidate(candidate);
-            }
-        });
-    });
+    
+    let unsubscribeCandidates: Unsubscribe;
+
+    unsubscribeCandidates = onSnapshot(
+        remoteCandidatesCollection, 
+        (snapshot) => {
+            snapshot.docChanges().forEach((change) => {
+                if (change.type === "added") {
+                    const candidate = new RTCIceCandidate(change.doc.data());
+                    pcRef.current?.addIceCandidate(candidate);
+                }
+            });
+        },
+        (error) => {
+            console.warn("ICE candidates listener handled an error gracefully:", error);
+        }
+    );
 
     return () => {
-      unsubscribeCandidates();
+      if (typeof unsubscribeCandidates === 'function') {
+        unsubscribeCandidates();
+      }
     };
   }, [firestore, user, callId, callDoc, hangUp]);
 
