@@ -35,6 +35,7 @@ import {
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { UserCard } from "@/components/UserCard";
+import { StoriesBar } from "@/components/stories-bar";
 
 export default function SocializePage() {
     const searchParams = useSearchParams();
@@ -163,6 +164,10 @@ export default function SocializePage() {
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
+
+        {user && (
+            <StoriesBar currentUserId={user.uid} followingIds={followingIds} />
+        )}
 
         <div className="space-y-12">
             <div className="space-y-6">
