@@ -3,30 +3,46 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Core helper for authentication
+    // Global helper functions
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Helper for checking document ownership
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Member Profiles
+    // Profiles & Personal Data
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow write: if isOwner(userId);
       
+      match /tasks/{taskId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /transactions/{tId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /notes/{noteId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /noteFolders/{folderId} {
+        allow read, write: if isOwner(userId);
+      }
       match /following/{followId} {
         allow read, write: if isOwner(userId);
       }
       match /followers/{followerId} {
         allow read: if isAuthenticated();
-        allow write: if isAuthenticated(); // Allow others to follow
+        allow write: if isAuthenticated();
       }
       match /notifications/{notifId} {
         allow read, write: if isOwner(userId);
+      }
+      match /stories/{storyId} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(userId);
+        allow update, delete: if isOwner(userId);
       }
     }
 
@@ -39,15 +55,28 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow read: if true;
         allow create: if isAuthenticated();
-        allow delete: if isOwner(resource.data.userId);
+        allow update, delete: if isOwner(resource.data.userId);
       }
     }
 
-    // Social Content (Reels, Posts)
+    // Rentals Specific (Inherits from marketplace logic usually, but defined explicitly if needed)
+    match /rentals/{rentalId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+
+    // Social Content
     match /reels/{reelId} {
       allow read: if true;
       allow create: if isAuthenticated();
       allow update, delete: if isOwner(resource.data.userId);
+      
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuthenticated();
+        allow delete: if isOwner(resource.data.userId);
+      }
     }
     
     match /socialPosts/{postId} {
@@ -60,7 +89,7 @@ service cloud.firestore {
     match /chatrooms/{roomId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated(); // For incrementing participantCount
+      allow update: if isAuthenticated();
       
       match /messages/{msgId} {
         allow read: if isAuthenticated();
@@ -77,18 +106,49 @@ service cloud.firestore {
         allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
         allow create: if isAuthenticated();
       }
+
+      // Professional Toolbox Data
+      match /professional_data/{document=**} {
+        allow read, write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      }
+    }
+
+    // Gaming Logic (Firestore persistent state)
+    match /checkers_rooms/{roomCode} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+
+    // RFQ / Quotations
+    match /quotationRequests/{reqId} {
+      allow read: if isAuthenticated() && (isOwner(resource.data.requesterId) || isOwner(resource.data.posterId));
+      allow create: if isAuthenticated();
     }
 
     // Global Registry & Config
     match /config/{document=**} {
       allow read: if isAuthenticated();
-      allow write: if false; // Reserved for Admin API
+      allow write: if false; // Admin only
     }
 
-    // Safety Reports
+    // Admin Access
+    match /admins/{adminId} {
+      allow read: if isAuthenticated();
+    }
+
+    // Security Reports
     match /reports/{reportId} {
       allow create: if isAuthenticated();
-      allow read, write: if false; // Admin only access
+      allow read: if false; // Only accessible via Admin SDK/Console
+    }
+    
+    match /login_activity/{activityId} {
+      allow create: if true;
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+    
+    match /userAgreements/{userId} {
+      allow read, write: if isOwner(userId);
     }
   }
 }

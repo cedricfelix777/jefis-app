@@ -6,7 +6,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
 
 const BioSuggestInputSchema = z.object({
   userActivity: z.string().describe('Summary of user activity, e.g., "Interested in luxury watches and published reels about cooking".'),
@@ -26,8 +25,8 @@ const bioSuggestFlow = ai.defineFlow(
   },
   async (input) => {
     const response = await ai.generate({
-      model: googleAI.model('gemini-1.5-flash'),
-      system: "You are Estel's creative writing assistant for Jefis. Write a warm, friendly, and short (max 150 chars) social bio for a user based on their activities within our digital ecosystem. Use 1 or 2 emojis. Keep it casual, inviting, and community-focused.",
+      model: 'googleai/gemini-1.5-flash',
+      system: "You are Estel's creative writing assistant for Jefis. Write a warm, friendly, and short (max 150 chars) social bio for a user based on their activities. Use 1 or 2 emojis. Respond in strictly 1-2 sentences. Keep it casual and inviting.",
       prompt: `User Activity: ${input.userActivity}`,
     });
 

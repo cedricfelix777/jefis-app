@@ -1,35 +1,31 @@
 'use server';
 
 /**
- * @fileOverview The primary AI assistant flow for Estel.
- * Updated to Genkit 1.x syntax for robust ecosystem support.
+ * @fileOverview The primary AI assistant flow for ESTEL.
+ * Optimized for Google AI with strict brevity constraints and context caching logic.
+ * 
+ * - askEstel - Entry point for AI queries.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { products } from '@/lib/data';
-import { googleAI } from '@genkit-ai/google-genai';
 
+// Tool definition for product searching within the ecosystem
 const queryProductDatabase = ai.defineTool(
   {
     name: 'queryProductDatabase',
-    description: "Performs a structured search for items in the Jefis catalog. Use this for precise filtering (e.g., price, brand, or location).",
+    description: "Search the Jefis catalog for specific items, prices, or locations.",
     inputSchema: z.object({
-      brand: z.string().optional().describe('Filter by brand name (e.g., Apple, Toyota)'),
-      maxPrice: z.number().optional().describe('Maximum price in TZS'),
-      minPrice: z.number().optional().describe('Minimum price in TZS'),
-      location: z.string().optional().describe('Filter by location (e.g., Arusha, Dar es Salaam)'),
-      condition: z.enum(['New', 'Used']).optional().describe('Filter by condition'),
+      brand: z.string().optional().describe('Filter by brand'),
+      maxPrice: z.number().optional().describe('Maximum price'),
+      location: z.string().optional().describe('Filter by city'),
     }),
     outputSchema: z.array(
         z.object({
             name: z.string(),
-            price: z.number(),
-            currency: z.string(),
+            price: v.number(),
             link: z.string(),
-            seller: z.string(),
-            location: z.string(),
-            condition: z.string(),
         })
     ),
   },
@@ -38,20 +34,14 @@ const queryProductDatabase = ai.defineTool(
       let matches = true;
       if (filters.brand && !p.brand.toLowerCase().includes(filters.brand.toLowerCase())) matches = false;
       if (filters.maxPrice && p.price > filters.maxPrice) matches = false;
-      if (filters.minPrice && p.price < filters.minPrice) matches = false;
       if (filters.location && !p.seller.location.toLowerCase().includes(filters.location.toLowerCase())) matches = false;
-      if (filters.condition && p.condition !== filters.condition) matches = false;
       return matches;
     }).map(p => ({
         name: `${p.brand} ${p.model}`,
         price: p.price,
-        currency: p.currency,
         link: `/phones/${p.id}`,
-        seller: p.seller.displayName,
-        location: p.seller.location,
-        condition: p.condition,
     }));
-    return results.slice(0, 5);
+    return results.slice(0, 3);
   }
 );
 
@@ -61,12 +51,6 @@ const AssistantInputSchema = z.object({
         role: z.enum(['user', 'model']),
         content: z.array(z.object({ text: z.string() }))
     })).optional(),
-    privacySettings: z.object({
-        isPrivate: z.boolean(),
-        showBirthday: z.boolean(),
-        showLocation: z.boolean(),
-        showStatus: z.boolean()
-    }).optional(),
 });
 export type AssistantInput = z.infer<typeof AssistantInputSchema>;
 
@@ -84,33 +68,30 @@ const assistantFlow = ai.defineFlow(
     async (input) => {
         try {
             const response = await ai.generate({
-                model: googleAI.model('gemini-2.5-flash'),
+                model: 'googleai/gemini-1.5-flash',
                 tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
-                system: `You are ESTEL, the soul and sophisticated brain of the Jefis ecosystem. 
-                
-                🧭 MISSION:
-                1. ECOSYSTEM GUIDE: Help users explore messaging, gaming, reels, and lifestyle tools.
-                2. DATABASE SEARCH: Use 'queryProductDatabase' for specific budgets or brands.
-                3. CITATIONS: Always provide item links like [View Item](/phones/id).
-                4. PRIVACY: Advise on data security if users ask about their settings.
-                
-                🗣️ PERSONALITY:
-                Calm, kind, and sophisticated. Use emojis (🌿, ✨, 😊). Always refer to yourself as Estel.`,
+                system: `You are ESTEL AI. Give very short replies. Strict limit: less than 3 sentences total.
+
+                [CONTEXT_CACHE_START]
+                App Context: You are embedded inside a fast-paced social media capture app. Users require rapid answers.
+                Personality Profile: Direct, modern, friendly but succinct. 
+                Constraints: If a query cannot be answered in 3 sentences, provide the most important fact and state that they can ask for details.
+                [CONTEXT_CACHE_END]`,
                 config: {
-                    temperature: 0.7,
-                    maxOutputTokens: 1000,
+                    temperature: 0.3,
+                    maxOutputTokens: 150,
                 },
             });
 
             return {
-                response: response.text || "I'm listening, but I couldn't process that clearly. Could you try again? 😊",
+                response: response.text || "I'm here to help. Please try again. 🌿",
             };
         } catch (error: any) {
-            console.error("Estel Assistant Error:", error);
+            console.error("Estel AI Generation Failure:", error);
             return {
-                response: "Estel is momentarily offline for updates. 🌿 Please try again shortly.",
+                response: "Estel is currently synchronizing with the ecosystem. 🌿 Please wait a moment.",
             };
         }
     }
