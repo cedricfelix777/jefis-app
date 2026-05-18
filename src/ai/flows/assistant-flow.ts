@@ -24,7 +24,7 @@ const queryProductDatabase = ai.defineTool(
     outputSchema: z.array(
         z.object({
             name: z.string(),
-            price: v.number(),
+            price: z.number(),
             link: z.string(),
         })
     ),
