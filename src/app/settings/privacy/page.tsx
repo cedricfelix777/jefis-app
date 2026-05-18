@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -68,7 +67,7 @@ export default function PrivacyCenter() {
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full hover:bg-muted"><ArrowLeft /></Button>
                 <div>
                     <h1 className="text-4xl font-black italic uppercase tracking-tighter">Privacy Center</h1>
-                    <p className="text-sm text-muted-foreground font-medium">Manage your visibility in the Simu Ze2 community.</p>
+                    <p className="text-sm text-muted-foreground font-medium">Manage your visibility in the Jefis community.</p>
                 </div>
             </header>
 
@@ -141,7 +140,7 @@ export default function PrivacyCenter() {
                     <div className="space-y-1.5">
                         <p className="font-black italic uppercase tracking-tighter text-lg">Community Security</p>
                         <p className="text-sm text-muted-foreground leading-relaxed">
-                            Simu Ze2 uses state-of-the-art encryption to ensure your data stays private. Changing these settings updates your security permissions across the entire platform instantly.
+                            Jefis uses state-of-the-art encryption to ensure your data stays private. Changing these settings updates your security permissions across the entire platform instantly.
                         </p>
                     </div>
                 </CardContent>

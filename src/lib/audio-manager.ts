@@ -1,8 +1,7 @@
-
 'use client';
 
 /**
- * @fileOverview Enhanced Global Audio & Haptic Manager for Simu Ze2 Gaming Zone.
+ * @fileOverview Enhanced Global Audio & Haptic Manager for Jefis Gaming Zone.
  * Features BGM looping, SFX caching, and intensity-aware haptic feedback.
  */
 

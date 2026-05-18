@@ -88,7 +88,7 @@ export function BottomNav() {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56 rounded-2xl" align="end" forceMount>
-              <DropdownMenuLabel className="font-black italic uppercase tracking-tighter">Simu Ze2 Member</DropdownMenuLabel>
+              <DropdownMenuLabel className="font-black italic uppercase tracking-tighter">Jefis Member</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                  <DropdownMenuItem asChild><Link href={`/profile/${user.uid}`}>My Identity</Link></DropdownMenuItem>

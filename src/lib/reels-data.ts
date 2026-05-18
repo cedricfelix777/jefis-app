@@ -1,4 +1,3 @@
-
 import type { Comment } from './data';
 
 export type Reel = {
@@ -29,7 +28,7 @@ export const allReels: Reel[] = [
     {
         id: 'reel-v-1',
         videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-dancing-23136-large.mp4',
-        caption: 'Unboxing the future! The latest tech arrivals are finally here. 📱✨ #SimuZe2 #Unboxing',
+        caption: 'Unboxing the future! The latest tech arrivals are finally here. 📱✨ #Jefis #Unboxing',
         likes: 2450,
         commentsCount: 124,
         createdAt: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),

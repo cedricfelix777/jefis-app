@@ -1,5 +1,3 @@
-
-
 import { PlaceHolderImages } from './placeholder-images';
 
 const findImage = (id: string) => PlaceHolderImages.find(img => img.id === id)?.imageUrl || '';
@@ -110,7 +108,7 @@ export const socialPosts: SocialPost[] = [
         mediaUrl: '#', // This is a placeholder URL
         mediaType: 'file',
         mediaMetadata: {
-            name: 'SimuZe2_Product_Catalog.pdf',
+            name: 'Jefis_Product_Catalog.pdf',
             size: 2097152 // 2MB
         },
         createdAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),

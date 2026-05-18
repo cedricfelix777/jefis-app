@@ -85,7 +85,7 @@ export function ProfessionalToolbox({ isOpen, onOpenChange, convoId }: Professio
                 </Tabs>
 
                 <div className="p-4 border-t bg-muted/20 text-center pb-10">
-                    <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-40">Strategic Data Encrypted • Simu Ze2 Standard</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-40">Strategic Data Encrypted • Jefis Standard</p>
                 </div>
             </SheetContent>
         </Sheet>

@@ -329,7 +329,7 @@ export default function PublishItemPage() {
           </CardContent>
           <CardFooter className="p-8 bg-muted/10 border-t">
             <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
-              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Publish to Simu Ze2"}
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Publish to Jefis"}
             </Button>
           </CardFooter>
         </Card>
