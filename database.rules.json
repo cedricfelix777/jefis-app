@@ -1,6 +1,24 @@
 {
   "rules": {
-    ".read": "true",
-    ".write": "true"
+    "presence": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "$uid === auth.uid"
+      }
+    },
+    "auctions": {
+      "$auctionId": {
+        ".read": "true",
+        ".write": "auth != null"
+      }
+    },
+    "games": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "rooms": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
   }
 }

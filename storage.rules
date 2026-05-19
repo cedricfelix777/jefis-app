@@ -7,7 +7,6 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    // Limit files to common media types and sizes
     function isValidImage() {
       return request.resource.contentType.matches('image/.*') 
              && request.resource.size < 7 * 1024 * 1024; // 7MB
@@ -18,13 +17,18 @@ service firebase.storage {
              && request.resource.size < 50 * 1024 * 1024; // 50MB
     }
 
-    // Unified paths for the ecosystem
+    // User Media
     match /avatars/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
     }
 
     match /uploads/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && (isValidImage() || isValidVideo());
+    }
+
+    match /social_posts/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && (isValidImage() || isValidVideo());
     }
