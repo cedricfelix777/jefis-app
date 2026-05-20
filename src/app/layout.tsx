@@ -19,6 +19,7 @@ import { CallProvider } from '@/components/call-provider';
 import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
+import { GlobalErrorBoundary } from '@/components/error-boundary';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -110,6 +111,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
+            <GlobalErrorBoundary>
               <ShortcutProvider>
                 <ComplianceProvider>
                   <ServiceWorkerRegistrar />
@@ -134,6 +136,7 @@ export default function RootLayout({
                   <HotToaster position="top-center" reverseOrder={false} />
                 </ComplianceProvider>
               </ShortcutProvider>
+            </GlobalErrorBoundary>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>

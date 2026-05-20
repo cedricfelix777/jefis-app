@@ -19,7 +19,8 @@ import {
   Zap,
   ChevronRight,
   Info,
-  Briefcase
+  Briefcase,
+  TrendingUp
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -74,6 +75,13 @@ export function LifestyleWidget() {
               color="bg-indigo-50"
             />
             <ToolLink 
+              href="/lifestyle/investment-appraisal" 
+              icon={<TrendingUp className="h-5 w-5 text-emerald-600" />} 
+              label="Appraisal" 
+              desc="NPV & IRR Analysis"
+              color="bg-emerald-50"
+            />
+            <ToolLink 
               href="/lifestyle/budgeting" 
               icon={<Wallet className="h-5 w-5 text-green-600" />} 
               label="Budgeting" 
@@ -113,9 +121,9 @@ export function LifestyleWidget() {
                         </div>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-2">
+                        <HelpSnippet icon={<TrendingUp />} title="Appraisal" text="Calculate if an investment is worthwhile using NPV/IRR." />
                         <HelpSnippet icon={<Briefcase />} title="Business" text="Collaborative progress tracking with team roles." />
                         <HelpSnippet icon={<Wallet />} title="Finance" text="Log entries in USD/TZS. Conversions are high-precision." />
-                        <HelpSnippet icon={<CalendarCheck2 />} title="Scheduler" text="Syncs tasks to notes. Set Alarms for critical items." />
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
