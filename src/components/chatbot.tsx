@@ -27,6 +27,7 @@ export function Chatbot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,14 +56,18 @@ export function Chatbot() {
   const handleSubmit = async (e?: FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
     const trimmedInput = input.trim();
-    if (!trimmedInput || isLoading) return;
+    if (!trimmedInput) return;
+    if (isLoading) return;
 
     let sessionId = currentSessionId;
     if (!sessionId) {
-      sessionId = addSession(trimmedInput.substring(0, 30) + "...");
+      sessionId = addSession(trimmedInput.substring(0, 30));
     }
 
-    const newUserMessage: ChatMessage = { role: "user", text: trimmedInput };
+    const newUserMessage: ChatMessage = { 
+        role: "user", 
+        text: trimmedInput
+    };
     const updatedMessages = [...messages, newUserMessage];
     updateSession(sessionId, updatedMessages);
     
@@ -75,17 +80,9 @@ export function Chatbot() {
         content: [{ text: msg.text }]
       }));
 
-      const privacySettings = profile ? {
-        isPrivate: profile.is_private || false,
-        showBirthday: profile.privacy_settings?.show_birthday ?? true,
-        showLocation: profile.privacy_settings?.show_location ?? true,
-        showStatus: profile.privacy_settings?.show_status ?? true
-      } : undefined;
-
       const response = await askEstel({ 
         message: trimmedInput,
-        history: history as any,
-        privacySettings
+        history: history as any
       });
       
       const botMessage: ChatMessage = {
@@ -111,7 +108,6 @@ export function Chatbot() {
     setShowHistory(false);
   };
 
-  // Prevent hydration mismatch for persisted store state
   if (!isMounted) return (
     <div className="h-full w-full flex items-center justify-center bg-background">
         <Loader2 className="animate-spin text-primary opacity-20" />
@@ -155,7 +151,7 @@ export function Chatbot() {
         </ScrollArea>
         <div className="p-4 border-t">
           <Button className="w-full gap-2 rounded-full" variant="outline" onClick={startNewChat}>
-            <PlusCircle className="h-4 w-4" /> New Vision
+            <PlusCircle className="h-4 w-4" /> New Consultation
           </Button>
         </div>
       </div>
@@ -179,9 +175,9 @@ export function Chatbot() {
                   <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
                   <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
                 </div>
-                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Welcome to Jefis</h2>
+                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Jefis Intelligence</h2>
                 <p className="max-w-xs mx-auto mt-2 text-sm font-medium">
-                  Hello, I'm Estel, the sophisticated guide to your digital ecosystem. How can I assist you today? 🌿✨
+                  Hello, I'm Estel. I can help you navigate the Jefis marketplace, manage your scheduler, or draft social bios. How can I assist you today? 🌿✨
                 </p>
               </div>
             )}
@@ -230,7 +226,7 @@ export function Chatbot() {
                 </Avatar>
                 <div className="p-4 rounded-2xl bg-muted rounded-tl-none flex items-center gap-2">
                   <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is analyzing ecosystem data...</span>
+                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is thinking...</span>
                 </div>
               </div>
             )}

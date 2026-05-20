@@ -1,6 +1,6 @@
 /**
  * @fileOverview Global configuration for game levels and difficulty tiers.
- * Defines rules, time limits, and AI behaviors for the Simu Ze2 Gaming Zone.
+ * Defines rules, time limits, and AI behaviors for the Jefis Gaming Zone.
  */
 
 export type GameTier = 'casual' | 'intermediate' | 'competitive' | 'simple' | 'medium' | 'hard' | 'expert' | 'master' | 'legend';

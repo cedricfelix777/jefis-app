@@ -1,4 +1,3 @@
-
 {
   "name": "nextn",
   "version": "0.1.0",
@@ -79,6 +78,7 @@
     "typescript": "^5"
   },
   "overrides": {
+    "genkit": "^1.0.0",
     "react": "$react",
     "react-dom": "$react-dom",
     "caniuse-lite": "^1.0.30000000"

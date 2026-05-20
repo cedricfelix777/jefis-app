@@ -2,13 +2,14 @@
 
 /**
  * @fileOverview The primary AI assistant flow for ESTEL.
- * Optimized for Google AI with strict brevity constraints and context caching logic.
+ * Optimized for high-performance text-based reasoning via Gemini 3.1 Flash-Lite.
  * 
  * - askEstel - Entry point for AI queries.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import { products } from '@/lib/data';
 
 // Tool definition for product searching within the ecosystem
@@ -68,20 +69,20 @@ const assistantFlow = ai.defineFlow(
     async (input) => {
         try {
             const response = await ai.generate({
-                model: 'googleai/gemini-1.5-flash',
+                model: googleAI.model('gemini-3.1-flash-lite'),
                 tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
-                system: `You are ESTEL AI. Give very short replies. Strict limit: less than 3 sentences total.
-
-                [CONTEXT_CACHE_START]
-                App Context: You are embedded inside a fast-paced social media capture app. Users require rapid answers.
-                Personality Profile: Direct, modern, friendly but succinct. 
-                Constraints: If a query cannot be answered in 3 sentences, provide the most important fact and state that they can ask for details.
-                [CONTEXT_CACHE_END]`,
+                system: `You are ESTEL AI, the intelligence core of Jefis Digital Lifestyle Ecosystem. 
+                
+                Guidelines:
+                1. Give very short replies (strictly less than 3 sentences).
+                2. Be direct, modern, friendly but succinct.
+                3. If you use a tool, mention that you found items in the Jefis catalog.
+                4. Use Gemini 3.1 Flash-Lite intelligence for optimized reasoning.`,
                 config: {
                     temperature: 0.3,
-                    maxOutputTokens: 150,
+                    maxOutputTokens: 200,
                 },
             });
 

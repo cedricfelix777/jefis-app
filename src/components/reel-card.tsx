@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -154,7 +153,7 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleShare = (platform: string) => {
         const url = window.location.origin + '/reels?id=' + reel.id;
-        const text = `Check out this 9:16 reel from ${reel.sellerName || reel.user?.name} on Simu Ze2!`;
+        const text = `Check out this 9:16 reel from ${reel.sellerName || reel.user?.name} on Jefis!`;
         
         switch (platform) {
             case 'copy':

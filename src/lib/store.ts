@@ -1,3 +1,4 @@
+
 'use client';
 
 import { create } from 'zustand';
@@ -34,6 +35,7 @@ export const useLifeSyncStore = create<LifeSyncState>((set) => ({
 export type ChatMessage = {
   role: 'user' | 'bot';
   text: string;
+  imageDataUri?: string;
 };
 
 export type ChatSession = {
@@ -90,7 +92,7 @@ export const useChatStore = create<ChatStore>()(
       setActiveThemeId: (activeThemeId) => set({ activeThemeId }),
     }),
     {
-      name: 'estel-chat-history-v2',
+      name: 'estel-chat-history-v3',
     }
   )
 );
