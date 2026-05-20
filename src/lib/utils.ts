@@ -1,3 +1,10 @@
-export function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ')
+import { type ClassValue, clsx } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+/**
+ * @fileOverview High-fidelity class merging utility.
+ * Combines clsx for conditional logic and tailwind-merge to handle conflicting utility classes.
+ */
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
 }

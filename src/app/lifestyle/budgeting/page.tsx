@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { 
   LineChart, 
   Line, 
