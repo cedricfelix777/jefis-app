@@ -8,108 +8,57 @@
         "id": { "type": "string" },
         "displayName": { "type": "string" },
         "fcmToken": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "city": { "type": "string" },
+        "hobbies": { "type": "string" },
+        "bio_snippet": { "type": "string" },
+        "is_private": { "type": "boolean" }
       }
     },
-    "UserAgreement": {
-      "title": "UserAgreement",
+    "BusinessGroup": {
+      "title": "BusinessGroup",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "targetAmount": { "type": "number" },
+        "teamMembers": { "type": "array" },
+        "soloMode": { "type": "boolean" }
+      }
+    },
+    "InvestmentAppraisal": {
+        "title": "InvestmentAppraisal",
+        "type": "object",
+        "properties": {
+            "title": { "type": "string" },
+            "initialInvestment": { "type": "number" },
+            "results": { "type": "object" },
+            "cashFlows": { "type": "array" }
+        }
+    },
+    "Listing": {
+      "title": "Listing",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "termsAccepted": { "type": "boolean" },
-        "disclaimerAccepted": { "type": "boolean" },
-        "acceptedAt": { "type": "object" },
-        "version": { "type": "string" },
-        "ipAddress": { "type": "string" },
-        "deviceInfo": { "type": "string" }
-      }
-    },
-    "LoginActivity": {
-      "title": "LoginActivity",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "timestamp": { "type": "object" },
-        "ipAddress": { "type": "string" },
-        "userAgent": { "type": "string" },
-        "status": { "type": "string", "enum": ["success", "failed"] }
-      }
-    },
-    "Seller": {
-      "title": "Seller",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "displayName": { "type": "string" },
-        "avatarUrl": { "type": "string" },
-        "verifiedStatus": { "type": "boolean" },
-        "totalSales": { "type": "number" },
-        "averageRating": { "type": "number" },
-        "reviewCount": { "type": "number" },
-        "joinedAt": { "type": "object" }
-      }
-    },
-    "Review": {
-      "title": "Review",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "buyerId": { "type": "string" },
-        "buyerName": { "type": "string" },
-        "rating": { "type": "number", "minimum": 1, "maximum": 5 },
-        "text": { "type": "string" },
-        "timestamp": { "type": "object" }
-      }
-    },
-    "Reel": {
-      "title": "Reel",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "videoUrl": { "type": "string" },
-        "thumbnailUrl": { "type": "string" },
-        "category": { "type": "string", "enum": ["business", "leisure"] },
-        "caption": { "type": "string" },
-        "isEdited": { "type": "boolean" },
-        "lastEditedAt": { "type": "object" },
-        "createdAt": { "type": "object" }
-      }
-    },
-    "Message": {
-      "title": "Message",
-      "type": "object",
-      "properties": {
-        "chatId": { "type": "string" },
-        "senderId": { "type": "string" },
-        "text": { "type": "string" },
-        "isEdited": { "type": "boolean" },
-        "lastEditedAt": { "type": "object" },
-        "timestamp": { "type": "object" }
+        "category": { "type": "string" },
+        "brand": { "type": "string" },
+        "model": { "type": "string" },
+        "price": { "type": "number" },
+        "postedAt": { "type": "object" }
       }
     }
   },
   "firestore": {
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
-      { "path": "/userAgreements/{userId}", "definition": { "entityName": "UserAgreement" } },
-      { "path": "/login_activity/{activityId}", "definition": { "entityName": "LoginActivity" } },
-      { "path": "/sellers/{sellerId}", "definition": { "entityName": "Seller" } },
-      { "path": "/sellers/{sellerId}/reviews/{reviewId}", "definition": { "entityName": "Review" } },
-      { "path": "/reels/{reelId}", "definition": { "entityName": "Reel" } },
-      { "path": "/chats/{chatId}/messages/{msgId}", "definition": { "entityName": "Message" } },
-      { "path": "/user_context/{userId}", "description": "Private AI assistant context" }
+      { "path": "/users/{userId}/lifestyle/investments/{id}", "definition": { "entityName": "InvestmentAppraisal" } },
+      { "path": "/business_groups/{groupId}", "definition": { "entityName": "BusinessGroup" } },
+      { "path": "/business_groups/{groupId}/entries/{entryId}", "description": "Manual financial data points" },
+      { "path": "/phoneListings/{listingId}", "definition": { "entityName": "Listing" } },
+      { "path": "/announcements/{id}", "description": "Global broadcast messages" },
+      { "path": "/reports/{id}", "description": "Safety violation logs" },
+      { "path": "/chatrooms/{roomId}", "description": "72-hour community topics" }
     ]
-  },
-  "realtime_database": {
-    "structure": [
-      { "path": "/auctions/{auctionId}", "description": "Live bidding increments (current_bid, highest_bidder_id)" }
-    ]
-  },
-  "storage": {
-    "compression_pipeline": {
-      "images": "Resize to 1080px width, WebP conversion, 70% quality",
-      "videos": "Max size 50MB, 1080p limit",
-      "documents": "Max size 20MB, Alert for large PDFs"
-    }
   }
 }

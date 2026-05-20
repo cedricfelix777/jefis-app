@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -13,7 +14,8 @@ import {
   Settings,
   ChevronRight,
   LogOut,
-  Zap
+  Zap,
+  Wrench
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
@@ -25,6 +27,7 @@ const navItems = [
   { label: 'Content Filter', href: '/admin/content-filter', icon: Filter },
   { label: 'User Management', href: '/admin/user-management', icon: Users },
   { label: 'Reports Hub', href: '/admin/reports', icon: ShieldAlert },
+  { label: 'Maintenance', href: '/admin/maintenance', icon: Wrench },
 ];
 
 export function AdminSidebar() {
