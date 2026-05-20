@@ -3,8 +3,7 @@ import { googleAI } from '@genkit-ai/google-genai';
 
 /**
  * @fileOverview Genkit instance initialization for Jefis.
- * Using Gemini 3.1 Flash-Lite for high-performance reasoning and textual intelligence.
- * The Vertex AI plugin was removed to resolve dependency conflicts.
+ * Using Gemini 3.1 Flash-Lite for reasoning and Text Embedding 004 for semantic search.
  */
 export const ai = genkit({
   plugins: [
@@ -12,3 +11,6 @@ export const ai = genkit({
   ],
   model: googleAI.model('gemini-3.1-flash-lite'),
 });
+
+// Export embedding model for vector search
+export const embeddingModel = googleAI.embedder('text-embedding-004');
