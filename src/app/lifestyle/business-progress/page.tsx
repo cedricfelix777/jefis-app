@@ -20,7 +20,8 @@ import {
   ShieldCheck,
   Loader2,
   Lock,
-  Smartphone
+  Smartphone,
+  Info
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { CollaborationManager } from '@/components/business-progress/collaboration-manager';
@@ -87,6 +88,21 @@ export default function BusinessProgressPage() {
           <Button variant="outline" size="icon" className="rounded-full h-11 w-11 border-indigo-200 text-indigo-600" onClick={handleExport}><Download className="h-4 w-4" /></Button>
         </div>
       </header>
+
+      {/* Very Brief User Guide */}
+      <Card className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-[2rem]">
+        <CardContent className="p-6 flex items-start gap-4">
+            <div className="h-10 w-10 rounded-xl bg-background flex items-center justify-center shadow-sm shrink-0">
+                <Info className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+                <p className="text-sm font-black uppercase tracking-tighter text-primary">Strategic Guide</p>
+                <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
+                    Log income/expenses, track financial milestones, and invite your team for collaborative strategic audits. Use the history log to verify every entry. 🌿
+                </p>
+            </div>
+        </CardContent>
+      </Card>
 
       {!businessGroup ? (
         <CreateGroupForm userId={user?.uid || ''} />

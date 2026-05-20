@@ -1,12 +1,12 @@
-
 'use client';
 
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InvestmentCalculator } from '@/components/investment/calculator';
 import { InvestmentHistory } from '@/components/investment/history';
-import { TrendingUp, Calculator, History, Smartphone, ShieldCheck, Zap } from 'lucide-react';
+import { TrendingUp, Calculator, History, Smartphone, ShieldCheck, Zap, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function InvestmentAppraisalPage() {
     const [activeTab, setActiveTab] = useState('calculator');
@@ -28,6 +28,21 @@ export default function InvestmentAppraisalPage() {
                     <ShieldCheck className="h-3.5 w-3.5" /> Deterministic Logic Protocol
                 </div>
             </header>
+
+            {/* Very Brief User Guide */}
+            <Card className="bg-emerald-50 border-2 border-dashed border-emerald-200 rounded-[2rem]">
+                <CardContent className="p-6 flex items-start gap-4">
+                    <div className="h-10 w-10 rounded-xl bg-background flex items-center justify-center shadow-sm shrink-0">
+                        <Info className="h-5 w-5 text-emerald-600" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-black uppercase tracking-tighter text-emerald-700">Appraisal Protocol</p>
+                        <p className="text-xs text-emerald-800/70 leading-relaxed font-medium italic">
+                            Input your initial capital and expected yearly returns to instantly calculate project viability (NPV/IRR). Use results to validate business decisions. 📈
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="flex h-14 bg-muted/50 p-1 rounded-2xl border-none shadow-inner mb-10 max-w-md">
