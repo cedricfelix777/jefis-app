@@ -5,9 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight } from 'lucide-react';
+import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight, TrendingUp, TrendingDown, PieChart as PieIcon, LineChart as LineIcon } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { format, startOfMonth, endOfMonth, startOfDay, isSameDay, startOfISOWeek, endOfISOWeek } from 'date-fns';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -16,6 +16,20 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer, 
+  PieChart, 
+  Pie, 
+  Cell, 
+  Legend 
+} from 'recharts';
 
 type Transaction = {
   id: string;
@@ -29,6 +43,8 @@ type Transaction = {
   subdivision?: 'cashInHand' | 'cashAtBank' | 'assets' | 'other';
   date: any;
 };
+
+const CHART_COLORS = ['#d9480f', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e', '#06b6d4', '#64748b'];
 
 export default function BudgetingPage() {
   const searchParams = useSearchParams();
@@ -73,27 +89,6 @@ export default function BudgetingPage() {
       }).format(val);
   };
 
-  const getPeriodStats = (start: Date, end: Date) => {
-    const periodTransactions = transactions.filter(t => {
-      if (!t.date) return false;
-      const tDate = t.date.toDate ? t.date.toDate() : new Date(t.date);
-      return tDate >= start && tDate <= end;
-    });
-
-    const income = periodTransactions
-        .filter(t => t.type === 'income')
-        .reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
-        
-    const expenses = periodTransactions
-        .filter(t => t.type === 'expense')
-        .reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
-    
-    return { income, expenses };
-  };
-
-  const now = new Date();
-  const monthStats = useMemo(() => getPeriodStats(startOfMonth(now), endOfMonth(now)), [transactions, displayCurrency, mounted]);
-
   const dailyTransactions = useMemo(() => {
     if (!date) return [];
     const selectedDateStr = format(date, 'yyyy-MM-dd');
@@ -121,6 +116,66 @@ export default function BudgetingPage() {
     return { income: inc, expenses: exp, balance: inc - exp, subdivisions: subs };
   }, [dailyTransactions, displayCurrency, mounted]);
 
+  // Analytics Processing
+  const analyticsData = useMemo(() => {
+    if (!transactions.length) return null;
+
+    // 1. Group by Day
+    const dayMap = new Map();
+    // 2. Group by Month
+    const monthMap = new Map();
+    // 3. Categories
+    const incCatMap = new Map();
+    const expCatMap = new Map();
+
+    transactions.forEach(t => {
+      const val = convertValue(t.amount, t.currency || 'TZS', displayCurrency);
+      const d = t.date?.toDate ? t.date.toDate() : new Date(t.date);
+      const dayKey = format(d, 'MMM dd');
+      const monthKey = format(d, 'MMM yyyy');
+      const ts = startOfDay(d).getTime();
+
+      // Day Trends
+      if (!dayMap.has(ts)) dayMap.set(ts, { ts, name: dayKey, income: 0, expense: 0 });
+      const dayObj = dayMap.get(ts);
+      if (t.type === 'income') dayObj.income += val;
+      else dayObj.expense += val;
+
+      // Month Trends
+      if (!monthMap.has(monthKey)) monthMap.set(monthKey, { name: monthKey, income: 0, expense: 0 });
+      const monthObj = monthMap.get(monthKey);
+      if (t.type === 'income') monthObj.income += val;
+      else monthObj.expense += val;
+
+      // Pie Categories
+      if (t.type === 'income') {
+        incCatMap.set(t.category, (incCatMap.get(t.category) || 0) + val);
+      } else {
+        expCatMap.set(t.category, (expCatMap.get(t.category) || 0) + val);
+      }
+    });
+
+    const dailyTrends = Array.from(dayMap.values()).sort((a, b) => a.ts - b.ts);
+    const monthlyTrends = Array.from(monthMap.values());
+    
+    const totalIncome = Array.from(incCatMap.values()).reduce((a, b) => a + b, 0);
+    const totalExpense = Array.from(expCatMap.values()).reduce((a, b) => a + b, 0);
+
+    const incomePie = Array.from(incCatMap.entries()).map(([name, value]) => ({ 
+      name, 
+      value,
+      percentage: totalIncome > 0 ? ((value / totalIncome) * 100).toFixed(1) : 0
+    }));
+
+    const expensePie = Array.from(expCatMap.entries()).map(([name, value]) => ({ 
+      name, 
+      value,
+      percentage: totalExpense > 0 ? ((value / totalExpense) * 100).toFixed(1) : 0
+    }));
+
+    return { dailyTrends, monthlyTrends, incomePie, expensePie };
+  }, [transactions, displayCurrency]);
+
   const deleteTransaction = (id: string) => {
     if (!transactionsCollectionRef) return;
     const docRef = doc(transactionsCollectionRef, id);
@@ -131,7 +186,7 @@ export default function BudgetingPage() {
   if (!mounted) return null;
 
   return (
-    <div className="container max-w-7xl mx-auto py-8 px-4 pb-24 space-y-10">
+    <div className="container max-w-7xl mx-auto py-8 px-4 pb-24 space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
           <div>
@@ -183,8 +238,8 @@ export default function BudgetingPage() {
         <Card className="lg:col-span-2 bg-primary/5 border-primary/20 overflow-hidden relative rounded-[2.5rem] shadow-xl">
           <div className="absolute top-0 right-0 p-4 opacity-5"><BarChart3 className="h-48 w-48" /></div>
           <CardHeader className="p-10 pb-4">
-            <CardTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-3">
-              <Coins className="h-6 w-6 text-primary" />
+            <CardTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-3 text-primary">
+              <Coins className="h-6 w-6" />
               Ecosystem Summary
             </CardTitle>
             <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">{date ? format(date, 'PPPP') : 'Select a date'}</CardDescription>
@@ -231,6 +286,175 @@ export default function BudgetingPage() {
         </Card>
       </div>
 
+      {/* Graphical Illustrations Section */}
+      <section className="space-y-6">
+          <div className="flex items-center gap-3 px-2">
+              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                  <PieIcon className="h-6 w-6" />
+              </div>
+              <div>
+                  <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary leading-none">Financial Analytics</h2>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Manual Visualization & Strategic Sync</p>
+              </div>
+          </div>
+
+          <Tabs defaultValue="trends" className="w-full">
+              <TabsList className="flex h-14 bg-muted/50 p-1 rounded-[1.5rem] border-none shadow-inner mb-8 max-w-md">
+                  <TabsTrigger value="trends" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                      <LineIcon className="h-3.5 w-3.5" /> Trends
+                  </TabsTrigger>
+                  <TabsTrigger value="proportions" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                      <PieIcon className="h-3.5 w-3.5" /> Proportions
+                  </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="trends" className="space-y-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {/* Daily Line Chart */}
+                      <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
+                          <CardHeader className="bg-primary/5 p-6 border-b">
+                              <CardTitle className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                                  <Activity className="h-4 w-4" /> Daily Inflow vs Outflow
+                              </CardTitle>
+                          </CardHeader>
+                          <CardContent className="p-6">
+                              <div className="h-[300px] w-full overflow-x-auto pb-4 custom-scrollbar">
+                                  <div className="min-w-[600px] h-full">
+                                      <ResponsiveContainer width="100%" height="100%">
+                                          <LineChart data={analyticsData?.dailyTrends || []}>
+                                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                                              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} dy={10} />
+                                              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
+                                              <Tooltip content={<CustomTooltip currency={displayCurrency} />} />
+                                              <Legend verticalAlign="top" height={36} iconType="circle" />
+                                              <Line type="monotone" dataKey="income" name="Income" stroke="#10b981" strokeWidth={4} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} />
+                                              <Line type="monotone" dataKey="expense" name="Expenditure" stroke="#ef4444" strokeWidth={4} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} />
+                                          </LineChart>
+                                      </ResponsiveContainer>
+                                  </div>
+                              </div>
+                          </CardContent>
+                      </Card>
+
+                      {/* Monthly Line Chart */}
+                      <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
+                          <CardHeader className="bg-primary/5 p-6 border-b">
+                              <CardTitle className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                                  <BarChart3 className="h-4 w-4" /> Monthly Growth View
+                              </CardTitle>
+                          </CardHeader>
+                          <CardContent className="p-6">
+                              <div className="h-[300px] w-full">
+                                  <ResponsiveContainer width="100%" height="100%">
+                                      <LineChart data={analyticsData?.monthlyTrends || []}>
+                                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} dy={10} />
+                                          <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
+                                          <Tooltip content={<CustomTooltip currency={displayCurrency} />} />
+                                          <Line type="monotone" dataKey="income" name="Income" stroke="#10b981" strokeWidth={4} />
+                                          <Line type="monotone" dataKey="expense" name="Expenditure" stroke="#ef4444" strokeWidth={4} />
+                                      </LineChart>
+                                  </ResponsiveContainer>
+                              </div>
+                          </CardContent>
+                      </Card>
+                  </div>
+              </TabsContent>
+
+              <TabsContent value="proportions" className="space-y-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {/* Income Proportions Pie */}
+                      <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
+                          <CardHeader className="bg-green-50 p-6 border-b">
+                              <CardTitle className="text-sm font-black uppercase tracking-widest text-green-700 flex items-center gap-2">
+                                  <TrendingUp className="h-4 w-4" /> Income Proportion Breakdown
+                              </CardTitle>
+                          </CardHeader>
+                          <CardContent className="p-8 flex flex-col md:flex-row items-center gap-8">
+                              <div className="h-64 w-64 shrink-0">
+                                  <ResponsiveContainer width="100%" height="100%">
+                                      <PieChart>
+                                          <Pie
+                                              data={analyticsData?.incomePie || []}
+                                              innerRadius={60}
+                                              outerRadius={80}
+                                              paddingAngle={5}
+                                              dataKey="value"
+                                          >
+                                              {analyticsData?.incomePie.map((entry, index) => (
+                                                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                                              ))}
+                                          </Pie>
+                                          <Tooltip content={<CustomPieTooltip currency={displayCurrency} />} />
+                                      </PieChart>
+                                  </ResponsiveContainer>
+                              </div>
+                              <div className="flex-1 space-y-3 w-full">
+                                  {analyticsData?.incomePie.map((entry, index) => (
+                                      <div key={index} className="flex items-center justify-between text-xs font-bold border-b border-dashed pb-2">
+                                          <div className="flex items-center gap-2">
+                                              <div className="h-3 w-3 rounded-full" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
+                                              <span className="truncate max-w-[120px]">{entry.name}</span>
+                                          </div>
+                                          <div className="text-right">
+                                              <span className="text-green-600 mr-2">{entry.percentage}%</span>
+                                              <span className="opacity-40">{formatCurrency(entry.value)}</span>
+                                          </div>
+                                      </div>
+                                  ))}
+                                  {(!analyticsData?.incomePie.length) && <p className="text-center py-10 opacity-20 italic">No income proportions recorded.</p>}
+                              </div>
+                          </CardContent>
+                      </Card>
+
+                      {/* Expenditure Proportions Pie */}
+                      <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
+                          <CardHeader className="bg-red-50 p-6 border-b">
+                              <CardTitle className="text-sm font-black uppercase tracking-widest text-red-700 flex items-center gap-2">
+                                  <TrendingDown className="h-4 w-4" /> Expenditure Proportions
+                              </CardTitle>
+                          </CardHeader>
+                          <CardContent className="p-8 flex flex-col md:flex-row items-center gap-8">
+                              <div className="h-64 w-64 shrink-0">
+                                  <ResponsiveContainer width="100%" height="100%">
+                                      <PieChart>
+                                          <Pie
+                                              data={analyticsData?.expensePie || []}
+                                              innerRadius={60}
+                                              outerRadius={80}
+                                              paddingAngle={5}
+                                              dataKey="value"
+                                          >
+                                              {analyticsData?.expensePie.map((entry, index) => (
+                                                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                                              ))}
+                                          </Pie>
+                                          <Tooltip content={<CustomPieTooltip currency={displayCurrency} />} />
+                                      </PieChart>
+                                  </ResponsiveContainer>
+                              </div>
+                              <div className="flex-1 space-y-3 w-full">
+                                  {analyticsData?.expensePie.map((entry, index) => (
+                                      <div key={index} className="flex items-center justify-between text-xs font-bold border-b border-dashed pb-2">
+                                          <div className="flex items-center gap-2">
+                                              <div className="h-3 w-3 rounded-full" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
+                                              <span className="truncate max-w-[120px]">{entry.name}</span>
+                                          </div>
+                                          <div className="text-right">
+                                              <span className="text-red-600 mr-2">{entry.percentage}%</span>
+                                              <span className="opacity-40">{formatCurrency(entry.value)}</span>
+                                          </div>
+                                      </div>
+                                  ))}
+                                  {(!analyticsData?.expensePie.length) && <p className="text-center py-10 opacity-20 italic">No expenditure proportions recorded.</p>}
+                              </div>
+                          </CardContent>
+                      </Card>
+                  </div>
+              </TabsContent>
+          </Tabs>
+      </section>
+
       <Card className="shadow-2xl border-none rounded-[3rem] overflow-hidden bg-card">
         <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between p-10">
           <CardTitle className="font-black italic uppercase tracking-tighter text-2xl">Financial Ledger</CardTitle>
@@ -264,6 +488,58 @@ export default function BudgetingPage() {
             </Table>
         </CardContent>
       </Card>
+
+      <style jsx global>{`
+          .custom-scrollbar::-webkit-scrollbar {
+              height: 4px;
+          }
+          .custom-scrollbar::-webkit-scrollbar-track {
+              background: rgba(0,0,0,0.05);
+              border-radius: 10px;
+          }
+          .custom-scrollbar::-webkit-scrollbar-thumb {
+              background: #d9480f;
+              border-radius: 10px;
+          }
+      `}</style>
     </div>
   );
+}
+
+function CustomTooltip({ active, payload, label, currency }: any) {
+    if (active && payload && payload.length) {
+        return (
+            <div className="bg-background/95 backdrop-blur-md border rounded-xl p-3 shadow-2xl">
+                <p className="text-[10px] font-black uppercase opacity-60 mb-2 border-b pb-1">{label}</p>
+                {payload.map((p: any, i: number) => (
+                    <div key={i} className="flex items-center justify-between gap-4 py-0.5">
+                        <div className="flex items-center gap-1.5">
+                            <div className="h-2 w-2 rounded-full" style={{ backgroundColor: p.stroke }} />
+                            <span className="text-[10px] font-bold uppercase">{p.name}</span>
+                        </div>
+                        <span className="font-mono text-[10px] font-black" style={{ color: p.stroke }}>
+                            {new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0 }).format(p.value)}
+                        </span>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+    return null;
+}
+
+function CustomPieTooltip({ active, payload, currency }: any) {
+    if (active && payload && payload.length) {
+        const p = payload[0];
+        return (
+            <div className="bg-background/95 backdrop-blur-md border rounded-xl p-3 shadow-2xl">
+                <p className="text-[10px] font-black uppercase opacity-60 mb-1">{p.name}</p>
+                <div className="flex items-center gap-3">
+                    <span className="font-black text-sm">{new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0 }).format(p.value)}</span>
+                    <Badge className="h-5 px-2 text-[8px] bg-primary">{p.payload.percentage}%</Badge>
+                </div>
+            </div>
+        );
+    }
+    return null;
 }
