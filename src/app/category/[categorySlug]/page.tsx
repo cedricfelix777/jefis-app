@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { ProductCard } from '@/components/product-card';
@@ -39,6 +38,11 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
     const { categorySlug } = React.use(paramsPromise);
     const { firestore } = useFirebase();
 
+    // Diagnostic Logging (as requested in implementation example)
+    useEffect(() => {
+        console.log('🔍 Syncing listings for category:', categorySlug);
+    }, [categorySlug]);
+
     // Filtering & Sorting State
     const [sortBy, setSortBy] = useState<SortOption>('newest');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -52,6 +56,8 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         
+        // Note: We use 'phoneListings' as the primary collection for all ecosystem items.
+        // We ensure the category field matches the slug from the URL.
         let q = query(
             collection(firestore, 'phoneListings'),
             where('category', '==', categorySlug)
@@ -68,13 +74,21 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
 
     const filteredResults = useMemo(() => {
         if (!listings) return [];
-        return listings.filter(item => {
+        const results = listings.filter(item => {
             const matchesPrice = (!priceRange.min || item.price >= Number(priceRange.min)) &&
                                  (!priceRange.max || item.price <= Number(priceRange.max));
             const matchesLocation = selectedCities.length === 0 || selectedCities.includes(item.seller?.location);
             return matchesPrice && matchesLocation;
         });
-    }, [listings, priceRange, selectedCities]);
+
+        // Logging found count and providing warnings for zero-results (as requested)
+        console.log(`📊 Category [${categorySlug}]: Found ${results.length} verified items.`);
+        if (results.length === 0 && !isLoading) {
+            console.warn('⚠️ No listings found! Ensure Firestore documents have the correct "category" field value.');
+        }
+
+        return results;
+    }, [listings, priceRange, selectedCities, categorySlug, isLoading]);
 
     const handleCityToggle = (city: string) => {
         setSelectedCities(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
