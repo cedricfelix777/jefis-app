@@ -17,7 +17,9 @@ import {
     XCircle,
     Zap,
     Info,
-    ArrowRight
+    ArrowRight,
+    Target,
+    BarChart3
 } from 'lucide-react';
 import { calculateNPV, calculateIRR, calculatePI, calculatePaybackPeriod, getManualSuggestions } from '@/lib/investment-logic';
 import { cn } from '@/lib/utils';
@@ -185,10 +187,10 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                             </div>
                             
                             <div className="grid grid-cols-2 gap-6 pt-6 border-t border-white/10">
-                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} />
-                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" />
-                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" />
-                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" />
+                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} desc="Net Present Value: Total profit in today's money." />
+                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" desc="Internal Rate: Your annual profit percentage." />
+                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" desc="Profit Index: Value created per shilling spent." />
+                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" desc="Recovery: Years to get your original capital back." />
                             </div>
 
                             <Button className="w-full h-14 rounded-2xl bg-white text-indigo-950 font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleSave}>
@@ -209,13 +211,41 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         </div>
                     </div>
                 ) : (
-                    <Card className="rounded-[3rem] h-full min-h-[500px] border-none shadow-xl bg-muted/20 flex flex-col items-center justify-center p-12 text-center space-y-6">
-                        <div className="h-24 w-24 rounded-[2.5rem] bg-muted/50 flex items-center justify-center">
-                            <Calculator className="h-12 w-12 opacity-10" />
+                    <Card className="rounded-[3rem] h-full min-h-[500px] border-none shadow-xl bg-muted/20 flex flex-col p-8 md:p-12 space-y-8">
+                        <div className="text-center space-y-4">
+                            <div className="h-24 w-24 rounded-[2.5rem] bg-muted/50 flex items-center justify-center mx-auto shadow-inner">
+                                <Calculator className="h-12 w-12 opacity-10" />
+                            </div>
+                            <div className="space-y-2">
+                                <h3 className="text-2xl font-black italic uppercase tracking-tighter opacity-30">Awaiting Variables</h3>
+                                <p className="text-xs font-bold text-muted-foreground uppercase opacity-40 leading-relaxed">Define project capital and projected inflows to generate a high-precision strategic appraisal.</p>
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <h3 className="text-2xl font-black italic uppercase tracking-tighter opacity-30">Awaiting Variables</h3>
-                            <p className="text-xs font-bold text-muted-foreground uppercase opacity-40 leading-relaxed">Define project capital and projected inflows to generate a high-precision strategic appraisal.</p>
+
+                        <div className="space-y-4 pt-4 border-t border-dashed">
+                             <p className="text-[10px] font-black uppercase tracking-widest opacity-30 text-center">Protocol Breakdown</p>
+                             <div className="grid gap-3">
+                                <ExplanationSnippet 
+                                    icon={<TrendingUp className="h-4 w-4 text-green-600" />} 
+                                    title="NPV (Net Present Value)" 
+                                    text="Shows if the project creates wealth. Positive means you win." 
+                                />
+                                <ExplanationSnippet 
+                                    icon={<BarChart3 className="h-4 w-4 text-blue-600" />} 
+                                    title="IRR (Internal Rate of Return)" 
+                                    text="The annual % return. Aim for higher than bank interest." 
+                                />
+                                <ExplanationSnippet 
+                                    icon={<Target className="h-4 w-4 text-purple-600" />} 
+                                    title="PI (Profitability Index)" 
+                                    text="Value ratio. Above 1.0 means the project is efficient." 
+                                />
+                                <ExplanationSnippet 
+                                    icon={<Clock className="h-4 w-4 text-amber-600" />} 
+                                    title="Payback Period" 
+                                    text="Speed of capital recovery. Lower years = lower risk." 
+                                />
+                             </div>
                         </div>
                     </Card>
                 )}
@@ -224,11 +254,24 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     );
 }
 
-function MetricDisplay({ label, value, color }: { label: string, value: string, color: string }) {
+function MetricDisplay({ label, value, color, desc }: { label: string, value: string, color: string, desc: string }) {
     return (
         <div className="space-y-1">
             <p className="text-[9px] font-black uppercase opacity-40">{label}</p>
             <p className={cn("text-2xl font-black tracking-tighter italic", color)}>{value}</p>
+            <p className="text-[8px] font-bold text-white/30 uppercase leading-tight mt-1">{desc}</p>
+        </div>
+    );
+}
+
+function ExplanationSnippet({ icon, title, text }: { icon: React.ReactNode, title: string, text: string }) {
+    return (
+        <div className="flex items-start gap-3 bg-background/40 p-3 rounded-2xl border border-white/5 shadow-sm">
+            <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0">{icon}</div>
+            <div>
+                <p className="text-[10px] font-black uppercase italic leading-none mb-1 opacity-60">{title}</p>
+                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase">{text}</p>
+            </div>
         </div>
     );
 }
