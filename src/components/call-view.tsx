@@ -2,15 +2,26 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, collection, onSnapshot, updateDoc, writeBatch, getDocs, serverTimestamp, addDoc, Unsubscribe } from 'firebase/firestore';
+import { 
+  doc, 
+  collection, 
+  onSnapshot, 
+  updateDoc, 
+  writeBatch, 
+  getDocs, 
+  serverTimestamp, 
+  addDoc, 
+  Unsubscribe,
+  setDoc,
+  deleteDoc
+} from 'firebase/firestore';
 import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { servers } from '@/lib/webrtc';
 import { Button } from '@/components/ui/button';
-import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
-import { Card } from './ui/card';
+import { Mic, MicOff, PhoneOff, Video, VideoOff, Loader2, Zap, ShieldCheck } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Skeleton } from './ui/skeleton';
+import { Card } from './ui/card';
+import { cn } from '@/lib/utils';
 
 type Call = {
   id: string;
@@ -31,198 +42,230 @@ interface CallViewProps {
 
 export function CallView({ callId }: CallViewProps) {
   const router = useRouter();
-
   const { firestore, user } = useFirebase();
-  const callDocRef = useMemoFirebase(() => (firestore && callId ? doc(firestore, 'calls', callId) : null), [firestore, callId]);
-  const { data: callDoc, isLoading } = useDoc<Call>(callDocRef);
-
-  const pcRef = useRef<RTCPeerConnection | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
-  const remoteStreamRef = useRef<MediaStream | null>(null);
-
-  const localVideoRef = useRef<HTMLVideoElement>(null);
-  const remoteVideoRef = useRef<HTMLVideoElement>(null);
   
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [isCameraOff, setIsCameraOff] = useState(false);
+  const [connState, setConnState] = useState<RTCPeerConnectionState>('new');
 
-  const hangUp = useCallback(async (isUnmounting = false) => {
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement>(null);
+
+  const callDocRef = useMemoFirebase(() => (firestore && callId ? doc(firestore, 'calls', callId) : null), [firestore, callId]);
+  const { data: callDoc } = useDoc<Call>(callDocRef);
+
+  const cleanupSignaling = useCallback(async () => {
+    if (!firestore || !callId) return;
+    try {
+      const batch = writeBatch(firestore);
+      const callerCands = await getDocs(collection(firestore, 'calls', callId, 'callerCandidates'));
+      const receiverCands = await getDocs(collection(firestore, 'calls', callId, 'receiverCandidates'));
+      
+      callerCands.forEach(d => batch.delete(d.ref));
+      receiverCands.forEach(d => batch.delete(d.ref));
+      
+      await batch.commit();
+    } catch (e) {
+      console.warn("Signaling cleanup suppressed:", e);
+    }
+  }, [firestore, callId]);
+
+  const hangUp = useCallback(async () => {
     if (pcRef.current) {
       pcRef.current.close();
       pcRef.current = null;
     }
     if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach(track => track.stop());
+      localStreamRef.current.getTracks().forEach(t => t.stop());
       localStreamRef.current = null;
     }
     
-    if (firestore && callId && !isUnmounting && callDoc?.status !== 'ended') {
-        const currentCallDocRef = doc(firestore, 'calls', callId);
-        updateDocumentNonBlocking(currentCallDocRef, { status: 'ended', endedAt: serverTimestamp() });
-
-        const callerCandidates = collection(firestore, 'calls', callId, 'callerCandidates');
-        const receiverCandidates = collection(firestore, 'calls', callId, 'receiverCandidates');
-        
-        try {
-            const batch = writeBatch(firestore);
-            const callerSnaps = await getDocs(callerCandidates);
-            callerSnaps.forEach(doc => batch.delete(doc.ref));
-            const receiverSnaps = await getDocs(receiverCandidates);
-            receiverSnaps.forEach(doc => batch.delete(doc.ref));
-            await batch.commit();
-        } catch (error) {
-            console.error("Error cleaning up candidates:", error);
-        }
+    if (firestore && callId && callDoc?.status !== 'ended') {
+      await updateDoc(doc(firestore, 'calls', callId), { 
+        status: 'ended', 
+        endedAt: serverTimestamp() 
+      });
+      await cleanupSignaling();
     }
     
     router.push('/messages');
-  }, [firestore, callId, router, callDoc?.status]);
-
+  }, [firestore, callId, callDoc?.status, cleanupSignaling, router]);
 
   useEffect(() => {
     if (!firestore || !user || !callId || !callDoc) return;
 
-    // Initialize peer connection
     if (!pcRef.current) {
-        pcRef.current = new RTCPeerConnection(servers);
-    }
-    
-    // Setup media
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(stream => {
+      const pc = new RTCPeerConnection(servers);
+      pcRef.current = pc;
+
+      pc.onconnectionstatechange = () => {
+        setConnState(pc.connectionState);
+        if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          hangUp();
+        }
+      };
+
+      pc.ontrack = (event) => {
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = event.streams[0];
+        }
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && callId) {
+          const isCaller = callDoc.callerId === user.uid;
+          const colName = isCaller ? 'callerCandidates' : 'receiverCandidates';
+          addDoc(collection(firestore, 'calls', callId, colName), event.candidate.toJSON());
+        }
+      };
+
+      // Initialize Local Media
+      navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(stream => {
         localStreamRef.current = stream;
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = stream;
-        }
-        stream.getTracks().forEach(track => {
-          if (pcRef.current?.getSenders().find(s => s.track?.kind === track.kind)) return;
-          pcRef.current?.addTrack(track, stream);
-        });
-      }).catch(err => console.error("getUserMedia error:", err));
+        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+        stream.getTracks().forEach(track => pc.addTrack(track, stream));
+      });
+    }
 
-    pcRef.current.ontrack = event => {
-      remoteStreamRef.current = event.streams[0];
-      if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = event.streams[0];
-      }
-    };
-    
-    pcRef.current.onicecandidate = event => {
-        if (event.candidate) {
-            const isCaller = callDoc?.callerId === user.uid;
-            const candidateCollection = collection(firestore, 'calls', callId, isCaller ? 'callerCandidates' : 'receiverCandidates');
-            addDoc(candidateCollection, event.candidate.toJSON());
-        }
-    };
+    const pc = pcRef.current;
 
-    // Caller creates offer
+    // Caller: Create Offer
     if (callDoc.callerId === user.uid && callDoc.status === 'offered' && !callDoc.offer) {
-      pcRef.current.createOffer().then(offer => {
-        pcRef.current?.setLocalDescription(offer);
+      pc.createOffer().then(offer => {
+        pc.setLocalDescription(offer);
         updateDoc(doc(firestore, 'calls', callId), { offer: offer.toJSON() });
       });
     }
 
-    // Receiver creates answer
+    // Receiver: Create Answer
     if (callDoc.receiverId === user.uid && callDoc.status === 'offered' && callDoc.offer && !callDoc.answer) {
-      pcRef.current.setRemoteDescription(new RTCSessionDescription(callDoc.offer)).then(() => {
-        pcRef.current?.createAnswer().then(answer => {
-          pcRef.current?.setLocalDescription(answer);
+      pc.setRemoteDescription(new RTCSessionDescription(callDoc.offer)).then(() => {
+        pc.createAnswer().then(answer => {
+          pc.setLocalDescription(answer);
           updateDoc(doc(firestore, 'calls', callId), { answer: answer.toJSON(), status: 'answered' });
         });
       });
     }
 
-    // Connection established, set remote description for caller
-    if (callDoc.callerId === user.uid && callDoc.status === 'answered' && callDoc.answer && pcRef.current.currentRemoteDescription?.type !== 'answer') {
-        const answerDescription = new RTCSessionDescription(callDoc.answer);
-        pcRef.current.setRemoteDescription(answerDescription);
+    // Caller: Finalize Connection
+    if (callDoc.callerId === user.uid && callDoc.status === 'answered' && callDoc.answer && pc.signalingState !== 'stable') {
+      pc.setRemoteDescription(new RTCSessionDescription(callDoc.answer));
     }
 
-    if (callDoc.status === 'ended' || callDoc.status === 'rejected' || callDoc.status === 'missed') {
-        hangUp();
-    }
-    
-    // Listen for ICE candidates
-    const isCaller = callDoc.callerId === user.uid;
-    const remoteCandidatesCollection = collection(firestore, 'calls', callId, isCaller ? 'receiverCandidates' : 'callerCandidates');
-    
-    let unsubscribeCandidates: Unsubscribe;
-
-    unsubscribeCandidates = onSnapshot(
-        remoteCandidatesCollection, 
-        (snapshot) => {
-            snapshot.docChanges().forEach((change) => {
-                if (change.type === "added") {
-                    const candidate = new RTCIceCandidate(change.doc.data());
-                    pcRef.current?.addIceCandidate(candidate);
-                }
-            });
-        },
-        (error) => {
-            console.warn("ICE candidates listener handled an error gracefully:", error);
+    // Listen for ICE Candidates (Sub-collections)
+    const remoteCol = callDoc.callerId === user.uid ? 'receiverCandidates' : 'callerCandidates';
+    const unsubscribeCandidates = onSnapshot(collection(firestore, 'calls', callId, remoteCol), (snap) => {
+      snap.docChanges().forEach(change => {
+        if (change.type === 'added') {
+          pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
         }
-    );
+      });
+    });
 
-    return () => {
-      if (typeof unsubscribeCandidates === 'function') {
-        unsubscribeCandidates();
-      }
-    };
+    if (callDoc.status === 'ended' || callDoc.status === 'rejected') {
+      hangUp();
+    }
+
+    return () => unsubscribeCandidates();
   }, [firestore, user, callId, callDoc, hangUp]);
 
-  useEffect(() => {
-    // This is the cleanup function that will be called when the component unmounts.
-    return () => {
-        hangUp(true);
-    };
-  }, [hangUp]);
-  
   const toggleMic = () => {
-    localStreamRef.current?.getAudioTracks().forEach(track => {
-        track.enabled = !track.enabled;
-        setIsMicMuted(!track.enabled);
-    });
-  }
-  
-   const toggleCamera = () => {
-    localStreamRef.current?.getVideoTracks().forEach(track => {
-        track.enabled = !track.enabled;
-        setIsCameraOff(!track.enabled);
-    });
-  }
+    if (localStreamRef.current) {
+      const audioTrack = localStreamRef.current.getAudioTracks()[0];
+      audioTrack.enabled = !audioTrack.enabled;
+      setIsMicMuted(!audioTrack.enabled);
+    }
+  };
 
-  const otherParticipant = user?.uid === callDoc?.callerId 
+  const toggleCamera = () => {
+    if (localStreamRef.current) {
+      const videoTrack = localStreamRef.current.getVideoTracks()[0];
+      videoTrack.enabled = !videoTrack.enabled;
+      setIsCameraOff(!videoTrack.enabled);
+    }
+  };
+
+  const other = user?.uid === callDoc?.callerId 
     ? { name: callDoc?.receiverName, avatar: callDoc?.receiverAvatar }
     : { name: callDoc?.callerName, avatar: callDoc?.callerAvatar };
 
   return (
-    <div className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-4">
-        <video ref={remoteVideoRef} autoPlay playsInline className="h-full w-full object-cover absolute top-0 left-0" />
-        
-        <div className="absolute top-5 left-1/2 -translate-x-1/2 z-20">
-            {(isLoading || callDoc?.status === 'offered') && (
-                <Card className="p-4 flex items-center gap-4 bg-background/80">
-                    {isLoading ? <Skeleton className="h-10 w-10 rounded-full" /> : <Avatar><AvatarImage src={otherParticipant.avatar} /><AvatarFallback>{otherParticipant.name?.charAt(0)}</AvatarFallback></Avatar>}
-                    <div>
-                        <p className="font-semibold">{isLoading ? <Skeleton className="h-5 w-24"/> : otherParticipant.name}</p>
-                        <p className="text-sm text-muted-foreground">{isLoading ? 'Connecting...' : 'Calling...'}</p>
-                    </div>
-                </Card>
-            )}
+    <div className="fixed inset-0 bg-[#050505] z-[1000] flex flex-col items-center justify-center overflow-hidden font-sans">
+        {/* Remote Video (Full Screen) */}
+        <div className="absolute inset-0 z-0">
+          <video ref={remoteVideoRef} autoPlay playsInline className="h-full w-full object-cover" />
+          {connState !== 'connected' && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-xl flex flex-col items-center justify-center text-white gap-6">
+                <div className="relative">
+                  <Avatar className="h-32 w-32 border-4 border-primary/20 shadow-2xl">
+                    <AvatarImage src={other.avatar} />
+                    <AvatarFallback className="text-4xl font-black italic bg-muted">{other.name?.[0]}</AvatarFallback>
+                  </Avatar>
+                  <div className="absolute -bottom-2 -right-2 bg-primary p-2 rounded-xl animate-pulse">
+                    <Zap className="h-5 w-5 text-white" />
+                  </div>
+                </div>
+                <div className="text-center space-y-1">
+                   <h2 className="text-3xl font-black italic uppercase tracking-tighter">{other.name}</h2>
+                   <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">
+                     {connState === 'new' ? 'Initializing Signal' : 'Establishing Secure Link'}
+                   </p>
+                </div>
+                <Loader2 className="h-8 w-8 animate-spin text-primary/40 mt-4" />
+            </div>
+          )}
         </div>
 
-        <video ref={localVideoRef} autoPlay playsInline muted className="h-48 w-36 rounded-lg object-cover absolute top-5 right-5 z-20 border-2 border-white/50" />
+        {/* Local Video (PIP) */}
+        <div className="absolute top-8 right-6 w-32 sm:w-40 aspect-[3/4] rounded-3xl overflow-hidden border-2 border-white/20 shadow-2xl z-50 bg-black ring-4 ring-black/20">
+          <video ref={localVideoRef} autoPlay playsInline muted className={cn("h-full w-full object-cover", isCameraOff && "hidden")} />
+          {isCameraOff && (
+            <div className="h-full w-full flex items-center justify-center bg-zinc-900 text-white/20">
+              <VideoOff className="h-8 w-8" />
+            </div>
+          )}
+        </div>
 
-        <div className="absolute bottom-10 z-20 flex items-center gap-4">
-            <Button variant="secondary" size="lg" className="rounded-full h-16 w-16" onClick={toggleMic}>
-                {isMicMuted ? <MicOff /> : <Mic />}
+        {/* Status Badges */}
+        <div className="absolute top-8 left-8 z-50 flex flex-col gap-3">
+            <div className="bg-black/40 backdrop-blur-md border border-white/10 px-4 py-1.5 rounded-full flex items-center gap-2">
+                <div className={cn("h-2 w-2 rounded-full", connState === 'connected' ? "bg-green-500 animate-pulse" : "bg-amber-500")} />
+                <span className="text-[10px] font-black uppercase text-white tracking-widest">{connState}</span>
+            </div>
+            <div className="bg-primary/20 backdrop-blur-md border border-primary/40 px-4 py-1.5 rounded-full flex items-center gap-2">
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                <span className="text-[10px] font-black uppercase text-primary tracking-widest">End-to-End Encrypted</span>
+            </div>
+        </div>
+
+        {/* Controls Overlay */}
+        <div className="absolute bottom-12 z-50 flex items-center gap-4 bg-white/5 backdrop-blur-2xl border border-white/10 p-6 rounded-[2.5rem] shadow-2xl">
+            <Button 
+                variant="ghost" 
+                size="lg" 
+                className={cn("h-16 w-16 rounded-full transition-all border-2", isMicMuted ? "bg-red-500 text-white border-red-400" : "bg-white/10 text-white border-white/5")} 
+                onClick={toggleMic}
+            >
+                {isMicMuted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
             </Button>
-             <Button variant="secondary" size="lg" className="rounded-full h-16 w-16" onClick={toggleCamera}>
-                {isCameraOff ? <VideoOff /> : <Video />}
+             <Button 
+                variant="ghost" 
+                size="lg" 
+                className={cn("h-16 w-16 rounded-full transition-all border-2", isCameraOff ? "bg-red-500 text-white border-red-400" : "bg-white/10 text-white border-white/5")} 
+                onClick={toggleCamera}
+            >
+                {isCameraOff ? <VideoOff className="h-6 w-6" /> : <Video className="h-6 w-6" />}
             </Button>
-            <Button variant="destructive" size="lg" className="rounded-full h-16 w-16" onClick={() => hangUp(false)}>
-                <PhoneOff />
+            <div className="w-px h-10 bg-white/10 mx-2" />
+            <Button 
+              variant="destructive" 
+              size="lg" 
+              className="h-20 w-20 rounded-full shadow-[0_0_40px_rgba(239,68,68,0.3)] transition-transform hover:scale-105 active:scale-95" 
+              onClick={hangUp}
+            >
+                <PhoneOff className="h-8 w-8" />
             </Button>
         </div>
     </div>

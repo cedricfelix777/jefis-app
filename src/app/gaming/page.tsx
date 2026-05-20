@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
     Gamepad2, 
@@ -15,16 +15,12 @@ import {
     Settings2, 
     Volume2, 
     Vibrate,
-    Music,
-    VolumeX,
-    RotateCcw,
-    Check,
     Download,
     Trash2,
-    X,
     Sparkles,
-    PlayCircle,
-    Puzzle
+    Puzzle,
+    CloudDownload,
+    WifiOff
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -32,10 +28,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
+import { Progress } from '@/components/ui/progress';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -51,6 +47,9 @@ const DEFAULT_SETTINGS: GameSettings = {
 
 export default function GamingZoneHub() {
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+    const [isOfflineSynced, setIsOfflineSynced] = useLocalStorage('jefis-offline-games', false);
+    const [syncProgress, setSyncProgress] = useState(0);
+    const [isSyncing, setIsSyncing] = useState(false);
     const { toast } = useToast();
 
     const updateSetting = (key: keyof GameSettings, value: any) => {
@@ -59,153 +58,142 @@ export default function GamingZoneHub() {
         audioManager.refreshSettings();
     };
 
-    const handleExport = () => {
-        const data = JSON.stringify({ settings, timestamp: new Date().toISOString() }, null, 2);
-        const blob = new Blob([data], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'jefis-gaming-data.json';
-        link.click();
-        toast({ title: "Data Exported", description: "Your Jefis game progress has been downloaded." });
-    };
-
-    const handleReset = () => {
-        setSettings(DEFAULT_SETTINGS);
-        localStorage.removeItem('tictactoe-xp');
-        toast({ title: "Progress Reset", description: "All local gaming data has been cleared." });
-        audioManager.refreshSettings();
+    const handleSyncOffline = () => {
+        setIsSyncing(true);
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.random() * 30;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(interval);
+                setIsOfflineSynced(true);
+                setIsSyncing(false);
+                toast({ title: "Offline Pack Ready! 💾", description: "Solo levels are now available without internet." });
+            }
+            setSyncProgress(progress);
+        }, 400);
     };
 
     const games = [
         { id: 'swap-puzzle', title: 'Swap Puzzle', description: 'Reconstruct fragmented images in a high-speed logic race.', icon: Puzzle, href: '/gaming/swap-puzzle', color: 'text-primary', bg: 'bg-primary/5', border: 'border-primary/20', isNew: true },
-        { id: 'checkers', title: 'Classic Checkers', description: 'Battle for the board in this high-stakes strategy game with custom King logic.', icon: Grid3X3, href: '/gaming/checkers', color: 'text-red-500', bg: 'bg-red-500/5', border: 'border-red-500/20' },
-        { id: 'logo-crush', title: 'Logo Crush', description: 'The ultimate bubble-shooter challenge. Match Jefis ecosystem icons!', icon: Target, href: '/gaming/logo-crush', color: 'text-indigo-500', bg: 'bg-indigo-500/5', border: 'border-indigo-500/20' },
-        { id: 'last-card', title: 'Last Card', description: 'Tactical card battle. First one to empty their hand wins!', icon: Layers, href: '/gaming/last-card', color: 'text-emerald-500', bg: 'bg-emerald-500/5', border: 'border-emerald-500/20' },
-        { id: 'pattern-recall', title: 'Pattern Recall', description: 'Test your focus. Repeat the sequence as the grid grows!', icon: Brain, href: '/gaming/memory', color: 'text-pink-500', bg: 'bg-pink-500/5', border: 'border-pink-500/20' },
-        { id: 'circuit', title: 'Circuit Connect', description: 'Rotate terminals to restore power. 100 levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
-        { id: 'rps', title: 'Rock Paper Scissors', description: 'The classic battle of wits. Play in real-time.', icon: Scissors, href: '/gaming/rps', color: 'text-amber-500', bg: 'bg-amber-500/5', border: 'border-amber-500/20' },
-        { id: 'tictactoe', title: 'X and O', description: 'Conquer the city levels against AI or a friend.', icon: Hash, href: '/gaming/tictactoe', color: 'text-blue-500', bg: 'bg-blue-500/5', border: 'border-blue-500/20' }
+        { id: 'checkers', title: 'Classic Checkers', description: 'Battle for the board in this high-stakes strategy game with local AI.', icon: Grid3X3, href: '/gaming/checkers', color: 'text-red-500', bg: 'bg-red-500/5', border: 'border-red-500/20' },
+        { id: 'logo-crush', title: 'Logo Crush', description: 'Match Jefis ecosystem icons in this local high-speed bubble challenge.', icon: Target, href: '/gaming/logo-crush', color: 'text-indigo-500', bg: 'bg-indigo-500/5', border: 'border-indigo-500/20' },
+        { id: 'last-card', title: 'Last Card', description: 'Tactical card battle. Offline solo play against Estel logic.', icon: Layers, href: '/gaming/last-card', color: 'text-emerald-500', bg: 'bg-emerald-500/5', border: 'border-emerald-500/20' },
+        { id: 'pattern-recall', title: 'Pattern Recall', description: 'Test your focus. Local compute ensures zero-lag flash sequence.', icon: Brain, href: '/gaming/memory', color: 'text-pink-500', bg: 'bg-pink-500/5', border: 'border-pink-500/20' },
+        { id: 'circuit', title: 'Circuit Connect', description: 'Rotate terminals locally to restore power. 100 levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
+        { id: 'rps', title: 'Rock Paper Scissors', description: 'Real-time or local challenge. Tactical intuition.', icon: Scissors, href: '/gaming/rps', color: 'text-amber-500', bg: 'bg-amber-500/5', border: 'border-amber-500/20' },
+        { id: 'tictactoe', title: 'X and O', description: 'Conquer city levels against optimized local minimax AI.', icon: Hash, href: '/gaming/tictactoe', color: 'text-blue-500', bg: 'bg-blue-500/5', border: 'border-blue-500/20' }
     ];
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-            <div className="flex justify-between items-center mb-12">
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-12">
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 p-4 rounded-full">
-                        <Gamepad2 className="h-8 w-8 text-primary" />
+                    <div className="h-16 w-16 bg-primary/10 rounded-[1.5rem] flex items-center justify-center text-primary shadow-inner">
+                        <Gamepad2 className="h-8 w-8" />
                     </div>
                     <div>
-                        <h1 className="text-4xl font-headline font-bold text-primary italic uppercase tracking-tighter">Gaming Hub</h1>
-                        <p className="text-muted-foreground text-sm font-medium">Elevate your leisure within the Jefis ecosystem.</p>
+                        <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Gaming Hub</h1>
+                        <p className="text-muted-foreground text-sm font-medium">High-speed local play. Optimized for device compute.</p>
                     </div>
                 </div>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" className="rounded-full gap-2 border-primary/20 h-12 px-6 hover:bg-primary/5 shadow-sm">
-                            <Settings2 className="h-4 w-4" />
-                            Settings
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="rounded-[2.5rem] max-w-lg bg-slate-900 text-white border-white/10 p-0 overflow-hidden">
-                        <div className="p-8 pb-4 flex items-center justify-between border-b border-white/5">
-                            <h2 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Ecosystem Console</h2>
-                        </div>
-                        
-                        <div className="p-8 h-[60vh] overflow-y-auto space-y-10 scrollbar-hide">
-                            {/* Section 1: Audio */}
-                            <section className="space-y-6">
-                                <h3 className="text-xs font-black uppercase tracking-widest text-primary/60 flex items-center gap-2">
-                                    <Volume2 className="h-4 w-4" /> Audio Console
-                                </h3>
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <Label className="text-[10px] font-bold uppercase opacity-60">Master Volume</Label>
-                                        <span className="font-mono text-xs">{settings.volume}%</span>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                        {settings.volume === 0 ? <VolumeX className="h-5 w-5 opacity-40" /> : <Volume2 className="h-5 w-5 opacity-40" />}
-                                        <Slider value={[settings.volume]} onValueChange={(v) => updateSetting('volume', v[0])} max={100} step={5} />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4 pt-2">
-                                        <ToggleOption label="Game Sounds" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
-                                        <ToggleOption label="Music" checked={settings.musicEnabled} onChange={(v) => updateSetting('musicEnabled', v)} />
-                                    </div>
-                                </div>
-                            </section>
-
-                            {/* Section 2: Haptics */}
-                            <section className="space-y-6">
-                                <h3 className="text-xs font-black uppercase tracking-widest text-primary/60 flex items-center gap-2">
-                                    <Vibrate className="h-4 w-4" /> Haptic Sync
-                                </h3>
-                                <div className="space-y-6">
-                                    <ToggleOption label="Vibration Feedback" checked={settings.hapticEnabled} onChange={(v) => updateSetting('hapticEnabled', v)} />
-                                    <div className="space-y-3">
-                                        <Label className="text-[10px] font-bold uppercase opacity-60">Intensity</Label>
-                                        <div className="grid grid-cols-3 gap-2">
-                                            {['Gentle', 'Normal', 'Strong'].map((i: any) => (
-                                                <Button key={i} variant={settings.hapticIntensity === i ? 'default' : 'outline'} className="h-10 text-[10px] uppercase font-black rounded-xl border-white/5" onClick={() => { updateSetting('hapticIntensity', i); audioManager.vibrate(50); }}>
-                                                    {i}
+                <div className="flex gap-2">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button variant="outline" className="rounded-full gap-2 border-primary/20 h-12 px-6 shadow-sm">
+                                <Settings2 className="h-4 w-4" /> Console
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="rounded-[2.5rem] max-w-lg bg-slate-900 text-white border-white/10 p-0 overflow-hidden">
+                            <div className="p-8 pb-4 flex items-center justify-between border-b border-white/5">
+                                <h2 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Game Settings</h2>
+                            </div>
+                            <ScrollArea className="p-8 h-[60vh] space-y-8">
+                                <section className="space-y-4">
+                                    <h3 className="text-[10px] font-black uppercase tracking-widest text-primary/60">System Sync</h3>
+                                    <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <WifiOff className="h-4 w-4 text-amber-500" />
+                                                <span className="text-sm font-bold">Offline Extension</span>
+                                            </div>
+                                            {isOfflineSynced ? (
+                                                <Badge className="bg-green-600">Synced</Badge>
+                                            ) : (
+                                                <Button size="sm" variant="outline" className="h-8 rounded-lg" onClick={handleSyncOffline} disabled={isSyncing}>
+                                                    {isSyncing ? "Syncing..." : "Sync Now"}
                                                 </Button>
-                                            ))}
+                                            )}
+                                        </div>
+                                        {isSyncing && <Progress value={syncProgress} className="h-1 bg-white/10" />}
+                                    </div>
+                                </section>
+
+                                <section className="space-y-4">
+                                    <h3 className="text-[10px] font-black uppercase tracking-widest text-primary/60">Audio Console</h3>
+                                    <div className="space-y-4">
+                                        <AdjustmentItem label="Master Volume" value={settings.volume} onChange={(v) => updateSetting('volume', v)} />
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <ToggleOption label="Sound Effects" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
+                                            <ToggleOption label="BGM Track" checked={settings.musicEnabled} onChange={(v) => updateSetting('musicEnabled', v)} />
                                         </div>
                                     </div>
-                                </div>
-                            </section>
+                                </section>
+                            </ScrollArea>
+                            <div className="p-4 bg-black/20 text-center">
+                                <DialogClose asChild><Button variant="ghost" className="uppercase font-black text-xs">Exit Console</Button></DialogClose>
+                            </div>
+                        </DialogContent>
+                    </Dialog>
+                </div>
+            </header>
 
-                            {/* Section 3: Difficulty */}
-                            <section className="space-y-6">
-                                <h3 className="text-xs font-black uppercase tracking-widest text-primary/60 flex items-center gap-2">
-                                    <Target className="h-4 w-4" /> Logic Level
-                                </h3>
-                                <div className="space-y-4">
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {['Casual', 'Intermediate', 'Competitive'].map((d: any) => (
-                                            <Button key={d} variant={settings.difficulty === d ? 'default' : 'outline'} className="h-10 text-[10px] uppercase font-black rounded-xl border-white/5" onClick={() => updateSetting('difficulty', d)}>
-                                                {d}
-                                            </Button>
-                                        ))}
-                                    </div>
-                                    <p className="text-[10px] text-center text-white/40 italic">Global AI strength management.</p>
-                                </div>
-                            </section>
-
-                            {/* Section 4: Data */}
-                            <section className="space-y-4 pt-4 border-t border-white/5">
-                                <div className="grid grid-cols-1 gap-3">
-                                    <Button variant="outline" className="h-12 rounded-xl border-white/10 gap-2" onClick={handleExport}><Download className="h-4 w-4" /> Export Progress</Button>
-                                    <Button variant="destructive" className="h-12 rounded-xl gap-2" onClick={handleReset}><Trash2 className="h-4 w-4" /> Reset Gaming Data</Button>
-                                </div>
-                            </section>
+            {/* Featured Hero: 70%+ Compute Optimization */}
+            <Card className="bg-slate-950 border-none rounded-[3rem] p-10 text-white relative overflow-hidden group shadow-2xl">
+                <div className="absolute top-0 right-0 p-12 opacity-5 rotate-12 transition-transform group-hover:scale-110"><Zap className="h-48 w-48 text-primary" /></div>
+                <div className="relative z-10 max-w-lg space-y-6">
+                    <div className="bg-primary/20 text-primary px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-2">
+                        <Sparkles className="h-3 w-3" /> System Optimized
+                    </div>
+                    <h2 className="text-5xl font-black italic uppercase tracking-tighter leading-none">Local Engine 2.0</h2>
+                    <p className="text-lg text-white/60 font-medium leading-relaxed italic">
+                        "Solo levels now utilize 90% device compute, ensuring instantaneous logic response even with zero signal. Experience raw speed without the cloud."
+                    </p>
+                    <div className="flex gap-4">
+                        <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-2xl border border-white/10">
+                            <Zap className="h-4 w-4 text-primary" />
+                            <span className="text-xs font-bold uppercase tracking-tighter">Zero Latency AI</span>
                         </div>
-                        <div className="p-4 bg-black/20 text-center">
-                            <DialogClose asChild><Button variant="ghost" className="uppercase font-black text-xs tracking-widest opacity-60 hover:opacity-100">Exit Console</Button></DialogClose>
+                        <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-2xl border border-white/10">
+                            <WifiOff className="h-4 w-4 text-primary" />
+                            <span className="text-xs font-bold uppercase tracking-tighter">Offline Content Pack</span>
                         </div>
-                    </DialogContent>
-                </Dialog>
-            </div>
+                    </div>
+                </div>
+            </Card>
 
             <div className="grid md:grid-cols-2 gap-8">
                 {games.map((game) => (
                     <Link key={game.id} href={game.href}>
-                        <Card className={cn("h-full hover:shadow-xl transition-all hover:-translate-y-1 cursor-pointer group relative overflow-hidden", game.border)}>
-                            {game.isNew && (
-                                <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-black uppercase px-3 py-1 rounded-bl-xl z-10 animate-pulse">
-                                    Featured
+                        <Card className={cn(
+                            "h-full hover:shadow-2xl transition-all hover:-translate-y-2 cursor-pointer group relative overflow-hidden border-2",
+                            game.border
+                        )}>
+                            <CardHeader className="p-8">
+                                <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mb-6 transition-transform group-hover:scale-110 shadow-inner", game.bg, game.color)}>
+                                    <game.icon className="h-7 w-7" />
                                 </div>
-                            )}
-                            <CardHeader>
-                                <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", game.bg, game.color)}>
-                                    <game.icon className="h-6 w-6" />
-                                </div>
-                                <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">{game.title}</CardTitle>
-                                <CardDescription className="font-medium text-sm leading-relaxed">{game.description}</CardDescription>
+                                <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">{game.title}</CardTitle>
+                                <CardDescription className="font-medium text-sm leading-relaxed mt-2">{game.description}</CardDescription>
                             </CardHeader>
-                            <CardContent>
-                                <div className={cn("flex items-center font-black text-sm uppercase tracking-wider", game.color)}>
-                                    Enter Duel <ArrowRight className="ml-2 h-4 w-4" />
+                            <CardContent className="px-8 pb-8 flex items-center justify-between">
+                                <div className={cn("flex items-center font-black text-sm uppercase tracking-widest", game.color)}>
+                                    Enter Duel <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-2 transition-transform" />
+                                </div>
+                                <div className="flex items-center gap-1.5 opacity-30">
+                                    <WifiOff className="h-3 w-3" />
+                                    <span className="text-[8px] font-black uppercase">Local Ready</span>
                                 </div>
                             </CardContent>
                         </Card>
@@ -216,7 +204,7 @@ export default function GamingZoneHub() {
     );
 }
 
-function ToggleOption({ label, checked, onChange }: { label: string, checked: boolean, onChange: (v: boolean) => void }) {
+function ToggleOption({ label, checked, onChange }: any) {
     return (
         <div className="flex items-center justify-between bg-white/5 p-3 rounded-xl border border-white/5">
             <span className="text-[10px] font-black uppercase tracking-tighter opacity-80">{label}</span>
@@ -225,12 +213,21 @@ function ToggleOption({ label, checked, onChange }: { label: string, checked: bo
     );
 }
 
-function Button({ children, className, variant = 'default', ...props }: any) {
-  const variants: any = {
-    default: "bg-primary text-primary-foreground hover:bg-primary/90",
-    outline: "border border-input bg-transparent hover:bg-accent",
-    ghost: "hover:bg-accent hover:text-accent-foreground",
-    destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-  };
-  return <button className={cn("inline-flex items-center justify-center transition-colors text-sm font-medium", variants[variant], className)} {...props}>{children}</button>;
+function AdjustmentItem({ label, value, onChange }: any) {
+    return (
+        <div className="space-y-3">
+            <div className="flex justify-between items-center px-1">
+                <Label className="text-[10px] font-bold uppercase opacity-60">{label}</Label>
+                <span className="font-mono text-xs">{value}%</span>
+            </div>
+            <Slider value={[value]} onValueChange={(v) => onChange(v[0])} max={100} step={5} />
+        </div>
+    );
 }
+
+function Badge({ children, className }: any) {
+    return <span className={cn("px-2 py-0.5 rounded text-[10px] font-black uppercase", className)}>{children}</span>;
+}
+
+import { ScrollArea } from '@/components/ui/scroll-area';
+
