@@ -6,18 +6,19 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Zap, Timer, RotateCcw, AlertTriangle, ChevronRight, Trophy, Sparkles, HelpCircle } from 'lucide-react';
+import { Loader2, ArrowLeft, Zap, Timer, RotateCcw, AlertTriangle, ChevronRight, Trophy, Sparkles, HelpCircle, Bot } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Grid, Tile, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
+import Link from 'next/link';
 
 export default function CircuitLevelPage({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
     const levelId = parseInt(levelIdStr);
-    const { user, firestore } = useFirebase();
+    const { user, firestore, isUserLoading } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     const [gameSettings] = useLocalStorage<GameSettings>('gameSettings', {} as any);
@@ -62,6 +63,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
     }, [timeLeft, isComplete]);
 
     const handleRotate = (r: number, c: number) => {
+        if (!user || isUserLoading) return;
         if (!grid || isComplete || timeLeft <= 0) return;
         if (grid[r][c].isFixed) {
             audioManager.vibrate([30, 20, 30]);
@@ -153,7 +155,33 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         }, 2000);
     };
 
-    if (!grid) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary" /></div>;
+    if (isUserLoading || !grid) {
+        return (
+            <div className="h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
+                <Loader2 className="animate-spin text-primary h-10 w-10" />
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/40">Analyzing Terminals</p>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className="h-screen flex items-center justify-center bg-slate-950 p-6">
+                <Card className="max-w-sm w-full bg-slate-900 border-primary/20 p-10 text-center space-y-6 rounded-[2.5rem] shadow-2xl">
+                    <div className="h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto text-primary">
+                        <Bot className="h-10 w-10" />
+                    </div>
+                    <div className="space-y-2">
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Power System Locked</h2>
+                        <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed">Please sign in to restore the grid and earn engineering XP.</p>
+                    </div>
+                    <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white" asChild>
+                        <Link href="/login">Authenticate Session</Link>
+                    </Button>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div 

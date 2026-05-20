@@ -5,14 +5,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card as CardContainer, CardContent } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, Layers, Hand, Settings2, UserPlus, Check, Copy } from 'lucide-react';
+import { Card as CardContainer, CardContent, CardHeader } from '@/components/ui/card';
+import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, Layers, Hand, Settings2, UserPlus, Check, Copy, Bot } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card as CardType, Suit, isPlayable, SUIT_LABELS, createDeck, shuffle, SUIT_SYMBOLS } from '@/lib/last-card-logic';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { GameChat } from '@/components/game-chat';
+import Link from 'next/link';
 
 export default function LastCardGameRoom({ params: paramsPromise }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(paramsPromise);
@@ -20,7 +21,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
     const level = searchParams.get('level');
     const isSolo = roomCode === 'solo' || !!level;
     
-    const { firestore, user } = useFirebase();
+    const { firestore, user, isUserLoading } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -83,9 +84,35 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
         });
     };
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center bg-green-950"><Loader2 className="animate-spin text-white h-12 w-12" /></div>;
+    if (isUserLoading || isLoading) {
+        return (
+            <div className="h-screen flex flex-col items-center justify-center bg-green-950 gap-4">
+                <Loader2 className="animate-spin text-white h-10 w-10" />
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white opacity-40">Syncing Card Deck</p>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className="h-screen flex items-center justify-center bg-green-950 p-6">
+                <CardContainer className="max-w-sm w-full bg-green-900 border-white/10 p-10 text-center space-y-6 rounded-[2.5rem] shadow-2xl">
+                    <div className="h-20 w-20 bg-white/10 rounded-[2rem] flex items-center justify-center mx-auto text-yellow-400">
+                        <Bot className="h-10 w-10" />
+                    </div>
+                    <div className="space-y-2">
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Join the Table</h2>
+                        <p className="text-xs font-bold text-green-100/60 uppercase leading-relaxed">Sign in to participate in card duels and track your wins.</p>
+                    </div>
+                    <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-xl bg-yellow-400 text-green-950" asChild>
+                        <Link href="/login">Authenticate Session</Link>
+                    </Button>
+                </CardContainer>
+            </div>
+        );
+    }
     
-    if (!game) return null; // CRITICAL: Prevent reading gameState of null
+    if (!game) return null;
 
     if (game.status === 'waiting') {
         return (

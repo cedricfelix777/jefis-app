@@ -23,6 +23,7 @@ import {
 import { GameChat } from '@/components/game-chat';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
+import Link from 'next/link';
 
 const COLOR_MAP: Record<string, string> = {
     red: 'bg-rose-700', 
@@ -36,7 +37,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     const isSolo = roomCode === 'solo' || !!level;
     const lvlNum = parseInt(level || '1');
     
-    const { firestore, user } = useFirebase();
+    const { firestore, user, isUserLoading } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -44,7 +45,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     const [localGame, setLocalGame] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
-    const [copied, setCopied] = useState(false);
 
     const activeGame = isSolo ? localGame : game;
     const difficulty: any = level ? (lvlNum <= 10 ? 'easy' : lvlNum <= 20 ? 'medium' : 'hard') : 'medium';
@@ -93,7 +93,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     }, [firestore, roomCode, isSolo, user, router]);
 
     useEffect(() => {
-        // Fast AI response - Estel doesn't "overthink"
         if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
             const aiTimeout = setTimeout(() => handleAiMove(), 400);
             return () => clearTimeout(aiTimeout);
@@ -124,6 +123,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     }, [selectedSquare, activeGame, isMyTurn, mustJump]);
 
     const handleSquareClick = (index: number) => {
+        if (!user || isUserLoading) return;
         if (!isMyTurn || activeGame.status === 'finished') return;
 
         const piece = activeGame.board[index];
@@ -194,8 +194,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
 
         if (isSolo) {
             setLocalGame((prev: any) => ({ ...prev, ...updates }));
-            if (nextStatus === 'finished' && updates.winnerId === 'me' && level) {
-                await setDoc(doc(firestore!, 'users', user!.uid, 'gameProgress', 'checkers', 'soloLevels', level), {
+            if (nextStatus === 'finished' && updates.winnerId === 'me' && level && user && firestore) {
+                await setDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'checkers', 'soloLevels', level), {
                     completed: true,
                     timestamp: serverTimestamp()
                 });
@@ -209,7 +209,34 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
     };
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
+    if (isUserLoading || isLoading) {
+        return (
+            <div className="h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
+                <Loader2 className="animate-spin h-10 w-10 text-primary" />
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/40">Synchronizing Session</p>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className="h-screen flex items-center justify-center bg-slate-950 p-6">
+                <Card className="max-w-sm w-full bg-slate-900 border-primary/20 p-10 text-center space-y-6 rounded-[2.5rem] shadow-2xl">
+                    <div className="h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto text-primary">
+                        <Bot className="h-10 w-10" />
+                    </div>
+                    <div className="space-y-2">
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Join the Battle</h2>
+                        <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed">Please sign in to access the Jefis Gaming Zone and save your progression.</p>
+                    </div>
+                    <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-xl" asChild>
+                        <Link href="/login">Authenticate Session</Link>
+                    </Button>
+                </Card>
+            </div>
+        );
+    }
+
     if (!activeGame) return null;
 
     return (

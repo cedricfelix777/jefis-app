@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { doc, serverTimestamp, setDoc, getDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Target, RotateCcw, AlertTriangle, ChevronRight, Trophy, Sparkles, Timer } from 'lucide-react';
+import { Loader2, ArrowLeft, Target, RotateCcw, AlertTriangle, ChevronRight, Trophy, Sparkles, Timer, Bot } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -23,11 +23,12 @@ import {
 } from '@/lib/logo-crush-logic';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
+import Link from 'next/link';
 
 export default function LogoCrushGameplay({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
     const levelId = parseInt(levelIdStr);
-    const { user, firestore } = useFirebase();
+    const { user, firestore, isUserLoading } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -95,6 +96,7 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
     };
 
     const handleShoot = () => {
+        if (!user || isUserLoading) return;
         if (status !== 'playing') return;
 
         setStatus('animating');
@@ -176,7 +178,33 @@ export default function LogoCrushGameplay({ params }: { params: Promise<{ levelI
 
     const projectileIcon = ICON_SET.find(i => i.id === currentProjectile);
 
-    if (grid.length === 0) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary" /></div>;
+    if (isUserLoading || grid.length === 0) {
+        return (
+            <div className="h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
+                <Loader2 className="animate-spin text-primary h-10 w-10" />
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/40">Calibrating Cannon</p>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className="h-screen flex items-center justify-center bg-slate-950 p-6">
+                <Card className="max-w-sm w-full bg-slate-900 border-primary/20 p-10 text-center space-y-6 rounded-[2.5rem] shadow-2xl">
+                    <div className="h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto text-primary">
+                        <Bot className="h-10 w-10" />
+                    </div>
+                    <div className="space-y-2">
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Secure Grid</h2>
+                        <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed">Sign in to deploy to the icon grid and save your high scores.</p>
+                    </div>
+                    <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white" asChild>
+                        <Link href="/login">Authenticate Session</Link>
+                    </Button>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className={cn(
