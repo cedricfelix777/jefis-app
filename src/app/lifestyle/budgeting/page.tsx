@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight, TrendingUp, TrendingDown, PieChart as PieIcon, LineChart as LineIcon, ShieldCheck, Globe } from 'lucide-react';
+import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight, TrendingUp, TrendingDown, PieChart as PieIcon, LineChart as LineIcon, ShieldCheck, Globe, Calendar as CalendarDays } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { format, startOfMonth, endOfMonth, startOfDay, isSameDay, startOfISOWeek, endOfISOWeek } from 'date-fns';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -90,7 +90,6 @@ export default function BudgetingPage() {
       }).format(val);
   };
 
-  // 1. Current Date Focus
   const dailyTransactions = useMemo(() => {
     if (!date) return [];
     const selectedDateStr = format(date, 'yyyy-MM-dd');
@@ -100,14 +99,12 @@ export default function BudgetingPage() {
     });
   }, [transactions, date]);
 
-  // 2. Daily Summary Stats
   const dailyStats = useMemo(() => {
     const inc = dailyTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     const exp = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     return { income: inc, expenses: exp, balance: inc - exp };
   }, [dailyTransactions, displayCurrency]);
 
-  // 3. Ecosystem Running Balances (ALL TIME)
   const subdivisions = useMemo(() => {
     const calculateSubValue = (sub: string) => transactions
         .filter(t => t.subdivision === sub || (sub === 'other' && !t.subdivision))
@@ -124,14 +121,12 @@ export default function BudgetingPage() {
     };
   }, [transactions, displayCurrency]);
 
-  // 4. Global Position Stats (ALL TIME)
   const globalStats = useMemo(() => {
     const totalInc = transactions.filter(t => t.type === 'income').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     const totalExp = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     return { income: totalInc, expenses: totalExp, balance: totalInc - totalExp };
   }, [transactions, displayCurrency]);
 
-  // 5. Analytics Processing (Reactive to all transactions)
   const analyticsData = useMemo(() => {
     if (!transactions.length) return null;
 
@@ -328,8 +323,8 @@ export default function BudgetingPage() {
                   <PieIcon className="h-6 w-6" />
               </div>
               <div>
-                  <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary leading-none">Manually Formulated Analytics</h2>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Real-time Graphical Illustration & Synced Strategy</p>
+                  <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary leading-none">Financial Strategy Analytics</h2>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Real-time Visualization & Historical Sync</p>
               </div>
           </div>
 
@@ -475,7 +470,7 @@ function ProportionCard({ title, data, currency, colors, variant }: any) {
               <Pie data={data} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                 {data.map((_: any, index: number) => <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />)}
               </Pie>
-              <ChartTooltip content={<CustomPieTooltip currency={currency} />} />
+              <Tooltip content={<CustomPieTooltip currency={currency} />} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -535,8 +530,4 @@ function CustomPieTooltip({ active, payload, currency }: any) {
         );
     }
     return null;
-}
-
-function CalendarDays(props: any) {
-  return <Calendar {...props} />;
 }

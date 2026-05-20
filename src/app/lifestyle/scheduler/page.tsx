@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -64,7 +63,6 @@ export default function SchedulerPage() {
     
     const { data: fetchedTasks, isLoading } = useCollection<Task>(tasksCollectionRef);
     
-    // Correctly initialize with empty array fallback for all safety checks
     const tasks = useMemo(() => fetchedTasks || [], [fetchedTasks]);
 
     useEffect(() => {
@@ -90,8 +88,6 @@ export default function SchedulerPage() {
     const tickerItems = useMemo(() => {
         if (isLoading) return ["Synchronizing schedule..."];
         const todayStr = format(new Date(), 'yyyy-MM-dd');
-        
-        // Safety: ensure tasks is handled as array before filter
         const todayTasks = (tasks || []).filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
         
         if (todayTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];

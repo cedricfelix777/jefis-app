@@ -17,10 +17,6 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-/**
- * @fileOverview Ecosystem Maintenance & Data Migration Utility.
- * Updated to support high-fidelity 'listings' collection migration.
- */
 export default function MaintenancePage() {
   const { firestore } = useFirebase();
   const { toast } = useToast();
@@ -33,7 +29,6 @@ export default function MaintenancePage() {
     toast({ title: "Migration Initiated 🚀", description: "Auditing listings for structural integrity." });
 
     try {
-      // Audit both legacy and new collections
       const collectionsToAudit = ['listings', 'phoneListings'];
       let totalChecked = 0;
       let totalUpdated = 0;
