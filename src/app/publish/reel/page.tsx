@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Video, Sparkles, X, Camera } from 'lucide-react';
 import { VideoEditor } from '@/components/video-editor';
 import { FaceDetection } from '@/components/face-detection';
 import { AudienceSelector, type AudienceType } from '@/components/audience-selector';
@@ -27,7 +27,6 @@ export default function PublishReelPage() {
     const [showArStudio, setShowArStudio] = useState(false);
     const [audience, setAudience] = useState<AudienceType>('everyone');
 
-    // AR Refs
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -61,15 +60,16 @@ export default function PublishReelPage() {
             
             const reelData = {
                 userId: user.uid,
-                sellerId: user.uid,
-                sellerName: user.displayName || "Member",
-                sellerAvatar: user.photoURL || "",
+                userName: user.displayName || "Member",
+                userAvatar: user.photoURL || "",
                 videoUrl: reelUrl,
                 thumbnail: thumbnail,
                 filter: activeFilter,
                 title: formData.get('title'),
                 category: formData.get('category'),
                 likes: 0,
+                likedBy: [],
+                recentComments: [],
                 commentsCount: 0,
                 shares: 0,
                 createdAt: serverTimestamp(),
@@ -79,7 +79,6 @@ export default function PublishReelPage() {
 
             const reelDoc = await addDocumentNonBlocking(collection(firestore, 'reels'), reelData);
             
-            // Notification Broadcast
             if (audience !== 'private') {
                 const followersRef = collection(firestore, 'users', user.uid, 'followers');
                 const followersSnap = await getDocs(followersRef);
@@ -111,7 +110,7 @@ export default function PublishReelPage() {
 
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 animate-in fade-in duration-500">
-            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full">
+            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full hover:bg-primary/5">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
             </Button>
             
@@ -121,30 +120,41 @@ export default function PublishReelPage() {
                         <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md">
                             <Video className="h-8 w-8" />
                         </div>
-                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Broadcast Reel</CardTitle>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter leading-none">Broadcast Reel</CardTitle>
                         <CardDescription className="text-white/80 font-medium italic">Share your high-impact vertical moments.</CardDescription>
                     </CardHeader>
 
                     <CardContent className="p-10 space-y-10">
-                        {/* AR Studio Option */}
-                        {!reelUrl && !showArStudio && (
-                            <Button type="button" variant="outline" className="w-full h-20 rounded-[1.5rem] border-2 border-dashed border-primary/20 text-primary gap-3 text-lg font-black uppercase italic" onClick={() => setShowArStudio(true)}>
-                                <Sparkles className="h-6 w-6" /> Open AR Filter Studio
+                        {/* AR Studio Toggle */}
+                        <div className="flex gap-4">
+                            <Button 
+                                type="button" 
+                                variant={showArStudio ? "default" : "outline"} 
+                                className="flex-1 h-20 rounded-[1.5rem] border-2 border-dashed border-primary/20 text-primary gap-3 text-lg font-black uppercase italic"
+                                onClick={() => setShowArStudio(true)}
+                            >
+                                <Sparkles className="h-6 w-6" /> AR Studio
                             </Button>
-                        )}
+                            <Button 
+                                type="button" 
+                                variant={!showArStudio ? "default" : "outline"} 
+                                className="flex-1 h-20 rounded-[1.5rem] border-2 border-dashed border-muted text-muted-foreground gap-3 text-lg font-black uppercase italic"
+                                onClick={() => setShowArStudio(false)}
+                            >
+                                <Camera className="h-6 w-6" /> Direct Clip
+                            </Button>
+                        </div>
 
-                        {showArStudio && (
+                        {showArStudio ? (
                             <section className="space-y-6 animate-in zoom-in-95">
                                 <div className="flex items-center justify-between px-1">
-                                    <h3 className="text-xs font-black uppercase tracking-widest text-primary">✨ AR Studio Active</h3>
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-primary">✨ AR Studio Pro</h3>
                                     <Button variant="ghost" size="icon" onClick={() => setShowArStudio(false)}><X className="h-4 w-4" /></Button>
                                 </div>
                                 <FaceDetection videoRef={videoRef} canvasRef={canvasRef} />
                                 <video ref={videoRef} className="hidden" autoPlay playsInline />
                             </section>
-                        )}
-
-                        {!showArStudio && (
+                        ) : (
                             <section className="space-y-6">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Video Component</Label>
                                 <VideoEditor 

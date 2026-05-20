@@ -15,7 +15,7 @@ service cloud.firestore {
       return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Unified Marketplace
+    // High-Fidelity Marketplace
     match /listings/{listingId} {
       allow read: if true;
       allow create: if isAuthenticated();
@@ -59,61 +59,35 @@ service cloud.firestore {
       }
     }
 
-    // Social Content
+    // Social Content (Denormalized Rules)
     match /reels/{reelId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      
-      match /comments/{commentId} {
-        allow read: if true;
-        allow create: if isAuthenticated();
-        allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      }
-      match /likes/{userId} {
-        allow read: if true;
-        allow write: if isAuthenticated() && request.auth.uid == userId;
-      }
+      // Allow atomic updates to likes/comments array by any authenticated user
+      allow update: if isAuthenticated() && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'recentComments', 'commentsCount', 'shares', 'views']) 
+        || resource.data.userId == request.auth.uid 
+        || isAdmin()
+      );
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
     
     match /socialPosts/{postId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    // Chat System
-    match /chats/{chatId} {
-      allow read, update: if isAuthenticated() && request.auth.uid in resource.data.participants;
-      allow create: if isAuthenticated();
-      
-      match /messages/{msgId} {
-        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        allow create: if isAuthenticated();
-      }
-
-      match /professional_data/{document=**} {
-        allow read, write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-      }
-    }
-
-    match /chatrooms/{roomId} {
-      allow read: if true;
-      allow create, update: if isAuthenticated();
-      
-      match /messages/{msgId} {
-        allow read: if true;
-        allow create: if isAuthenticated();
-        match /reactions/{rId} { allow read: if true; allow write: if isAuthenticated(); }
-      }
+      allow update: if isAuthenticated() && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'comments', 'commentsCount', 'views']) 
+        || resource.data.userId == request.auth.uid 
+        || isAdmin()
+      );
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // System Components
     match /reports/{reportId} { allow create: if isAuthenticated(); allow read, update: if isAdmin(); }
     match /announcements/{id} { allow read: if true; allow write: if isAdmin(); }
     match /config/{document=**} { allow read: if true; allow write: if isAdmin(); }
-    match /userAgreements/{userId} { allow read, write: if isOwner(userId); }
-    match /login_activity/{activityId} { allow create: if true; allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin()); }
+    match /admins/{userId} { allow read: if isAuthenticated(); allow write: if false; }
     match /quotationRequests/{reqId} { allow read, write: if isAuthenticated(); }
     
     // Call Logs

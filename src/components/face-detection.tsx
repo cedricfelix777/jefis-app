@@ -3,35 +3,34 @@
 import { 
   FaceLandmarker, 
   FilesetResolver,
-  FaceLandmarkerResult
 } from '@mediapipe/tasks-vision';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from './ui/button';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * @fileOverview AI Face Detection & AR Sticker Component.
+ * @fileOverview Neural Face Detection & AR Studio.
  * Pins digital assets to facial landmarks using Google's MediaPipe.
  */
 
-const STICKERS = {
-  dogEars: { icon: '🐕', url: '/stickers/dog-ears.png' },
-  crown: { icon: '👑', url: '/stickers/crown.png' },
-  glasses: { icon: '👓', url: '/stickers/glasses.png' },
-  sunglasses: { icon: '😎', url: '/stickers/sunglasses.png' }
+const STICKERS: Record<string, { icon: string, name: string }> = {
+  crown: { icon: '👑', name: 'Royal' },
+  glasses: { icon: '👓', name: 'Vision' },
+  sunglasses: { icon: '😎', name: 'Cool' },
+  stars: { icon: '✨', name: 'Vibe' }
 };
 
 interface FaceDetectionProps {
-  videoRef: React.RefObject<HTMLVideoElement>;
-  canvasRef: React.RefObject<HTMLCanvasElement>;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
 }
 
 export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
   const [landmarker, setLandmarker] = useState<FaceLandmarker | null>(null);
-  const [selectedSticker, setSelectedSticker] = useState<keyof typeof STICKERS>('crown');
+  const [selectedSticker, setSelectedSticker] = useState<string>('crown');
   const [isModelLoading, setIsModelLoading] = useState(true);
-  const animationFrameId = useRef<number>();
+  const animationFrameId = useRef<number | null>(null);
 
   useEffect(() => {
     const initLandmarker = async () => {
@@ -68,40 +67,30 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
     if (video.readyState >= 2) {
       const results = landmarker.detectForVideo(video, performance.now());
       
-      // 1. Clear and Draw Video Frame
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // 2. Draw AR Stickers based on landmarks
       if (results.faceLandmarks && results.faceLandmarks.length > 0) {
         const landmarks = results.faceLandmarks[0];
-
-        // Specific Landmark Indices for MediaPipe Face Mesh:
-        // 1: Nose Tip
-        // 33: Left Eye (outer)
-        // 263: Right Eye (outer)
-        // 10: Forehead / Top of head
         
+        // Landmark Indices: 1: Nose, 33: Left Eye, 263: Right Eye, 10: Forehead
         const nose = landmarks[1];
+        const forehead = landmarks[10];
         const leftEye = landmarks[33];
         const rightEye = landmarks[263];
-        const forehead = landmarks[10];
 
-        // Calculate Sticker Metrics
         const eyeDist = Math.sqrt(
           Math.pow(rightEye.x - leftEye.x, 2) + Math.pow(rightEye.y - leftEye.y, 2)
         );
         
-        const faceWidth = eyeDist * canvas.width * 2.5;
-        const x = (nose.x * canvas.width) - (faceWidth / 2);
-        const y = (forehead.y * canvas.height) - (faceWidth / 2); // Position above forehead for crowns/ears
+        const scale = eyeDist * canvas.width * 2.5;
+        const x = (nose.x * canvas.width) - (scale / 2);
+        const y = (forehead.y * canvas.height) - (scale * 0.8);
 
-        const img = new Image();
-        img.src = STICKERS[selectedSticker].url;
-        // Optimization: Pre-load images in a production app to avoid flickering
-        if (img.complete) {
-          ctx.drawImage(img, x, y, faceWidth, faceWidth);
-        }
+        ctx.font = `${scale}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(STICKERS[selectedSticker].icon, nose.x * canvas.width, y);
       }
     }
 
@@ -120,41 +109,42 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
   }, [landmarker, selectedSticker]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap gap-2 justify-center">
         {Object.entries(STICKERS).map(([key, data]) => (
           <Button
             key={key}
             variant={selectedSticker === key ? "default" : "outline"}
             size="sm"
-            onClick={() => setSelectedSticker(key as keyof typeof STICKERS)}
+            onClick={() => setSelectedSticker(key)}
             className={cn(
-              "rounded-full h-10 w-10 p-0 text-lg transition-all",
-              selectedSticker === key && "scale-110 shadow-lg ring-2 ring-primary/20"
+              "rounded-full h-12 px-6 gap-2 transition-all",
+              selectedSticker === key && "scale-110 shadow-xl bg-primary"
             )}
             disabled={isModelLoading}
           >
-            {data.icon}
+            <span>{data.icon}</span>
+            <span className="text-[10px] font-black uppercase tracking-widest">{data.name}</span>
           </Button>
         ))}
       </div>
 
-      <div className="relative rounded-[2.5rem] overflow-hidden border-4 border-primary/10 shadow-2xl bg-black aspect-video max-w-full mx-auto">
+      <div className="relative rounded-[3rem] overflow-hidden border-4 border-primary/20 shadow-2xl bg-black aspect-[9/16] max-w-[300px] mx-auto">
         {isModelLoading && (
           <div className="absolute inset-0 z-10 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white gap-4">
             <Loader2 className="h-10 w-10 text-primary animate-spin" />
-            <p className="text-[10px] font-black uppercase tracking-widest animate-pulse">Syncing AR Neural Engine</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] animate-pulse">Syncing AR Neural Engine</p>
           </div>
         )}
         <canvas 
           ref={canvasRef} 
-          width={640} 
-          height={480} 
+          width={720} 
+          height={1280} 
           className="w-full h-full object-cover" 
         />
-        <div className="absolute bottom-4 left-4 flex items-center gap-2 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
           <Sparkles className="h-3 w-3 text-primary animate-pulse" />
-          <span className="text-[8px] font-black uppercase tracking-widest text-white">Neural Face Sync Active</span>
+          <span className="text-[8px] font-black uppercase tracking-widest text-white">Neural Studio Active</span>
         </div>
       </div>
     </div>
