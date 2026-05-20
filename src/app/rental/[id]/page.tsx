@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -59,12 +60,13 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
     const [commentText, setCommentText] = useState("");
     const [activeImage, setActiveImage] = useState(0);
 
-    const rentalRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'phoneListings', id) : null), [firestore, id]);
+    // Synchronized to unified 'listings' collection
+    const rentalRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'listings', id) : null), [firestore, id]);
     const { data: rental, isLoading, error } = useDoc<any>(rentalRef);
 
     const commentsQuery = useMemoFirebase(() => {
         if (!id || !firestore) return null;
-        return query(collection(firestore, 'phoneListings', id, 'comments'), orderBy('datePublished', 'asc'));
+        return query(collection(firestore, 'listings', id, 'comments'), orderBy('datePublished', 'asc'));
     }, [firestore, id]);
     const { data: comments } = useCollection<any>(commentsQuery);
 
@@ -76,7 +78,7 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
         if (!commentText.trim()) return;
         
         try {
-            await addDocumentNonBlocking(collection(firestore!, 'phoneListings', id, 'comments'), {
+            await addDocumentNonBlocking(collection(firestore!, 'listings', id, 'comments'), {
                 text: commentText,
                 userId: user.uid,
                 userName: user.displayName || "Anonymous",
@@ -91,6 +93,8 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
     };
 
     const availableDate = rental.availableFromDate?.toDate ? rental.availableFromDate.toDate() : new Date(rental.availableFromDate);
+    const gallery = rental.images || rental.imageUrls || [];
+    const title = rental.title || rental.model;
 
     return (
         <div className="container max-w-7xl mx-auto py-12 px-4 pb-32 animate-in fade-in duration-700">
@@ -102,12 +106,10 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
             </header>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-                {/* Left: Media & Details */}
                 <div className="lg:col-span-8 space-y-12">
-                    {/* Gallery */}
                     <div className="space-y-4">
                         <div className="relative aspect-video rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 bg-muted">
-                            <Image src={rental.imageUrls[activeImage]} alt={rental.model} fill className="object-cover" />
+                            <Image src={gallery[activeImage]} alt={title} fill className="object-cover" />
                             <div className="absolute top-6 left-6">
                                 <Badge className="bg-primary px-4 py-2 font-black italic uppercase tracking-tighter shadow-xl">
                                     {rental.subCategory?.replace('-', ' ')}
@@ -116,7 +118,7 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                         </div>
                         <ScrollArea className="w-full">
                             <div className="flex gap-4 pb-4">
-                                {rental.imageUrls.map((url: string, i: number) => (
+                                {gallery.map((url: string, i: number) => (
                                     <button 
                                         key={i} 
                                         onClick={() => setActiveImage(i)}
@@ -133,15 +135,14 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                         </ScrollArea>
                     </div>
 
-                    {/* Content */}
                     <div className="space-y-8">
                         <div className="space-y-4">
                             <div className="flex items-center gap-3">
-                                <h1 className="text-5xl font-black italic uppercase tracking-tighter leading-none">{rental.model}</h1>
+                                <h1 className="text-5xl font-black italic uppercase tracking-tighter leading-none">{title}</h1>
                                 <VerificationBadge status={rental.seller?.verifiedStatus} isLarge />
                             </div>
                             <div className="flex items-center gap-2 text-muted-foreground font-bold uppercase tracking-widest text-xs">
-                                <MapPin className="h-4 w-4 text-primary" /> {rental.seller?.location}, {rental.seller?.country}
+                                <MapPin className="h-4 w-4 text-primary" /> {rental.location?.city || rental.seller?.location}, {rental.seller?.country}
                             </div>
                         </div>
 
@@ -197,7 +198,6 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                     </div>
                 </div>
 
-                {/* Right: Booking & Landlord */}
                 <div className="lg:col-span-4 space-y-8">
                     <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden sticky top-40">
                         <CardHeader className="bg-primary p-8 text-white text-center">
@@ -244,7 +244,7 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                                 <div className="flex items-center gap-4">
                                     <Avatar className="h-14 w-14 border-4 border-background shadow-lg">
                                         <AvatarImage src={rental.seller?.avatarUrl} />
-                                        <AvatarFallback>{rental.seller?.displayName[0]}</AvatarFallback>
+                                        <AvatarFallback>{rental.seller?.displayName?.[0]}</AvatarFallback>
                                     </Avatar>
                                     <div className="flex-1">
                                         <p className="font-black italic uppercase tracking-tighter text-lg leading-none">{rental.seller?.displayName}</p>
@@ -260,7 +260,6 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                 </div>
             </div>
 
-            {/* Discussion Section */}
             <div className="mt-24 space-y-12 max-w-4xl">
                 <h3 className="text-3xl font-black italic uppercase tracking-tighter">Inquiry <span className="text-primary">Portal</span></h3>
                 <div className="space-y-6">
@@ -268,12 +267,14 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                         <div key={c.id} className="flex gap-4">
                             <Avatar className="h-10 w-10 border shadow-sm">
                                 <AvatarImage src={c.userAvatar} />
-                                <AvatarFallback>{c.userName[0]}</AvatarFallback>
+                                <AvatarFallback>{c.userName?.[0]}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 space-y-1">
                                 <div className="flex items-center justify-between">
                                     <p className="text-sm font-bold">{c.userName}</p>
-                                    <span className="text-[10px] font-black uppercase opacity-30"><RelativeTime date={c.datePublished} /></span>
+                                    <span className="text-[10px] font-black uppercase opacity-30">
+                                      {c.datePublished?.toDate ? <RelativeTime date={c.datePublished.toDate()} /> : 'Now'}
+                                    </span>
                                 </div>
                                 <p className="text-sm p-4 rounded-2xl rounded-tl-none bg-muted/40 font-medium italic">"{c.text}"</p>
                             </div>

@@ -66,11 +66,15 @@ export default function PublishRentalPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const city = formData.get("city") as string;
+      const area = formData.get("area") as string;
+
       const newListing = {
         userId: user.uid,
         category: "rental",
+        categorySlug: "rental",
         subCategory: formData.get("subCategory"),
-        model: formData.get("propertyName"), 
+        title: formData.get("propertyName"), // Standardized title
         description: formData.get("description"),
         roomsAvailable: Number(formData.get("roomsAvailable")),
         condition: formData.get("roomCondition"),
@@ -94,22 +98,27 @@ export default function PublishRentalPage() {
         partiesAllowed: formData.get("parties") === "yes",
         cancellationPolicy: formData.get("cancellationPolicy"),
         houseRules: formData.get("houseRules"),
-        imageUrls,
-        postedAt: serverTimestamp(),
+        images: imageUrls, // Standardized images field
+        createdAt: serverTimestamp(), // Standardized timestamp
         likes: 0,
         status: "available",
+        location: {
+            city: city || "Unknown",
+            area: area || "General"
+        },
         seller: {
           id: user.uid,
           displayName: user.displayName || "Landlord",
           avatarUrl: user.photoURL || "",
           verifiedStatus: false,
           country: selectedCountry?.name,
-          location: formData.get("area") as string,
+          location: area,
           contact: formData.get("contact") as string,
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      // Changed to unified 'listings' collection
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Property Published! 🏠✨", description: "Your rental listing is now live in the ecosystem." });
       router.push("/category/rental");
     } catch (error) {
@@ -133,7 +142,6 @@ export default function PublishRentalPage() {
             <p className="text-muted-foreground font-medium">Accommodate the community in the Jefis Ecosystem.</p>
           </header>
 
-          {/* Section 1: Basic Info */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
@@ -190,7 +198,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 2: Room/Space Details */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
@@ -236,7 +243,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 3: Amenities */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
@@ -256,7 +262,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 4: Pricing */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <div className="flex justify-between items-center">
@@ -323,7 +328,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 5: Availability */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
@@ -366,7 +370,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 6: House Rules */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
@@ -399,7 +402,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 7: Standardized Media Section */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-2 border-dashed">
             <CardHeader className="p-8">
                 <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
@@ -440,7 +442,6 @@ export default function PublishRentalPage() {
             </CardContent>
           </Card>
 
-          {/* Section 8: Contact */}
           <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
             <CardHeader className="bg-muted/30 border-b p-8">
               <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">

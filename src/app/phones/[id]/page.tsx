@@ -43,8 +43,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { activeThemeId } = useChatStore();
   const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
 
+  // Synchronized to unified 'listings' collection
   const productDocRef = useMemoFirebase(() => {
-    return (firestore && id) ? doc(firestore, 'phoneListings', id) : null;
+    return (firestore && id) ? doc(firestore, 'listings', id) : null;
   }, [firestore, id]);
 
   const { data: dbProduct, isLoading: isProductLoading, error: productError } = useDoc<any>(productDocRef);
@@ -64,7 +65,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   const commentsQuery = useMemoFirebase(() => {
     if (!id || !firestore) return null;
-    return query(collection(firestore, 'phoneListings', id, 'comments'), orderBy('datePublished', 'asc'));
+    return query(collection(firestore, 'listings', id, 'comments'), orderBy('datePublished', 'asc'));
   }, [firestore, id]);
   const { data: comments } = useCollection<CommentType>(commentsQuery);
 
@@ -77,10 +78,12 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   if (isProductLoading) return <div className="h-screen flex items-center justify-center bg-background"><div className="flex flex-col items-center gap-4"><Loader2 className="animate-spin h-10 w-10 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest opacity-40">Verifying Listing Access</p></div></div>;
   if (!product || productError) return null;
 
-  const isHighValue = ['Cars and Motors', 'PC'].includes(product.category);
+  const isHighValue = ['Cars and Motors', 'PC', 'phone'].includes(product.category);
   const isOwner = user?.uid === product.userId;
   const seller = product.seller;
   const hasFixedPrice = product.hasFixedPrice !== false;
+  const title = product.title || product.model;
+  const images = product.images || product.imageUrls || [];
 
   const handleUpdateOffer = async () => {
       if (!productDocRef) return;
@@ -111,7 +114,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     if (!commentText.trim()) return;
     
     try {
-        await addDocumentNonBlocking(collection(firestore!, 'phoneListings', id, 'comments'), {
+        await addDocumentNonBlocking(collection(firestore!, 'listings', id, 'comments'), {
             text: commentText,
             userId: user.uid,
             userName: user.displayName || "Anonymous",
@@ -258,7 +261,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-7">
             <div className="relative aspect-square sm:aspect-video rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 bg-muted">
-                <Image src={product.imageUrls?.[0] || PLACEHOLDER_IMAGE} alt={product.model} fill className="object-cover" />
+                <Image src={images[0] || PLACEHOLDER_IMAGE} alt={title} fill className="object-cover" />
                 
                 {hasOffer && (
                     <div className="absolute top-6 right-6 w-16 h-16 rounded-full bg-[#A32D2D] text-white flex flex-col items-center justify-center shadow-2xl border-4 border-white animate-bounce z-10">
@@ -285,7 +288,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                                     "p-6 text-white text-center space-y-2",
                                     tag.type === 'Sale' ? "bg-orange-500" :
                                     tag.type === 'Discount' ? "bg-blue-600" :
-                                    tag.type === 'Promotion' ? "bg-green-600" : "bg-purple-600"
+                                    tag.type === 'Promotion' ? "bg-green-600" :
+                                    tag.type === 'purple-600"
                                 )}>
                                     <Tag className="mx-auto h-8 w-8 mb-2" />
                                     <h3 className="text-2xl font-black italic uppercase tracking-tighter">{tag.type} OFFER</h3>
@@ -410,7 +414,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                             {user?.uid === c.userId && (
                                 <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100" onClick={async () => {
                                     if (firestore) {
-                                        const commentRef = doc(firestore, 'phoneListings', id, 'comments', c.id);
+                                        const commentRef = doc(firestore, 'listings', id, 'comments', c.id);
                                         await updateDoc(commentRef, { deleted: true });
                                         toast({ title: "Comment removed" });
                                     }
