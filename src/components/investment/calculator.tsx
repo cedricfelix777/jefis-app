@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -16,9 +15,11 @@ import {
     Trash2,
     CheckCircle2,
     XCircle,
-    Zap
+    Zap,
+    Info,
+    ArrowRight
 } from 'lucide-react';
-import { calculateNPV, calculateIRR, calculatePI, calculatePaybackPeriod, getManualSuggestion } from '@/lib/investment-logic';
+import { calculateNPV, calculateIRR, calculatePI, calculatePaybackPeriod, getManualSuggestions } from '@/lib/investment-logic';
 import { cn } from '@/lib/utils';
 import { useFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp } from 'firebase/firestore';
@@ -29,10 +30,10 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const { toast } = useToast();
 
     const [title, setTitle] = useState('');
-    const [initialInvestment, setInitialInvestment] = useState('');
+    const [initialInvestment, setInitialInvestment] = useState('1000000');
     const [discountRate, setDiscountRate] = useState('10');
     const [years, setYears] = useState('5');
-    const [cashFlows, setCashFlows] = useState<string[]>(['0', '0', '0', '0', '0']);
+    const [cashFlows, setCashFlows] = useState<string[]>(['250000', '300000', '350000', '400000', '450000']);
     const [results, setResults] = useState<any>(null);
 
     useEffect(() => {
@@ -66,12 +67,16 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
             irr,
             pi,
             payback,
-            decision: npv > 0 ? 'Accept' : 'Reject'
+            decision: npv > 0 ? 'Accept' : 'Reject',
+            interpretations: getManualSuggestions({ npv, irr, pi, payback }, rate)
         });
     };
 
     const handleSave = async () => {
-        if (!user || !results || !title.trim()) return;
+        if (!user || !results || !title.trim()) {
+            toast({ variant: 'destructive', title: "Archive Failed", description: "Please enter a title for this appraisal." });
+            return;
+        }
         const flows = cashFlows.map((val, i) => ({ year: i + 1, amount: parseFloat(val) || 0 }));
         
         try {
@@ -92,41 +97,42 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     };
 
     return (
-        <div className="grid lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-3 space-y-6">
+        <div className="grid lg:grid-cols-5 gap-10">
+            <div className="lg:col-span-3 space-y-8">
                 <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card overflow-hidden">
-                    <CardHeader className="bg-primary/5 p-8 border-b">
+                    <CardHeader className="bg-primary/5 p-10 border-b">
                         <CardTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-3">
                             <Calculator className="h-6 w-6 text-primary" />
-                            Variables
+                            Calculation Inputs
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="p-8 space-y-6">
-                        <div className="space-y-2">
+                    <CardContent className="p-10 space-y-8">
+                        <div className="space-y-3">
                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Title</Label>
-                            <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Arusha Retail Branch Expansion" className="h-12 rounded-xl" />
+                            <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Mwanza Expansion Project" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Initial Capital</Label>
-                                <Input type="number" value={initialInvestment} onChange={e => setInitialInvestment(e.target.value)} placeholder="0.00" className="h-11 rounded-xl" />
+                        
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-black uppercase opacity-60">Initial Capital (TZS)</Label>
+                                <Input type="number" value={initialInvestment} onChange={e => setInitialInvestment(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Discount Rate (%)</Label>
-                                <Input type="number" value={discountRate} onChange={e => setDiscountRate(e.target.value)} className="h-11 rounded-xl" />
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-black uppercase opacity-60">Hurdle Rate (%)</Label>
+                                <Input type="number" value={discountRate} onChange={e => setDiscountRate(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Years</Label>
-                                <Input type="number" value={years} onChange={e => setYears(e.target.value)} className="h-11 rounded-xl" />
+                            <div className="space-y-3">
+                                <Label className="text-[10px] font-black uppercase opacity-60">Horizon (Years)</Label>
+                                <Input type="number" value={years} onChange={e => setYears(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                         </div>
 
-                        <div className="pt-4 border-t border-dashed">
-                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 mb-4 block">Projected Annual Inflow</Label>
-                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="pt-6 border-t border-dashed">
+                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 mb-6 block">Projected Cash Flow Timeline</Label>
+                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                 {cashFlows.map((flow, i) => (
-                                    <div key={i} className="space-y-1">
-                                        <p className="text-[8px] font-black uppercase opacity-40 ml-1">Year {i+1}</p>
+                                    <div key={i} className="bg-muted/20 p-3 rounded-2xl border border-dashed space-y-2">
+                                        <p className="text-[9px] font-black uppercase opacity-40 ml-1">Year {i+1}</p>
                                         <Input 
                                             type="number" 
                                             value={flow} 
@@ -135,76 +141,79 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                                                 next[i] = e.target.value;
                                                 setCashFlows(next);
                                             }}
-                                            className="h-10 rounded-lg text-xs"
+                                            className="h-10 rounded-xl bg-background border-none shadow-sm text-sm font-bold"
                                         />
                                     </div>
                                 ))}
                              </div>
                         </div>
-                        <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase italic tracking-widest shadow-xl" onClick={runCalculation}>
-                            Run Appraisal Engine
+                        <Button className="w-full h-16 rounded-2xl text-xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 transition-all hover:scale-[1.02]" onClick={runCalculation}>
+                            Run Strategic Appraisal
                         </Button>
                     </CardContent>
                 </Card>
             </div>
 
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-8">
                 {results ? (
-                    <div className="space-y-6 animate-in zoom-in-95 duration-500">
-                        <Card className="rounded-[2.5rem] border-none shadow-2xl bg-indigo-950 text-white overflow-hidden p-8 text-center space-y-6">
+                    <div className="space-y-8 animate-in zoom-in-95 duration-500">
+                        <Card className="rounded-[3rem] border-none shadow-2xl bg-indigo-950 text-white overflow-hidden p-10 text-center space-y-8">
                             <div className={cn(
-                                "h-16 w-16 rounded-2xl flex items-center justify-center mx-auto mb-2",
-                                results.decision === 'Accept' ? "bg-green-500 shadow-[0_0_20px_rgba(34,197,94,0.4)]" : "bg-red-500"
+                                "h-20 w-20 rounded-[2rem] flex items-center justify-center mx-auto mb-2",
+                                results.decision === 'Accept' ? "bg-green-500 shadow-[0_0_40px_rgba(34,197,94,0.4)]" : "bg-red-500"
                             )}>
-                                {results.decision === 'Accept' ? <CheckCircle2 className="h-8 w-8" /> : <XCircle className="h-8 w-8" />}
+                                {results.decision === 'Accept' ? <CheckCircle2 className="h-10 w-10" /> : <XCircle className="h-10 w-10" />}
                             </div>
                             <div>
-                                <h4 className="text-3xl font-black italic uppercase tracking-tighter">{results.decision} PROJECT</h4>
-                                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40">Strategic Recommendation</p>
+                                <h4 className="text-4xl font-black italic uppercase tracking-tighter">{results.decision} PROJECT</h4>
+                                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40 mt-2">Executive Recommendation</p>
                             </div>
                             
-                            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
-                                <div className="space-y-1">
-                                    <p className="text-[8px] font-black uppercase opacity-40">NPV Result</p>
-                                    <p className={cn("text-xl font-black tracking-tighter italic", results.npv > 0 ? "text-green-400" : "text-red-400")}>
-                                        {results.npv.toLocaleString()}
-                                    </p>
-                                </div>
-                                <div className="space-y-1">
-                                    <p className="text-[8px] font-black uppercase opacity-40">IRR %</p>
-                                    <p className="text-xl font-black tracking-tighter italic text-blue-400">{results.irr.toFixed(2)}%</p>
-                                </div>
-                                <div className="space-y-1">
-                                    <p className="text-[8px] font-black uppercase opacity-40">Efficiency (PI)</p>
-                                    <p className="text-xl font-black tracking-tighter italic text-purple-400">{results.pi.toFixed(2)}</p>
-                                </div>
-                                <div className="space-y-1">
-                                    <p className="text-[8px] font-black uppercase opacity-40">Payback Yrs</p>
-                                    <p className="text-xl font-black tracking-tighter italic text-amber-400">{results.payback.toFixed(1)}</p>
-                                </div>
+                            <div className="grid grid-cols-2 gap-6 pt-6 border-t border-white/10">
+                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} />
+                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" />
+                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" />
+                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" />
                             </div>
 
-                            <Button className="w-full h-12 rounded-xl bg-white text-indigo-950 font-black uppercase italic tracking-widest gap-2" onClick={handleSave}>
-                                <Save className="h-4 w-4" /> Archive Appraisal
+                            <Button className="w-full h-14 rounded-2xl bg-white text-indigo-950 font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleSave}>
+                                <Save className="h-5 w-5" /> Archive Appraisal
                             </Button>
                         </Card>
 
-                        <Card className="rounded-[2.5rem] p-6 bg-primary/5 border-primary/20 border-2 border-dashed flex items-start gap-4">
-                            <Zap className="h-6 w-6 text-primary shrink-0 mt-0.5" />
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-black uppercase text-primary">Automated Interpretation</p>
-                                <p className="text-xs font-bold italic leading-relaxed">"{getManualSuggestion(results)}"</p>
+                        <div className="space-y-3">
+                            <h3 className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-4">Strategic Interpretation</h3>
+                            <div className="space-y-2">
+                                {results.interpretations.map((text: string, i: number) => (
+                                    <div key={i} className="bg-primary/5 p-4 rounded-2xl border-2 border-dashed border-primary/20 flex items-start gap-3 animate-in slide-in-from-right-2" style={{ animationDelay: `${i * 100}ms` }}>
+                                        <Zap className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                                        <p className="text-xs font-bold italic leading-relaxed">"{text}"</p>
+                                    </div>
+                                ))}
                             </div>
-                        </Card>
+                        </div>
                     </div>
                 ) : (
-                    <Card className="rounded-[2.5rem] h-full min-h-[400px] border-none shadow-xl bg-muted/20 flex flex-col items-center justify-center p-12 text-center space-y-4">
-                        <Calculator className="h-16 w-16 opacity-10" />
-                        <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Awaiting Variables</h3>
-                        <p className="text-xs font-bold text-muted-foreground uppercase opacity-40">Define your investment coordinates to see the strategic analysis.</p>
+                    <Card className="rounded-[3rem] h-full min-h-[500px] border-none shadow-xl bg-muted/20 flex flex-col items-center justify-center p-12 text-center space-y-6">
+                        <div className="h-24 w-24 rounded-[2.5rem] bg-muted/50 flex items-center justify-center">
+                            <Calculator className="h-12 w-12 opacity-10" />
+                        </div>
+                        <div className="space-y-2">
+                            <h3 className="text-2xl font-black italic uppercase tracking-tighter opacity-30">Awaiting Variables</h3>
+                            <p className="text-xs font-bold text-muted-foreground uppercase opacity-40 leading-relaxed">Define project capital and projected inflows to generate a high-precision strategic appraisal.</p>
+                        </div>
                     </Card>
                 )}
             </div>
+        </div>
+    );
+}
+
+function MetricDisplay({ label, value, color }: { label: string, value: string, color: string }) {
+    return (
+        <div className="space-y-1">
+            <p className="text-[9px] font-black uppercase opacity-40">{label}</p>
+            <p className={cn("text-2xl font-black tracking-tighter italic", color)}>{value}</p>
         </div>
     );
 }

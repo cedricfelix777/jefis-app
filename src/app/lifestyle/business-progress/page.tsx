@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -37,7 +36,6 @@ export default function BusinessProgressPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [syncStatus, setSyncStatus] = useState<'synced' | 'pending'>('synced');
 
-  // 1. Fetch User's Business Group
   const groupQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'business_groups'), where('adminId', '==', user.uid));
@@ -46,7 +44,6 @@ export default function BusinessProgressPage() {
   const { data: groups, isLoading: groupLoading } = useCollection<any>(groupQuery);
   const businessGroup = groups?.[0] || null;
 
-  // 2. Fetch Data Entries
   const entriesRef = useMemoFirebase(() => {
     if (!businessGroup || !firestore) return null;
     return collection(firestore, 'business_groups', businessGroup.id, 'entries');
@@ -56,17 +53,17 @@ export default function BusinessProgressPage() {
     entriesRef ? query(entriesRef, orderBy('timestamp', 'desc')) : null
   );
 
+  // High-Precision Manual Formulas
   const totals = useMemo(() => calculateTotals(entries || []), [entries]);
   const progressPercent = useMemo(() => calculateProgress(totals.income, businessGroup?.targetAmount || 0), [totals.income, businessGroup]);
 
-  // Handle Export
   const handleExport = () => {
     if (!entries) return;
-    exportToPhone(entries, `business_data_${Date.now()}`);
-    toast({ title: "Data Exported! 📱", description: "JSON archive saved to phone storage." });
+    exportToPhone(entries, `jefis_business_data_${Date.now()}`);
+    toast({ title: "Data Exported! 📱", description: "Strategic records saved to local phone storage." });
   };
 
-  if (groupLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+  if (groupLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-12 w-12 opacity-20" /></div>;
 
   return (
     <div className="container max-w-6xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-500">
@@ -77,7 +74,7 @@ export default function BusinessProgressPage() {
           </div>
           <div>
             <h1 className="text-4xl font-black italic uppercase tracking-tighter text-indigo-600 leading-none">Business Progress</h1>
-            <p className="text-sm text-muted-foreground mt-1 font-medium italic">Strategic execution and team collaboration.</p>
+            <p className="text-sm text-muted-foreground mt-1 font-medium italic">Strategic Manual Execution & Auditing.</p>
           </div>
         </div>
 
@@ -88,7 +85,7 @@ export default function BusinessProgressPage() {
           )}>
             <Smartphone className="h-3.5 w-3.5" /> {syncStatus === 'synced' ? 'System Synced' : 'Sync Pending'}
           </div>
-          <Button variant="outline" size="icon" className="rounded-full" onClick={handleExport}><Download className="h-4 w-4" /></Button>
+          <Button variant="outline" size="icon" className="rounded-full h-11 w-11 border-indigo-200 text-indigo-600" onClick={handleExport}><Download className="h-4 w-4" /></Button>
         </div>
       </header>
 
@@ -100,21 +97,22 @@ export default function BusinessProgressPage() {
             <StatCard label="Total Inflow" value={totals.income} icon={<TrendingUp />} color="text-green-600" />
             <StatCard label="Total Outflow" value={totals.expenses} icon={<TrendingDown />} color="text-red-600" />
             <StatCard label="Net Balance" value={totals.net} icon={<Zap />} color="text-indigo-600" />
-            <Card className="rounded-[2rem] border-none shadow-lg bg-indigo-950 text-white p-6">
-               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Goal Progress</p>
-               <div className="flex justify-between items-end mb-2">
-                 <span className="text-2xl font-black italic tracking-tighter">{progressPercent}%</span>
-                 <span className="text-[9px] font-bold opacity-40 uppercase">Target: {businessGroup.targetAmount.toLocaleString()}</span>
+            <Card className="rounded-[2.2rem] border-none shadow-lg bg-indigo-950 text-white p-6 relative overflow-hidden group">
+               <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12 transition-transform group-hover:scale-110"><Zap className="h-16 w-16" /></div>
+               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Manual Target Goal</p>
+               <div className="flex justify-between items-end mb-2 relative z-10">
+                 <span className="text-3xl font-black italic tracking-tighter">{progressPercent}%</span>
+                 <span className="text-[9px] font-bold opacity-40 uppercase">Tgt: {businessGroup.targetAmount.toLocaleString()}</span>
                </div>
-               <Progress value={progressPercent} className="h-1.5 bg-white/10" />
+               <Progress value={progressPercent} className="h-2 bg-white/10" />
             </Card>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="flex h-14 bg-muted/50 p-1 rounded-2xl border-none shadow-inner mb-8 max-w-xl">
-              <TabsTrigger value="overview" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Overview</TabsTrigger>
-              <TabsTrigger value="collaboration" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Team</TabsTrigger>
-              <TabsTrigger value="history" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">History</TabsTrigger>
+              <TabsTrigger value="overview" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Data Entry</TabsTrigger>
+              <TabsTrigger value="collaboration" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Team Sync</TabsTrigger>
+              <TabsTrigger value="history" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">History Log</TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview" className="space-y-10">
@@ -126,19 +124,19 @@ export default function BusinessProgressPage() {
                      <Card className="rounded-[2.5rem] border-none shadow-2xl bg-indigo-50/30 p-8 space-y-6">
                         <div className="flex items-center gap-3">
                            <Lock className="h-6 w-6 text-indigo-600" />
-                           <h4 className="text-xl font-black italic uppercase tracking-tighter">Privacy Protocol</h4>
+                           <h4 className="text-xl font-black italic uppercase tracking-tighter">Business Security</h4>
                         </div>
                         <p className="text-sm text-indigo-900/60 leading-relaxed font-medium italic">
-                           "All business data is manually verified and encrypted. Solo mode is currently {businessGroup.soloMode ? 'ON' : 'OFF'}."
+                           "All business coordinates are archived via deterministic logic. No AI modeling is applied to strategic data. Solo mode is {businessGroup.soloMode ? 'ACTIVE' : 'OFF'}."
                         </p>
-                        <div className="pt-4 border-t border-indigo-200/50">
-                           <div className="flex items-center justify-between py-2">
-                              <span className="text-[10px] font-bold uppercase opacity-60">Admin Node</span>
-                              <span className="text-[10px] font-black uppercase text-indigo-600">Active</span>
+                        <div className="pt-4 border-t border-indigo-200/50 space-y-3">
+                           <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase opacity-60">Admin Protocol</span>
+                              <span className="text-[10px] font-black uppercase text-indigo-600">Secure</span>
                            </div>
-                           <div className="flex items-center justify-between py-2">
-                              <span className="text-[10px] font-bold uppercase opacity-60">Auto-Backup</span>
-                              <span className="text-[10px] font-black uppercase text-indigo-600">Enabled</span>
+                           <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase opacity-60">Formula Accuracy</span>
+                              <span className="text-[10px] font-black uppercase text-indigo-600">Deterministic</span>
                            </div>
                         </div>
                      </Card>
@@ -162,12 +160,13 @@ export default function BusinessProgressPage() {
 
 function StatCard({ label, value, icon, color }: any) {
   return (
-    <Card className="rounded-[2rem] border-none shadow-lg overflow-hidden group">
+    <Card className="rounded-[2.2rem] border-none shadow-lg overflow-hidden group">
       <CardContent className="p-6">
         <div className="flex justify-between items-start mb-4">
-          <div className={cn("h-10 w-10 rounded-xl bg-muted flex items-center justify-center", color)}>
+          <div className={cn("h-11 w-11 rounded-xl bg-muted flex items-center justify-center transition-all group-hover:scale-110 shadow-inner", color)}>
             {React.cloneElement(icon, { className: "h-5 w-5" })}
           </div>
+          <ShieldCheck className="h-4 w-4 opacity-5" />
         </div>
         <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60 mb-1">{label}</p>
         <p className="text-2xl font-black italic tracking-tighter truncate">TZS {value.toLocaleString()}</p>
@@ -198,30 +197,33 @@ function CreateGroupForm({ userId }: { userId: string }) {
         createdAt: serverTimestamp()
       };
       await setDoc(doc(collection(firestore!, 'business_groups')), groupData);
-      toast({ title: "Business Node Created! ✨" });
+      toast({ title: "Strategic Workspace Deployed ✨" });
     } catch (e) {
-      toast({ variant: 'destructive', title: "Creation Failed" });
+      toast({ variant: 'destructive', title: "Deployment Failed" });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card className="max-w-md mx-auto rounded-[3rem] p-10 border-dashed border-4">
-      <CardHeader className="text-center p-0 mb-8">
-        <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Initialize Business</CardTitle>
-        <CardDescription>Establish your first strategic workspace node.</CardDescription>
+    <Card className="max-w-md mx-auto rounded-[3.5rem] p-12 border-dashed border-4 border-muted/50 bg-card/50">
+      <CardHeader className="text-center p-0 mb-10">
+        <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4 text-primary">
+            <Briefcase className="h-8 w-8" />
+        </div>
+        <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Initialize Node</CardTitle>
+        <CardDescription className="text-xs font-bold uppercase tracking-widest">Establish your strategic business coordinate.</CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-2">
-          <Label className="text-[10px] font-black uppercase ml-1">Entity Name</Label>
-          <Input name="name" required placeholder="e.g. Arusha Exports" className="rounded-2xl h-12" />
+          <Label className="text-[10px] font-black uppercase ml-1 opacity-60">Trading Entity Name</Label>
+          <Input name="name" required placeholder="e.g. Skyline Logistics" className="rounded-2xl h-14 bg-muted/30 border-none shadow-inner font-bold" />
         </div>
         <div className="space-y-2">
-          <Label className="text-[10px] font-black uppercase ml-1">Financial Target (TZS)</Label>
-          <Input name="target" type="number" required placeholder="0.00" className="rounded-2xl h-12" />
+          <Label className="text-[10px] font-black uppercase ml-1 opacity-60">Financial Milestone (TZS)</Label>
+          <Input name="target" type="number" required placeholder="0.00" className="rounded-2xl h-14 bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
         </div>
-        <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl" disabled={loading}>
+        <Button className="w-full h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-2xl transition-all active:scale-95" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" /> : "Deploy Business Node"}
         </Button>
       </form>

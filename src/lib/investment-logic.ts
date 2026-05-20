@@ -1,4 +1,3 @@
-
 import { CashFlow } from './types/investment';
 
 /**
@@ -14,7 +13,7 @@ export function calculateNPV(initialInvestment: number, discountRate: number, ca
 
 /**
  * IRR = Rate where NPV = 0
- * Using simple bisection method for stability
+ * Using iterative bisection method for high stability.
  */
 export function calculateIRR(initialInvestment: number, cashFlows: CashFlow[]): number {
   let low = -1.0;
@@ -52,7 +51,7 @@ export function calculatePaybackPeriod(initialInvestment: number, cashFlows: Cas
       return yearBefore + (unrecovered / cashFlows[i].amount);
     }
   }
-  return -1; // Never pays back
+  return -1; // Project never pays back
 }
 
 /**
@@ -66,10 +65,24 @@ export function calculatePI(initialInvestment: number, discountRate: number, cas
   return initialInvestment === 0 ? 0 : pvOfCashFlows / initialInvestment;
 }
 
-export function getManualSuggestion(results: any): string {
-    if (results.npv > 0) return "NPV is positive, investment increases wealth.";
-    if (results.npv < 0) return "NPV is negative, investment may destroy value.";
-    if (results.profitabilityIndex > 1) return "PI > 1, good capital efficiency.";
-    if (results.paybackPeriod > 0 && results.paybackPeriod < 3) return "Payback period within acceptable range.";
-    return "Result suggests further review of the risk factors.";
+/**
+ * Manual Interpretation Engine
+ * Provides deterministic comments based on calculation results.
+ */
+export function getManualSuggestions(results: any, discountRate: number): string[] {
+    const suggestions: string[] = [];
+    
+    if (results.npv > 0) suggestions.push("NPV is positive, investment increases wealth.");
+    else if (results.npv < 0) suggestions.push("NPV is negative, investment may destroy value.");
+    
+    if (results.irr > discountRate) suggestions.push("IRR exceeds discount rate, recommend accept.");
+    else suggestions.push("IRR is below hurdle rate, review risk premium.");
+
+    if (results.pi > 1) suggestions.push("PI > 1, good capital efficiency.");
+    else suggestions.push("PI < 1, poor capital allocation efficiency.");
+
+    if (results.payback > 0 && results.payback <= 3) suggestions.push("Payback period within acceptable range.");
+    else if (results.payback > 3) suggestions.push("Extended payback period, liquidity risk potential.");
+
+    return suggestions;
 }

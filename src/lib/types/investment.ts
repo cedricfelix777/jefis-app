@@ -1,4 +1,3 @@
-
 export type RiskLevel = 'Low' | 'Medium' | 'High';
 export type Recommendation = 'Accept' | 'Reject' | 'Review';
 export type AnalysisCategory = 'NPV' | 'IRR' | 'Payback' | 'PI' | 'Overall';
@@ -16,15 +15,16 @@ export interface InvestmentAppraisal {
   discountRate: number;
   period: number;
   cashFlows: CashFlow[];
-  targetReturn: number;
   results: {
     npv: number;
     irr: number;
-    paybackPeriod: number;
-    profitabilityIndex: number;
+    payback: number;
+    pi: number;
     decision: 'Accept' | 'Reject';
+    interpretations: string[];
   };
   createdAt: any;
+  imported?: boolean;
 }
 
 export interface InvestmentComment {

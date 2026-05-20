@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -20,7 +19,9 @@ import {
   ChevronRight,
   Info,
   Briefcase,
-  TrendingUp
+  TrendingUp,
+  LayoutDashboard,
+  Timer
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -61,52 +62,70 @@ export function LifestyleWidget() {
               <Cloud className="h-2 w-2" /> Sync Active
             </div>
           </div>
-          <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Tools</h4>
-          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Your Private Productivity Hub</p>
+          <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Suite</h4>
+          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Private Productivity Engine</p>
         </div>
 
         <div className="p-4 space-y-2">
           <div className="grid gap-2">
+            {/* 1. Dashboard (Integrated with Home but linked for suite context) */}
             <ToolLink 
-              href="/lifestyle/business-progress" 
-              icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
-              label="Business" 
-              desc="Collaboration & Progress"
-              color="bg-indigo-50"
+              href="/" 
+              icon={<LayoutDashboard className="h-5 w-5 text-slate-600" />} 
+              label="Hub Dashboard" 
+              desc="Ecosystem Overview"
+              color="bg-slate-50"
             />
-            <ToolLink 
-              href="/lifestyle/investment-appraisal" 
-              icon={<TrendingUp className="h-5 w-5 text-emerald-600" />} 
-              label="Appraisal" 
-              desc="NPV & IRR Analysis"
-              color="bg-emerald-50"
-            />
-            <ToolLink 
-              href="/lifestyle/budgeting" 
-              icon={<Wallet className="h-5 w-5 text-green-600" />} 
-              label="Budgeting" 
-              desc="Multi-currency tracking"
-              color="bg-green-50"
-            />
+
+            {/* 2. Scheduler Module */}
             <ToolLink 
               href="/lifestyle/scheduler" 
               icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
               label="Scheduler" 
-              desc="Reminders & Alarms"
+              desc="Timeline & Reminders"
               color="bg-blue-50"
             />
+
+            {/* 3. Budgeting Module */}
+            <ToolLink 
+              href="/lifestyle/budgeting" 
+              icon={<Wallet className="h-5 w-5 text-green-600" />} 
+              label="Budgeting" 
+              desc="Expense & Cash Tracker"
+              color="bg-green-50"
+            />
+
+            {/* 4. Business Progress Module */}
+            <ToolLink 
+              href="/lifestyle/business-progress" 
+              icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
+              label="Business Node" 
+              desc="Collaboration & History"
+              color="bg-indigo-50"
+            />
+
+            {/* 5. Investment Appraisal Module */}
+            <ToolLink 
+              href="/lifestyle/investment-appraisal" 
+              icon={<TrendingUp className="h-5 w-5 text-emerald-600" />} 
+              label="Appraisal Tool" 
+              desc="NPV, IRR & Phone Sync"
+              color="bg-emerald-50"
+            />
+
+            {/* Support Tools */}
             <ToolLink 
               href="/lifestyle/notes" 
               icon={<FileText className="h-5 w-5 text-purple-600" />} 
               label="Smart Notes" 
-              desc="Cloud-synced ideas"
+              desc="Ideas & Archives"
               color="bg-purple-50"
             />
             <ToolLink 
               href="/lifestyle/plans" 
               icon={<LayoutList className="h-5 w-5 text-primary" />} 
               label="Strategic Plans" 
-              desc="Goal fulfillment flow"
+              desc="Goals & Phases"
               color="bg-primary/5"
             />
           </div>
@@ -117,13 +136,13 @@ export function LifestyleWidget() {
                     <AccordionTrigger className="hover:no-underline py-2 group">
                         <div className="flex items-center gap-2">
                             <Info className="h-4 w-4 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100">Tool Instructions</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100">Suite Protocol</span>
                         </div>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-2">
-                        <HelpSnippet icon={<TrendingUp />} title="Appraisal" text="Calculate if an investment is worthwhile using NPV/IRR." />
-                        <HelpSnippet icon={<Briefcase />} title="Business" text="Collaborative progress tracking with team roles." />
-                        <HelpSnippet icon={<Wallet />} title="Finance" text="Log entries in USD/TZS. Conversions are high-precision." />
+                        <HelpSnippet icon={<TrendingUp />} title="Appraisal" text="NPV/IRR engine for verified investment decisions." />
+                        <HelpSnippet icon={<Briefcase />} title="Business" text="Multi-seat team progress and historical audit." />
+                        <HelpSnippet icon={<Timer />} title="Redundancy" text="Export all data to local phone storage for safety." />
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
@@ -139,7 +158,7 @@ export function LifestyleWidget() {
                   <div className="h-8 w-8 rounded-xl bg-background flex items-center justify-center border shadow-sm">
                     <BookOpen className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  <span className="text-[11px] font-black uppercase tracking-tighter italic">Service Guide</span>
+                  <span className="text-[11px] font-black uppercase tracking-tighter italic">Suite Master Guide</span>
                 </div>
                 <ChevronRight className="h-3 w-3 opacity-30 group-hover:opacity-100 transition-opacity" />
               </Button>
