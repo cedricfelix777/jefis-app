@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { useFirebase, useCollection, useMemoFirebase, useDoc, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, where, doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import React, { useState, useMemo } from 'react';
+import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { collection, query, orderBy, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Briefcase, 
@@ -12,12 +14,10 @@ import {
   Plus, 
   History, 
   Download, 
-  Upload, 
   TrendingUp, 
   TrendingDown, 
   Zap, 
   ShieldCheck,
-  Settings,
   Loader2,
   Lock,
   Smartphone
@@ -53,7 +53,6 @@ export default function BusinessProgressPage() {
     entriesRef ? query(entriesRef, orderBy('timestamp', 'desc')) : null
   );
 
-  // High-Precision Manual Formulas
   const totals = useMemo(() => calculateTotals(entries || []), [entries]);
   const progressPercent = useMemo(() => calculateProgress(totals.income, businessGroup?.targetAmount || 0), [totals.income, businessGroup]);
 

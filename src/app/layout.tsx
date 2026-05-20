@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -20,6 +19,8 @@ import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
+import { Suspense } from 'react';
+import { Loader2 } from 'lucide-react';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -86,6 +87,10 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
+function NavFallback() {
+  return <div className="h-12 w-full bg-muted/10 animate-pulse" />;
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -118,13 +123,23 @@ export default function RootLayout({
                   <CallProvider />
                   <LoginAlert />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
-                    <SiteHeader />
+                    <Suspense fallback={<div className="h-16 w-full bg-background border-b" />}>
+                      <SiteHeader />
+                    </Suspense>
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
-                      <CategoryNav />
-                      <SubCategoryNav />
+                      <Suspense fallback={<NavFallback />}>
+                        <CategoryNav />
+                      </Suspense>
+                      <Suspense fallback={<NavFallback />}>
+                        <SubCategoryNav />
+                      </Suspense>
                     </div>
                     <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto">
-                      <SwipeWrapper>{children}</SwipeWrapper>
+                      <SwipeWrapper>
+                        <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
+                          {children}
+                        </Suspense>
+                      </SwipeWrapper>
                     </main>
                     <div className="fixed bottom-20 right-4 z-40 flex flex-col gap-4">
                       <ChatbotWidget />
