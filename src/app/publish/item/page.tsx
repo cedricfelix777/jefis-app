@@ -12,17 +12,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, X, Tag, Calendar as CalendarIcon, Info, Plus, Loader2 } from "lucide-react";
-import { useRef, useState, useMemo } from "react";
+import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X } from "lucide-react";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import Image from "next/image";
 import { useFirebase } from "@/firebase";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { compressImage, checkFileConstraints } from "@/lib/compression";
+import { MediaCapture } from "@/components/media-capture";
+import { ImageEditor } from "@/components/image-editor";
 import { 
   type JefisTag, 
   type JefisTagType, 
@@ -38,22 +37,9 @@ import {
   gadgetSubCategories
 } from "@/lib/data";
 
-type LocationState = {
-    text: string;
-    coordinates: { lat: number; lon: number } | null;
-  };
-
-type MediaFile = {
-    file: Blob;
-    previewUrl: string;
-    type: 'image' | 'video';
-    name?: string;
-}
-
 export default function PublishItemPage() {
-  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [location, setLocation] = useState<LocationState>({ text: '', coordinates: null });
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   
   // Jefis Tags State
@@ -63,9 +49,8 @@ export default function PublishItemPage() {
   const [newTagExpiry, setNewTagExpiry] = useState('');
   const [newTagDetails, setNewTagDetails] = useState('');
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const { storage, user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase();
   const router = useRouter();
 
   const subCategoryOptions = useMemo(() => {
@@ -83,34 +68,6 @@ export default function PublishItemPage() {
       default: return [];
     }
   }, [selectedCategory]);
-
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files) return;
-
-    const currentFilesCount = mediaFiles.length;
-    if (files.length + currentFilesCount > 10) {
-        toast({ title: "Limit Exceeded", description: `You can only select up to ${10 - currentFilesCount} more files.` });
-        return;
-    }
-
-    const processedFiles: MediaFile[] = [];
-    for (const file of Array.from(files)) {
-        const check = checkFileConstraints(file);
-        if (!check.isValid) {
-            toast({ variant: 'destructive', title: 'File Blocked', description: check.error });
-            continue;
-        }
-
-        if (file.type.startsWith('image/')) {
-            const compressed = await compressImage(file);
-            processedFiles.push({ file: compressed.blob, previewUrl: compressed.url, type: 'image', name: compressed.name });
-        } else {
-            processedFiles.push({ file, previewUrl: URL.createObjectURL(file), type: 'video', name: file.name });
-        }
-    }
-    setMediaFiles(prev => [...prev, ...processedFiles]);
-  };
 
   const handleAddTag = () => {
     if (!newTagExpiry || !newTagDetails) {
@@ -134,46 +91,49 @@ export default function PublishItemPage() {
         router.push('/login');
         return;
     }
-    if(mediaFiles.length === 0) {
+    if(imageUrls.length === 0) {
         toast({ variant: 'destructive', title: 'No Media', description: 'Please add at least one photo.' });
         return;
     }
     
     setIsUploading(true);
     const formData = new FormData(event.currentTarget);
-    const mediaUrls: string[] = [];
     
     try {
-        for (const media of mediaFiles) {
-            const storageRef = ref(storage, `uploads/${user.uid}/${Date.now()}_${media.name}`);
-            const result = await uploadBytes(storageRef, media.file);
-            const url = await getDownloadURL(result.ref);
-            mediaUrls.push(url);
-        }
-
         const finalTags = tags.map(t => ({ ...t, id: Math.random().toString(36).substring(7) }));
 
         const newListing = {
             userId: user.uid,
             category: formData.get("category"),
             subCategory: formData.get("subCategory"),
+            title: formData.get("brand"),
             brand: formData.get("brand"),
             model: formData.get("model"),
             price: Number(formData.get("price")),
-            storage: formData.get("storage"),
             condition: formData.get("condition"),
-            color: formData.get("color"),
-            location: location.text || formData.get("location"),
+            location: {
+                city: formData.get("location") as string || "Dar es Salaam",
+                area: "General"
+            },
             contact: formData.get("contact"),
             description: formData.get("description"),
-            imageUrls: mediaUrls,
+            images: imageUrls,
             postedAt: serverTimestamp(),
+            createdAt: serverTimestamp(),
             likes: 0,
-            jefisTags: finalTags
+            jefisTags: finalTags,
+            seller: {
+                id: user.uid,
+                displayName: user.displayName || "Merchant",
+                avatarUrl: user.photoURL || "",
+                verifiedStatus: false,
+                location: formData.get("location") as string,
+                contact: formData.get("contact") as string,
+            }
         };
 
-        await addDocumentNonBlocking(collection(firestore, 'phoneListings'), newListing);
-        toast({ title: "Listing Published with Jefis Tags!" });
+        await addDocumentNonBlocking(collection(firestore!, 'listings'), newListing);
+        toast({ title: "Business Post Published ✨" });
         router.push('/');
     } catch (error) {
         console.error(error);
@@ -184,20 +144,57 @@ export default function PublishItemPage() {
   };
 
   return (
-    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
+    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
       <form onSubmit={handlePublish}>
-        <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
-          <CardHeader className="bg-primary/5 border-b pb-8">
-            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Publish Business Post</CardTitle>
-            <CardDescription>Attract customers with Jefis Tags and high-quality media.</CardDescription>
+        <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
+          <CardHeader className="bg-primary/5 border-b pb-8 text-center">
+            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Business Node Deployment</CardTitle>
+            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">High-fidelity marketplace publishing.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-8 p-8">
+            
+            <section className="space-y-6">
+                <div className="flex items-center justify-between px-1">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Media Gallery</Label>
+                    <span className="text-[10px] font-bold text-muted-foreground">{imageUrls.length}/10</span>
+                </div>
+                <MediaCapture onUpload={(url) => setImageUrls(prev => [...prev, url])} />
+                {imageUrls.length > 0 && (
+                    <div className="grid grid-cols-4 gap-3 animate-in zoom-in-95">
+                        {imageUrls.map((url, i) => (
+                            <div key={i} className="aspect-square relative rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
+                                <img src={url} alt="Listing" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
+                                    <ImageEditor 
+                                        imageUrl={url} 
+                                        userId={user?.uid || ''} 
+                                        onSave={(newUrl) => {
+                                            const next = [...imageUrls];
+                                            next[i] = newUrl;
+                                            setImageUrls(next);
+                                        }}
+                                        className="h-7 text-[8px] font-black uppercase tracking-tighter bg-white text-black"
+                                    />
+                                    <button 
+                                        type="button" 
+                                        onClick={() => setImageUrls(p => p.filter((_, idx) => idx !== i))} 
+                                        className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black uppercase tracking-tighter flex items-center justify-center gap-1"
+                                    >
+                                        <Trash2 className="h-3 w-3" /> Remove
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </section>
+
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Primary Category</Label>
                 <Select name="category" required onValueChange={setSelectedCategory}>
-                  <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"><SelectValue placeholder="Select category" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent className="rounded-2xl">
                     <SelectItem value="construction">Construction</SelectItem>
                     <SelectItem value="decoratives">Decoratives</SelectItem>
                     <SelectItem value="stays-eats">Stays & Eats</SelectItem>
@@ -214,8 +211,8 @@ export default function PublishItemPage() {
               <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Sub-Category (Optional)</Label>
                 <Select name="subCategory">
-                  <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner"><SelectValue placeholder="Select sub-category" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select sub-category" /></SelectTrigger>
+                  <SelectContent className="rounded-2xl">
                     {subCategoryOptions.map(opt => (
                       <SelectItem key={opt.query} value={opt.query}>{opt.name}</SelectItem>
                     ))}
@@ -227,36 +224,14 @@ export default function PublishItemPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Listing Title / Brand</Label>
-                <Input name="brand" placeholder="e.g. Modern Sofa" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                <Input name="brand" placeholder="e.g. Modern Sofa" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Model / Specific Type</Label>
-                <Input name="model" placeholder="e.g. L-Shaped" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                <Input name="model" placeholder="e.g. L-Shaped" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
               </div>
             </div>
 
-            <div className="space-y-4">
-              <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Visual Media (Max 10)</Label>
-              <div className="grid grid-cols-4 gap-3">
-                {mediaFiles.map((m, i) => (
-                    <div key={i} className="aspect-square relative rounded-2xl overflow-hidden bg-muted group shadow-md">
-                        <Image src={m.previewUrl} alt="Preview" fill className="object-cover transition-transform group-hover:scale-110" />
-                        <button type="button" onClick={() => setMediaFiles(prev => prev.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                            <X className="h-3 w-3" />
-                        </button>
-                    </div>
-                ))}
-                {mediaFiles.length < 10 && (
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="aspect-square rounded-2xl border-4 border-dashed border-muted flex flex-col items-center justify-center gap-2 hover:bg-muted/30 transition-colors">
-                        <Upload className="h-6 w-6 text-muted-foreground" />
-                        <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Add File</span>
-                    </button>
-                )}
-              </div>
-              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" multiple accept="image/*,video/*" />
-            </div>
-
-            {/* Jefis Tags Section */}
             <div className="space-y-4 pt-4 border-t border-primary/5">
                 <div className="flex items-center justify-between">
                     <Label className="text-xs uppercase font-black tracking-widest text-primary flex items-center gap-2">
@@ -276,7 +251,6 @@ export default function PublishItemPage() {
                             <button type="button" onClick={() => handleRemoveTag(i)}><X className="h-3 w-3"/></button>
                         </div>
                     ))}
-                    {tags.length === 0 && !showTagForm && <p className="text-[10px] text-muted-foreground italic">Add Sale or Promotion labels to attract buyers.</p>}
                 </div>
 
                 {showTagForm && (
@@ -286,7 +260,7 @@ export default function PublishItemPage() {
                                 <Label className="text-[10px] font-bold">Label Type</Label>
                                 <Select value={newTagType} onValueChange={(v: any) => setNewTagType(v)}>
                                     <SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue /></SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="rounded-xl">
                                         <SelectItem value="Sale">Sale</SelectItem>
                                         <SelectItem value="Discount">Discount</SelectItem>
                                         <SelectItem value="Promotion">Promotion</SelectItem>
@@ -313,23 +287,23 @@ export default function PublishItemPage() {
 
             <div className="space-y-2">
                 <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Description / Services Offered</Label>
-                <Textarea name="description" placeholder="Describe your business or product details..." className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4" />
+                <Textarea name="description" placeholder="Describe your business or product details..." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Price / Starting From (TZS)</Label>
-                    <Input name="price" type="number" placeholder="0.00" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                    <Input name="price" type="number" placeholder="0.00" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact WhatsApp / Phone</Label>
-                    <Input name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact Protocol</Label>
+                    <Input name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
             </div>
           </CardContent>
           <CardFooter className="p-8 bg-muted/10 border-t">
             <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
-              {isUploading ? <Loader2 className="animate-spin mr-2" /> : "Publish to Jefis"}
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Node</>}
             </Button>
           </CardFooter>
         </Card>

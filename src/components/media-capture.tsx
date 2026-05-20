@@ -5,12 +5,12 @@ import { uploadMedia } from '@/lib/media-upload';
 import { toast } from 'react-hot-toast';
 import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Camera, Upload, X, Check, Loader2, Image as ImageIcon } from 'lucide-react';
+import { Camera, Upload, X, Check, Loader2, Image as ImageIcon, Video } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MediaCaptureProps {
   onUpload: (url: string) => void;
-  type?: 'image' | 'video';
+  type?: 'image' | 'video' | 'both';
   className?: string;
 }
 
@@ -21,17 +21,21 @@ interface MediaCaptureProps {
 export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptureProps) {
   const { user } = useFirebase();
   const [isCapturing, setIsCapturing] = useState(false);
+  const [activeMode, setActiveMode] = useState<'image' | 'video'>('image');
   const [isUploading, setIsUploading] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
-  const startCamera = async () => {
+  const startCamera = async (mode: 'image' | 'video') => {
+    setActiveMode(mode);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
-        audio: type === 'video'
+        audio: mode === 'video'
       });
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -81,8 +85,9 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     const file = e.target.files?.[0];
     if (file && user) {
       setIsUploading(true);
+      const fileType = file.type.startsWith('video/') ? 'video' : 'image';
       try {
-        const url = await uploadMedia(file, user.uid, type, () => {});
+        const url = await uploadMedia(file, user.uid, fileType, () => {});
         onUpload(url);
         toast.success('Media Uploaded! 🌿');
       } catch (error: any) {
@@ -97,20 +102,33 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     <div className={cn("space-y-4", className)}>
       {!isCapturing ? (
         <div className="flex flex-wrap gap-3">
-          <Button 
-            type="button"
-            onClick={startCamera} 
-            className="rounded-full gap-2 font-black uppercase tracking-widest text-[10px] h-12 px-8 shadow-xl bg-primary text-white"
-            disabled={isUploading}
-          >
-            {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-            Take {type === 'image' ? 'Photo' : 'Video'}
-          </Button>
+          {(type === 'image' || type === 'both') && (
+            <Button 
+                type="button"
+                onClick={() => startCamera('image')} 
+                className="rounded-full gap-2 font-black uppercase tracking-widest text-[10px] h-12 px-6 shadow-xl bg-primary text-white"
+                disabled={isUploading}
+            >
+                {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                Take Photo
+            </Button>
+          )}
+          {(type === 'video' || type === 'both') && (
+            <Button 
+                type="button"
+                onClick={() => startCamera('video')} 
+                className="rounded-full gap-2 font-black uppercase tracking-widest text-[10px] h-12 px-6 shadow-xl bg-zinc-900 text-white"
+                disabled={isUploading}
+            >
+                <Video className="h-4 w-4" />
+                Record Video
+            </Button>
+          )}
           <Button 
             type="button"
             variant="outline"
             onClick={() => fileInputRef.current?.click()} 
-            className="rounded-full gap-2 border-primary/20 text-primary font-black uppercase tracking-widest text-[10px] h-12 px-8 bg-background/50 backdrop-blur-sm"
+            className="rounded-full gap-2 border-primary/20 text-primary font-black uppercase tracking-widest text-[10px] h-12 px-6 bg-background/50 backdrop-blur-sm"
             disabled={isUploading}
           >
             <ImageIcon className="h-4 w-4" />
@@ -119,7 +137,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
           <input
             ref={fileInputRef}
             type="file"
-            accept={type === 'image' ? 'image/*' : 'video/*'}
+            accept={type === 'both' ? 'image/*,video/*' : type === 'video' ? 'video/*' : 'image/*'}
             onChange={handleFileSelect}
             className="hidden"
           />
@@ -139,7 +157,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
                 type="button"
                 onClick={capturePhoto} 
                 className="h-16 w-16 rounded-full bg-white text-primary shadow-2xl hover:scale-110 active:scale-95 transition-transform"
-                disabled={isUploading}
+                disabled={isUploading || activeMode === 'video'}
               >
                 <Check className="h-8 w-8" />
               </Button>
@@ -153,9 +171,14 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
                 <X className="h-8 w-8" />
               </Button>
             </div>
+            {activeMode === 'video' && (
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-red-600 text-white px-4 py-1 rounded-full text-[9px] font-black uppercase animate-pulse">
+                    Live Stream Active
+                </div>
+            )}
           </div>
           <canvas ref={canvasRef} className="hidden" />
-          <p className="text-[9px] font-black uppercase tracking-widest text-center opacity-40">Position subject clearly within frame</p>
+          <p className="text-[9px] font-black uppercase tracking-widest text-center opacity-40">Capture your {activeMode} for the Jefis Community</p>
         </div>
       )}
     </div>
