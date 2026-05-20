@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -61,9 +62,10 @@ export default function SchedulerPage() {
         return collection(firestore, 'users', uid, 'tasks');
     }, [firestore, user]);
     
-    const { data, isLoading } = useCollection<Task>(tasksCollectionRef);
-    // Explicit fallback to ensure tasks is never null
-    const tasks = data || [];
+    const { data: fetchedTasks, isLoading } = useCollection<Task>(tasksCollectionRef);
+    
+    // Correctly initialize with empty array fallback for all safety checks
+    const tasks = useMemo(() => fetchedTasks || [], [fetchedTasks]);
 
     useEffect(() => {
         return () => {
@@ -73,33 +75,24 @@ export default function SchedulerPage() {
     }, []);
 
     useEffect(() => {
-        if (tasks && Array.isArray(tasks) && tasks.length > 0) {
+        if (tasks.length > 0) {
             tasks.forEach(scheduleNotificationsForTask);
         }
     }, [tasks]);
 
 
     const dailyTasks = useMemo(() => {
-        if (!date || !tasks || !Array.isArray(tasks)) return [];
+        if (!date || !tasks) return [];
         const selectedDateStr = format(date, 'yyyy-MM-dd');
         return tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr).sort((a,b) => a.time.localeCompare(b.time));
     }, [tasks, date]);
 
-    const historyTasks = useMemo(() => {
-        if (!tasks || !Array.isArray(tasks)) return [];
-        const today = startOfDay(new Date());
-        return tasks.filter(t => {
-            if (!t.date) return false;
-            return isBefore(startOfDay(t.date.toDate()), today);
-        }).sort((a, b) => b.date.toMillis() - a.date.toMillis() || b.time.localeCompare(a.time));
-    }, [tasks]);
-
     const tickerItems = useMemo(() => {
         if (isLoading) return ["Synchronizing schedule..."];
-        if (!tasks || !Array.isArray(tasks) || tasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
-        
         const todayStr = format(new Date(), 'yyyy-MM-dd');
-        const todayTasks = tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
+        
+        // Safety: ensure tasks is handled as array before filter
+        const todayTasks = (tasks || []).filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
         
         if (todayTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
         return todayTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
@@ -141,10 +134,21 @@ export default function SchedulerPage() {
         taskTimeouts.set(task.id, timeoutIds);
     }
 
+    const validateDateInput = (d: Date | undefined): boolean => {
+        if (!d) return false;
+        const now = startOfDay(new Date());
+        return !isBefore(startOfDay(d), now);
+    };
+
     const handleAddTask = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!date || !taskTitle || !taskTime || !tasksCollectionRef) {
             toast({ variant: 'destructive', title: 'Missing Info' });
+            return;
+        }
+
+        if (!validateDateInput(date)) {
+            toast({ variant: 'destructive', title: 'Invalid Date', description: 'Cannot schedule tasks in the past.' });
             return;
         }
 
@@ -162,7 +166,7 @@ export default function SchedulerPage() {
             reminderInterval,
         };
 
-        addDocumentNonBlocking(tasksCollectionRef, newTask);
+        await addDocumentNonBlocking(tasksCollectionRef, newTask);
         setTaskTitle('');
         setTaskTime('');
         toast({ title: 'Task Logged' });

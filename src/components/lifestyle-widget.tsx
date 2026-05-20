@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -17,7 +18,8 @@ import {
   Cloud,
   Zap,
   ChevronRight,
-  Info
+  Info,
+  Briefcase
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -65,6 +67,13 @@ export function LifestyleWidget() {
         <div className="p-4 space-y-2">
           <div className="grid gap-2">
             <ToolLink 
+              href="/lifestyle/business-progress" 
+              icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
+              label="Business" 
+              desc="Collaboration & Progress"
+              color="bg-indigo-50"
+            />
+            <ToolLink 
               href="/lifestyle/budgeting" 
               icon={<Wallet className="h-5 w-5 text-green-600" />} 
               label="Budgeting" 
@@ -104,9 +113,9 @@ export function LifestyleWidget() {
                         </div>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-2">
+                        <HelpSnippet icon={<Briefcase />} title="Business" text="Collaborative progress tracking with team roles." />
                         <HelpSnippet icon={<Wallet />} title="Finance" text="Log entries in USD/TZS. Conversions are high-precision." />
                         <HelpSnippet icon={<CalendarCheck2 />} title="Scheduler" text="Syncs tasks to notes. Set Alarms for critical items." />
-                        <HelpSnippet icon={<LayoutList />} title="Strategy" text="Track vision phases with live progress audits." />
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
