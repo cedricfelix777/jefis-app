@@ -45,11 +45,11 @@ export const metadata: Metadata = {
     default: 'Jefis | Digital Lifestyle Ecosystem',
     template: '%s | Jefis'
   },
-  description: 'Jefis is an all-in-one digital ecosystem for commerce, social interaction, gaming, and lifestyle management across East Africa.',
+  description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
   manifest: '/manifest.json',
   openGraph: {
     title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'The premier African digital lifestyle platform for commerce, social interaction, and high-performance gaming.',
+    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
     url: 'https://jefis.app',
     siteName: 'Jefis',
     images: [
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'The premier African digital lifestyle platform.',
+    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
     images: ['https://picsum.photos/seed/jefis-og/1200/630'],
   },
   appleWebApp: {
