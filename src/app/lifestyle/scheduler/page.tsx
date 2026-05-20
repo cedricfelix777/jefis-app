@@ -61,8 +61,9 @@ export default function SchedulerPage() {
         return collection(firestore, 'users', uid, 'tasks');
     }, [firestore, user]);
     
-    // Safety: Default to empty array
-    const { data: tasks = [], isLoading } = useCollection<Task>(tasksCollectionRef);
+    const { data, isLoading } = useCollection<Task>(tasksCollectionRef);
+    // Explicit fallback to ensure tasks is never null
+    const tasks = data || [];
 
     useEffect(() => {
         return () => {
@@ -72,7 +73,7 @@ export default function SchedulerPage() {
     }, []);
 
     useEffect(() => {
-        if (tasks && Array.isArray(tasks)) {
+        if (tasks && Array.isArray(tasks) && tasks.length > 0) {
             tasks.forEach(scheduleNotificationsForTask);
         }
     }, [tasks]);
@@ -93,15 +94,16 @@ export default function SchedulerPage() {
         }).sort((a, b) => b.date.toMillis() - a.date.toMillis() || b.time.localeCompare(a.time));
     }, [tasks]);
 
-    // Safety: Optional chaining and fallback to empty array
     const tickerItems = useMemo(() => {
-        if (!tasks || !Array.isArray(tasks)) return ["Synchronizing schedule..."];
+        if (isLoading) return ["Synchronizing schedule..."];
+        if (!tasks || !Array.isArray(tasks) || tasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
+        
         const todayStr = format(new Date(), 'yyyy-MM-dd');
-        const todayTasks = tasks?.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr) || [];
+        const todayTasks = tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
         
         if (todayTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
         return todayTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
-    }, [tasks]);
+    }, [tasks, isLoading]);
 
     const scheduleNotificationsForTask = (task: Task) => {
         if (taskTimeouts.has(task.id)) {
@@ -166,10 +168,6 @@ export default function SchedulerPage() {
         toast({ title: 'Task Logged' });
     };
 
-    /**
-     * MANUAL OPERATION: Manual Scan for Suggestions
-     * Instead of automatic triggers, the user manually checks for note/budget bridges.
-     */
     const handleManualSyncAudit = () => {
         if (!dailyTasks || dailyTasks.length === 0) {
             toast({ title: "Audit Complete", description: "No bridgeable tasks found for the selected day." });
@@ -180,7 +178,6 @@ export default function SchedulerPage() {
         dailyTasks.forEach(task => {
             const title = task.title.toLowerCase();
             
-            // Note logic
             if (['meeting', 'plan', 'study', 'discuss'].some(k => title.includes(k))) {
                 suggestionsFound++;
                 toast({
@@ -195,7 +192,6 @@ export default function SchedulerPage() {
                 });
             }
 
-            // Budget logic
             if (['buy', 'pay', 'market', 'shopping', 'flight'].some(k => title.includes(k))) {
                 suggestionsFound++;
                 toast({
@@ -225,7 +221,6 @@ export default function SchedulerPage() {
 
   if (!mounted) return null;
 
-  // Global Loading State Check
   if (isLoading && tasks.length === 0) {
       return (
           <div className="h-screen flex flex-col items-center justify-center gap-4">
