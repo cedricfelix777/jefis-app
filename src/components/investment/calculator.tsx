@@ -108,27 +108,42 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                     </CardHeader>
                     <CardContent className="p-10 space-y-8">
                         <div className="space-y-3">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Title</Label>
+                            <div className="space-y-1">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Title</Label>
+                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">A unique name for your project. This helps you identify and compare different business visions in your archive.</p>
+                            </div>
                             <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Mwanza Expansion Project" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                         </div>
                         
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
                             <div className="space-y-3">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Initial Capital (TZS)</Label>
+                                <div className="space-y-1">
+                                    <Label className="text-[10px] font-black uppercase opacity-60">Initial Capital (TZS)</Label>
+                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Total upfront cost. Sum up equipment, rent deposits, and starting stock.</p>
+                                </div>
                                 <Input type="number" value={initialInvestment} onChange={e => setInitialInvestment(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                             <div className="space-y-3">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Hurdle Rate (%)</Label>
+                                <div className="space-y-1">
+                                    <Label className="text-[10px] font-black uppercase opacity-60">Hurdle Rate (%)</Label>
+                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Minimum profit % needed. Usually matches bank interest or desired margin.</p>
+                                </div>
                                 <Input type="number" value={discountRate} onChange={e => setDiscountRate(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                             <div className="space-y-3">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Horizon (Years)</Label>
+                                <div className="space-y-1">
+                                    <Label className="text-[10px] font-black uppercase opacity-60">Horizon (Years)</Label>
+                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Lifespan of the project. Most business plans use 3 to 5 years.</p>
+                                </div>
                                 <Input type="number" value={years} onChange={e => setYears(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                         </div>
 
                         <div className="pt-6 border-t border-dashed">
-                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 mb-6 block">Projected Cash Flow Timeline</Label>
+                             <div className="mb-6 space-y-1">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 block">Projected Cash Flow Timeline</Label>
+                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">Expected net profit per year. Subtract yearly running costs from projected revenue.</p>
+                             </div>
                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                 {cashFlows.map((flow, i) => (
                                     <div key={i} className="bg-muted/20 p-3 rounded-2xl border border-dashed space-y-2">
