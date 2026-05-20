@@ -57,23 +57,30 @@ export type Review = {
 
 export type Product = {
   id: string;
-  category: string;
-  subCategory?: string;
-  brand: string;
-  model: string;
+  title: string; // Unified title field
+  category: string; // Lowercase slug
+  categorySlug: string;
+  brand?: string;
   price: number;
   currency: string;
   userId?: string;
+  sellerId?: string;
+  sellerName?: string;
   seller: Seller;
-  imageUrls: string[];
-  imageHints: string[];
-  storage: string;
+  images: string[]; // Standardized images field
+  imageHints?: string[];
+  storage?: string;
   condition: 'New' | 'Used' | 'Excellent' | 'Good' | 'Fair' | 'Needs Renovation';
   status: 'available' | 'sold-out';
-  color: string;
+  color?: string;
   description: string;
-  postedAt: string;
+  createdAt: any; // Standardized timestamp
+  postedAt?: string;
   likes: number;
+  location: {
+    city: string;
+    area: string;
+  };
   jefisTags?: JefisTag[];
   offer?: Offer | null;
   
@@ -127,11 +134,13 @@ export type SubCategory = {
 export const products: Product[] = [
   {
     id: 'p1',
-    category: 'Phone',
+    title: 'Apple iPhone 15 Pro Max',
+    category: 'phone',
+    categorySlug: 'phone',
     brand: 'Apple',
-    model: 'iPhone 15 Pro Max',
     price: 3200000,
-    currency: 'TZS',
+    currency: 'tsh',
+    location: { city: 'Dar es Salaam', area: 'Kinondoni' },
     seller: { 
       id: 's1', 
       displayName: 'Apple Center TZ', 
@@ -146,54 +155,21 @@ export const products: Product[] = [
       totalSales: 500, 
       joinedAt: '2022-01-01' 
     },
-    imageUrls: ['https://picsum.photos/seed/iphone15/800/600'],
-    imageHints: ['iphone 15'],
+    images: ['https://picsum.photos/seed/iphone15/800/600'],
     storage: '256GB',
     condition: 'New',
     status: 'available',
-    color: 'Natural Titanium',
     description: 'The latest flagship from Apple with Titanium body and A17 Pro chip.',
-    postedAt: '2024-08-01T10:00:00Z',
+    createdAt: new Date('2024-08-01T10:00:00Z'),
     likes: 150,
     offer: {
         active: true,
         discountPercent: 10,
         reason: "Flash Sale",
-        endDate: new Date(Date.now() + 1000 * 60 * 60 * 48), // 2 days
+        endDate: new Date(Date.now() + 1000 * 60 * 60 * 48),
         createdAt: new Date(),
         criteria: "First 10 buyers only"
     }
-  },
-  {
-    id: 'p2',
-    category: 'Phone',
-    brand: 'Samsung',
-    model: 'Galaxy S24 Ultra',
-    price: 1100,
-    currency: 'USD',
-    seller: { 
-      id: 's2', 
-      displayName: 'Samsung Mwanza', 
-      country: 'Tanzania',
-      location: 'Mwanza', 
-      contact: '072', 
-      avatarUrl: findImage('user-2'), 
-      avatarHint: 'woman', 
-      verifiedStatus: true, 
-      averageRating: 4.7, 
-      reviewCount: 150, 
-      totalSales: 300, 
-      joinedAt: '2023-05-10' 
-    },
-    imageUrls: ['https://picsum.photos/seed/s24/800/600'],
-    imageHints: ['samsung s24'],
-    storage: '512GB',
-    condition: 'New',
-    status: 'available',
-    color: 'Titanium Gray',
-    description: 'Experience Galaxy AI with the new S24 Ultra.',
-    postedAt: '2024-08-02T09:00:00Z',
-    likes: 95,
   }
 ];
 

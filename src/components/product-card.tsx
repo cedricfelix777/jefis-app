@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { memo } from 'react';
@@ -27,7 +26,7 @@ const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
 /**
  * @fileOverview Optimized Product Card.
- * Wrapped in React.memo to prevent expensive re-renders in infinite feeds.
+ * Synchronized with the high-fidelity 'listings' document structure.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -46,21 +45,23 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     }
   }
 
-  const imageToDisplay = product.imageUrls?.[0] || PLACEHOLDER_IMAGE;
+  // MAPPING: Use 'images' array and 'title' as per new spec
+  const imageToDisplay = product.images?.[0] || product.imageUrls?.[0] || PLACEHOLDER_IMAGE;
+  const listingTitle = product.title || product.model;
 
   return (
     <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 relative bg-card">
         <Link href={`/phones/${product.id}`} className="flex-1 flex flex-col">
             <CardHeader className="p-0 relative">
                 <div className="relative aspect-square w-full">
-                    <Image src={imageToDisplay} alt={product.model} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <Image src={imageToDisplay} alt={listingTitle} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
                     
                     <div className="absolute top-4 right-4 flex flex-col gap-2">
                         <Button variant="secondary" size="icon" className="h-9 w-9 rounded-full bg-black/40 text-white backdrop-blur-md border-none" onClick={handleSaveToggle}>
                             <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />
                         </Button>
                         <ReportButton 
-                            reportedUserId={product.userId || ''} 
+                            reportedUserId={product.userId || product.sellerId || ''} 
                             contentId={product.id} 
                             contentType="listing"
                             className="h-9 w-9 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center hover:bg-red-500/80"
@@ -77,17 +78,17 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
             <CardContent className="flex-grow p-5 space-y-4">
                 <div className="space-y-1">
                     <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
-                        <span>{product.brand}</span>
-                        <span>{product.postedAt ? <RelativeTime date={product.postedAt} /> : ''}</span>
+                        <span>{product.brand || product.category}</span>
+                        <span>{product.createdAt ? <RelativeTime date={product.createdAt} /> : (product.postedAt ? <RelativeTime date={product.postedAt} /> : '')}</span>
                     </div>
                     <CardTitle className="text-xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
-                        {product.model}
+                        {listingTitle}
                     </CardTitle>
                 </div>
 
                 <div className="flex items-center justify-between">
                     <p className="text-2xl font-black text-primary tracking-tighter">
-                        {product.currency || 'TZS'} {product.price.toLocaleString()}
+                        {product.currency?.toUpperCase() || 'TZS'} {product.price.toLocaleString()}
                     </p>
                     <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{product.condition}</Badge>
                 </div>
@@ -96,10 +97,10 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="flex items-center gap-2">
                         <Avatar className="h-7 w-7 border shadow-sm">
                             <AvatarImage src={product.seller?.avatarUrl} />
-                            <AvatarFallback className="bg-muted text-[10px] font-black italic">{product.seller?.displayName?.[0]}</AvatarFallback>
+                            <AvatarFallback className="bg-muted text-[10px] font-black italic">{(product.sellerName || product.seller?.displayName)?.[0]}</AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black tracking-tight leading-none">{product.seller?.displayName}</span>
+                            <span className="text-[10px] font-black tracking-tight leading-none">{product.sellerName || product.seller?.displayName}</span>
                             <div className="flex items-center gap-1 mt-0.5">
                                 <Star className="h-2 w-2 text-yellow-500 fill-current" />
                                 <span className="text-[8px] font-black">{product.seller?.averageRating || 'N/A'}</span>
@@ -112,7 +113,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
             <CardFooter className="p-5 pt-0">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground opacity-60">
                     <MapPin className="h-3.5 w-3.5 text-primary" />
-                    <span className="truncate">{product.seller?.location}</span>
+                    <span className="truncate">{product.location?.city || product.seller?.location}</span>
                 </div>
             </CardFooter>
         </Link>

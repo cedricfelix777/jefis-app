@@ -1,16 +1,12 @@
-
 'use client';
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ProductCard } from "@/components/product-card";
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, startAfter, getDocs, doc, getDoc } from "firebase/firestore";
-import { EventCard } from "@/components/event-card";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { useFirebase } from "@/firebase";
+import { collection, query, orderBy, limit, startAfter, getDocs } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
-import { TrendingUp, Sparkles, ArrowRight, Video, RefreshCw, Compass, Home as HomeIcon, Loader2 } from "lucide-react";
+import { Sparkles, RefreshCw, Loader2 } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
 import { RentalCard } from "@/components/rental-card";
@@ -19,14 +15,13 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 const PAGE_SIZE = 15;
 
 export default function HomeHub() {
-  const { firestore, user } = useFirebase();
+  const { firestore } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
   const [lastDoc, setLastDoc] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
-  // Persistent Cache for First Page
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache', []);
 
   const newsItems = [
@@ -42,9 +37,10 @@ export default function HomeHub() {
     else setIsFetchingMore(true);
 
     try {
+      // UNIFIED COLLECTION: Switch to 'listings'
       let q = query(
-        collection(firestore, 'phoneListings'),
-        orderBy('postedAt', 'desc'),
+        collection(firestore, 'listings'),
+        orderBy('createdAt', 'desc'),
         limit(PAGE_SIZE)
       );
 
@@ -57,7 +53,7 @@ export default function HomeHub() {
 
       if (isInitial) {
         setListings(newItems);
-        setCachedFeed(newItems); // Persist first page
+        setCachedFeed(newItems);
       } else {
         setListings(prev => [...prev, ...newItems]);
       }
@@ -78,7 +74,7 @@ export default function HomeHub() {
         setIsLoading(false);
     }
     fetchListings(true);
-  }, [firestore]); // Run once on mount
+  }, [firestore, fetchListings]);
 
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700">
@@ -90,20 +86,19 @@ export default function HomeHub() {
         <SafetyBanner />
       </div>
 
-      {/* Recommended Section (Optimized getDoc) */}
       <section className="space-y-6">
           <div className="flex items-center justify-between px-2">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary">
               <Sparkles className="h-6 w-6" />
               Ecosystem For You
             </h2>
-            <Button variant="ghost" size="sm" onClick={() => fetchListings(true)} className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all">
+            <button onClick={() => fetchListings(true)} className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center">
               <RefreshCw className="h-3 w-3" /> Refresh Feed
-            </Button>
+            </button>
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {isLoading ? (
+              {isLoading && listings.length === 0 ? (
                   [...Array(6)].map((_, i) => (
                     <div key={i} className="aspect-square rounded-[3rem] bg-muted animate-pulse" />
                   ))

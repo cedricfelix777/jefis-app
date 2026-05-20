@@ -59,7 +59,14 @@ service cloud.firestore {
       }
     }
 
-    // Marketplace & Rentals
+    // Unified Marketplace
+    match /listings/{listingId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+
+    // Legacy Marketplace
     match /phoneListings/{listingId} {
       allow read: if true;
       allow create: if isAuthenticated();
@@ -102,7 +109,7 @@ service cloud.firestore {
         allow create: if isAuthenticated();
       }
 
-      // Professional Toolbox Data (Agendas, Budgets, Goals)
+      // Professional Toolbox Data
       match /professional_data/{document=**} {
         allow read, write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
@@ -119,17 +126,25 @@ service cloud.firestore {
       }
     }
 
+    // Business Groups
+    match /business_groups/{groupId} {
+      allow read, write: if isAuthenticated();
+      match /entries/{entryId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
     // Safety & Security Reports
     match /reports/{reportId} {
       allow create: if isAuthenticated();
       allow read, update: if isAdmin();
-      allow delete: if false; // Audit logs must persist
+      allow delete: if false;
     }
 
     // Global Registry & Admin Whitelist
     match /admins/{adminId} {
       allow read: if isAuthenticated();
-      allow write: if false; // Managed via Console only
+      allow write: if false;
     }
 
     match /config/{document=**} {
@@ -140,7 +155,7 @@ service cloud.firestore {
     match /userAgreements/{userId} {
       allow read: if isOwner(userId);
       allow create: if isAuthenticated();
-      allow update: if false; // Compliance records are immutable
+      allow update: if false;
     }
 
     match /login_activity/{activityId} {
