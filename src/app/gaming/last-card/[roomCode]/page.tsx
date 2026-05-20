@@ -85,7 +85,9 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
 
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-green-950"><Loader2 className="animate-spin text-white h-12 w-12" /></div>;
     
-    if (game?.status === 'waiting') {
+    if (!game) return null; // CRITICAL: Prevent reading gameState of null
+
+    if (game.status === 'waiting') {
         return (
             <div className="min-h-screen bg-green-900 text-white flex flex-col items-center justify-center p-8 space-y-8">
                 <div className="text-center space-y-4">
@@ -135,7 +137,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                 </div>
             </header>
             
-            {/* The rest of the game view would go here, reusing the logic from the previous Last Card iteration but reading/writing to the room document */}
             <div className="flex-1 flex flex-col items-center justify-center">
                  <p className="text-muted-foreground italic">Game Engine Active. Outplay the opposition!</p>
                  {!isSolo && <GameChat roomCode={roomCode} gameType="lastcard" />}
