@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, ArrowLeft, Loader2, Wallet, Calculator, Tag, Coins, Hash } from 'lucide-react';
+import { PlusCircle, ArrowLeft, Loader2, Wallet, Calculator, Tag, Coins, Hash, ShieldCheck } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -24,7 +24,7 @@ const transactionSchema = z.object({
   currency: z.string().default('TZS'),
   category: z.string().min(1, 'Category is required'),
   type: z.enum(['income', 'expense']),
-  subdivision: z.enum(['cashInHand', 'cashAtBank', 'assets', 'other']).optional(),
+  subdivision: z.enum(['cashInHand', 'cashAtBank', 'assets', 'other'], { required_error: 'Please select a status kind.' }),
 });
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
@@ -55,11 +55,14 @@ export default function NewTransactionPage() {
       category: '',
       unitPrice: 0,
       amount: 0,
+      subdivision: 'cashInHand',
     }
   });
   
   const quantity = useWatch({ control: form.control, name: 'quantity' });
   const unitPrice = useWatch({ control: form.control, name: 'unitPrice' });
+  const entryType = useWatch({ control: form.control, name: 'type' });
+  
   const { setValue, formState: { isSubmitting } } = form;
 
   useEffect(() => {
@@ -86,7 +89,7 @@ export default function NewTransactionPage() {
             userId: user?.uid || 'guest-user',
         };
         await addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
-        toast({ title: 'Success!', description: 'Transaction saved to your budget.' });
+        toast({ title: 'Success!', description: 'Transaction saved and status updated.' });
         router.push('/lifestyle/budgeting');
     } catch (err) {
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to save transaction.' });
@@ -135,7 +138,7 @@ export default function NewTransactionPage() {
                         <Controller control={form.control} name="currency" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg">
-                                <SelectValue />
+                                    <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {CURRENCIES.map(c => (
@@ -152,14 +155,38 @@ export default function NewTransactionPage() {
                     </div>
                 </div>
 
-                <div className="space-y-3">
-                    <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Brief Description</Label>
-                    <Input {...form.register('description')} placeholder="e.g., Office Supplies / Client Payment" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg px-6" />
+                <div className="grid sm:grid-cols-2 gap-6 pt-2 border-t border-dashed">
+                    <div className="space-y-3">
+                        <Label className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                            <ShieldCheck className="h-4 w-4" /> Kind of Status
+                        </Label>
+                        <Controller control={form.control} name="subdivision" render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="cashInHand">Cash in Hand</SelectItem>
+                                    <SelectItem value="cashAtBank">Cash at Bank</SelectItem>
+                                    <SelectItem value="assets">Assets</SelectItem>
+                                    <SelectItem value="other">Other Status</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        )} />
+                        <p className="text-[10px] text-muted-foreground font-bold uppercase italic px-1">
+                            {entryType === 'income' ? 'Destination for these funds' : 'Source funds are deducted from'}
+                        </p>
+                    </div>
+
+                    <div className="space-y-3">
+                        <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Financial Category</Label>
+                        <Input {...form.register('category')} placeholder="e.g., Logistics / Sales / Personal" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold px-6" />
+                    </div>
                 </div>
 
                 <div className="space-y-3">
-                    <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Financial Category</Label>
-                    <Input {...form.register('category')} placeholder="e.g., Logistics / Sales / Personal" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold px-6" />
+                    <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Brief Description</Label>
+                    <Input {...form.register('description')} placeholder="e.g., Office Supplies / Client Payment" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg px-6" />
                 </div>
 
                 <div className="bg-primary/5 p-8 rounded-[2.5rem] border-2 border-dashed border-primary/20 space-y-8">

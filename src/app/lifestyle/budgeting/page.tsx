@@ -99,19 +99,21 @@ export default function BudgetingPage() {
   }, [transactions, date, mounted]);
 
   const { income, expenses, balance, subdivisions } = useMemo(() => {
-    const incomeT = dailyTransactions.filter(t => t.type === 'income');
-    const inc = incomeT.reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
+    const inc = dailyTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     const exp = dailyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
     
-    const calculateSub = (sub: string) => incomeT
+    const calculateSubValue = (sub: string) => dailyTransactions
         .filter(t => t.subdivision === sub || (sub === 'other' && !t.subdivision))
-        .reduce((sum, t) => sum + convertValue(t.amount, t.currency || 'TZS', displayCurrency), 0);
+        .reduce((sum, t) => {
+            const val = convertValue(t.amount, t.currency || 'TZS', displayCurrency);
+            return t.type === 'income' ? sum + val : sum - val;
+        }, 0);
 
     const subs = {
-        cashInHand: calculateSub('cashInHand'),
-        cashAtBank: calculateSub('cashAtBank'),
-        assets: calculateSub('assets'),
-        other: calculateSub('other'),
+        cashInHand: calculateSubValue('cashInHand'),
+        cashAtBank: calculateSubValue('cashAtBank'),
+        assets: calculateSubValue('assets'),
+        other: calculateSubValue('other'),
     };
     return { income: inc, expenses: exp, balance: inc - exp, subdivisions: subs };
   }, [dailyTransactions, displayCurrency, mounted]);
@@ -262,13 +264,13 @@ export default function BudgetingPage() {
           <div className="px-10 border-t pt-8">
             <div className="flex items-center gap-2 mb-6">
                 <Activity className="h-4 w-4 text-primary" />
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Available Financial Status</h3>
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Daily Reduction Adjustment</h3>
             </div>
             <div className="pb-10 grid grid-cols-2 lg:grid-cols-4 gap-6 bg-muted/5 backdrop-blur-sm">
-                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">CASH</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashInHand)}</span></div>
-                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">BANK</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.cashAtBank)}</span></div>
-                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">ASSETS</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.assets)}</span></div>
-                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">OTHER</span><span className="text-sm font-bold text-blue-600 truncate">{formatCurrency(subdivisions.other)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">CASH</span><span className={cn("text-sm font-bold truncate", subdivisions.cashInHand >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(subdivisions.cashInHand)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">BANK</span><span className={cn("text-sm font-bold truncate", subdivisions.cashAtBank >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(subdivisions.cashAtBank)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">ASSETS</span><span className={cn("text-sm font-bold truncate", subdivisions.assets >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(subdivisions.assets)}</span></div>
+                <div className="flex flex-col"><span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">OTHER</span><span className={cn("text-sm font-bold truncate", subdivisions.other >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(subdivisions.other)}</span></div>
             </div>
           </div>
         </Card>
@@ -286,7 +288,6 @@ export default function BudgetingPage() {
         </Card>
       </div>
 
-      {/* Graphical Illustrations Section */}
       <section className="space-y-6">
           <div className="flex items-center gap-3 px-2">
               <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
@@ -310,7 +311,6 @@ export default function BudgetingPage() {
 
               <TabsContent value="trends" className="space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      {/* Daily Line Chart */}
                       <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
                           <CardHeader className="bg-primary/5 p-6 border-b">
                               <CardTitle className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -336,7 +336,6 @@ export default function BudgetingPage() {
                           </CardContent>
                       </Card>
 
-                      {/* Monthly Line Chart */}
                       <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
                           <CardHeader className="bg-primary/5 p-6 border-b">
                               <CardTitle className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -363,7 +362,6 @@ export default function BudgetingPage() {
 
               <TabsContent value="proportions" className="space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      {/* Income Proportions Pie */}
                       <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
                           <CardHeader className="bg-green-50 p-6 border-b">
                               <CardTitle className="text-sm font-black uppercase tracking-widest text-green-700 flex items-center gap-2">
@@ -381,7 +379,7 @@ export default function BudgetingPage() {
                                               paddingAngle={5}
                                               dataKey="value"
                                           >
-                                              {analyticsData?.incomePie.map((entry, index) => (
+                                              {analyticsData?.incomePie.map((entry: any, index: number) => (
                                                   <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                                               ))}
                                           </Pie>
@@ -390,7 +388,7 @@ export default function BudgetingPage() {
                                   </ResponsiveContainer>
                               </div>
                               <div className="flex-1 space-y-3 w-full">
-                                  {analyticsData?.incomePie.map((entry, index) => (
+                                  {analyticsData?.incomePie.map((entry: any, index: number) => (
                                       <div key={index} className="flex items-center justify-between text-xs font-bold border-b border-dashed pb-2">
                                           <div className="flex items-center gap-2">
                                               <div className="h-3 w-3 rounded-full" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
@@ -407,7 +405,6 @@ export default function BudgetingPage() {
                           </CardContent>
                       </Card>
 
-                      {/* Expenditure Proportions Pie */}
                       <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
                           <CardHeader className="bg-red-50 p-6 border-b">
                               <CardTitle className="text-sm font-black uppercase tracking-widest text-red-700 flex items-center gap-2">
@@ -425,7 +422,7 @@ export default function BudgetingPage() {
                                               paddingAngle={5}
                                               dataKey="value"
                                           >
-                                              {analyticsData?.expensePie.map((entry, index) => (
+                                              {analyticsData?.expensePie.map((entry: any, index: number) => (
                                                   <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                                               ))}
                                           </Pie>
@@ -434,7 +431,7 @@ export default function BudgetingPage() {
                                   </ResponsiveContainer>
                               </div>
                               <div className="flex-1 space-y-3 w-full">
-                                  {analyticsData?.expensePie.map((entry, index) => (
+                                  {analyticsData?.expensePie.map((entry: any, index: number) => (
                                       <div key={index} className="flex items-center justify-between text-xs font-bold border-b border-dashed pb-2">
                                           <div className="flex items-center gap-2">
                                               <div className="h-3 w-3 rounded-full" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
@@ -462,7 +459,7 @@ export default function BudgetingPage() {
         </CardHeader>
         <CardContent className="p-0">
             <Table>
-                <TableHeader><TableRow className="bg-muted/10 border-none"><TableHead className="py-6 pl-10 uppercase text-[10px] font-black tracking-widest">Description</TableHead><TableHead className="uppercase text-[10px] font-black tracking-widest">Category</TableHead><TableHead className="text-right uppercase text-[10px] font-black tracking-widest">Native Value</TableHead><TableHead className="text-right pr-10 uppercase text-[10px] font-black tracking-widest">In {displayCurrency}</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow className="bg-muted/10 border-none"><TableHead className="py-6 pl-10 uppercase text-[10px] font-black tracking-widest">Description</TableHead><TableHead className="uppercase text-[10px] font-black tracking-widest">Category/Kind</TableHead><TableHead className="text-right uppercase text-[10px] font-black tracking-widest">Native Value</TableHead><TableHead className="text-right pr-10 uppercase text-[10px] font-black tracking-widest">In {displayCurrency}</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                 <TableBody>
                     {isLoading ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-48 italic font-bold">Synchronizing Ledger...</TableCell></TableRow> : dailyTransactions.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-64 flex flex-col items-center justify-center gap-4">
                         <Wallet className="h-10 w-10 opacity-10" />
@@ -476,7 +473,12 @@ export default function BudgetingPage() {
                                     <span className="text-[10px] font-black uppercase text-muted-foreground opacity-40 italic">Transaction ID: {t.id.substring(0, 8)}</span>
                                 </div>
                             </TableCell>
-                            <TableCell><span className="text-[10px] font-black uppercase tracking-widest bg-muted/40 px-3 py-1 rounded-full border">{t.category}</span></TableCell>
+                            <TableCell>
+                                <div className="flex flex-col gap-1">
+                                    <span className="text-[10px] font-black uppercase tracking-widest bg-muted/40 px-3 py-1 rounded-full border w-fit">{t.category}</span>
+                                    <span className="text-[8px] font-bold uppercase text-primary/60 px-3 italic">{t.subdivision?.replace('cashInHand', 'Cash').replace('cashAtBank', 'Bank')}</span>
+                                </div>
+                            </TableCell>
                             <TableCell className="text-right font-mono text-xs opacity-60 italic">{formatCurrency(t.amount, t.currency || 'TZS')}</TableCell>
                             <TableCell className={cn("text-right font-black text-xl pr-10 italic tracking-tighter", t.type === 'income' ? 'text-green-600' : 'text-red-500')}>
                                 {t.type === 'income' ? '+' : '-'}{formatCurrency(convertValue(t.amount, t.currency || 'TZS', displayCurrency))}
