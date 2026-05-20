@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
@@ -15,12 +14,17 @@ interface State {
   hasError: boolean;
 }
 
+/**
+ * @fileOverview Global Error Boundary for Jefis Ecosystem.
+ * Captures runtime crashes and provides a graceful recovery UI.
+ */
 export class GlobalErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false
   };
 
   public static getDerivedStateFromError(_: Error): State {
+    // Update state so the next render will show the fallback UI.
     return { hasError: true };
   }
 
@@ -57,6 +61,6 @@ export class GlobalErrorBoundary extends Component<Props, State> {
       );
     }
 
-    return this.children;
+    return this.props.children;
   }
 }

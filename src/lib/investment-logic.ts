@@ -1,6 +1,7 @@
 import { CashFlow } from './types/investment';
 
 /**
+ * @fileOverview High-precision financial formulas for Investment Appraisal.
  * NPV = SUM(Cash Flow / (1 + r)^t) - Initial Investment
  */
 export function calculateNPV(initialInvestment: number, discountRate: number, cashFlows: CashFlow[]): number {
@@ -48,6 +49,8 @@ export function calculatePaybackPeriod(initialInvestment: number, cashFlows: Cas
     if (cumulative >= initialInvestment) {
       const yearBefore = cashFlows[i].year - 1;
       const unrecovered = initialInvestment - prevCumulative;
+      // If cash flow in that year is 0, we treat it as infinite payback for that segment
+      if (cashFlows[i].amount === 0) return -1;
       return yearBefore + (unrecovered / cashFlows[i].amount);
     }
   }
@@ -69,20 +72,22 @@ export function calculatePI(initialInvestment: number, discountRate: number, cas
  * Manual Interpretation Engine
  * Provides deterministic comments based on calculation results.
  */
-export function getManualSuggestions(results: any, discountRate: number): string[] {
+export function getManualSuggestions(results: { npv: number; irr: number; pi: number; payback: number }, discountRate: number): string[] {
     const suggestions: string[] = [];
     
-    if (results.npv > 0) suggestions.push("NPV is positive, investment increases wealth.");
-    else if (results.npv < 0) suggestions.push("NPV is negative, investment may destroy value.");
+    if (results.npv > 0) suggestions.push("NPV is positive, investment increases wealth. ✅");
+    else if (results.npv < 0) suggestions.push("NPV is negative, investment may destroy value. ❌");
+    else suggestions.push("NPV is zero, project is at break-even.");
     
-    if (results.irr > discountRate) suggestions.push("IRR exceeds discount rate, recommend accept.");
-    else suggestions.push("IRR is below hurdle rate, review risk premium.");
+    if (results.irr > discountRate) suggestions.push("IRR exceeds hurdle rate, recommend accept based on return. ✨");
+    else if (results.irr < discountRate) suggestions.push("IRR is below hurdle rate, review risk premium. ⚠️");
 
-    if (results.pi > 1) suggestions.push("PI > 1, good capital efficiency.");
-    else suggestions.push("PI < 1, poor capital allocation efficiency.");
+    if (results.pi > 1) suggestions.push("PI > 1, good capital efficiency relative to investment cost.");
+    else if (results.pi < 1) suggestions.push("PI < 1, poor capital allocation efficiency.");
 
-    if (results.payback > 0 && results.payback <= 3) suggestions.push("Payback period within acceptable range.");
+    if (results.payback > 0 && results.payback <= 3) suggestions.push("Payback period within acceptable short-term range.");
     else if (results.payback > 3) suggestions.push("Extended payback period, liquidity risk potential.");
+    else if (results.payback === -1) suggestions.push("Investment is not recovered within the projected timeline.");
 
     return suggestions;
 }
