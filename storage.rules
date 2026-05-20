@@ -9,23 +9,17 @@ service firebase.storage {
 
     function isValidImage() {
       return request.resource.contentType.matches('image/.*') 
-             && request.resource.size < 7 * 1024 * 1024; // 7MB
+             && request.resource.size < 7 * 1024 * 1024;
     }
 
     function isValidVideo() {
       return request.resource.contentType.matches('video/.*') 
-             && request.resource.size < 50 * 1024 * 1024; // 50MB
+             && request.resource.size < 50 * 1024 * 1024;
     }
 
-    // User Media
     match /avatars/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
-    }
-
-    match /uploads/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isAuthenticated() && request.auth.uid == userId && (isValidImage() || isValidVideo());
     }
 
     match /social_posts/{userId}/{allPaths=**} {
@@ -41,6 +35,11 @@ service firebase.storage {
     match /chatroom_media/{roomId}/{allPaths=**} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && isValidImage();
+    }
+    
+    match /uploads/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId;
     }
   }
 }

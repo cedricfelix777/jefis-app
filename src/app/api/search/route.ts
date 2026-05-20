@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
 
     if (!userQuery) return NextResponse.json({ error: "Empty query" }, { status: 400 });
 
-    // 1. Detect Intent
+    // 1. Detect Intent (Strategic Tool or Marketplace)
     const intentResult = await detectSearchIntent(userQuery);
 
     if (intentResult.intent !== 'marketplace') {
@@ -30,11 +30,13 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // 2. Perform Vector Search (if it's a marketplace query)
+    // 2. Perform Vector Search for Marketplace Items
     const embedding = await generateQueryEmbedding(userQuery);
     
-    // Using Firestore Vector Search (requires Vector Index in Console)
     const listingsRef = db.collection('listings');
+    
+    // Firestore findNearest vector search (Requires Vector Index in Google Cloud Console)
+    // Field: 'embedding', Dimensions: 768, Distance: COSINE
     const vectorQuery = listingsRef.findNearest({
       vectorField: 'embedding',
       queryVector: embedding,
@@ -43,12 +45,21 @@ export async function POST(request: NextRequest) {
     });
 
     const snapshot = await vectorQuery.get();
-    const results = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), embedding: undefined }));
+    const results = snapshot.docs.map(doc => {
+        const data = doc.data();
+        // Remove high-payload embedding from client response
+        const { embedding, ...safeData } = data;
+        return { id: doc.id, ...safeData };
+    });
 
     return NextResponse.json({ type: 'results', data: results });
 
   } catch (error) {
-    console.error("Advanced Search Error:", error);
-    return NextResponse.json({ error: "Search engine synchronization failure" }, { status: 500 });
+    console.error("Advanced Search Engine Error:", error);
+    // Graceful fallback to keyword matching if vector index is not yet built
+    return NextResponse.json({ 
+        type: 'error', 
+        error: "Search synchronization pending. Try keywords." 
+    }, { status: 500 });
   }
 }

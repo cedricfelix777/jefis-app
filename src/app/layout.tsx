@@ -47,36 +47,6 @@ export const metadata: Metadata = {
   },
   description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
   manifest: '/manifest.json',
-  openGraph: {
-    title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
-    url: 'https://jefis.app',
-    siteName: 'Jefis',
-    images: [
-      {
-        url: 'https://picsum.photos/seed/jefis-og/1200/630',
-        width: 1200,
-        height: 630,
-        alt: 'Jefis Ecosystem Preview',
-      },
-    ],
-    locale: 'en_US',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
-    images: ['https://picsum.photos/seed/jefis-og/1200/630'],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'Jefis',
-  },
-  formatDetection: {
-    telephone: false,
-  },
 };
 
 export const viewport: Viewport = {

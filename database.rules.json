@@ -6,24 +6,20 @@
         ".write": "auth != null && $uid === auth.uid"
       }
     },
-    "auctions": {
-      "$auctionId": {
-        ".read": "true",
-        ".write": "auth != null"
+    "status": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && $uid === auth.uid"
       }
     },
     "games": {
       ".read": "auth != null",
       ".write": "auth != null"
     },
-    "rooms": {
-      ".read": "auth != null",
-      ".write": "auth != null"
-    },
-    "status": {
-      "$uid": {
-        ".read": "auth != null",
-        ".write": "auth != null && $uid === auth.uid"
+    "auctions": {
+      "$auctionId": {
+        ".read": "true",
+        ".write": "auth != null"
       }
     }
   }
