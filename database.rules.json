@@ -3,7 +3,7 @@
     "presence": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "$uid === auth.uid"
+        ".write": "auth != null && $uid === auth.uid"
       }
     },
     "auctions": {
@@ -19,6 +19,12 @@
     "rooms": {
       ".read": "auth != null",
       ".write": "auth != null"
+    },
+    "status": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && $uid === auth.uid"
+      }
     }
   }
 }

@@ -17,6 +17,7 @@ interface State {
 /**
  * @fileOverview Global Error Boundary for Jefis Ecosystem.
  * Captures runtime crashes and provides a graceful recovery UI.
+ * Fixed: children are correctly accessed via this.props.children.
  */
 export class GlobalErrorBoundary extends Component<Props, State> {
   public state: State = {
