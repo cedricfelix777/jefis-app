@@ -37,8 +37,4 @@ export const LEVEL_CONFIGS: Record<string, LevelConfig[]> = {
     if (id <= 20) return { id, tier: 'medium', label: 'Medium', settings: { gridSize: 5, showSolved: 0, hints: 1, timeLimit: 300 } };
     return { id, tier: 'hard', label: 'Hard', settings: { gridSize: 6, showSolved: 0, hints: 0, timeLimit: 180 } };
   }),
-  'tictactoe': Array.from({ length: 10 }, (_, i) => {
-    const id = i + 1;
-    return { id, tier: id <= 5 ? 'simple' : 'legend', label: id <= 5 ? 'Basic' : 'Master', settings: { perfect: id > 5 } };
-  }),
 };
