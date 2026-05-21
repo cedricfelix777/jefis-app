@@ -21,9 +21,10 @@ export function initializeFirebase() {
       firebaseApp = initializeApp(firebaseConfig);
     }
 
+    // CRITICAL FIX: experimentalForceLongPolling and experimentalAutoDetectLongPolling 
+    // cannot be used together. ForceLongPolling is safer for Studio connectivity.
     initializeFirestore(firebaseApp, {
       experimentalForceLongPolling: true,
-      experimentalAutoDetectLongPolling: true,
     });
 
     return getSdks(firebaseApp);
