@@ -40,14 +40,14 @@ export default function HomeHub() {
   const fetchListings = useCallback(async (isInitial = false) => {
     if (!firestore) return;
     
-    if (isInitial) {
-      setIsLoading(true);
-      setError(null);
-    } else {
-      setIsFetchingMore(true);
-    }
-
     try {
+      if (isInitial) {
+        setIsLoading(true);
+        setError(null);
+      } else {
+        setIsFetchingMore(true);
+      }
+
       const listingsRef = collection(firestore, 'listings');
       
       let q = query(
@@ -86,14 +86,11 @@ export default function HomeHub() {
       setError(null);
 
     } catch (err: any) {
-      // 1. Capture Debug Info
       console.error("Home Hub Sync Error:", err); 
-      
-      // 2. Set user-friendly error state
       let errorMsg = "Could not load marketplace listings. Please try again.";
       if (err.code === 'permission-denied') errorMsg = "Access to these listings is restricted. Sign in to sync.";
+      if (err.message?.includes('index')) errorMsg = "System optimization required. Check console to create index.";
       setError(errorMsg);
-      
       if (isInitial) setHasMore(false);
     } finally {
       setIsLoading(false);
@@ -103,14 +100,9 @@ export default function HomeHub() {
 
   useEffect(() => {
     if (firestore) {
-      // If we have cache, show it while fetching fresh nodes
-      if (cachedFeed && cachedFeed.length > 0 && listings.length === 0) {
-          setListings(cachedFeed);
-          setIsLoading(false);
-      }
       fetchListings(true);
     }
-  }, [firestore]); // Remove fetchListings from deps to prevent infinite loops
+  }, [firestore]); 
 
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700">
@@ -149,7 +141,7 @@ export default function HomeHub() {
               Consolidated Hub
             </h2>
             <button 
-              onClick={() => { localStorage.removeItem('jefis-home-cache-v2'); fetchListings(true); }} 
+              onClick={() => { fetchListings(true); }} 
               disabled={isLoading}
               className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20"
             >

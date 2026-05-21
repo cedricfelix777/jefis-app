@@ -29,7 +29,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
     const [isLoading, setIsLoading] = useState(true);
     const [copied, setCopied] = useState(false);
     
-    // myId is 'you' in solo, or actual user uid in multiplayer
     const myId = isSolo ? 'you' : (user?.uid || '');
 
     useEffect(() => {
@@ -49,7 +48,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                 setIsLoading(false);
             },
             (error) => {
-                console.warn("Last Card listener handled an error gracefully:", error);
+                console.warn("Last Card listener error:", error);
                 setIsLoading(false);
             }
         );
@@ -71,7 +70,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
             playerHands[pid] = deck.splice(0, 5);
         });
 
-        // Ensure starter card isn't an action card
         let starterIdx = deck.findIndex(c => !['Joker', 'J', '2', '8', '7'].includes(c.rank));
         const starter = deck.splice(starterIdx === -1 ? 0 : starterIdx, 1)[0];
 
@@ -113,20 +111,16 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
         const myHand = gameState.playerHands[myId].filter((c: CardType) => c.id !== card.id);
         const newDiscard = [...gameState.discardPile, card];
         
-        // ACTION CARD LOGIC
         let nextPenalty = gameState.penaltyStack;
         if (card.rank === '2') nextPenalty += 2;
         if (card.rank === 'Joker') nextPenalty += 5;
 
-        // Skip Logic (7)
         let skipCount = 1;
         if (card.rank === '7') skipCount = 2;
 
-        // Reverse Logic (8)
         let nextDir = gameState.direction;
         if (card.rank === '8') nextDir *= -1;
 
-        // Turn Advancement
         const players = isSolo ? ['you', 'ai'] : game.playersJoined;
         const myIdx = players.indexOf(myId);
         const nextIdx = (myIdx + (nextDir * skipCount) + players.length) % players.length;
@@ -163,7 +157,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
         const drawn = newDeck.splice(0, count);
         const myHand = [...(gameState.playerHands[myId] || []), ...drawn];
 
-        // Move turn forward (no skips on draw)
         const players = isSolo ? ['you', 'ai'] : game.playersJoined;
         const myIdx = players.indexOf(myId);
         const nextIdx = (myIdx + gameState.direction + players.length) % players.length;
@@ -275,7 +268,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
             </header>
             
             <main className="flex-1 flex flex-col items-center justify-center gap-12 relative">
-                {/* Status Bar */}
                 <div className="text-center space-y-2">
                     <h3 className={cn(
                         "text-xl font-black italic uppercase tracking-tighter transition-all",
@@ -288,7 +280,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     </div>
                 </div>
 
-                {/* Discard Pile */}
                 <div className="relative group">
                     <div className="absolute inset-0 bg-yellow-400/20 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     <div className={cn(
@@ -303,7 +294,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     </div>
                 </div>
 
-                {/* Player Hand */}
                 <div className="fixed bottom-32 left-0 right-0 flex justify-center px-4 overflow-x-auto pb-4 scrollbar-hide">
                     <div className="flex -space-x-10">
                         {myHand.map((card: CardType, i: number) => (
@@ -332,9 +322,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                 
                 <div className="flex gap-4">
                     {!isSolo && <GameChat roomCode={roomCode} gameType="lastcard" />}
-                    <Button variant="ghost" size="icon" className="h-14 w-14 rounded-2xl bg-white/5 text-white border border-white/5">
-                        <Settings2 className="h-6 w-6" />
-                    </Button>
                 </div>
             </footer>
 

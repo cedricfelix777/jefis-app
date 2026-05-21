@@ -63,7 +63,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
                 if (snapshot.exists()) {
                     const data = snapshot.data();
-                    // FIX: Firestore uses .data(), not .val()
                     if (!data.boardState || data.boardState.length === 0) {
                         setGame({ ...data, board: initializeBoard(), turn: 1 });
                     } else {
@@ -88,61 +87,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
     }, [firestore, roomCode, isSolo, user, router]);
 
-    useEffect(() => {
-        if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
-            const aiTimeout = setTimeout(() => handleAiMove(), 400);
-            return () => clearTimeout(aiTimeout);
-        }
-    }, [isSolo, localGame?.turn, localGame?.status]);
-
-    const handleAiMove = useCallback(() => {
-        if (!localGame) return;
-        let currentBoard = localGame.board;
-        let move = getAiMove(currentBoard, 2, difficulty);
-        
-        if (move) {
-            executeMove(move);
-        } else {
-            audioManager.playSFX('victory');
-            setLocalGame((prev: any) => ({ ...prev, status: 'finished', winner: 'you' }));
-        }
-    }, [localGame, difficulty]);
-
-    const myRoleNum = user?.uid === activeGame?.hostId ? 1 : 2;
-    const isActuallyMyTurn = isSolo ? (localGame?.turn === 1) : (activeGame?.turn === myRoleNum);
-
-    const mustJump = activeGame?.board ? hasJumpsAvailable(activeGame.board, isSolo ? localGame?.turn : myRoleNum) : false;
-    
-    const validMoves = useMemo(() => {
-        if (!isActuallyMyTurn || selectedSquare === null || !activeGame?.board) return [];
-        return getValidMovesForPiece(activeGame.board, selectedSquare, mustJump);
-    }, [selectedSquare, activeGame, isActuallyMyTurn, mustJump]);
-
-    const handleSquareClick = (index: number) => {
-        // AUTH GUARD: Prevent crash if user is null
-        if (!user || isUserLoading) return;
-        if (!isActuallyMyTurn || activeGame?.status === 'finished') return;
-
-        const piece = activeGame.board[index];
-        const move = validMoves.find(m => m.to === index);
-
-        if (move) {
-            executeMove(move);
-            return;
-        }
-
-        if (piece && getPieceOwner(piece) === (isSolo ? 1 : myRoleNum)) {
-            audioManager.playSFX('click');
-            if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
-                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump! ⚔️" });
-                return;
-            }
-            setSelectedSquare(index);
-        } else {
-            setSelectedSquare(null);
-        }
-    };
-
     const executeMove = async (move: Move) => {
         if (!activeGame || !activeGame.board || !user?.uid || !firestore) return;
         
@@ -162,7 +106,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             const extraJumps = getValidJumps(newBoard, move.to);
             if (extraJumps.length > 0) {
                 multiJumpPossible = true;
-                if (isActuallyMyTurn) toast({ title: "Keep Jumping! ⚔️" });
+                if (user?.uid) toast({ title: "Keep Jumping! ⚔️" });
             }
         }
 
@@ -202,6 +146,60 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                 turn: nextTurn === 1 ? 'host' : 'guest',
                 status: nextStatus
             });
+        }
+    };
+
+    const handleAiMove = useCallback(() => {
+        if (!localGame) return;
+        let currentBoard = localGame.board;
+        let move = getAiMove(currentBoard, 2, difficulty);
+        
+        if (move) {
+            executeMove(move);
+        } else {
+            audioManager.playSFX('victory');
+            setLocalGame((prev: any) => ({ ...prev, status: 'finished', winner: 'you' }));
+        }
+    }, [localGame, difficulty, executeMove]);
+
+    useEffect(() => {
+        if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
+            const aiTimeout = setTimeout(() => handleAiMove(), 400);
+            return () => clearTimeout(aiTimeout);
+        }
+    }, [isSolo, localGame?.turn, localGame?.status, handleAiMove]);
+
+    const myRoleNum = user?.uid === activeGame?.hostId ? 1 : 2;
+    const isActuallyMyTurn = isSolo ? (localGame?.turn === 1) : (activeGame?.turn === myRoleNum);
+
+    const mustJump = activeGame?.board ? hasJumpsAvailable(activeGame.board, isSolo ? localGame?.turn : myRoleNum) : false;
+    
+    const validMoves = useMemo(() => {
+        if (!isActuallyMyTurn || selectedSquare === null || !activeGame?.board) return [];
+        return getValidMovesForPiece(activeGame.board, selectedSquare, mustJump);
+    }, [selectedSquare, activeGame, isActuallyMyTurn, mustJump]);
+
+    const handleSquareClick = (index: number) => {
+        if (!user || isUserLoading) return;
+        if (!isActuallyMyTurn || activeGame?.status === 'finished') return;
+
+        const piece = activeGame.board[index];
+        const move = validMoves.find(m => m.to === index);
+
+        if (move) {
+            executeMove(move);
+            return;
+        }
+
+        if (piece && getPieceOwner(piece) === (isSolo ? 1 : myRoleNum)) {
+            audioManager.playSFX('click');
+            if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
+                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump! ⚔️" });
+                return;
+            }
+            setSelectedSquare(index);
+        } else {
+            setSelectedSquare(null);
         }
     };
 
