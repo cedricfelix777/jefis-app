@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -30,6 +29,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { formatDistanceToNow } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const TOPICS = [
     "Politics", "Football", "Other Sports", "Gossips", "Fashion", "Movies", 
@@ -195,12 +195,12 @@ export default function ChatroomsHub() {
             </header>
 
             <Tabs value={selectedTopic} onValueChange={setSelectedTopic} className="w-full">
-                <TabsList className="flex h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-2 overflow-x-auto w-full no-scrollbar">
+                <TabsList className="flex flex-wrap h-auto p-2 bg-muted/20 rounded-[2.5rem] border-none shadow-inner mb-6 w-full gap-2">
                     {TOPICS.map(topic => (
                         <TabsTrigger 
                             key={topic} 
                             value={topic} 
-                            className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-green-600 font-black uppercase text-[10px] tracking-widest px-6 whitespace-nowrap"
+                            className="rounded-full data-[state=active]:bg-background data-[state=active]:text-green-600 font-black uppercase text-[10px] tracking-widest px-5 py-2 whitespace-nowrap shadow-sm border-2 border-transparent data-[state=active]:border-green-500/10 transition-all"
                         >
                             {topic}
                         </TabsTrigger>
