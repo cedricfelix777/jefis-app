@@ -23,6 +23,10 @@ interface ReelCardProps {
     reel: any;
 }
 
+/**
+ * @fileOverview High-fidelity Reel Card.
+ * Maintains standard 9:16 aspect ratio with object-cover video delivery.
+ */
 export function ReelCard({ reel }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
@@ -38,7 +42,6 @@ export function ReelCard({ reel }: ReelCardProps) {
     const [savedReels, setSavedReels] = useLocalStorage<string[]>('saved-reels', []);
     const isSaved = savedReels.includes(reel.id);
 
-    // DENORMALIZED STATE: Read from reel doc directly
     const liked = reel.likedBy?.includes(user?.uid);
     const comments = reel.recentComments || [];
 
@@ -112,7 +115,6 @@ export function ReelCard({ reel }: ReelCardProps) {
 
         setIsModerating(true);
         try {
-            // 1. AI Moderation Check
             const safety = await moderateContent(commentText, 'comment');
             if (!safety.isSafe) {
                 toast({ variant: 'destructive', title: "Safety Warning", description: safety.reason || "This comment violates community guidelines." });
@@ -129,7 +131,6 @@ export function ReelCard({ reel }: ReelCardProps) {
                 createdAt: new Date().toISOString()
             };
 
-            // 2. Denormalized Update (Store in array on parent doc)
             const reelRef = doc(firestore, 'reels', reel.id);
             await updateDoc(reelRef, {
                 recentComments: arrayUnion(commentObj),
@@ -161,7 +162,7 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const handleShare = (platform: string) => {
         const url = window.location.origin + '/reels?id=' + reel.id;
-        const text = `Check out this 9:16 reel from ${reel.sellerName || reel.userName} on Jefis!`;
+        const text = `Check out this reel from ${reel.sellerName || reel.userName} on Jefis!`;
         
         switch (platform) {
             case 'copy':
@@ -226,7 +227,7 @@ export function ReelCard({ reel }: ReelCardProps) {
             </div>
 
             <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10 pointer-events-none">
-                <div className="flex flex-col gap-3 max-w-[85%] pointer-events-auto">
+                <div className="flex flex-col gap-3 max-w-[85%] pointer-events-auto pb-4">
                     <Link href={`/profile/${reel.userId}`} className="flex items-center gap-3 w-fit group">
                         <Avatar className="h-12 w-12 border-2 border-primary shadow-lg">
                             <AvatarImage src={sellerAvatar} />
@@ -342,7 +343,7 @@ export function ReelCard({ reel }: ReelCardProps) {
                 </div>
             )}
 
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 z-30">
+            <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/10 z-30">
                 <div className="h-full bg-primary transition-all duration-100" style={{ width: `${progress}%` }} />
             </div>
         </div>
