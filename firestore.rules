@@ -32,6 +32,12 @@ service cloud.firestore {
       }
     }
 
+    // Legacy Marketplace Support
+    match /phoneListings/{listingId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
     // Social Content (Denormalized)
     match /socialPosts/{postId} {
       allow read: if true;
@@ -53,6 +59,23 @@ service cloud.firestore {
         || isAdmin()
       );
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Community Discussions
+    match /chatrooms/{roomId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      
+      match /messages/{messageId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+        
+        match /reactions/{userId} {
+          allow read: if true;
+          allow write: if isOwner(userId);
+        }
+      }
     }
 
     // Profiles & Relationships
@@ -92,6 +115,7 @@ service cloud.firestore {
     match /config/{document=**} { allow read: if true; allow write: if isAdmin(); }
     match /admins/{userId} { allow read: if isAuthenticated(); allow write: if false; }
     match /login_activity/{id} { allow create: if true; allow read: if isAdmin(); }
+    match /moderation/{document=**} { allow read, write: if isAdmin(); }
     
     match /quotationRequests/{reqId} { 
       allow read: if isAuthenticated() && (request.auth.uid == resource.data.requesterId || request.auth.uid == resource.data.posterId);
