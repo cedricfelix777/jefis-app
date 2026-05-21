@@ -5,12 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { 
     Gamepad2, 
     ArrowRight, 
-    Scissors, 
-    Hash, 
     Zap, 
     Brain, 
     Layers, 
-    Target, 
     Grid3X3, 
     Settings2, 
     Volume2, 
@@ -79,13 +76,17 @@ export default function GamingZoneHub() {
     const games = [
         { id: 'swap-puzzle', title: 'Swap Puzzle', description: 'Reconstruct fragmented images in a high-speed logic race.', icon: Puzzle, href: '/gaming/swap-puzzle', color: 'text-primary', bg: 'bg-primary/5', border: 'border-primary/20', isNew: true },
         { id: 'checkers', title: 'Classic Checkers', description: 'Battle for the board in this high-stakes strategy game with local AI.', icon: Grid3X3, href: '/gaming/checkers', color: 'text-red-500', bg: 'bg-red-500/5', border: 'border-red-500/20' },
-        { id: 'logo-crush', title: 'Logo Crush', description: 'Match Jefis ecosystem icons in this local high-speed bubble challenge.', icon: Target, href: '/gaming/logo-crush', color: 'text-indigo-500', bg: 'bg-indigo-500/5', border: 'border-indigo-500/20' },
         { id: 'last-card', title: 'Last Card', description: 'Tactical card battle. Offline solo play against Estel logic.', icon: Layers, href: '/gaming/last-card', color: 'text-emerald-500', bg: 'bg-emerald-500/5', border: 'border-emerald-500/20' },
         { id: 'pattern-recall', title: 'Pattern Recall', description: 'Test your focus. Local compute ensures zero-lag flash sequence.', icon: Brain, href: '/gaming/memory', color: 'text-pink-500', bg: 'bg-pink-500/5', border: 'border-pink-500/20' },
         { id: 'circuit', title: 'Circuit Connect', description: 'Rotate terminals locally to restore power. 100 levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
-        { id: 'rps', title: 'Rock Paper Scissors', description: 'Real-time or local challenge. Tactical intuition.', icon: Scissors, href: '/gaming/rps', color: 'text-amber-500', bg: 'bg-amber-500/5', border: 'border-amber-500/20' },
         { id: 'tictactoe', title: 'X and O', description: 'Conquer city levels against optimized local minimax AI.', icon: Hash, href: '/gaming/tictactoe', color: 'text-blue-500', bg: 'bg-blue-500/5', border: 'border-blue-500/20' }
     ];
+
+    const Hash = ({ className }: { className?: string }) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+            <line x1="4" y1="9" x2="20" y2="9" /><line x1="4" y1="15" x2="20" y2="15" /><line x1="10" y1="3" x2="8" y2="21" /><line x1="16" y1="3" x2="14" y2="21" />
+        </svg>
+    );
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-24 space-y-12">
@@ -155,7 +156,7 @@ export default function GamingZoneHub() {
                 <div className="absolute top-0 right-0 p-12 opacity-5 rotate-12 transition-transform group-hover:scale-110"><Zap className="h-48 w-48 text-primary" /></div>
                 <div className="relative z-10 max-w-lg space-y-6">
                     <div className="bg-primary/20 text-primary px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-2">
-                        <Sparkles className="h-3 w-3" /> System Optimized
+                        <span className="animate-pulse">✨</span> System Optimized
                     </div>
                     <h2 className="text-5xl font-black italic uppercase tracking-tighter leading-none">Local Engine 2.0</h2>
                     <p className="text-lg text-white/60 font-medium leading-relaxed italic">

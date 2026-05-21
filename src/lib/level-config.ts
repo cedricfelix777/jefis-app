@@ -37,18 +37,8 @@ export const LEVEL_CONFIGS: Record<string, LevelConfig[]> = {
     if (id <= 20) return { id, tier: 'medium', label: 'Medium', settings: { gridSize: 5, showSolved: 0, hints: 1, timeLimit: 300 } };
     return { id, tier: 'hard', label: 'Hard', settings: { gridSize: 6, showSolved: 0, hints: 0, timeLimit: 180 } };
   }),
-  'logo-crush': Array.from({ length: 30 }, (_, i) => {
-    const id = i + 1;
-    if (id <= 10) return { id, tier: 'simple', label: 'Simple', settings: { gridSize: 4, timeLimit: 10 } };
-    if (id <= 20) return { id, tier: 'medium', label: 'Medium', settings: { gridSize: 5, timeLimit: 6 } };
-    return { id, tier: 'hard', label: 'Hard', settings: { gridSize: 6, timeLimit: 3 } };
-  }),
   'tictactoe': Array.from({ length: 10 }, (_, i) => {
     const id = i + 1;
     return { id, tier: id <= 5 ? 'simple' : 'legend', label: id <= 5 ? 'Basic' : 'Master', settings: { perfect: id > 5 } };
-  }),
-  'rps': Array.from({ length: 10 }, (_, i) => {
-    const id = i + 1;
-    return { id, tier: id <= 5 ? 'simple' : 'hard', label: id <= 5 ? 'Bo3' : 'Bo5', settings: { target: id <= 5 ? 2 : 3 } };
   }),
 };
