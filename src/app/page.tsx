@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, startAfter, getDocs } from "firebase/firestore";
+import { collection, query, orderBy, limit, startAfter, getDocs, FirestoreError } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
 import { Sparkles, RefreshCw, Loader2, AlertCircle } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
@@ -45,6 +46,7 @@ export default function HomeHub() {
 
     try {
       const listingsRef = collection(firestore, 'listings');
+      
       let q = query(
         listingsRef,
         orderBy('createdAt', 'desc'),
@@ -57,7 +59,7 @@ export default function HomeHub() {
 
       const snapshot = await getDocs(q);
       
-      if (snapshot.empty) {
+      if (!snapshot || snapshot.empty) {
         if (isInitial) {
           setListings([]);
           setCachedFeed([]);
@@ -81,12 +83,13 @@ export default function HomeHub() {
       setHasMore(snapshot.docs.length === PAGE_SIZE);
       setError(null);
     } catch (err: any) {
-      console.error("Listing fetch error:", err);
-      if (err.code === 'permission-denied') {
-        setError("Access restricted. Please verify your ecosystem identity.");
-      } else {
-        setError("Connection interrupted. Synchronizing with ecosystem archives...");
+      console.error("HomeHub Sync Error:", err);
+      let errorMsg = "Ecosystem synchronization pending. Please check your network coordinate.";
+      if ((err as FirestoreError).code === 'permission-denied') {
+        errorMsg = "Access restricted. Your identity is being verified.";
       }
+      setError(errorMsg);
+      if (isInitial) setHasMore(false);
     } finally {
       setIsLoading(false);
       setIsFetchingMore(false);
@@ -94,7 +97,7 @@ export default function HomeHub() {
   }, [firestore, lastDoc, setCachedFeed]);
 
   useEffect(() => {
-    if (cachedFeed && cachedFeed.length > 0) {
+    if (cachedFeed && cachedFeed.length > 0 && listings.length === 0) {
         setListings(cachedFeed);
         setIsLoading(false);
     }
@@ -113,16 +116,19 @@ export default function HomeHub() {
 
       {error && (
         <div className="max-w-4xl mx-auto px-2 animate-in slide-in-from-top-2">
-          <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-center gap-4 text-destructive text-sm font-bold shadow-sm">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <p className="flex-1">{error}</p>
+          <div className="bg-destructive/10 border border-destructive/20 p-6 rounded-3xl flex flex-col sm:flex-row items-center gap-4 text-destructive text-sm font-bold shadow-lg">
+            <AlertCircle className="h-8 w-8 shrink-0 opacity-50" />
+            <div className="flex-1 space-y-1 text-center sm:text-left">
+                <p className="font-black uppercase tracking-widest text-[10px]">Sync Protocol Error</p>
+                <p className="italic">{error}</p>
+            </div>
             <Button 
               variant="outline" 
-              size="sm" 
+              size="lg" 
               onClick={() => fetchListings(true)} 
-              className="rounded-full border-destructive/20 bg-background hover:bg-destructive/5 h-8 px-4 font-black uppercase tracking-widest text-[10px]"
+              className="rounded-full border-destructive/20 bg-background h-12 px-8 font-black uppercase tracking-widest text-xs"
             >
-              Retry Node
+              <RefreshCw className="mr-2 h-4 w-4" /> Retry Sync
             </Button>
           </div>
         </div>
@@ -157,7 +163,7 @@ export default function HomeHub() {
 
           {!isLoading && listings.length === 0 && !error && (
             <div className="py-32 text-center opacity-30 italic font-bold uppercase text-sm tracking-widest bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
-              Frequency Silent. No listings found in this coordinate.
+              Frequency Silent. No listings found.
             </div>
           )}
 
@@ -167,7 +173,7 @@ export default function HomeHub() {
                     variant="outline" 
                     onClick={() => fetchListings(false)} 
                     disabled={isFetchingMore}
-                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg transition-transform active:scale-95"
+                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg"
                   >
                     {isFetchingMore ? <Loader2 className="animate-spin mr-2" /> : "Sync More Items"}
                   </Button>

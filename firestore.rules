@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -121,5 +122,6 @@ service cloud.firestore {
     // Gaming rooms
     match /checkers_rooms/{roomId} { allow read, write: if isAuthenticated(); }
     match /lastcard_rooms/{roomId} { allow read, write: if isAuthenticated(); }
+    match /last_card_solo/{roomId} { allow read, write: if isAuthenticated(); }
   }
 }

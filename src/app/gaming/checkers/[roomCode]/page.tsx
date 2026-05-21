@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -6,7 +7,7 @@ import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -58,8 +59,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                 turn: 1,
                 status: 'playing',
                 players: {
-                    'you': { id: 'you', name: user?.displayName || 'You', playerNum: 1 },
-                    'ai': { id: 'ai', name: `Estel AI`, playerNum: 2, isBot: true }
+                    'you': { id: 'you', name: user?.displayName || 'Member', playerNum: 1 },
+                    'ai': { id: 'ai', name: `Estel Engine`, playerNum: 2, isBot: true }
                 }
             });
             setIsLoading(false);
@@ -78,7 +79,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                 }
                 setIsLoading(false);
             }, (error) => {
-                console.warn("Checkers Firestore listener handled an error gracefully:", error);
+                console.warn("Checkers Firestore failure handled:", error);
                 setIsLoading(false);
             });
             audioManager.playBGM();
@@ -108,23 +109,23 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             executeMove(move);
         } else {
             audioManager.playSFX('victory');
-            audioManager.vibrate([100, 50, 100]);
             setLocalGame((prev: any) => ({ ...prev, status: 'finished', winner: 'you' }));
         }
     }, [localGame, difficulty]);
 
-    const me = isSolo ? activeGame?.players?.['you'] : (user?.uid === activeGame?.hostId ? { playerNum: 1 } : { playerNum: 2 });
-    const isMyTurn = activeGame?.turn === me?.playerNum;
-    const mustJump = activeGame?.board ? hasJumpsAvailable(activeGame.board, activeGame.turn) : false;
+    const myRoleNum = user?.uid === activeGame?.hostId ? 1 : 2;
+    const isActuallyMyTurn = isSolo ? (localGame?.turn === 1) : (activeGame?.turn === myRoleNum);
+
+    const mustJump = activeGame?.board ? hasJumpsAvailable(activeGame.board, isSolo ? localGame?.turn : myRoleNum) : false;
     
     const validMoves = useMemo(() => {
-        if (!isMyTurn || selectedSquare === null || !activeGame?.board) return [];
+        if (!isActuallyMyTurn || selectedSquare === null || !activeGame?.board) return [];
         return getValidMovesForPiece(activeGame.board, selectedSquare, mustJump);
-    }, [selectedSquare, activeGame, isMyTurn, mustJump]);
+    }, [selectedSquare, activeGame, isActuallyMyTurn, mustJump]);
 
     const handleSquareClick = (index: number) => {
         if (!user || isUserLoading) return;
-        if (!isMyTurn || activeGame?.status === 'finished') return;
+        if (!isActuallyMyTurn || activeGame?.status === 'finished') return;
 
         const piece = activeGame.board[index];
         const move = validMoves.find(m => m.to === index);
@@ -134,12 +135,10 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             return;
         }
 
-        if (piece && getPieceOwner(piece) === me?.playerNum) {
+        if (piece && getPieceOwner(piece) === (isSolo ? 1 : myRoleNum)) {
             audioManager.playSFX('click');
-            audioManager.vibrate(30);
             if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
-                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump!" });
-                audioManager.playSFX('error');
+                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump! ⚔️" });
                 return;
             }
             setSelectedSquare(index);
@@ -149,10 +148,10 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     };
 
     const executeMove = async (move: Move) => {
-        if (!activeGame || !activeGame.board || !user?.uid) return;
+        if (!activeGame || !activeGame.board || !user?.uid || !firestore) return;
         
         const { newBoard, promoted } = applyMove(activeGame.board, move);
-        let nextTurn = activeGame.turn;
+        let nextTurn = (isSolo ? localGame.turn : activeGame.turn);
         let nextStatus = 'playing';
         let multiJumpPossible = false;
 
@@ -161,19 +160,18 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             audioManager.vibrate(100);
         } else {
             audioManager.playSFX('click');
-            audioManager.vibrate(30);
         }
 
         if (move.captured !== undefined && !promoted) {
             const extraJumps = getValidJumps(newBoard, move.to);
             if (extraJumps.length > 0) {
                 multiJumpPossible = true;
-                if (isMyTurn) toast({ title: "Keep Jumping!" });
+                if (isActuallyMyTurn) toast({ title: "Keep Jumping! ⚔️" });
             }
         }
 
         if (!multiJumpPossible) {
-            nextTurn = activeGame.turn === 1 ? 2 : 1;
+            nextTurn = (isSolo ? localGame.turn : activeGame.turn) === 1 ? 2 : 1;
             setSelectedSquare(null);
         } else {
             setSelectedSquare(move.to);
@@ -183,7 +181,6 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         if (!hasPieces) {
             nextStatus = 'finished';
             audioManager.playSFX('victory');
-            audioManager.vibrate([100, 50, 100]);
         }
 
         const updates = {
@@ -196,14 +193,14 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
 
         if (isSolo) {
             setLocalGame((prev: any) => ({ ...prev, ...updates }));
-            if (nextStatus === 'finished' && updates.winnerId === 'me' && level && user?.uid && firestore) {
+            if (nextStatus === 'finished' && updates.winnerId === 'me' && level && user?.uid) {
                 const progressRef = doc(firestore, 'users', user.uid, 'gameProgress', 'checkers', 'soloLevels', level);
                 await setDoc(progressRef, {
                     completed: true,
                     timestamp: serverTimestamp()
                 }, { merge: true });
             }
-        } else if (firestore) {
+        } else {
             await updateDoc(doc(firestore, 'checkers_rooms', roomCode), {
                 boardState: newBoard,
                 turn: nextTurn === 1 ? 'host' : 'guest',
@@ -229,11 +226,11 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                         <Bot className="h-10 w-10" />
                     </div>
                     <div className="space-y-2">
-                        <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white">Join the Battle</h2>
-                        <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed">Please sign in to access the Jefis Gaming Zone and save your progression.</p>
+                        <h2 className="text-3xl font-black italic uppercase tracking-tighter text-white leading-none">Access Required</h2>
+                        <p className="text-xs font-bold text-muted-foreground uppercase leading-relaxed">Please sign in to access the Jefis Gaming Zone.</p>
                     </div>
-                    <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-xl" asChild>
-                        <Link href="/login">Authenticate Session</Link>
+                    <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white" asChild>
+                        <Link href="/login">Authenticate Identity</Link>
                     </Button>
                 </Card>
             </div>
@@ -249,26 +246,30 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         >
             {!isSolo && <GameChat roomCode={roomCode} gameType="checkers" />}
             
-            <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 z-10">
+            <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 z-10 sticky top-0">
                 <Button variant="ghost" onClick={() => router.push('/gaming/checkers')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Quit
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                 </Button>
                 <div className="flex flex-col items-center">
-                    <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase text-primary border border-primary/20 backdrop-blur-md">
+                    <div className="bg-primary/20 backdrop-blur-md px-6 py-2 rounded-full border border-primary/20 text-primary font-black uppercase italic tracking-tighter shadow-lg">
                         {isSolo ? `Level ${level}` : `Room: ${roomCode}`}
                     </div>
                 </div>
+                <div className="w-20" />
             </header>
 
             <main className="flex-1 flex flex-col items-center justify-center gap-8 z-10">
-                <div className="text-center space-y-2">
-                    <h2 className={cn("text-2xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-2 drop-shadow-lg", activeGame.turn === 1 ? 'text-rose-500' : 'text-yellow-400')}>
-                        {!isMyTurn && isSolo && <Bot className="h-5 w-5 animate-pulse" />}
-                        {isMyTurn ? "Your Turn" : (isSolo ? "Estel's Move" : "Opponent Turn")}
+                <div className="text-center space-y-1">
+                    <h2 className={cn(
+                        "text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3 drop-shadow-lg transition-all", 
+                        isActuallyMyTurn ? 'text-rose-500 scale-110' : 'text-yellow-400'
+                    )}>
+                        {!isActuallyMyTurn && isSolo && <Bot className="h-6 w-6 animate-pulse" />}
+                        {isActuallyMyTurn ? "Your Strategic Turn" : (isSolo ? "Estel Engine Thinking" : "Opponent Move Sequence")}
                     </h2>
                 </div>
 
-                <div className="grid grid-cols-8 gap-0 border-8 border-slate-800/80 p-1 rounded-[2rem] shadow-2xl bg-slate-900/60 backdrop-blur-md overflow-hidden" style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}>
+                <div className="grid grid-cols-8 gap-0 border-8 border-slate-800/80 p-1 rounded-[2.5rem] shadow-2xl bg-slate-900/60 backdrop-blur-md overflow-hidden" style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}>
                     {activeGame.board.map((piece: any, i: number) => {
                         const row = Math.floor(i / 8);
                         const col = i % 8;
@@ -283,27 +284,27 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                                         {piece > 2 && <Crown className="h-1/2 w-[60%] text-white/90" />}
                                     </div>
                                 )}
-                                {isValidMove && <div className="absolute h-3 w-3 rounded-full bg-green-500 opacity-50" />}
+                                {isValidMove && <div className="absolute h-3 w-3 rounded-full bg-green-500 opacity-50 animate-ping" />}
                             </div>
                         );
                     })}
                 </div>
 
-                <div className="flex items-center gap-8 bg-black/60 backdrop-blur-xl p-6 rounded-[2rem] border border-white/10 shadow-xl">
-                    <PlayerScore name="YOU" count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 1 : (user?.uid === activeGame.hostId ? 1 : 2))).length} color="bg-rose-700" />
-                    <div className="h-10 w-px bg-white/10" />
-                    <PlayerScore name={isSolo ? "AI" : "THEM"} count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 2 : (user?.uid === activeGame.hostId ? 2 : 1))).length} color="bg-yellow-400" />
+                <div className="flex items-center gap-8 bg-black/60 backdrop-blur-xl p-8 rounded-[3rem] border border-white/10 shadow-2xl">
+                    <PlayerScore name="YOU" count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 1 : myRoleNum)).length} color="bg-rose-700" />
+                    <div className="h-12 w-px bg-white/10" />
+                    <PlayerScore name={isSolo ? "AI" : "FOE"} count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 2 : (myRoleNum === 1 ? 2 : 1))).length} color="bg-yellow-400" />
                 </div>
             </main>
 
             {activeGame.status === 'finished' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6">
-                    <Card className="max-w-sm w-full bg-background border-4 border-primary/20 p-10 text-center space-y-8 rounded-[2.5rem] shadow-2xl animate-in zoom-in-110">
+                    <Card className="max-w-sm w-full bg-background border-4 border-primary/20 p-10 text-center space-y-8 rounded-[3rem] shadow-2xl animate-in zoom-in-110">
                         <Trophy className="h-24 w-24 mx-auto text-yellow-500 animate-bounce" />
                         <h2 className="text-5xl font-black italic uppercase tracking-tighter">
-                            {activeGame.winnerId === 'me' ? "VICTORY!" : "DEFEAT"}
+                            {activeGame.winnerId === 'me' ? "DOMINATION!" : "DEFEAT"}
                         </h2>
-                        <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary" onClick={() => router.push('/gaming/checkers')}><RefreshCcw className="h-6 w-6" /> Back to Lobby</Button>
+                        <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary text-white" onClick={() => router.push('/gaming/checkers')}><RefreshCcw className="h-6 w-6" /> Back to Lobby</Button>
                     </Card>
                 </div>
             )}
@@ -314,9 +315,9 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
 function PlayerScore({ name, count, color }: { name: string, count: number, color: string }) {
     return (
         <div className="text-center">
-            <div className={cn("h-2 w-10 rounded-full mx-auto mb-2", color)} />
+            <div className={cn("h-2.5 w-12 rounded-full mx-auto mb-2", color)} />
             <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">{name}</p>
-            <p className="text-4xl font-black tracking-tighter text-white">{count}</p>
+            <p className="text-5xl font-black italic tracking-tighter text-white">{count}</p>
         </div>
     );
 }
