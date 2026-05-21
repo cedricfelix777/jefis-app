@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -112,7 +113,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         <div className="space-y-3">
                             <div className="space-y-1">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Title</Label>
-                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">A unique name for your project. This helps you identify and compare different business visions in your archive.</p>
+                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">Give your project a unique name. This helps you identify and compare different business visions in your archive later.</p>
                             </div>
                             <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Mwanza Expansion Project" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                         </div>
@@ -121,21 +122,21 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                             <div className="space-y-3">
                                 <div className="space-y-1">
                                     <Label className="text-[10px] font-black uppercase opacity-60">Initial Capital (TZS)</Label>
-                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Total upfront cost. Sum up equipment, rent deposits, and starting stock.</p>
+                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Total upfront cost. Sum up equipment costs, rent deposits, licenses, and initial stock.</p>
                                 </div>
                                 <Input type="number" value={initialInvestment} onChange={e => setInitialInvestment(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                             <div className="space-y-3">
                                 <div className="space-y-1">
                                     <Label className="text-[10px] font-black uppercase opacity-60">Hurdle Rate (%)</Label>
-                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Minimum profit % needed. Usually matches bank interest or desired margin.</p>
+                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Minimum profit % needed. Usually matches current bank interest or your required margin.</p>
                                 </div>
                                 <Input type="number" value={discountRate} onChange={e => setDiscountRate(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                             <div className="space-y-3">
                                 <div className="space-y-1">
                                     <Label className="text-[10px] font-black uppercase opacity-60">Horizon (Years)</Label>
-                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Lifespan of the project. Most business plans use 3 to 5 years.</p>
+                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Project lifespan. How many years do you plan to run this specific business vision?</p>
                                 </div>
                                 <Input type="number" value={years} onChange={e => setYears(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
@@ -144,7 +145,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         <div className="pt-6 border-t border-dashed">
                              <div className="mb-6 space-y-1">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 block">Projected Cash Flow Timeline</Label>
-                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">Expected net profit per year. Subtract yearly running costs from projected revenue.</p>
+                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">Your expected profit per year. Calculate this by taking Projected Revenue minus Projected Expenses for each year.</p>
                              </div>
                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                 {cashFlows.map((flow, i) => (
@@ -187,10 +188,10 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                             </div>
                             
                             <div className="grid grid-cols-2 gap-6 pt-6 border-t border-white/10">
-                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} desc="Net Present Value: Total profit in today's money." />
-                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" desc="Internal Rate: Your annual profit percentage." />
-                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" desc="Profit Index: Value created per shilling spent." />
-                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" desc="Recovery: Years to get your original capital back." />
+                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} desc="Net Present Value: Total profit created in today's currency value." />
+                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" desc="Internal Rate: The annual percentage profit this project returns." />
+                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" desc="Profit Index: How much value is created for every shilling spent." />
+                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" desc="Recovery Speed: Time needed to get your initial capital back." />
                             </div>
 
                             <Button className="w-full h-14 rounded-2xl bg-white text-indigo-950 font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleSave}>
@@ -211,7 +212,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         </div>
                     </div>
                 ) : (
-                    <Card className="rounded-[3rem] h-full min-h-[500px] border-none shadow-xl bg-muted/20 flex flex-col p-8 md:p-12 space-y-8">
+                    <Card className="rounded-[3rem] h-full min-h-[500px] border-none shadow-xl bg-muted/20 flex flex-col p-12 space-y-8">
                         <div className="text-center space-y-4">
                             <div className="h-24 w-24 rounded-[2.5rem] bg-muted/50 flex items-center justify-center mx-auto shadow-inner">
                                 <Calculator className="h-12 w-12 opacity-10" />
@@ -223,27 +224,27 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         </div>
 
                         <div className="space-y-4 pt-4 border-t border-dashed">
-                             <p className="text-[10px] font-black uppercase tracking-widest opacity-30 text-center">Protocol Breakdown</p>
+                             <p className="text-[10px] font-black uppercase tracking-widest opacity-30 text-center">Protocol Explanation</p>
                              <div className="grid gap-3">
                                 <ExplanationSnippet 
                                     icon={<TrendingUp className="h-4 w-4 text-green-600" />} 
-                                    title="NPV (Net Present Value)" 
-                                    text="Shows if the project creates wealth. Positive means you win." 
+                                    title="NPV (Net Wealth Created)" 
+                                    text="Shows if the project creates wealth. A positive number means you are winning." 
                                 />
                                 <ExplanationSnippet 
                                     icon={<BarChart3 className="h-4 w-4 text-blue-600" />} 
-                                    title="IRR (Internal Rate of Return)" 
-                                    text="The annual % return. Aim for higher than bank interest." 
+                                    title="IRR (Annual Return %)" 
+                                    text="The annual profit percentage. Aim for higher than bank interest." 
                                 />
                                 <ExplanationSnippet 
                                     icon={<Target className="h-4 w-4 text-purple-600" />} 
-                                    title="PI (Profitability Index)" 
-                                    text="Value ratio. Above 1.0 means the project is efficient." 
+                                    title="PI (Value Efficiency)" 
+                                    text="Efficiency ratio. Above 1.0 means every shilling spent is working hard." 
                                 />
                                 <ExplanationSnippet 
                                     icon={<Clock className="h-4 w-4 text-amber-600" />} 
-                                    title="Payback Period" 
-                                    text="Speed of capital recovery. Lower years = lower risk." 
+                                    title="Payback (Speed of Recovery)" 
+                                    text="How fast you get your money back. Lower years mean lower risk." 
                                 />
                              </div>
                         </div>

@@ -38,7 +38,7 @@ export default function InvestmentAppraisalPage() {
                     <div>
                         <p className="text-sm font-black uppercase tracking-tighter text-emerald-700">Appraisal Protocol</p>
                         <p className="text-xs text-emerald-800/70 leading-relaxed font-medium italic">
-                            Input your initial capital and expected yearly returns to instantly calculate project viability (NPV/IRR). Use results to validate business decisions. 📈
+                            Input your initial project costs and projected yearly returns. Our engine will instantly calculate the NPV and IRR to help you decide if the investment is strategically sound. 📈
                         </p>
                     </div>
                 </CardContent>

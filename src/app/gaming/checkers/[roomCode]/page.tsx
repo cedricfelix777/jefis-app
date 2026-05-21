@@ -26,11 +26,6 @@ import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
 import Link from 'next/link';
 
-const COLOR_MAP: Record<string, string> = {
-    red: 'bg-rose-700', 
-    amber: 'bg-yellow-400', 
-};
-
 export default function CheckersRoomPage({ params: paramsPromise }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(paramsPromise);
     const searchParams = useSearchParams();
@@ -280,7 +275,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                         return (
                             <div key={i} onClick={() => isDark && handleSquareClick(i)} className={cn("relative flex items-center justify-center cursor-pointer transition-all duration-300", isDark ? "bg-slate-800/40 shadow-inner" : "bg-white/10", isValidMove && "bg-green-500/20")}>
                                 {piece && (
-                                    <div className={cn("w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform bg-gradient-to-br from-white/30 to-black/20", isSelected && "scale-110 ring-4 ring-white/50", COLOR_MAP[getPieceOwner(piece) === 1 ? 'red' : 'amber'])}>
+                                    <div className={cn("w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform bg-gradient-to-br from-white/30 to-black/20", isSelected && "scale-110 ring-4 ring-white/50", (piece === 1 || piece === 3) ? 'bg-rose-700' : 'bg-yellow-400')}>
                                         {piece > 2 && <Crown className="h-1/2 w-[60%] text-white/90" />}
                                     </div>
                                 )}

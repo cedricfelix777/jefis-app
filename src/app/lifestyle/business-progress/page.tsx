@@ -1,7 +1,8 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Briefcase, 
-  Users, 
   Plus, 
   History, 
   Download, 
@@ -98,7 +98,7 @@ export default function BusinessProgressPage() {
             <div>
                 <p className="text-sm font-black uppercase tracking-tighter text-primary">Strategic Guide</p>
                 <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
-                    Log income/expenses, track financial milestones, and invite your team for collaborative strategic audits. Use the history log to verify every entry. 🌿
+                    Log daily income and expenses to track your progress towards your financial milestone. Use "Team Sync" to collaborate with partners and the "History Log" to audit every transaction securely. 🌿
                 </p>
             </div>
         </CardContent>
@@ -179,7 +179,7 @@ function StatCard({ label, value, icon, color }: any) {
       <CardContent className="p-6">
         <div className="flex justify-between items-start mb-4">
           <div className={cn("h-11 w-11 rounded-xl bg-muted flex items-center justify-center transition-all group-hover:scale-110 shadow-inner", color)}>
-            {React.cloneElement(icon, { className: "h-5 w-5" })}
+            {React.cloneElement(icon, { className: "h-6 w-6" })}
           </div>
           <ShieldCheck className="h-4 w-4 opacity-5" />
         </div>

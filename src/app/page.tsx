@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, startAfter, getDocs, FirestoreError } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
-import { Sparkles, RefreshCw, Loader2, AlertCircle } from "lucide-react";
+import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
@@ -16,6 +16,10 @@ import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 15;
 
+/**
+ * @fileOverview HomeHub Component - Central Ecosystem Marketplace.
+ * Displays listings with robust pagination and strict error handling.
+ */
 export default function HomeHub() {
   const { firestore } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
@@ -37,6 +41,7 @@ export default function HomeHub() {
   const fetchListings = useCallback(async (isInitial = false) => {
     if (!firestore) return;
     
+    // Step 1: Initialize states and reset errors
     if (isInitial) {
       setIsLoading(true);
       setError(null);
@@ -53,10 +58,12 @@ export default function HomeHub() {
         limit(PAGE_SIZE)
       );
 
+      // Condition for pagination
       if (!isInitial && lastDoc) {
         q = query(q, startAfter(lastDoc));
       }
 
+      // Step 2: The core data-fetching call
       const snapshot = await getDocs(q);
       
       if (!snapshot || snapshot.empty) {
@@ -65,7 +72,6 @@ export default function HomeHub() {
           setCachedFeed([]);
         }
         setHasMore(false);
-        setLastDoc(null);
         return;
       }
 
@@ -82,27 +88,43 @@ export default function HomeHub() {
       setLastDoc(lastVisible);
       setHasMore(snapshot.docs.length === PAGE_SIZE);
       setError(null);
+
     } catch (err: any) {
-      console.error("HomeHub Sync Error:", err);
-      let errorMsg = "Ecosystem synchronization pending. Please check your network coordinate.";
-      if ((err as FirestoreError).code === 'permission-denied') {
-        errorMsg = "Access restricted. Your identity is being verified.";
+      // 1. Prevents the app from crashing by catching the error
+      console.error("Failed to fetch listings:", err); 
+      
+      // 2. Safely tell the user something went wrong with specific context
+      let errorMsg = "Could not load listings. Please try again later.";
+      if (err && typeof err === 'object') {
+        if (err.code === 'permission-denied') {
+          errorMsg = "Access restricted. Missing or insufficient permissions in Firestore Rules.";
+        } else if (err.code === 'failed-precondition') {
+          errorMsg = "This search requires a specialized composite index. Check the browser console for the creation link.";
+        } else if (err.message && err.message.toLowerCase().includes('network')) {
+          errorMsg = "Sync interrupted by network instability. Reconnecting...";
+        }
       }
+
       setError(errorMsg);
+      // On initial failure, disable "Sync more" to avoid further broken state
       if (isInitial) setHasMore(false);
     } finally {
+      // 3. Ensure loading states are reset even on failure
       setIsLoading(false);
       setIsFetchingMore(false);
     }
   }, [firestore, lastDoc, setCachedFeed]);
 
   useEffect(() => {
-    if (cachedFeed && cachedFeed.length > 0 && listings.length === 0) {
-        setListings(cachedFeed);
-        setIsLoading(false);
+    if (firestore) {
+      if (cachedFeed && cachedFeed.length > 0 && listings.length === 0) {
+          setListings(cachedFeed);
+          setIsLoading(false);
+      }
+      fetchListings(true);
     }
-    fetchListings(true);
-  }, [firestore, fetchListings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firestore]);
 
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700">
@@ -116,11 +138,11 @@ export default function HomeHub() {
 
       {error && (
         <div className="max-w-4xl mx-auto px-2 animate-in slide-in-from-top-2">
-          <div className="bg-destructive/10 border border-destructive/20 p-6 rounded-3xl flex flex-col sm:flex-row items-center gap-4 text-destructive text-sm font-bold shadow-lg">
+          <div className="bg-destructive/10 border border-destructive/20 p-6 rounded-[2rem] flex flex-col sm:flex-row items-center gap-4 text-destructive text-sm font-bold shadow-lg">
             <AlertCircle className="h-8 w-8 shrink-0 opacity-50" />
             <div className="flex-1 space-y-1 text-center sm:text-left">
                 <p className="font-black uppercase tracking-widest text-[10px]">Sync Protocol Error</p>
-                <p className="italic">{error}</p>
+                <p className="italic font-medium">{error}</p>
             </div>
             <Button 
               variant="outline" 
