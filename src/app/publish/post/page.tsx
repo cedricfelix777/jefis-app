@@ -27,7 +27,8 @@ import {
   Palette,
   File as FileIcon,
   Zap,
-  Sparkles
+  Sparkles,
+  Trash2
 } from "lucide-react";
 import { useRef, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +46,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useEditorStore } from "@/lib/store";
 import { compressImage, checkFileConstraints } from "@/lib/compression";
 import { AudienceSelector, type AudienceType } from "@/components/audience-selector";
+import { ImageEditor } from "@/components/image-editor";
 
 const FONT_FAMILIES = [
   { name: 'Sans', value: 'font-sans' },
@@ -111,7 +113,7 @@ export default function PublishPostPage() {
         if (mediaFile) {
             const ext = mediaFile.type === 'image' ? 'webp' : mediaFile.name?.split('.').pop() || 'dat';
             const storageRef = ref(storage, `social_posts/${user.uid}/${Date.now()}.${ext}`);
-            const result = await uploadBytes(storageRef, mediaFile.file);
+            const result = await uploadBytes(storageRef, mediaFile.file!);
             mediaUrl = await getDownloadURL(result.ref);
         }
 
@@ -130,12 +132,11 @@ export default function PublishPostPage() {
             likes: 0,
             views: 0,
             isEdited: false,
-            audience // Audience Privacy Field
+            audience 
         };
 
         const postDoc = await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
         
-        // Activity & Notifications for Followers
         if (audience !== 'private') {
             const followersRef = collection(firestore, 'users', user.uid, 'followers');
             const followersSnap = await getDocs(followersRef);
@@ -285,7 +286,32 @@ export default function PublishPostPage() {
                   onClick={() => fileInputRef.current?.click()}
                 >
                     {mediaFile?.type === 'image' ? (
-                        <Image src={mediaFile.previewUrl} alt="Preview" fill className="object-cover" />
+                        <>
+                            <Image src={mediaFile.previewUrl} alt="Preview" fill className="object-cover" />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3">
+                                <ImageEditor 
+                                    imageUrl={mediaFile.previewUrl}
+                                    userId={user?.uid || ''}
+                                    onSaveBlob={(blob, url) => {
+                                        setMediaFile({
+                                            ...mediaFile,
+                                            file: blob,
+                                            previewUrl: url,
+                                            size: blob.size
+                                        });
+                                    }}
+                                    className="h-10 px-6 rounded-full bg-white text-black font-black uppercase tracking-tighter italic"
+                                />
+                                <Button 
+                                    type="button" 
+                                    variant="destructive" 
+                                    className="h-10 px-6 rounded-full font-black uppercase tracking-tighter italic"
+                                    onClick={(e) => { e.stopPropagation(); setMediaFile(null); }}
+                                >
+                                    <Trash2 className="h-4 w-4 mr-2" /> Remove
+                                </Button>
+                            </div>
+                        </>
                     ) : (
                         <div className="text-center p-6 space-y-3">
                             <Upload className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
@@ -302,7 +328,20 @@ export default function PublishPostPage() {
                   onClick={() => fileInputRef.current?.click()}
                 >
                     {mediaFile?.type === 'video' ? (
-                        <video src={mediaFile.previewUrl} className="h-full w-full object-cover" controls />
+                        <>
+                            <video src={mediaFile.previewUrl} className="h-full w-full object-cover" controls />
+                            <div className="absolute top-4 right-4 z-20">
+                                <Button 
+                                    type="button" 
+                                    variant="destructive" 
+                                    size="icon" 
+                                    className="rounded-full h-8 w-8 shadow-lg"
+                                    onClick={(e) => { e.stopPropagation(); setMediaFile(null); }}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </>
                     ) : (
                         <div className="text-center p-6 space-y-3">
                             <Video className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />

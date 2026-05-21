@@ -9,7 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 
 interface ImageEditorProps {
   imageUrl: string;
-  onSave: (newUrl: string) => void;
+  onSave?: (newUrl: string) => void;
+  onSaveBlob?: (blob: Blob, previewUrl: string) => void;
   userId: string;
   className?: string;
 }
@@ -18,32 +19,42 @@ interface ImageEditorProps {
  * @fileOverview Sophisticated in-app image editor using Filerobot.
  * Allows members to crop, filter, and annotate images before cloud sync.
  */
-export function ImageEditor({ imageUrl, onSave, userId, className }: ImageEditorProps) {
+export function ImageEditor({ imageUrl, onSave, onSaveBlob, userId, className }: ImageEditorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 
   const handleSave = async (editedImageObject: any) => {
     setIsSaving(true);
-    toast({ title: "Applying Changes... ✨", description: "Your edits are being processed and synced to the cloud." });
 
     try {
       // 1. Extract base64 and convert to Blob
       const response = await fetch(editedImageObject.imageBase64);
       const blob = await response.blob();
-      
-      // 2. Create high-efficiency file
-      const file = new File([blob], `edited_${Date.now()}.jpg`, { type: 'image/jpeg' });
-      
-      // 3. Upload to Jefis Cloud via unified engine
-      const uploadedUrl = await uploadMedia(file, userId, 'image', (percent) => {
-        console.log(`Edit Sync Progress: ${percent}%`);
-      });
+      const previewUrl = URL.createObjectURL(blob);
 
-      // 4. Return the new URL to parent and close
-      onSave(uploadedUrl);
+      // 2. Handle single-file store update (Social/Story)
+      if (onSaveBlob) {
+        onSaveBlob(blob, previewUrl);
+        setIsOpen(false);
+        setIsSaving(false);
+        return;
+      }
+
+      // 3. Handle direct cloud sync (Marketplace)
+      if (onSave) {
+        toast({ title: "Applying Changes... ✨", description: "Your edits are being processed and synced to the cloud." });
+        const file = new File([blob], `edited_${Date.now()}.jpg`, { type: 'image/jpeg' });
+        
+        const uploadedUrl = await uploadMedia(file, userId, 'image', (percent) => {
+          console.log(`Edit Sync Progress: ${percent}%`);
+        });
+
+        onSave(uploadedUrl);
+        toast({ title: "Edit Successful! 🌿" });
+      }
+
       setIsOpen(false);
-      toast({ title: "Edit Successful! 🌿" });
     } catch (error: any) {
       console.error("Image Editor Save Error:", error);
       toast({ 
@@ -60,9 +71,10 @@ export function ImageEditor({ imageUrl, onSave, userId, className }: ImageEditor
     <>
       <Button 
         variant="outline" 
-        onClick={() => setIsOpen(true)} 
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsOpen(true); }} 
         className={className}
         disabled={isSaving}
+        type="button"
       >
         {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Edit className="h-4 w-4 mr-2" />}
         Edit Image

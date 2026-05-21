@@ -11,8 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, BookOpen, Sparkles, Users, Globe, Lock, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowLeft, Loader2, BookOpen, Sparkles, Users, Globe, Lock, ShieldCheck, Zap, Trash2 } from 'lucide-react';
 import { MediaCapture } from '@/components/media-capture';
+import { ImageEditor } from '@/components/image-editor';
 import Image from 'next/image';
 
 /**
@@ -26,12 +27,13 @@ export default function PublishStoryPage() {
     const { toast } = useToast();
     
     const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+    const [mediaBlob, setMediaBlob] = useState<Blob | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [visibleTo, setVisibleTo] = useState('both');
     const [caption, setCaption] = useState('');
 
     const handlePublish = async () => {
-        if (!user || !mediaUrl) return;
+        if (!user || !mediaUrl || !firestore) return;
 
         setIsUploading(true);
         try {
@@ -53,7 +55,7 @@ export default function PublishStoryPage() {
                 commentsCount: 0
             };
 
-            await addDocumentNonBlocking(collection(firestore!, 'users', user.uid, 'stories'), storyData);
+            await addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'stories'), storyData);
             
             toast({ title: "Story Published! 📖✨", description: "Visible for the next 24 hours." });
             router.push('/stories');
@@ -65,13 +67,15 @@ export default function PublishStoryPage() {
         }
     };
 
+    const isVideo = mediaUrl?.includes('.mp4') || mediaUrl?.includes('.mov');
+
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 animate-in fade-in duration-500">
             <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full hover:bg-primary/5">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
             </Button>
             
-            <Card className="rounded-[2.5rem] shadow-2xl overflow-hidden border-none bg-card">
+            <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
                 <CardHeader className="bg-primary text-white p-10 text-center space-y-2">
                     <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md">
                         <BookOpen className="h-8 w-8" />
@@ -86,16 +90,40 @@ export default function PublishStoryPage() {
                         <MediaCapture 
                             onUpload={(url) => setMediaUrl(url)} 
                             className="w-full"
+                            type="both"
                         />
                         
                         {mediaUrl && (
-                            <div className="relative aspect-[9/16] max-w-[280px] mx-auto rounded-[2rem] overflow-hidden shadow-2xl border-4 border-muted animate-in zoom-in-95">
-                                {mediaUrl.includes('.mp4') ? (
+                            <div className="relative aspect-[9/16] max-w-[280px] mx-auto rounded-[2rem] overflow-hidden shadow-2xl border-4 border-muted animate-in zoom-in-95 group">
+                                {isVideo ? (
                                     <video src={mediaUrl} className="w-full h-full object-cover" />
                                 ) : (
                                     <Image src={mediaUrl} alt="Preview" fill className="object-cover" />
                                 )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
+                                
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3">
+                                    {!isVideo && (
+                                        <ImageEditor 
+                                            imageUrl={mediaUrl}
+                                            userId={user?.uid || ''}
+                                            onSaveBlob={(blob, url) => {
+                                                setMediaUrl(url);
+                                                setMediaBlob(blob);
+                                            }}
+                                            className="h-10 px-6 rounded-full bg-white text-black font-black uppercase tracking-tighter italic"
+                                        />
+                                    )}
+                                    <Button 
+                                        type="button" 
+                                        variant="destructive" 
+                                        className="h-10 px-6 rounded-full font-black uppercase tracking-tighter italic"
+                                        onClick={() => { setMediaUrl(null); setMediaBlob(null); }}
+                                    >
+                                        <Trash2 className="h-4 w-4 mr-2" /> Remove
+                                    </Button>
+                                </div>
+
+                                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
                                      <p className="text-white text-xs font-bold italic line-clamp-2">"{caption || 'Moment pending...'}"</p>
                                 </div>
                             </div>
