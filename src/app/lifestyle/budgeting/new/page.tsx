@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, ArrowLeft, Loader2, Wallet, Calculator, Tag, Coins, Hash, ShieldCheck } from 'lucide-react';
+import { PlusCircle, ArrowLeft, Loader2, Wallet, Calculator, Tag, Coins, Hash, ShieldCheck, Zap } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import { collection, Timestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES } from '@/lib/filterConfig';
+import { cn } from '@/lib/utils';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -40,9 +41,8 @@ export default function NewTransactionPage() {
   }, []);
 
   const transactionsCollectionRef = useMemo(() => {
-    const uid = user?.uid || 'guest-user';
-    if (!firestore) return null;
-    return collection(firestore, 'users', uid, 'transactions');
+    if (!user || !firestore) return null;
+    return collection(firestore, 'users', user.uid, 'transactions');
   }, [firestore, user]);
 
   const form = useForm<TransactionFormValues>({
@@ -63,7 +63,7 @@ export default function NewTransactionPage() {
   const unitPrice = useWatch({ control: form.control, name: 'unitPrice' });
   const entryType = useWatch({ control: form.control, name: 'type' });
   
-  const { setValue, formState: { isSubmitting } } = form;
+  const { setValue, formState: { isSubmitting, isValid } } = form;
 
   useEffect(() => {
     const total = (Number(quantity) || 0) * (Number(unitPrice) || 0);
@@ -80,19 +80,23 @@ export default function NewTransactionPage() {
   };
 
   async function onSubmit(data: TransactionFormValues) {
-    if (!transactionsCollectionRef) return;
+    if (!transactionsCollectionRef) {
+        toast({ variant: 'destructive', title: 'Session Required', description: 'Please sign in to log financial data.' });
+        return;
+    }
 
     try {
         const newTransaction = {
             ...data,
             date: Timestamp.now(),
-            userId: user?.uid || 'guest-user',
+            userId: user?.uid,
+            syncStatus: 'verified'
         };
         await addDocumentNonBlocking(transactionsCollectionRef, newTransaction);
-        toast({ title: 'Success!', description: 'Transaction saved and status updated.' });
+        toast({ title: 'Transaction Logged! ✨', description: 'Financial ledger updated successfully.' });
         router.push('/lifestyle/budgeting');
     } catch (err) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Failed to save transaction.' });
+        toast({ variant: 'destructive', title: 'Sync Failed', description: 'Could not write to the financial node.' });
     }
   }
 
@@ -123,10 +127,10 @@ export default function NewTransactionPage() {
                         </Label>
                         <Controller control={form.control} name="type" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="expense">Expenditure (-)</SelectItem>
-                                    <SelectItem value="income">Income Inflow (+)</SelectItem>
+                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg focus:ring-1 focus:ring-primary/20"><SelectValue /></SelectTrigger>
+                                <SelectContent className="rounded-2xl">
+                                    <SelectItem value="expense" className="rounded-xl">Expenditure (-)</SelectItem>
+                                    <SelectItem value="income" className="rounded-xl">Income Inflow (+)</SelectItem>
                                 </SelectContent>
                             </Select>
                         )} />
@@ -137,12 +141,12 @@ export default function NewTransactionPage() {
                         </Label>
                         <Controller control={form.control} name="currency" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg">
+                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg focus:ring-1 focus:ring-primary/20">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="rounded-2xl">
                                     {CURRENCIES.map(c => (
-                                    <SelectItem key={c.code} value={c.code}>
+                                    <SelectItem key={c.code} value={c.code} className="rounded-xl">
                                         <div className="flex items-center gap-2">
                                         <span>{c.flag}</span>
                                         <span>{c.code}</span>
@@ -158,35 +162,32 @@ export default function NewTransactionPage() {
                 <div className="grid sm:grid-cols-2 gap-6 pt-2 border-t border-dashed">
                     <div className="space-y-3">
                         <Label className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                            <ShieldCheck className="h-4 w-4" /> Kind of Status
+                            <ShieldCheck className="h-4 w-4" /> Asset Node
                         </Label>
                         <Controller control={form.control} name="subdivision" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold">
+                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold focus:ring-1 focus:ring-primary/20">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="cashInHand">Cash in Hand</SelectItem>
-                                    <SelectItem value="cashAtBank">Cash at Bank</SelectItem>
-                                    <SelectItem value="assets">Assets</SelectItem>
-                                    <SelectItem value="other">Other Status</SelectItem>
+                                <SelectContent className="rounded-2xl">
+                                    <SelectItem value="cashInHand" className="rounded-xl">Cash in Hand</SelectItem>
+                                    <SelectItem value="cashAtBank" className="rounded-xl">Cash at Bank</SelectItem>
+                                    <SelectItem value="assets" className="rounded-xl">Strategic Assets</SelectItem>
+                                    <SelectItem value="other" className="rounded-xl">Other Node</SelectItem>
                                 </SelectContent>
                             </Select>
                         )} />
-                        <p className="text-[10px] text-muted-foreground font-bold uppercase italic px-1">
-                            {entryType === 'income' ? 'Destination for these funds' : 'Source funds are deducted from'}
-                        </p>
                     </div>
 
                     <div className="space-y-3">
-                        <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Financial Category</Label>
-                        <Input {...form.register('category')} placeholder="e.g., Logistics / Sales / Personal" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold px-6" />
+                        <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Category</Label>
+                        <Input {...form.register('category')} placeholder="e.g. Sales / Personal / Rent" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold px-6 focus-visible:ring-1 focus-visible:ring-primary/20" />
                     </div>
                 </div>
 
                 <div className="space-y-3">
                     <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Brief Description</Label>
-                    <Input {...form.register('description')} placeholder="e.g., Office Supplies / Client Payment" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg px-6" />
+                    <Input {...form.register('description')} placeholder="Specific details about this entry..." className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg px-6 focus-visible:ring-1 focus-visible:ring-primary/20" />
                 </div>
 
                 <div className="bg-primary/5 p-8 rounded-[2.5rem] border-2 border-dashed border-primary/20 space-y-8">
@@ -217,14 +218,19 @@ export default function NewTransactionPage() {
                     </div>
 
                     <div className="pt-6 border-t border-primary/10 text-center space-y-2">
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">Aggregate Strategic Total</p>
-                        <p className="text-6xl font-black italic tracking-tighter text-primary animate-in zoom-in duration-500">
-                            {formatCurrency(quantity * unitPrice, form.getValues('currency'))}
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/60">Position Adjustment</p>
+                        <p className={cn("text-6xl font-black italic tracking-tighter animate-in zoom-in duration-500", entryType === 'income' ? 'text-green-600' : 'text-primary')}>
+                            {entryType === 'income' ? '+' : '-'}{formatCurrency(quantity * unitPrice, form.getValues('currency'))}
                         </p>
                     </div>
                 </div>
 
-                <Button type="submit" className="w-full h-18 rounded-2xl py-8 text-2xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]" disabled={isSubmitting}>
+                <div className="flex items-center gap-2 justify-center opacity-40">
+                    <Zap className="h-3 w-3 text-primary" />
+                    <span className="text-[9px] font-black uppercase tracking-widest">Auto-Sync Protocol V1.0</span>
+                </div>
+
+                <Button type="submit" className="w-full h-18 rounded-2xl py-8 text-2xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 transition-all hover:scale-[1.01] active:scale-[0.98]" disabled={isSubmitting || !isValid}>
                     {isSubmitting ? <Loader2 className="animate-spin" /> : "Verify & Archive Entry"}
                 </Button>
             </form>

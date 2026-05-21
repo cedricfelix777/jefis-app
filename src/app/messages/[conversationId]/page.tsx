@@ -86,7 +86,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     
-    // Feature States
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [isMembersOpen, setIsMembersOpen] = useState(false);
     const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
@@ -122,8 +121,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         return dbConvo;
     }, [isDemo, dbConvo, conversationId, myId, currentUser]);
 
-    const isProfessionalGroup = convo?.isGroup && convo?.groupType === 'professional';
-
     const otherParticipantId = useMemo(() => convo?.participants?.find((p: any) => p !== myId), [convo, myId]);
     const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
 
@@ -149,14 +146,32 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const handleSend = async (payload: Partial<Message>) => {
         if (isDemo) return toast({ title: "Demo Session", description: "Interactions restricted." });
         if (!firestore || !currentUser) return;
+        
         const msgRef = collection(firestore, 'chats', conversationId, 'messages');
         await addDocumentNonBlocking(msgRef, {
             ...payload,
             senderId: currentUser.uid,
             timestamp: serverTimestamp(),
         });
+
+        // Trigger FCM Notification to the other participant
+        if (otherParticipantId && !convo?.isGroup) {
+            fetch('/api/send-notification', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    receiverId: otherParticipantId,
+                    title: currentUser.displayName || "New Message",
+                    body: payload.text || "Shared a file with you 🌿",
+                    data: { conversationId, type: 'chat' }
+                })
+            }).catch(e => console.warn("Notification trigger failed:", e));
+        }
+
         setMessageText('');
     };
+
+    const isProfessionalGroup = convo?.isGroup && convo?.groupType === 'professional';
 
     const handleToggleMode = async (mode: 'discussion' | 'meeting') => {
         if (isDemo) return toast({ title: "Mode Switched", description: `${mode === 'meeting' ? 'Meeting' : 'Normal'} Mode Active (Demo)` });
