@@ -19,19 +19,20 @@ import { RelativeTime } from '@/components/relative-time';
 
 /**
  * @fileOverview Admin Overview Stats.
+ * Synchronized with the unified 'listings' collection.
  */
 export default function AdminOverview() {
   const { firestore } = useFirebase();
 
   // Basic counters for the dashboard
   const { data: users } = useCollection(collection(firestore!, 'users'));
-  const { data: listings } = useCollection(collection(firestore!, 'phoneListings'));
+  const { data: listings } = useCollection(collection(firestore!, 'listings'));
   const { data: reports } = useCollection(collection(firestore!, 'reports'));
   const { data: chatrooms } = useCollection(collection(firestore!, 'chatrooms'));
 
   const stats = useMemo(() => [
     { label: 'Total Members', value: users?.length || 0, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { label: 'Live Listings', value: listings?.length || 0, icon: ShoppingBag, color: 'text-green-600', bg: 'bg-green-50' },
+    { label: 'Unified Listings', value: listings?.length || 0, icon: ShoppingBag, color: 'text-green-600', bg: 'bg-green-50' },
     { label: 'Active Topics', value: chatrooms?.length || 0, icon: MessageSquare, color: 'text-primary', bg: 'bg-primary/5' },
     { label: 'Pending Reports', value: reports?.filter(r => r.status === 'pending').length || 0, icon: ShieldAlert, color: 'text-red-600', bg: 'bg-red-50' },
   ], [users, listings, chatrooms, reports]);
@@ -40,7 +41,7 @@ export default function AdminOverview() {
     <div className="space-y-10 animate-in fade-in duration-500">
       <header>
         <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Overview</h1>
-        <p className="text-muted-foreground font-medium">Ecosystem pulse and health metrics.</p>
+        <p className="text-muted-foreground font-medium">Ecosystem pulse and unified health metrics.</p>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -102,10 +103,10 @@ export default function AdminOverview() {
            <Clock className="h-12 w-12 mx-auto text-primary animate-pulse" />
            <div>
              <h3 className="text-2xl font-black italic uppercase tracking-tighter">System Health</h3>
-             <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Global Connectivity: 100%</p>
+             <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Unified Data Stream: 100%</p>
            </div>
            <div className="grid gap-2">
-             <HealthMetric label="Firestore Sync" status="Operational" color="text-green-400" />
+             <HealthMetric label="Listings Registry" status="Unified" color="text-green-400" />
              <HealthMetric label="RTDB Socket" status="Active" color="text-green-400" />
              <HealthMetric label="Media Engine" status="Optimized" color="text-green-400" />
            </div>

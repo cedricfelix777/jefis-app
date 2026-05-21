@@ -5,66 +5,80 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Sparkles, Construction, Palette, Utensils, Briefcase, Home } from "lucide-react";
+import { Sparkles, Smartphone, Home, Briefcase, Star, LayoutGrid } from "lucide-react";
 
-export const mainCategories = [
-  { name: "All", query: "" },
+/**
+ * @fileOverview Refined High-Level Category Navigation.
+ * Organizes the marketplace into 4 strategic groups for reduced complexity.
+ */
+
+export const mainGroups = [
+  { name: "All", query: "", icon: LayoutGrid },
   { name: "For You", query: "for-you", icon: Sparkles },
-  { name: "Rentals", query: "rental", icon: Home },
-  { name: "Construction", query: "construction", icon: Construction },
-  { name: "Decoratives", query: "decoratives", icon: Palette },
-  { name: "Stays & Eats", query: "stays-eats", icon: Utensils },
-  { name: "Consulting", query: "consulting", icon: Briefcase },
-  { name: "Events", query: "events" },
-  { name: "Phones", query: "phone" },
-  { name: "Cars & Motors", query: "car" },
-  { name: "PCs", query: "pc" },
-  { name: "Gadgets", query: "gadget" },
-  { name: "Clothes/Fittings", query: "clothes" },
-  { name: "Shoes", query: "shoes" },
-  { name: "Home Appliances", query: "appliance" },
-  { name: "Furniture", query: "furniture" },
-  { name: "Hardware", query: "hardware" },
-  { name: "Services", query: "services" },
+  { 
+    name: "Electronics & Motors", 
+    query: "electronics-motors", 
+    icon: Smartphone,
+    subCategories: ['phone', 'car', 'pc', 'gadget']
+  },
+  { 
+    name: "Fashion & Home", 
+    query: "fashion-home", 
+    icon: Home,
+    subCategories: ['clothes', 'shoes', 'appliance', 'furniture']
+  },
+  { 
+    name: "Trade & Services", 
+    query: "trade-services", 
+    icon: Briefcase,
+    subCategories: ['hardware', 'services', 'construction', 'consulting']
+  },
+  { 
+    name: "Life & Events", 
+    query: "life-events", 
+    icon: Star,
+    subCategories: ['decoratives', 'stays-eats', 'events', 'rental']
+  },
 ];
 
 export function CategoryNav() {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
-    return null;
-  }
+  if (!mounted) return null;
 
+  // Only show on marketplace-related paths
   if (pathname !== '/' && !pathname.startsWith('/category')) {
     return null;
   }
 
   return (
-    <div suppressHydrationWarning>
+    <div suppressHydrationWarning className="bg-background">
       <ScrollArea className="w-full whitespace-nowrap">
-        <div className="flex items-center h-12 space-x-4 px-4 text-[10px] font-black uppercase tracking-widest">
-          {mainCategories.map((category) => (
-            <Link
-              key={category.name}
-              href={category.query === 'for-you' ? '/feeds' : (category.query ? `/category/${category.query}` : '/')}
-              className={cn(
-                "px-4 py-2 rounded-full transition-all whitespace-nowrap flex items-center gap-1.5 border-2",
-                (pathname === `/category/${category.query}` || (pathname === '/' && category.query === '')) 
-                  ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-105" 
-                  : "hover:bg-muted border-transparent text-muted-foreground",
-                category.query === 'for-you' && "border-dashed border-primary/40 text-primary hover:bg-primary/5"
-              )}
-            >
-              {category.icon && <category.icon className="h-3 w-3" />}
-              {category.name}
-            </Link>
-          ))}
+        <div className="flex items-center h-14 space-x-4 px-4 text-[10px] font-black uppercase tracking-widest">
+          {mainGroups.map((group) => {
+            const isActive = (pathname === `/category/${group.query}`) || (pathname === '/' && group.query === '');
+            return (
+              <Link
+                key={group.name}
+                href={group.query === 'for-you' ? '/feeds' : (group.query ? `/category/${group.query}` : '/')}
+                className={cn(
+                  "px-5 py-2.5 rounded-full transition-all whitespace-nowrap flex items-center gap-2 border-2",
+                  isActive 
+                    ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-105" 
+                    : "hover:bg-muted border-transparent text-muted-foreground",
+                  group.query === 'for-you' && "border-dashed border-primary/40 text-primary"
+                )}
+              >
+                {group.icon && <group.icon className="h-3.5 w-3.5" />}
+                {group.name}
+              </Link>
+            );
+          })}
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>

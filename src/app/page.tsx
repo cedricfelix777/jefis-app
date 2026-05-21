@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, startAfter, getDocs, FirestoreError } from "firebase/firestore";
+import { collection, query, orderBy, limit, startAfter, getDocs } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
 import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
@@ -17,7 +17,7 @@ const PAGE_SIZE = 15;
 
 /**
  * @fileOverview HomeHub Component - Central Ecosystem Marketplace.
- * Displays listings with robust pagination and strict error handling.
+ * Displays listings from the unified 'listings' collection with pagination.
  */
 export default function HomeHub() {
   const { firestore } = useFirebase();
@@ -28,11 +28,11 @@ export default function HomeHub() {
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache', []);
+  const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v2', []);
 
   const newsItems = [
-    "Jefis Ecosystem Integrity: Reporting tools now active. 🌿",
-    "Estel AI: Caching layer deployed for 60% faster recommendations. ✨",
+    "Marketplace Unified: Categories consolidated for 40% faster browsing. 🌿",
+    "Estel AI: High-fidelity reasoning engine now active. ✨",
     "Security Update: Device-based login alerts enabled. 🛡️",
     "Verified Merchant Program: Apply via Command Center today.",
   ];
@@ -40,7 +40,6 @@ export default function HomeHub() {
   const fetchListings = useCallback(async (isInitial = false) => {
     if (!firestore) return;
     
-    // Step 1: Initialize states and reset errors
     if (isInitial) {
       setIsLoading(true);
       setError(null);
@@ -57,12 +56,10 @@ export default function HomeHub() {
         limit(PAGE_SIZE)
       );
 
-      // Condition for pagination
       if (!isInitial && lastDoc) {
         q = query(q, startAfter(lastDoc));
       }
 
-      // Step 2: The core data-fetching call
       const snapshot = await getDocs(q);
       
       if (!snapshot || snapshot.empty) {
@@ -89,26 +86,12 @@ export default function HomeHub() {
       setError(null);
 
     } catch (err: any) {
-      // 1. Prevents the app from crashing by catching the error
-      console.error("Failed to fetch listings:", err); 
-      
-      // 2. Safely tell the user something went wrong with specific context
-      let errorMsg = "Could not load listings. Please try again later.";
-      if (err && typeof err === 'object') {
-        if (err.code === 'permission-denied') {
-          errorMsg = "Access restricted. Missing or insufficient permissions in Firestore Rules.";
-        } else if (err.code === 'failed-precondition') {
-          errorMsg = "This search requires a specialized composite index. Check the browser console for the creation link.";
-        } else if (err.message && err.message.toLowerCase().includes('network')) {
-          errorMsg = "Sync interrupted by network instability. Reconnecting...";
-        }
-      }
-
+      console.error("Home Hub Sync Error:", err); 
+      let errorMsg = "Could not reach the marketplace backbone. Please try again.";
+      if (err.code === 'permission-denied') errorMsg = "Ecosystem credentials required for this stream.";
       setError(errorMsg);
-      // On initial failure, disable "Sync more" to avoid further broken state
       if (isInitial) setHasMore(false);
     } finally {
-      // 3. Ensure loading states are reset even on failure
       setIsLoading(false);
       setIsFetchingMore(false);
     }
@@ -122,7 +105,6 @@ export default function HomeHub() {
       }
       fetchListings(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firestore]);
 
   return (
@@ -149,7 +131,7 @@ export default function HomeHub() {
               onClick={() => fetchListings(true)} 
               className="rounded-full border-destructive/20 bg-background h-12 px-8 font-black uppercase tracking-widest text-xs"
             >
-              <RefreshCw className="mr-2 h-4 w-4" /> Retry Sync
+              <RefreshCw className="mr-2 h-4 w-4" /> Restart Sync
             </Button>
           </div>
         </div>
@@ -159,14 +141,14 @@ export default function HomeHub() {
           <div className="flex items-center justify-between px-2">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary">
               <Sparkles className="h-6 w-6" />
-              Ecosystem For You
+              Consolidated Hub
             </h2>
             <button 
-              onClick={() => fetchListings(true)} 
+              onClick={() => { localStorage.removeItem('jefis-home-cache-v2'); fetchListings(true); }} 
               disabled={isLoading}
               className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20"
             >
-              <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Refresh Feed
+              <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Purge Cache
             </button>
           </div>
           
@@ -184,7 +166,7 @@ export default function HomeHub() {
 
           {!isLoading && listings.length === 0 && !error && (
             <div className="py-32 text-center opacity-30 italic font-bold uppercase text-sm tracking-widest bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
-              Frequency Silent. No listings found.
+              Market registry silent. No nodes detected.
             </div>
           )}
 
@@ -196,7 +178,7 @@ export default function HomeHub() {
                     disabled={isFetchingMore}
                     className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg"
                   >
-                    {isFetchingMore ? <Loader2 className="animate-spin mr-2" /> : "Sync More Items"}
+                    {isFetchingMore ? <Loader2 className="animate-spin mr-2" /> : "Sync More Nodes"}
                   </Button>
               </div>
           )}

@@ -5,7 +5,7 @@ import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { ProductCard } from '@/components/product-card';
 import { EmptyState } from '@/components/empty-state';
-import { mainCategories } from '@/components/category-nav';
+import { mainGroups } from '@/components/category-nav';
 import { Button } from '@/components/ui/button';
 import { 
     ChevronRight, 
@@ -15,10 +15,12 @@ import {
     Check, 
     Loader2, 
     Filter,
-    X
+    X,
+    Zap
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useSearchParams } from 'next/navigation';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -34,57 +36,53 @@ import { countries } from '@/lib/filterConfig';
 
 type SortOption = 'newest' | 'price-low' | 'price-high';
 
-export default function CategoryPage({ params: paramsPromise }: { params: Promise<{ categorySlug: string }> }) {
+export default function CategoryGroupPage({ params: paramsPromise }: { params: Promise<{ categorySlug: string }> }) {
     const { categorySlug } = React.use(paramsPromise);
+    const searchParams = useSearchParams();
     const { firestore } = useFirebase();
-
-    useEffect(() => {
-        console.log('🔍 Syncing listings for category:', categorySlug);
-    }, [categorySlug]);
 
     const [sortBy, setSortBy] = useState<SortOption>('newest');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [priceRange, setPriceRange] = useState({ min: '', max: '' });
     const [selectedCities, setSelectedCities] = useState<string[]>([]);
 
-    const categoryInfo = useMemo(() => {
-        return mainCategories.find(c => c.query.toLowerCase() === categorySlug.toLowerCase()) || { name: categorySlug, query: categorySlug };
+    const subCategoryFilter = searchParams.get('subCategory');
+
+    const groupInfo = useMemo(() => {
+        return mainGroups.find(g => g.query === categorySlug) || { name: "Ecosystem", subCategories: [] };
     }, [categorySlug]);
 
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         
-        // UNIFIED COLLECTION: Switch from 'phoneListings' to 'listings'
-        let q = query(
-            collection(firestore, 'listings'),
-            where('category', '==', categorySlug.toLowerCase())
-        );
+        let q = query(collection(firestore, 'listings'));
+
+        // High-Fidelity Filtering: Use group subcategories or specific sub-category
+        if (subCategoryFilter) {
+            q = query(q, where('category', '==', subCategoryFilter));
+        } else if (groupInfo.subCategories.length > 0) {
+            // Firestore 'in' query supports up to 30 items
+            q = query(q, where('category', 'in', groupInfo.subCategories));
+        }
 
         if (sortBy === 'newest') q = query(q, orderBy('createdAt', 'desc'));
         if (sortBy === 'price-low') q = query(q, orderBy('price', 'asc'));
         if (sortBy === 'price-high') q = query(q, orderBy('price', 'desc'));
 
         return query(q, limit(40));
-    }, [firestore, categorySlug, sortBy]);
+    }, [firestore, groupInfo, subCategoryFilter, sortBy]);
 
     const { data: listings, isLoading } = useCollection(listingsQuery);
 
     const filteredResults = useMemo(() => {
         if (!listings) return [];
-        const results = listings.filter(item => {
+        return listings.filter(item => {
             const matchesPrice = (!priceRange.min || item.price >= Number(priceRange.min)) &&
                                  (!priceRange.max || item.price <= Number(priceRange.max));
             const matchesLocation = selectedCities.length === 0 || selectedCities.includes(item.location?.city);
             return matchesPrice && matchesLocation;
         });
-
-        console.log(`📊 Category [${categorySlug}]: Found ${results.length} verified items.`);
-        if (results.length === 0 && !isLoading) {
-            console.warn('⚠️ No listings found! Ensure Firestore documents have the correct "category" field value in "listings" collection.');
-        }
-
-        return results;
-    }, [listings, priceRange, selectedCities, categorySlug, isLoading]);
+    }, [listings, priceRange, selectedCities]);
 
     const handleCityToggle = (city: string) => {
         setSelectedCities(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
@@ -92,21 +90,27 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
 
     return (
         <div className="container py-8 space-y-8 animate-in fade-in duration-500">
-            <nav className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4">
+            <nav className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">
                 <Link href="/" className="hover:text-primary flex items-center gap-1 transition-colors">
-                    <Home className="h-3 w-3" /> Home
+                    <Home className="h-3 w-3" /> Hub
                 </Link>
                 <ChevronRight className="h-3 w-3 opacity-30" />
-                <span className="text-primary italic">{categoryInfo.name}</span>
+                <span className="text-primary italic">{groupInfo.name}</span>
+                {subCategoryFilter && (
+                    <>
+                        <ChevronRight className="h-3 w-3 opacity-30" />
+                        <span className="text-primary uppercase">{subCategoryFilter}</span>
+                    </>
+                )}
             </nav>
 
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b pb-8">
                 <div>
                     <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">
-                        {categoryInfo.name}
+                        {groupInfo.name}
                     </h1>
-                    <p className="text-muted-foreground mt-1 font-medium">
-                        Discover {filteredResults.length} items in this category.
+                    <p className="text-muted-foreground mt-1 font-medium italic">
+                        {subCategoryFilter ? `Browsing verified ${subCategoryFilter} nodes.` : `Synchronizing ${groupInfo.name} collection.`}
                     </p>
                 </div>
 
@@ -118,8 +122,8 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                                 <span className="font-bold text-xs uppercase tracking-tighter">Sort</span>
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
-                            <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-1">Order results by</DropdownMenuLabel>
+                        <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2 shadow-2xl">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-1">Sort Strategy</DropdownMenuLabel>
                             <SortItem label="Newest First" active={sortBy === 'newest'} onClick={() => setSortBy('newest')} />
                             <SortItem label="Price: Low to High" active={sortBy === 'price-low'} onClick={() => setSortBy('price-low')} />
                             <SortItem label="Price: High to Low" active={sortBy === 'price-high'} onClick={() => setSortBy('price-high')} />
@@ -143,14 +147,14 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                                         <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                                             <Filter className="h-5 w-5" />
                                         </div>
-                                        <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter">Refine Search</SheetTitle>
+                                        <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter">Refine Hub</SheetTitle>
                                     </div>
                                     <Button variant="ghost" size="icon" onClick={() => setIsFilterOpen(false)}><X/></Button>
                                 </div>
                             </SheetHeader>
                             <div className="flex-1 overflow-y-auto p-8 space-y-10">
                                 <div className="space-y-4">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Price Range (TZS)</Label>
+                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Price Threshold (TZS)</Label>
                                     <div className="grid grid-cols-2 gap-4">
                                         <Input 
                                             placeholder="Min" 
@@ -170,7 +174,7 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                                 </div>
 
                                 <div className="space-y-4">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Regional Focus</Label>
+                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Regional Focus</Label>
                                     <div className="grid grid-cols-2 gap-3">
                                         {countries[0].cities.map(city => (
                                             <div key={city.query} className="flex items-center space-x-2 bg-muted/30 p-3 rounded-xl border border-transparent hover:border-primary/20 transition-all">
@@ -179,7 +183,7 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                                                     checked={selectedCities.includes(city.name)}
                                                     onCheckedChange={() => handleCityToggle(city.name)}
                                                 />
-                                                <label htmlFor={city.query} className="text-xs font-bold leading-none cursor-pointer truncate">{city.name}</label>
+                                                <label htmlFor={city.query} className="text-[10px] font-black uppercase leading-none cursor-pointer truncate">{city.name}</label>
                                             </div>
                                         ))}
                                     </div>
@@ -187,7 +191,7 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                             </div>
                             <SheetFooter className="p-8 border-t bg-muted/10 grid grid-cols-2 gap-4">
                                 <Button variant="outline" className="rounded-xl h-14 font-black uppercase tracking-tighter" onClick={() => { setPriceRange({min:'',max:''}); setSelectedCities([]); }}>Reset</Button>
-                                <Button className="rounded-xl h-14 font-black uppercase tracking-tighter shadow-xl" onClick={() => setIsFilterOpen(false)}>Show Results</Button>
+                                <Button className="rounded-xl h-14 font-black uppercase tracking-tighter shadow-xl" onClick={() => setIsFilterOpen(false)}>Sync Results</Button>
                             </SheetFooter>
                         </SheetContent>
                     </Sheet>
@@ -197,7 +201,7 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
             {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-32 gap-4">
                     <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Synchronizing Listings</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning Category Signal</p>
                 </div>
             ) : filteredResults.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
@@ -207,8 +211,8 @@ export default function CategoryPage({ params: paramsPromise }: { params: Promis
                 </div>
             ) : (
                 <EmptyState 
-                    title={`No items in ${categoryInfo.name} yet`} 
-                    description="Our sellers are preparing new inventory. Check back soon or start selling your own items!"
+                    title={`Coordinate Silent`} 
+                    description={`No items detected in ${subCategoryFilter || groupInfo.name} at this moment. Try expanding your search.`}
                 />
             )}
         </div>
