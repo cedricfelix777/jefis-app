@@ -61,7 +61,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
     }, [firestore, roomCode, isSolo, router]);
 
     const handleStartGame = async () => {
-        if (!firestore || !game) return;
+        if (!firestore || !game || !user) return;
         const deck = createDeck();
         const playerHands: Record<string, CardType[]> = {};
         game.playersJoined.forEach((pid: string) => {
@@ -134,14 +134,14 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     <div className="grid gap-2">
                         {game.playersJoined?.map((p: string) => (
                             <div key={p} className="bg-white/5 p-4 rounded-xl flex items-center justify-between border border-white/5">
-                                <span className="font-bold">{p === myId ? 'You (Ready)' : 'Challenger joined'}</span>
+                                <span className="font-bold">{p === user.uid ? 'You (Ready)' : 'Challenger joined'}</span>
                                 <Check className="text-green-500 h-5 w-5" />
                             </div>
                         ))}
                     </div>
                 </div>
 
-                {game.hostId === myId && (
+                {game.hostId === user.uid && (
                     <Button size="lg" className="h-16 px-12 rounded-full text-xl bg-yellow-400 text-green-950 font-black" onClick={handleStartGame} disabled={(game.playersJoined?.length || 0) < 2}>
                         Begin The Duel
                     </Button>
