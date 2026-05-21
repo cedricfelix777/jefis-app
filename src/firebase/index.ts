@@ -16,15 +16,11 @@ export function initializeFirebase() {
   if (!getApps().length) {
     let firebaseApp;
     try {
-      // Attempt to initialize via Firebase App Hosting environment variables
       firebaseApp = initializeApp();
     } catch (e) {
-      // Fallback to firebase config object for development
       firebaseApp = initializeApp(firebaseConfig);
     }
 
-    // Configure Firestore for maximum connectivity
-    // Long polling prevents "Could not reach backend" timeouts in Studio/Proxy environments.
     initializeFirestore(firebaseApp, {
       experimentalForceLongPolling: true,
       experimentalAutoDetectLongPolling: true,

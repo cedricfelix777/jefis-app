@@ -5,12 +5,13 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, startAfter, getDocs } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
-import { Sparkles, RefreshCw, Loader2 } from "lucide-react";
+import { Sparkles, RefreshCw, Loader2, AlertCircle } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
 import { RentalCard } from "@/components/rental-card";
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 15;
 
@@ -21,6 +22,7 @@ export default function HomeHub() {
   const [isLoading, setIsLoading] = useState(true);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache', []);
 
@@ -33,13 +35,18 @@ export default function HomeHub() {
 
   const fetchListings = useCallback(async (isInitial = false) => {
     if (!firestore) return;
-    if (isInitial) setIsLoading(true);
-    else setIsFetchingMore(true);
+    
+    if (isInitial) {
+      setIsLoading(true);
+      setError(null);
+    } else {
+      setIsFetchingMore(true);
+    }
 
     try {
-      // UNIFIED COLLECTION: Switch to 'listings'
+      const listingsRef = collection(firestore, 'listings');
       let q = query(
-        collection(firestore, 'listings'),
+        listingsRef,
         orderBy('createdAt', 'desc'),
         limit(PAGE_SIZE)
       );
@@ -49,6 +56,17 @@ export default function HomeHub() {
       }
 
       const snapshot = await getDocs(q);
+      
+      if (snapshot.empty) {
+        if (isInitial) {
+          setListings([]);
+          setCachedFeed([]);
+        }
+        setHasMore(false);
+        setLastDoc(null);
+        return;
+      }
+
       const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
       if (isInitial) {
@@ -58,10 +76,17 @@ export default function HomeHub() {
         setListings(prev => [...prev, ...newItems]);
       }
 
-      setLastDoc(snapshot.docs[snapshot.docs.length - 1]);
+      const lastVisible = snapshot.docs[snapshot.docs.length - 1];
+      setLastDoc(lastVisible);
       setHasMore(snapshot.docs.length === PAGE_SIZE);
-    } catch (err) {
+      setError(null);
+    } catch (err: any) {
       console.error("Listing fetch error:", err);
+      if (err.code === 'permission-denied') {
+        setError("Access restricted. Please verify your ecosystem identity.");
+      } else {
+        setError("Connection interrupted. Synchronizing with ecosystem archives...");
+      }
     } finally {
       setIsLoading(false);
       setIsFetchingMore(false);
@@ -69,7 +94,7 @@ export default function HomeHub() {
   }, [firestore, lastDoc, setCachedFeed]);
 
   useEffect(() => {
-    if (cachedFeed.length > 0) {
+    if (cachedFeed && cachedFeed.length > 0) {
         setListings(cachedFeed);
         setIsLoading(false);
     }
@@ -86,14 +111,35 @@ export default function HomeHub() {
         <SafetyBanner />
       </div>
 
+      {error && (
+        <div className="max-w-4xl mx-auto px-2 animate-in slide-in-from-top-2">
+          <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-center gap-4 text-destructive text-sm font-bold shadow-sm">
+            <AlertCircle className="h-5 w-5 shrink-0" />
+            <p className="flex-1">{error}</p>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => fetchListings(true)} 
+              className="rounded-full border-destructive/20 bg-background hover:bg-destructive/5 h-8 px-4 font-black uppercase tracking-widest text-[10px]"
+            >
+              Retry Node
+            </Button>
+          </div>
+        </div>
+      )}
+
       <section className="space-y-6">
           <div className="flex items-center justify-between px-2">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary">
               <Sparkles className="h-6 w-6" />
               Ecosystem For You
             </h2>
-            <button onClick={() => fetchListings(true)} className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center">
-              <RefreshCw className="h-3 w-3" /> Refresh Feed
+            <button 
+              onClick={() => fetchListings(true)} 
+              disabled={isLoading}
+              className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20"
+            >
+              <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Refresh Feed
             </button>
           </div>
           
@@ -109,13 +155,19 @@ export default function HomeHub() {
               ))}
           </div>
 
-          {hasMore && !isLoading && (
+          {!isLoading && listings.length === 0 && !error && (
+            <div className="py-32 text-center opacity-30 italic font-bold uppercase text-sm tracking-widest bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
+              Frequency Silent. No listings found in this coordinate.
+            </div>
+          )}
+
+          {hasMore && !isLoading && !error && (
               <div className="flex justify-center pt-8">
                   <Button 
                     variant="outline" 
                     onClick={() => fetchListings(false)} 
                     disabled={isFetchingMore}
-                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg"
+                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg transition-transform active:scale-95"
                   >
                     {isFetchingMore ? <Loader2 className="animate-spin mr-2" /> : "Sync More Items"}
                   </Button>

@@ -32,6 +32,8 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -133,10 +135,10 @@ export default function GamingZoneHub() {
                                 <section className="space-y-4">
                                     <h3 className="text-[10px] font-black uppercase tracking-widest text-primary/60">Audio Console</h3>
                                     <div className="space-y-4">
-                                        <AdjustmentItem label="Master Volume" value={settings.volume} onChange={(v) => updateSetting('volume', v)} />
+                                        <AdjustmentItem label="Master Volume" value={settings.volume} onChange={(v: number) => updateSetting('volume', v)} />
                                         <div className="grid grid-cols-2 gap-4">
-                                            <ToggleOption label="Sound Effects" checked={settings.soundEnabled} onChange={(v) => updateSetting('soundEnabled', v)} />
-                                            <ToggleOption label="BGM Track" checked={settings.musicEnabled} onChange={(v) => updateSetting('musicEnabled', v)} />
+                                            <ToggleOption label="Sound Effects" checked={settings.soundEnabled} onChange={(v: boolean) => updateSetting('soundEnabled', v)} />
+                                            <ToggleOption label="BGM Track" checked={settings.musicEnabled} onChange={(v: boolean) => updateSetting('musicEnabled', v)} />
                                         </div>
                                     </div>
                                 </section>
@@ -149,7 +151,6 @@ export default function GamingZoneHub() {
                 </div>
             </header>
 
-            {/* Featured Hero: 70%+ Compute Optimization */}
             <Card className="bg-slate-950 border-none rounded-[3rem] p-10 text-white relative overflow-hidden group shadow-2xl">
                 <div className="absolute top-0 right-0 p-12 opacity-5 rotate-12 transition-transform group-hover:scale-110"><Zap className="h-48 w-48 text-primary" /></div>
                 <div className="relative z-10 max-w-lg space-y-6">
@@ -224,10 +225,3 @@ function AdjustmentItem({ label, value, onChange }: any) {
         </div>
     );
 }
-
-function Badge({ children, className }: any) {
-    return <span className={cn("px-2 py-0.5 rounded text-[10px] font-black uppercase", className)}>{children}</span>;
-}
-
-import { ScrollArea } from '@/components/ui/scroll-area';
-

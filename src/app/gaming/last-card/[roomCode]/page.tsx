@@ -160,8 +160,8 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     <p className="text-[10px] opacity-60">ROOM: {roomCode}</p>
                 </div>
                 <div className="bg-black/20 px-3 py-1 rounded-full flex items-center gap-2">
-                    <Zap className={cn("h-4 w-4", (game.gameState?.penaltyStack || 0) > 0 ? "text-red-500 animate-bounce" : "text-blue-400")} />
-                    <span className="font-mono font-bold text-sm">+{game.gameState?.penaltyStack || 0}</span>
+                    <Zap className={cn("h-4 w-4", (game?.gameState?.penaltyStack || 0) > 0 ? "text-red-500 animate-bounce" : "text-blue-400")} />
+                    <span className="font-mono font-bold text-sm">+{game?.gameState?.penaltyStack || 0}</span>
                 </div>
             </header>
             

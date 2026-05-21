@@ -149,7 +149,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     };
 
     const executeMove = async (move: Move) => {
-        if (!activeGame || !activeGame.board || !user) return;
+        if (!activeGame || !activeGame.board || !user?.uid) return;
         
         const { newBoard, promoted } = applyMove(activeGame.board, move);
         let nextTurn = activeGame.turn;
@@ -196,7 +196,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
 
         if (isSolo) {
             setLocalGame((prev: any) => ({ ...prev, ...updates }));
-            if (nextStatus === 'finished' && updates.winnerId === 'me' && level && user && firestore) {
+            if (nextStatus === 'finished' && updates.winnerId === 'me' && level && user?.uid && firestore) {
                 const progressRef = doc(firestore, 'users', user.uid, 'gameProgress', 'checkers', 'soloLevels', level);
                 await setDoc(progressRef, {
                     completed: true,
