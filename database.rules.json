@@ -13,8 +13,12 @@
       }
     },
     "games": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      "$gameType": {
+        "$roomCode": {
+           ".read": "auth != null",
+           ".write": "auth != null"
+        }
+      }
     },
     "auctions": {
       "$auctionId": {

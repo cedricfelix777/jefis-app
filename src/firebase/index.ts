@@ -27,6 +27,7 @@ export function initializeFirebase() {
     // Long polling prevents "Could not reach backend" timeouts in Studio/Proxy environments.
     initializeFirestore(firebaseApp, {
       experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
     });
 
     return getSdks(firebaseApp);

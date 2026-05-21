@@ -113,7 +113,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         }
     }, [localGame, difficulty]);
 
-    const me = isSolo ? activeGame?.players['you'] : (user?.uid === activeGame?.hostId ? { playerNum: 1 } : { playerNum: 2 });
+    const me = isSolo ? activeGame?.players?.['you'] : (user?.uid === activeGame?.hostId ? { playerNum: 1 } : { playerNum: 2 });
     const isMyTurn = activeGame?.turn === me?.playerNum;
     const mustJump = activeGame?.board ? hasJumpsAvailable(activeGame.board, activeGame.turn) : false;
     
@@ -149,6 +149,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     };
 
     const executeMove = async (move: Move) => {
+        if (!activeGame || !activeGame.board) return;
+        
         const { newBoard, promoted } = applyMove(activeGame.board, move);
         let nextTurn = activeGame.turn;
         let nextStatus = 'playing';

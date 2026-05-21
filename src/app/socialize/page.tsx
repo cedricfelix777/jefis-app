@@ -1,7 +1,6 @@
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";
-import { socialPosts } from "@/lib/social-data";
 import { ReelsRow } from "@/components/reels-row";
 import React, { useMemo, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -18,7 +17,7 @@ import {
     EllipsisVertical
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -46,6 +45,14 @@ export default function SocializePage() {
     const countryCode = searchParams.get('country') || 'global';
     const regionQuery = searchParams.get('region') || '';
     const searchQuery = searchParams.get('query')?.toLowerCase() || '';
+
+    // Real-time Social Posts Collection
+    const postsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'socialPosts'), orderBy('createdAt', 'desc'), limit(30));
+    }, [firestore]);
+
+    const { data: dbPosts, isLoading: isPostsLoading } = useCollection<any>(postsQuery);
 
     // Following tracking
     const followingCollectionRef = useMemoFirebase(() => {
@@ -98,14 +105,14 @@ export default function SocializePage() {
             .slice(0, 8);
     }, [user?.uid, followingIds]);
 
-    const filteredPosts = socialPosts.filter(post => {
-        let textMatch = true;
-        if (searchQuery) {
-            textMatch = post.content.toLowerCase().includes(searchQuery) || 
-                        post.userName.toLowerCase().includes(searchQuery);
-        }
-        return textMatch;
-    });
+    const filteredPosts = useMemo(() => {
+        if (!dbPosts) return [];
+        return dbPosts.filter(post => {
+            if (!searchQuery) return true;
+            return post.content?.toLowerCase().includes(searchQuery) || 
+                   post.userName?.toLowerCase().includes(searchQuery);
+        });
+    }, [dbPosts, searchQuery]);
 
     const currentCountryName = countries.find(c => c.code === countryCode)?.name || 'Global';
 
@@ -171,7 +178,9 @@ export default function SocializePage() {
 
         <div className="space-y-12">
             <div className="space-y-6">
-                {filteredPosts.length > 0 ? (
+                {isPostsLoading ? (
+                    <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary h-12 w-12 opacity-20" /></div>
+                ) : filteredPosts.length > 0 ? (
                     <>
                         {filteredPosts.slice(0, 1).map(post => <SocialPostCard key={post.id} post={post} />)}
                         
@@ -183,7 +192,7 @@ export default function SocializePage() {
                     </>
                 ) : (
                     <div className="py-24 text-center text-muted-foreground italic bg-muted/20 rounded-[2rem] border-2 border-dashed">
-                        No posts found for this location or search term.
+                        No community transmission detected yet. 🌿
                     </div>
                 )}
             </div>

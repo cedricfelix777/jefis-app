@@ -22,6 +22,16 @@ service firebase.storage {
       allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
     }
 
+    match /images/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
+    }
+
+    match /videos/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && isValidVideo();
+    }
+
     match /social_posts/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && (isValidImage() || isValidVideo());
@@ -35,6 +45,11 @@ service firebase.storage {
     match /chatroom_media/{roomId}/{allPaths=**} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && isValidImage();
+    }
+    
+    match /chatrooms/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
     }
     
     match /uploads/{userId}/{allPaths=**} {

@@ -41,8 +41,9 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
             (snapshot) => {
                 if (snapshot.exists()) {
                     setGame(snapshot.data());
-                } else if (!isSolo) {
-                    router.push('/gaming/last-card');
+                } else {
+                    setGame(null);
+                    if (!isSolo) router.push('/gaming/last-card');
                 }
                 setIsLoading(false);
             },
@@ -129,9 +130,9 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                 </div>
 
                 <div className="w-full max-w-sm space-y-4">
-                    <p className="text-center font-bold text-lg">{game.playersJoined.length} / {game.maxPlayers} Players Ready</p>
+                    <p className="text-center font-bold text-lg">{game.playersJoined?.length || 0} / {game.maxPlayers || 2} Players Ready</p>
                     <div className="grid gap-2">
-                        {game.playersJoined.map((p: string) => (
+                        {game.playersJoined?.map((p: string) => (
                             <div key={p} className="bg-white/5 p-4 rounded-xl flex items-center justify-between border border-white/5">
                                 <span className="font-bold">{p === myId ? 'You (Ready)' : 'Challenger joined'}</span>
                                 <Check className="text-green-500 h-5 w-5" />
@@ -141,7 +142,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                 </div>
 
                 {game.hostId === myId && (
-                    <Button size="lg" className="h-16 px-12 rounded-full text-xl bg-yellow-400 text-green-950 font-black" onClick={handleStartGame} disabled={game.playersJoined.length < 2}>
+                    <Button size="lg" className="h-16 px-12 rounded-full text-xl bg-yellow-400 text-green-950 font-black" onClick={handleStartGame} disabled={(game.playersJoined?.length || 0) < 2}>
                         Begin The Duel
                     </Button>
                 )}
@@ -159,7 +160,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     <p className="text-[10px] opacity-60">ROOM: {roomCode}</p>
                 </div>
                 <div className="bg-black/20 px-3 py-1 rounded-full flex items-center gap-2">
-                    <Zap className={cn("h-4 w-4", game.gameState?.penaltyStack > 0 ? "text-red-500 animate-bounce" : "text-blue-400")} />
+                    <Zap className={cn("h-4 w-4", (game.gameState?.penaltyStack || 0) > 0 ? "text-red-500 animate-bounce" : "text-blue-400")} />
                     <span className="font-mono font-bold text-sm">+{game.gameState?.penaltyStack || 0}</span>
                 </div>
             </header>
@@ -168,21 +169,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                  <p className="text-muted-foreground italic">Game Engine Active. Outplay the opposition!</p>
                  {!isSolo && <GameChat roomCode={roomCode} gameType="lastcard" />}
             </div>
-        </div>
-    );
-}
-
-function CardUI({ card, size = 'md' }: { card: CardType, size?: 'md' | 'lg' }) {
-    const isRed = card.suit === 'H' || card.suit === 'D';
-    return (
-        <div className={cn(
-            "bg-white rounded-xl shadow-xl flex flex-col items-center justify-between py-2 border-2",
-            size === 'lg' ? "w-28 h-40" : "w-16 h-24",
-            isRed ? "text-red-600 border-red-100" : "text-slate-900 border-slate-100"
-        )}>
-            <div className={cn("w-full px-2 flex justify-start font-black", size === 'lg' ? "text-2xl" : "text-sm")}>{card.rank === 'Joker' ? 'JK' : card.rank}</div>
-            <div className={cn(size === 'lg' ? "text-5xl" : "text-2xl")}>{SUIT_SYMBOLS[card.suit]}</div>
-            <div className={cn("w-full px-2 flex justify-end font-black rotate-180", size === 'lg' ? "text-2xl" : "text-sm")}>{card.rank === 'Joker' ? 'JK' : card.rank}</div>
         </div>
     );
 }
