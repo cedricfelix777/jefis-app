@@ -15,9 +15,13 @@ service cloud.firestore {
       return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Support for collectionGroup('stories') queries
+    // High-Fidelity Collection Group Queries (Stories, Posts)
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
+    }
+    
+    match /{path=**}/socialPosts/{postId} {
+      allow read: if true;
     }
 
     // Unified Marketplace
@@ -37,7 +41,7 @@ service cloud.firestore {
       }
     }
 
-    // Legacy Marketplace Support
+    // Legacy Marketplace Support (Still used by some modules)
     match /phoneListings/{listingId} {
       allow read: if true;
       allow write: if isAuthenticated();
@@ -101,17 +105,13 @@ service cloud.firestore {
         allow read: if isAuthenticated();
         allow create, update, delete: if isOwner(userId);
       }
-      match /lifestyle/investments/{appraisalId} { allow read, write: if isOwner(userId); }
-      match /lifestyle/plans/{planId} { allow read, write: if isOwner(userId); }
-      match /gameProgress/{allPaths=**} { allow read, write: if isOwner(userId); }
     }
 
     // Business Groups & Collaboration
     match /business_groups/{groupId} {
-      // Simplified membership check (expects request.auth.uid to match adminId or be in a teamIds array)
       allow read, write: if isAuthenticated() && (
         resource.data.adminId == request.auth.uid || 
-        request.auth.uid in resource.data.get('memberIds', [])
+        request.auth.uid in resource.data.get('teamIds', [])
       );
       
       match /entries/{entryId} {

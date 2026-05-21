@@ -86,10 +86,14 @@ export default function HomeHub() {
       setError(null);
 
     } catch (err: any) {
+      // 1. Capture Debug Info
       console.error("Home Hub Sync Error:", err); 
-      let errorMsg = "Could not reach the marketplace backbone. Please try again.";
-      if (err.code === 'permission-denied') errorMsg = "Ecosystem credentials required for this stream.";
+      
+      // 2. Set user-friendly error state
+      let errorMsg = "Could not load marketplace listings. Please try again.";
+      if (err.code === 'permission-denied') errorMsg = "Access to these listings is restricted. Sign in to sync.";
       setError(errorMsg);
+      
       if (isInitial) setHasMore(false);
     } finally {
       setIsLoading(false);
@@ -99,13 +103,14 @@ export default function HomeHub() {
 
   useEffect(() => {
     if (firestore) {
+      // If we have cache, show it while fetching fresh nodes
       if (cachedFeed && cachedFeed.length > 0 && listings.length === 0) {
           setListings(cachedFeed);
           setIsLoading(false);
       }
       fetchListings(true);
     }
-  }, [firestore]);
+  }, [firestore]); // Remove fetchListings from deps to prevent infinite loops
 
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700">

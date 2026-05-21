@@ -29,6 +29,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
     const [isLoading, setIsLoading] = useState(true);
     const [copied, setCopied] = useState(false);
     
+    // myId is 'you' in solo, or actual user uid in multiplayer
     const myId = isSolo ? 'you' : (user?.uid || '');
 
     useEffect(() => {
@@ -70,6 +71,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
             playerHands[pid] = deck.splice(0, 5);
         });
 
+        // Ensure starter card isn't an action card
         let starterIdx = deck.findIndex(c => !['Joker', 'J', '2', '8', '7'].includes(c.rank));
         const starter = deck.splice(starterIdx === -1 ? 0 : starterIdx, 1)[0];
 
@@ -111,6 +113,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
         const myHand = gameState.playerHands[myId].filter((c: CardType) => c.id !== card.id);
         const newDiscard = [...gameState.discardPile, card];
         
+        // ACTION CARD LOGIC
         let nextPenalty = gameState.penaltyStack;
         if (card.rank === '2') nextPenalty += 2;
         if (card.rank === 'Joker') nextPenalty += 5;

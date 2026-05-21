@@ -63,6 +63,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
             unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
                 if (snapshot.exists()) {
                     const data = snapshot.data();
+                    // FIX: Firestore uses .data(), not .val()
                     if (!data.boardState || data.boardState.length === 0) {
                         setGame({ ...data, board: initializeBoard(), turn: 1 });
                     } else {
@@ -118,6 +119,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     }, [selectedSquare, activeGame, isActuallyMyTurn, mustJump]);
 
     const handleSquareClick = (index: number) => {
+        // AUTH GUARD: Prevent crash if user is null
         if (!user || isUserLoading) return;
         if (!isActuallyMyTurn || activeGame?.status === 'finished') return;
 
