@@ -23,7 +23,8 @@ import {
     Palette,
     Check,
     Lock,
-    ShieldAlert
+    ShieldAlert,
+    RefreshCw
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
@@ -53,6 +54,12 @@ export default function SettingsPage() {
             localStorage.clear();
             toast({ title: "Cache Cleared", description: "Local data and session history have been reset." });
             window.location.reload();
+        }
+    };
+
+    const resetEcosystem = () => {
+        if (confirm("Reset Ecosystem Data? This will clear all local settings, game progress, and session caches.")) {
+            clearCache();
         }
     };
 
@@ -120,37 +127,6 @@ export default function SettingsPage() {
                 </Card>
             </section>
 
-            {/* Chat Themes Section */}
-            <section className="space-y-4">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-2 flex items-center gap-2">
-                    <Palette className="h-3 w-3" /> Visual Style & Themes
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    {Object.values(CHAT_THEMES).map((t) => (
-                        <button
-                            key={t.id}
-                            onClick={() => {
-                                setActiveThemeId(t.id as ChatThemeId);
-                                toast({ title: `${t.name} Active`, description: "Theme updated across messages and comments." });
-                            }}
-                            className={cn(
-                                "group relative h-32 rounded-[2rem] overflow-hidden border-4 transition-all hover:scale-105 active:scale-95",
-                                activeThemeId === t.id ? "border-primary shadow-xl" : "border-white/5 grayscale hover:grayscale-0"
-                            )}
-                        >
-                            <div className={cn("absolute inset-0 p-4 flex flex-col justify-end", t.container)}>
-                                <span className={cn("text-[10px] font-black uppercase tracking-tighter text-white", t.textMain)}>{t.name}</span>
-                                {activeThemeId === t.id && (
-                                    <div className="absolute top-2 right-2 bg-primary rounded-full p-1 shadow-lg">
-                                        <Check className="h-3 w-3 text-white" />
-                                    </div>
-                                )}
-                            </div>
-                        </button>
-                    ))}
-                </div>
-            </section>
-
             {/* Preferences */}
             <section className="space-y-4">
                 <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-2">Preferences</h3>
@@ -216,12 +192,12 @@ export default function SettingsPage() {
                                     <Database className="h-6 w-6" />
                                 </div>
                                 <div>
-                                    <p className="font-bold">Data & Storage</p>
-                                    <p className="text-xs text-muted-foreground">Manage local app cache</p>
+                                    <p className="font-bold">Ecosystem Sync</p>
+                                    <p className="text-xs text-muted-foreground">Clear local app archives</p>
                                 </div>
                             </div>
-                            <Button variant="outline" size="sm" className="rounded-full h-8 text-[10px] font-black uppercase" onClick={clearCache}>
-                                <Trash2 className="h-3 w-3 mr-1.5" /> Clear
+                            <Button variant="outline" size="sm" className="rounded-full h-10 px-6 text-[10px] font-black uppercase italic gap-2" onClick={resetEcosystem}>
+                                <RefreshCw className="h-3.5 w-3.5" /> Purge Archives
                             </Button>
                         </div>
                     </CardContent>
