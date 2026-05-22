@@ -2,14 +2,14 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { doc, serverTimestamp, updateDoc, arrayUnion, arrayRemove, increment } from "firebase/firestore";
+import { doc, updateDoc, arrayUnion, arrayRemove, increment } from "firebase/firestore";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { ScrollArea } from "./ui/scroll-area";
 import { Input } from "./ui/input";
@@ -21,13 +21,10 @@ import { moderateContent } from "@/ai/flows/moderation-flow";
 
 interface ReelCardProps {
     reel: any;
+    isActive?: boolean;
 }
 
-/**
- * @fileOverview High-fidelity Reel Card.
- * Maintains standard 9:16 aspect ratio with object-cover video delivery.
- */
-export function ReelCard({ reel }: ReelCardProps) {
+export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
     const [progress, setProgress] = useState(0);
@@ -47,6 +44,17 @@ export function ReelCard({ reel }: ReelCardProps) {
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
+
+    // Effect to handle play/pause based on viewport visibility
+    useEffect(() => {
+        if (!videoRef.current) return;
+        if (isActive) {
+            videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+        } else {
+            videoRef.current.pause();
+            setIsPlaying(false);
+        }
+    }, [isActive]);
 
     const togglePlay = () => {
         const video = videoRef.current;
@@ -88,9 +96,7 @@ export function ReelCard({ reel }: ReelCardProps) {
     const handleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (!user || !firestore || !reel.id) return;
-
         const reelRef = doc(firestore, 'reels', reel.id);
-
         try {
             if (liked) {
                 await updateDoc(reelRef, { 
@@ -104,15 +110,12 @@ export function ReelCard({ reel }: ReelCardProps) {
                 });
                 toast({ title: "Reel Liked! ❤️" });
             }
-        } catch (e) {
-            console.error(e);
-        }
+        } catch (e) { console.error(e); }
     };
 
     const handleComment = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user || !firestore || !commentText.trim()) return;
-
         setIsModerating(true);
         try {
             const safety = await moderateContent(commentText, 'comment');
@@ -121,7 +124,6 @@ export function ReelCard({ reel }: ReelCardProps) {
                 setIsModerating(false);
                 return;
             }
-
             const commentObj = {
                 id: Math.random().toString(36).substring(7),
                 userId: user.uid,
@@ -130,13 +132,11 @@ export function ReelCard({ reel }: ReelCardProps) {
                 text: safety.refinedText || commentText.trim(),
                 createdAt: new Date().toISOString()
             };
-
             const reelRef = doc(firestore, 'reels', reel.id);
             await updateDoc(reelRef, {
                 recentComments: arrayUnion(commentObj),
                 commentsCount: increment(1)
             });
-
             setCommentText("");
             toast({ title: "Comment Broadcasted! ✨" });
         } catch (err) {
@@ -155,15 +155,12 @@ export function ReelCard({ reel }: ReelCardProps) {
                 commentsCount: increment(-1)
             });
             toast({ title: "Comment removed" });
-        } catch (e) {
-            toast({ variant: 'destructive', title: "Delete failed" });
-        }
+        } catch (e) { toast({ variant: 'destructive', title: "Delete failed" }); }
     };
 
     const handleShare = (platform: string) => {
         const url = window.location.origin + '/reels?id=' + reel.id;
         const text = `Check out this reel from ${reel.sellerName || reel.userName} on Jefis!`;
-        
         switch (platform) {
             case 'copy':
                 navigator.clipboard.writeText(url);
@@ -179,15 +176,12 @@ export function ReelCard({ reel }: ReelCardProps) {
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
-        
         const handleTimeUpdate = () => setProgress((video.currentTime / video.duration) * 100);
         const handlePlay = () => setIsPlaying(true);
         const handlePause = () => setIsPlaying(false);
-
         video.addEventListener('timeupdate', handleTimeUpdate);
         video.addEventListener('play', handlePlay);
         video.addEventListener('pause', handlePause);
-        
         return () => {
             video.removeEventListener('timeupdate', handleTimeUpdate);
             video.removeEventListener('play', handlePlay);
@@ -202,12 +196,11 @@ export function ReelCard({ reel }: ReelCardProps) {
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
             <video 
                 ref={videoRef}
-                src={reel.videoUrl}
+                src={isActive ? reel.videoUrl : ""} // Lazy load source
                 className="h-full w-full object-cover cursor-pointer aspect-[9/16]"
                 loop
                 muted={isMuted}
                 playsInline
-                autoPlay
                 onClick={handleVideoInteraction}
             />
 
