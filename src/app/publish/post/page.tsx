@@ -47,6 +47,7 @@ import { useEditorStore } from "@/lib/store";
 import { compressImage, checkFileConstraints } from "@/lib/compression";
 import { AudienceSelector, type AudienceType } from "@/components/audience-selector";
 import { ImageEditor } from "@/components/image-editor";
+import { Switch } from "@/components/ui/switch";
 
 const FONT_FAMILIES = [
   { name: 'Sans', value: 'font-sans' },
@@ -60,6 +61,7 @@ export default function PublishPostPage() {
   const [caption, setCaption] = useState('');
   const [activeTab, setActiveTab] = useState('framez');
   const [audience, setAudience] = useState<AudienceType>('everyone');
+  const [allowDownload, setAllowDownload] = useState(true);
   
   const [textStyle, setTextStyle] = useState({
     fontWeight: 'normal',
@@ -132,7 +134,8 @@ export default function PublishPostPage() {
             likes: 0,
             views: 0,
             isEdited: false,
-            audience 
+            audience,
+            allowDownload: activeTab === 'document' ? allowDownload : true
         };
 
         const postDoc = await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
@@ -373,6 +376,16 @@ export default function PublishPostPage() {
                         </div>
                     )}
                 </div>
+                
+                {mediaFile?.type === 'file' && (
+                    <div className="flex items-center justify-between p-4 bg-muted/30 rounded-2xl border border-dashed animate-in slide-in-from-top-2">
+                        <div className="space-y-0.5">
+                            <Label className="text-sm font-bold">Allow Downloads</Label>
+                            <p className="text-[10px] text-muted-foreground font-medium">Let other members save this resource.</p>
+                        </div>
+                        <Switch checked={allowDownload} onCheckedChange={setAllowDownload} />
+                    </div>
+                )}
             </TabsContent>
 
             <input 

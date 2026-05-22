@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ProductCard } from "@/components/product-card";
-import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, startAfter, getDocs } from "firebase/firestore";
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy, limit, startAfter, getDocs, doc } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
 import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
@@ -21,7 +21,7 @@ const PAGE_SIZE = 15;
  * Displays listings from the unified 'listings' collection with pagination.
  */
 export default function HomeHub() {
-  const { firestore } = useFirebase();
+  const { firestore, user } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
   const [lastDoc, setLastDoc] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,6 +30,11 @@ export default function HomeHub() {
   const [error, setError] = useState<string | null>(null);
 
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v2', []);
+
+  // Fetch user role for admin tools visibility
+  const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
+  const { data: userData } = useDoc<any>(userRef);
+  const isAdmin = userData?.role === 'admin';
 
   const newsItems = [
     "Marketplace Unified: Categories consolidated for 40% faster browsing. 🌿",
@@ -146,13 +151,15 @@ export default function HomeHub() {
               <Sparkles className="h-6 w-6" />
               Consolidated Hub
             </h2>
-            <button 
-              onClick={() => { fetchListings(true); }} 
-              disabled={isLoading}
-              className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20"
-            >
-              <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Purge Cache
-            </button>
+            {isAdmin && (
+              <button 
+                onClick={() => { fetchListings(true); }} 
+                disabled={isLoading}
+                className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20"
+              >
+                <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Purge Cache
+              </button>
+            )}
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">

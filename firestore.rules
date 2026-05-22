@@ -12,11 +12,13 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
     }
 
     // High-Fidelity Collection Group Queries (Stories, Posts)
-    // Required for collectionGroup queries in Socialize and Stories feeds
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
       allow create, update, delete: if isOwner(resource.data.userId);
@@ -25,7 +27,7 @@ service cloud.firestore {
     match /{path=**}/socialPosts/{postId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated(); // Allow social interactions
+      allow update: if isAuthenticated(); // Allow interactions (likes, views)
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
@@ -42,7 +44,7 @@ service cloud.firestore {
       }
     }
 
-    // Legacy Marketplace Registry (Transitionary)
+    // Legacy Marketplace Registry
     match /phoneListings/{listingId} {
       allow read: if true;
       allow create: if isAuthenticated();
@@ -53,14 +55,6 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isAuthenticated();
       }
-    }
-
-    // Social Content
-    match /socialPosts/{postId} {
-      allow read: if true;
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /reels/{reelId} {

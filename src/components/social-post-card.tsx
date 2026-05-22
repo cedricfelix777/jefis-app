@@ -222,17 +222,23 @@ export function SocialPostCard({ post }: { post: any }) {
                     </div>
                 )}
                 {post.mediaType === 'file' && post.mediaUrl && post.mediaMetadata && (
-                    <div className="border rounded-2xl p-4 flex items-center gap-4 bg-muted/20">
-                        {getFileIcon(post.mediaMetadata.name)}
-                        <div className="flex-1">
-                            <p className="font-bold text-sm truncate">{post.mediaMetadata.name}</p>
-                            <p className="text-[10px] uppercase font-black opacity-40">Shared Document</p>
+                    <div className="border rounded-2xl p-4 flex items-center justify-between gap-4 bg-muted/20">
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                            {getFileIcon(post.mediaMetadata.name)}
+                            <div className="flex-1 min-w-0">
+                                <p className="font-bold text-sm truncate">{post.mediaMetadata.name}</p>
+                                <p className="text-[10px] uppercase font-black opacity-40">
+                                    {post.mediaMetadata.size ? `${(post.mediaMetadata.size / (1024 * 1024)).toFixed(2)} MB` : 'Size unknown'}
+                                </p>
+                            </div>
                         </div>
-                        <Button asChild variant="ghost" size="icon" className="rounded-full">
-                            <a href={post.mediaUrl} download={post.mediaMetadata.name}>
-                                <Download className="h-5 w-5" />
-                            </a>
-                        </Button>
+                        {post.allowDownload !== false && (
+                            <Button asChild variant="ghost" size="icon" className="rounded-full h-10 w-10 shrink-0">
+                                <a href={post.mediaUrl} download={post.mediaMetadata.name} target="_blank" rel="noopener noreferrer">
+                                    <Download className="h-5 w-5" />
+                                </a>
+                            </Button>
+                        )}
                     </div>
                 )}
 
