@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
 import { sendVerificationEmail } from "@/app/lib/email-service";
+import Image from "next/image";
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
@@ -166,8 +167,11 @@ export default function SignupPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
-      <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden">
-        <CardHeader className="bg-primary/5 pb-8">
+      <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden bg-card">
+        <CardHeader className="bg-primary/5 pb-8 text-center">
+            <div className="mx-auto mb-4 relative h-16 w-16">
+              <Image src="/logo.png" alt="Jefis" fill className="rounded-2xl shadow-lg object-cover" />
+            </div>
             <CardTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Join Jefis</CardTitle>
             <CardDescription className="font-medium mt-1">
               Create your all-in-one digital identity.

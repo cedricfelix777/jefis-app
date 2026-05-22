@@ -1,4 +1,4 @@
-# Jefis | Firebase Studio Project
+# Jefis | Digital Lifestyle Ecosystem
 
 This is a premium Digital Lifestyle Ecosystem.
 

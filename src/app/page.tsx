@@ -12,6 +12,7 @@ import { SafetyBanner } from "@/components/safety-banner";
 import { RentalCard } from "@/components/rental-card";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 const PAGE_SIZE = 15;
 
@@ -105,7 +106,12 @@ export default function HomeHub() {
   }, [firestore]); 
 
   return (
-    <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700">
+    <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
+      {/* Subtle Background Watermark */}
+      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.03] pointer-events-none -z-50 select-none">
+          <Image src="/logo.png" alt="" width={800} height={800} className="grayscale" />
+      </div>
+
       <div className="-mx-4 -mt-8 mb-8">
         <TickerTape items={newsItems} variant="primary" />
       </div>

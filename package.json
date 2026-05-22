@@ -11,7 +11,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "postinstall": "patch-package",
-    "deploy:preview": "firebase hosting:channel:deploy preview-simu-test",
+    "deploy:preview": "firebase hosting:channel:deploy preview-jefis-test",
     "deploy:temp": "firebase hosting:channel:deploy temporary-preview"
   },
   "dependencies": {

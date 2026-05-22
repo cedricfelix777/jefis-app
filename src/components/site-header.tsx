@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { MainNav } from "@/components/main-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SearchForm } from "./search-form";
@@ -10,7 +11,13 @@ export function SiteHeader() {
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm transition-all duration-300">
       <div className="container flex h-16 items-center space-x-4">
-        <div className="flex flex-1 items-center justify-start min-w-0">
+        <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
+           <Link href="/" className="flex items-center gap-2 shrink-0 group">
+              <div className="relative h-8 w-8 rounded-lg overflow-hidden shadow-sm transition-transform group-hover:scale-110">
+                <Image src="/logo.png" alt="Jefis" fill className="object-cover" />
+              </div>
+              <span className="hidden md:inline font-black italic uppercase tracking-tighter text-primary">Jefis</span>
+           </Link>
            <div className="relative flex-1 max-w-md w-full">
              <SearchForm />
            </div>

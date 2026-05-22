@@ -21,6 +21,7 @@ import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
+import Image from 'next/image';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -47,6 +48,32 @@ export const metadata: Metadata = {
   },
   description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
   manifest: '/manifest.json',
+  openGraph: {
+    type: 'website',
+    locale: 'en_TZ',
+    url: 'https://jefis-ecosystem.web.app',
+    siteName: 'Jefis | Digital Lifestyle Ecosystem',
+    title: 'Jefis | Digital Lifestyle Ecosystem',
+    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
+    images: [
+      {
+        url: '/logo.png',
+        width: 1024,
+        height: 1024,
+        alt: 'Jefis Logo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Jefis | Digital Lifestyle Ecosystem',
+    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
+    images: ['/logo.png'],
+  },
+  appleWebApp: {
+    title: 'Jefis | Digital Lifestyle Ecosystem',
+    statusBarStyle: 'default',
+  },
 };
 
 export const viewport: Viewport = {
@@ -106,7 +133,14 @@ export default function RootLayout({
                     </div>
                     <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto">
                       <SwipeWrapper>
-                        <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
+                        <Suspense fallback={
+                          <div className="flex h-full items-center justify-center bg-background min-h-[60vh]">
+                            <div className="relative animate-in zoom-in duration-500">
+                                <Image src="/logo.png" alt="Jefis" width={80} height={80} className="rounded-[2rem] shadow-2xl animate-pulse" />
+                                <div className="absolute inset-0 blur-2xl bg-primary/20 -z-10 animate-pulse" />
+                            </div>
+                          </div>
+                        }>
                           {children}
                         </Suspense>
                       </SwipeWrapper>

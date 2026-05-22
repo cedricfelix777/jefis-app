@@ -22,6 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import Image from "next/image";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -107,8 +108,11 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center p-4">
-      <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden">
-        <CardHeader className="bg-primary/5 pb-8">
+      <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden bg-card">
+        <CardHeader className="bg-primary/5 pb-8 text-center">
+          <div className="mx-auto mb-4 relative h-16 w-16">
+            <Image src="/logo.png" alt="Jefis" fill className="rounded-2xl shadow-lg object-cover" />
+          </div>
           <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Sign In</CardTitle>
           <CardDescription>
             Access your personalized Jefis Digital Lifestyle.
