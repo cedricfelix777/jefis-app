@@ -19,21 +19,21 @@ service cloud.firestore {
     // Required for collectionGroup queries in Socialize and Stories feeds
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
+      allow create, update, delete: if isOwner(resource.data.userId);
     }
     
     match /{path=**}/socialPosts/{postId} {
       allow read: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated(); // Allow social interactions
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Unified Marketplace (Primary)
     match /listings/{listingId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'recentComments', 'commentsCount', 'shares', 'views', 'offer', 'jefisTags']) 
-        || resource.data.userId == request.auth.uid 
-        || isAdmin()
-      );
+      allow update: if isAuthenticated(); // Allow social interactions (likes, shares)
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
       
       match /comments/{commentId} {
@@ -46,11 +46,7 @@ service cloud.firestore {
     match /phoneListings/{listingId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'recentComments', 'commentsCount', 'shares', 'views', 'offer', 'jefisTags']) 
-        || resource.data.userId == request.auth.uid 
-        || isAdmin()
-      );
+      allow update: if isAuthenticated();
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
       
       match /comments/{commentId} {
@@ -63,22 +59,14 @@ service cloud.firestore {
     match /socialPosts/{postId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'comments', 'commentsCount', 'views']) 
-        || resource.data.userId == request.auth.uid 
-        || isAdmin()
-      );
+      allow update: if isAuthenticated();
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /reels/{reelId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'recentComments', 'commentsCount', 'shares', 'views']) 
-        || resource.data.userId == request.auth.uid 
-        || isAdmin()
-      );
+      allow update: if isAuthenticated();
       allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
@@ -105,7 +93,9 @@ service cloud.firestore {
       allow create: if isAuthenticated();
       
       match /messages/{messageId} {
-        allow read, write: if isAuthenticated();
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+        allow write: if isAuthenticated();
       }
     }
 
@@ -124,6 +114,11 @@ service cloud.firestore {
       match /blocked/{blockedId} { allow read, write: if isOwner(userId); }
       match /gameStats/{statId} { allow read, write: if isOwner(userId); }
       match /gameProgress/{gameId}/soloLevels/{levelId} { allow read, write: if isOwner(userId); }
+      
+      match /lifestyle/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+      
       match /stories/{storyId} {
         allow read: if isAuthenticated();
         allow create, update, delete: if isOwner(userId);
@@ -132,14 +127,7 @@ service cloud.firestore {
 
     // Business Groups & Collaboration
     match /business_groups/{groupId} {
-      allow read: if isAuthenticated() && (
-        resource.data.adminId == request.auth.uid || 
-        request.auth.uid in resource.data.get('teamIds', [])
-      );
-      allow write: if isAuthenticated() && (
-        resource.data.adminId == request.auth.uid || 
-        request.auth.uid in resource.data.get('teamIds', [])
-      );
+      allow read, write: if isAuthenticated();
       
       match /entries/{entryId} {
         allow read, write: if isAuthenticated();
@@ -148,13 +136,13 @@ service cloud.firestore {
 
     // Quotations
     match /quotationRequests/{reqId} { 
-      allow read: if isAuthenticated() && (request.auth.uid == resource.data.requesterId || request.auth.uid == resource.data.posterId);
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (request.auth.uid == resource.data.requesterId || request.auth.uid == resource.data.posterId);
+      allow update: if isAuthenticated();
     }
 
     match /quotationReplies/{replyId} {
-      allow read: if isAuthenticated() && (request.auth.uid == resource.data.quotedBy.userId || request.auth.uid == resource.data.requestId);
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated();
     }
     
