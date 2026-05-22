@@ -26,19 +26,19 @@ export default function AboutPage() {
         <div className="grid sm:grid-cols-2 gap-6 mt-6">
             <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
                 <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Commerce</h3>
-                <p className="text-sm">Advertise and list any goods or services with high-precision localized pricing.</p>
+                <p className="text-sm">Consolidated marketplace featuring Electronics, Fashion, Trade, and Life services with high-precision pricing.</p>
             </div>
             <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
                 <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Social</h3>
-                <p className="text-sm">Engage through immersive reels, robust messaging, and 72-hour community chatrooms.</p>
+                <p className="text-sm">Engage through immersive 9:16 reels, 24-hour moments, and 72-hour community chatrooms.</p>
             </div>
             <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
                 <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Gaming</h3>
-                <p className="text-sm">Test your tactical skills in our dedicated Gaming Zone with synchronous multiplayer support.</p>
+                <p className="text-sm">Test your tactical skills in Checkers, Last Card, or X and O with local AI and synchronous multiplayer support.</p>
             </div>
             <div className="bg-muted/30 p-6 rounded-3xl border border-dashed">
                 <h3 className="font-black italic uppercase tracking-tighter text-primary mb-2">Lifestyle</h3>
-                <p className="text-sm">Manage your routines with our integrated budgeting, scheduler, and note-taking tools.</p>
+                <p className="text-sm">Manage your routines with our integrated budgeting, scheduler, and business progress appraisal tools.</p>
             </div>
         </div>
 

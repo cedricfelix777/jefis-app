@@ -34,8 +34,8 @@ To make all features work, ensure the following are enabled in your [Firebase Co
 - **Media**: Firebase Storage + Optimized WebP/MP4 conversion
 
 ## 💡 Key Features
-- **Social interaction**: Robust messaging and immersive reels for engagement.
-- **Multi-Category Listings**: Advertising for all goods and services.
-- **Gaming Hub**: Custom Checkers, Last Card, and Logo Crush.
-- **Lifestyle Suite**: Integrated Scheduler, Budgeting, and Notes.
-- **Business Precision**: Estel AI can perform complex database searches.
+- **Social interaction**: Robust messaging, 24h stories, and immersive 9:16 reels.
+- **Unified Marketplace**: 4 Strategic categories (Electronics, Fashion, Trade, Life) with RFQ support.
+- **Gaming Hub**: Tactical Checkers, Last Card, Pattern Recall, and Multiplayer X and O.
+- **Lifestyle Suite**: Integrated Scheduler, Budgeting, and Strategic Business Progress.
+- **Business Precision**: Estel AI for semantic database searches and social bio drafting.
