@@ -16,6 +16,7 @@ service cloud.firestore {
     }
 
     // High-Fidelity Collection Group Queries (Stories, Posts)
+    // Required for collectionGroup queries in Socialize and Stories feeds
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
     }
@@ -24,8 +25,25 @@ service cloud.firestore {
       allow read: if true;
     }
 
-    // Unified Marketplace
+    // Unified Marketplace (Primary)
     match /listings/{listingId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'recentComments', 'commentsCount', 'shares', 'views', 'offer', 'jefisTags']) 
+        || resource.data.userId == request.auth.uid 
+        || isAdmin()
+      );
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      match /comments/{commentId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+      }
+    }
+
+    // Legacy Marketplace Registry (Transitionary)
+    match /phoneListings/{listingId} {
       allow read: if true;
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
@@ -81,6 +99,16 @@ service cloud.firestore {
       }
     }
 
+    // Secure Messaging
+    match /chats/{chatId} {
+      allow read, update: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthenticated();
+      
+      match /messages/{messageId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
     // Profiles & Relationships
     match /users/{userId} {
       allow read: if isAuthenticated();
@@ -95,6 +123,7 @@ service cloud.firestore {
       match /notifications/{notifId} { allow read, write: if isOwner(userId); }
       match /blocked/{blockedId} { allow read, write: if isOwner(userId); }
       match /gameStats/{statId} { allow read, write: if isOwner(userId); }
+      match /gameProgress/{gameId}/soloLevels/{levelId} { allow read, write: if isOwner(userId); }
       match /stories/{storyId} {
         allow read: if isAuthenticated();
         allow create, update, delete: if isOwner(userId);
