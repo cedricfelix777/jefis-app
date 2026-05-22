@@ -37,7 +37,8 @@ import {
     Calendar,
     Wallet,
     FileEdit,
-    CheckCircle2
+    CheckCircle2,
+    Loader2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -48,9 +49,6 @@ import {
     DropdownMenuTrigger,
     DropdownMenuSeparator,
     DropdownMenuLabel,
-    DropdownMenuSub,
-    DropdownMenuSubContent,
-    DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
     Dialog,
@@ -92,120 +90,125 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-    const isDemo = conversationId?.startsWith('demo_');
     const myId = currentUser?.uid || 'current';
 
     const convoDocRef = useMemoFirebase(() => {
-        if (!firestore || !conversationId || isDemo) return null;
+        if (!firestore || !conversationId) return null;
         return doc(firestore, 'chats', conversationId);
-    }, [firestore, conversationId, isDemo]);
+    }, [firestore, conversationId]);
 
-    const { data: dbConvo } = useDoc<any>(convoDocRef);
-
-    const convo = useMemo(() => {
-        if (isDemo) {
-            return {
-                id: conversationId,
-                isGroup: conversationId.includes('group') || conversationId.includes('tech'),
-                groupName: 'Sample Group Chat',
-                groupType: conversationId.includes('tech') ? 'professional' : 'socializing',
-                participants: [myId, 'demo_jane', 'demo_asha', 'demo_brian'],
-                participantDetails: {
-                    'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
-                    'demo_asha': { displayName: 'Asha (Demo)', profilePictureUrl: 'https://picsum.photos/seed/asha/200' },
-                    'demo_brian': { displayName: 'Brian (Demo)', profilePictureUrl: 'https://picsum.photos/seed/brian/200' },
-                    [myId]: { displayName: 'You', profilePictureUrl: currentUser?.photoURL || 'https://picsum.photos/seed/me/200' }
-                }
-            };
-        }
-        return dbConvo;
-    }, [isDemo, dbConvo, conversationId, myId, currentUser]);
+    const { data: convo, isLoading: isConvoLoading } = useDoc<any>(convoDocRef);
 
     const otherParticipantId = useMemo(() => convo?.participants?.find((p: any) => p !== myId), [convo, myId]);
     const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
 
     const messagesQuery = useMemoFirebase(() => {
-        if (!firestore || isDemo) return null;
+        if (!firestore || !conversationId) return null;
         return query(collection(firestore, 'chats', conversationId, 'messages'), orderBy('timestamp', 'asc'));
-    }, [firestore, conversationId, isDemo]);
+    }, [firestore, conversationId]);
     
-    const { data: allMessages } = useCollection<Message>(messagesQuery);
+    const { data: allMessages, isLoading: isMessagesLoading } = useCollection<Message>(messagesQuery);
 
     const filteredMessages = useMemo(() => {
         if (!searchQuery.trim()) return allMessages || [];
         return allMessages?.filter(m => m.text?.toLowerCase().includes(searchQuery.toLowerCase())) || [];
     }, [allMessages, searchQuery]);
 
+    // Enhanced Auto-scroll logic
     useEffect(() => {
         if (scrollAreaRef.current) {
             const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-            if (viewport) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'auto' });
+            if (viewport) {
+                // Use a small timeout to ensure DOM layout is complete
+                setTimeout(() => {
+                    viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' });
+                }, 100);
+            }
         }
-    }, [filteredMessages]);
+    }, [filteredMessages.length]);
 
     const handleSend = async (payload: Partial<Message>) => {
-        if (isDemo) return toast({ title: "Demo Session", description: "Interactions restricted." });
-        if (!firestore || !currentUser) return;
+        if (!firestore || !currentUser || !conversationId) return;
         
         const msgRef = collection(firestore, 'chats', conversationId, 'messages');
-        await addDocumentNonBlocking(msgRef, {
-            ...payload,
-            senderId: currentUser.uid,
-            timestamp: serverTimestamp(),
-        });
+        const text = payload.text || '';
+        
+        try {
+            await addDocumentNonBlocking(msgRef, {
+                ...payload,
+                senderId: currentUser.uid,
+                timestamp: serverTimestamp(),
+            });
 
-        // Trigger FCM Notification to the other participant
-        if (otherParticipantId && !convo?.isGroup) {
-            fetch('/api/send-notification', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    receiverId: otherParticipantId,
-                    title: currentUser.displayName || "New Message",
-                    body: payload.text || "Shared a file with you 🌿",
-                    data: { conversationId, type: 'chat' }
-                })
-            }).catch(e => console.warn("Notification trigger failed:", e));
+            // Update parent conversation last message
+            await updateDoc(doc(firestore, 'chats', conversationId), {
+                lastMessage: text,
+                lastMessageSender: currentUser.uid,
+                lastMessageTimestamp: serverTimestamp()
+            });
+
+            // Trigger FCM Notification
+            if (otherParticipantId && !convo?.isGroup) {
+                fetch('/api/send-notification', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        receiverId: otherParticipantId,
+                        title: currentUser.displayName || "New Message",
+                        body: text.substring(0, 100) || "Shared media 🌿",
+                        data: { conversationId, type: 'chat' }
+                    })
+                }).catch(e => console.warn("Background notification trigger suppressed:", e));
+            }
+
+            setMessageText('');
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Signal Cut", description: "Failed to broadcast message." });
         }
-
-        setMessageText('');
     };
 
     const isProfessionalGroup = convo?.isGroup && convo?.groupType === 'professional';
 
     const handleToggleMode = async (mode: 'discussion' | 'meeting') => {
-        if (isDemo) return toast({ title: "Mode Switched", description: `${mode === 'meeting' ? 'Meeting' : 'Normal'} Mode Active (Demo)` });
         if (!convoDocRef) return;
         await updateDoc(convoDocRef, { mode });
-        toast({ title: "Channel Updated", description: `Switched to ${mode} mode.` });
+        toast({ title: "Channel Mode Synchronized", description: `Active: ${mode}` });
     };
 
     const handleLeaveGroup = async () => {
-        if (isDemo) return toast({ variant: 'destructive', title: "Demo Restricted", description: "You cannot leave the demo group." });
         if (!convoDocRef || !currentUser) return;
         try {
             await updateDoc(convoDocRef, {
                 participants: arrayRemove(currentUser.uid)
             });
-            toast({ title: "Left Group", description: "You are no longer a participant." });
+            toast({ title: "Node Disconnected", description: "You have exited the group." });
             router.push('/messages');
         } catch (e) {
-            toast({ variant: 'destructive', title: "Failed to leave" });
+            toast({ variant: 'destructive', title: "Execution failed" });
         }
     };
 
+    if (isConvoLoading) {
+        return (
+            <div className="h-full flex flex-col items-center justify-center bg-background gap-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Syncing Private Link</p>
+            </div>
+        );
+    }
+
     return (
-        <div className={cn("container max-w-2xl mx-auto p-0 flex flex-col h-full relative z-0 transition-all duration-700", currentTheme.container)}>
+        <div className={cn("fixed inset-x-0 bottom-0 top-16 container max-w-2xl mx-auto p-0 flex flex-col z-0 transition-all duration-700", currentTheme.container)}>
+            {/* Header */}
             <header className={cn("flex items-center gap-4 py-4 sticky top-0 z-50 px-4 transition-all duration-500", currentTheme.header)}>
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full shrink-0"><ArrowLeft className={currentTheme.textMain}/></Button>
                 <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
-                    <h2 className={cn("font-bold text-lg truncate", currentTheme.textMain)}>
+                    <h2 className={cn("font-bold text-lg truncate leading-tight", currentTheme.textMain)}>
                         {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
                     </h2>
                     <div className="flex items-center gap-2">
-                        <p className={cn("text-[10px] uppercase font-black", isDemo ? "text-amber-500" : "text-green-500")}>
-                            {isDemo ? 'Demo Mode' : 'Online'}
-                        </p>
+                        <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                        <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Active Node</p>
                         {convo?.mode === 'meeting' && (
                             <span className="bg-indigo-600 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase text-white animate-pulse">Meeting</span>
                         )}
@@ -298,6 +301,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </div>
             </header>
 
+            {/* Search Bar Overlay */}
             {isSearching && (
                 <div className="p-2 border-b bg-muted/30 animate-in slide-in-from-top-2 z-40">
                     <div className="relative max-w-md mx-auto">
@@ -316,29 +320,44 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </div>
             )}
 
+            {/* Messages Scroll Area */}
             <ScrollArea className="flex-1 relative" ref={scrollAreaRef}>
-                <div className="space-y-6 p-4">
-                    {isDemo && <div className={cn("text-center py-10 opacity-30 italic text-xs", currentTheme.textMain)}>No real history for this sample chat.</div>}
-                    {filteredMessages.map(msg => (
-                        <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
-                            {convo?.isGroup && msg.senderId !== myId && (
-                                <span className={cn("text-[9px] font-black uppercase ml-2 mb-0.5 opacity-50", currentTheme.textMain)}>
-                                    {convo.participantDetails[msg.senderId]?.displayName}
-                                </span>
-                            )}
-                            <div className={cn("rounded-2xl p-4 text-sm max-w-[85%] shadow-sm relative transition-all duration-300", 
-                                msg.senderId === myId ? cn(currentTheme.bubbleMe, "rounded-tr-none") : cn(currentTheme.bubbleThem, "rounded-tl-none"))}>
-                                <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
-                                <span className="text-[8px] font-black uppercase opacity-60 flex justify-end mt-1">
-                                    {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
-                                </span>
+                <div className="space-y-6 p-6 pb-12">
+                    <div className="text-center py-6 opacity-30 flex flex-col items-center gap-2">
+                        <ShieldAlert className="h-10 w-10 text-primary" />
+                        <p className="text-[9px] font-black uppercase tracking-[0.3em]">Identity Link Established</p>
+                    </div>
+
+                    {isMessagesLoading ? (
+                        <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin opacity-20"/></div>
+                    ) : filteredMessages.length > 0 ? (
+                        filteredMessages.map(msg => (
+                            <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start animate-in slide-in-from-left-2")}>
+                                {convo?.isGroup && msg.senderId !== myId && (
+                                    <span className={cn("text-[9px] font-black uppercase ml-2 mb-0.5 opacity-50", currentTheme.textMain)}>
+                                        {convo.participantDetails[msg.senderId]?.displayName}
+                                    </span>
+                                )}
+                                <div className={cn("rounded-[1.5rem] p-4 text-sm max-w-[85%] shadow-sm relative transition-all duration-300", 
+                                    msg.senderId === myId ? cn(currentTheme.bubbleMe, "rounded-tr-none") : cn(currentTheme.bubbleThem, "rounded-tl-none"))}>
+                                    <p className="leading-relaxed whitespace-pre-wrap font-medium">{msg.text}</p>
+                                    <span className="text-[8px] font-black uppercase opacity-60 flex justify-end mt-2">
+                                        {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
+                                    </span>
+                                </div>
                             </div>
+                        ))
+                    ) : (
+                        <div className="py-20 text-center flex flex-col items-center gap-4 opacity-20 grayscale">
+                             <MessagesSquare className="h-12 w-12" />
+                             <p className="text-sm font-black italic uppercase tracking-tighter">No past transmissions found.</p>
                         </div>
-                    ))}
+                    )}
                 </div>
             </ScrollArea>
 
-            <footer className={cn("p-4 border-t sticky bottom-0 z-50", currentTheme.header)}>
+            {/* Footer / Input */}
+            <footer className={cn("p-4 border-t pb-8 bg-background/95 backdrop-blur-md z-50", currentTheme.header)}>
                 <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ type: 'text', text: messageText }); }} className="flex items-center gap-2 max-w-3xl mx-auto">
                     <DropdownMenu open={isPlusMenuOpen} onOpenChange={setIsPlusMenuOpen}>
                         <DropdownMenuTrigger asChild>
@@ -359,7 +378,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         <Camera className={cn("h-5 w-5", currentTheme.textMain)} />
                     </Button>
 
-                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} placeholder="Send a message..." className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all", currentTheme.input, currentTheme.textMain)} />
+                    <Input 
+                        value={messageText} 
+                        onChange={e => setMessageText(e.target.value)} 
+                        placeholder="Say something..." 
+                        autoComplete="off"
+                        className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all bg-muted/50", currentTheme.textMain)} 
+                    />
                     
                     {!messageText.trim() ? (
                         <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-primary/10 text-primary">
@@ -388,7 +413,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     </DialogHeader>
                     <ScrollArea className="max-h-[300px] pr-4">
                         <div className="py-4 space-y-4">
-                            {Object.values(convo?.participantDetails || {}).map((p: any, i) => (
+                            {convo && Object.values(convo.participantDetails || {}).map((p: any, i) => (
                                 <div key={i} className="flex items-center justify-between group">
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10 border shadow-sm">
@@ -397,7 +422,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                                         </Avatar>
                                         <div className="flex flex-col">
                                             <span className="font-bold text-sm">{p.displayName}</span>
-                                            <span className="text-[10px] uppercase font-black opacity-30">{p.id === currentUser?.uid ? 'You' : 'Member'}</span>
+                                            <span className="text-[10px] uppercase font-black opacity-30">Participant</span>
                                         </div>
                                     </div>
                                     <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push(`/profile/${p.id}`)}><User className="h-4 w-4"/></Button>

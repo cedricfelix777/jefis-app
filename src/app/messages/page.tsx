@@ -2,7 +2,6 @@
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
 import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -51,34 +50,6 @@ type Conversation = {
     mode?: 'discussion' | 'meeting';
 };
 
-const DEMO_CONVERSATIONS: Conversation[] = [
-    {
-        id: 'demo_private',
-        participants: ['current', 'demo_jane'],
-        lastMessage: 'Check out the new stock list! 📷',
-        lastMessageSender: 'demo_jane',
-        lastMessageTimestamp: { toDate: () => new Date() },
-        participantDetails: {
-            'demo_jane': { displayName: 'Jane Doe (Demo)', profilePictureUrl: 'https://picsum.photos/seed/jane/200' },
-            'current': { displayName: 'You' }
-        },
-        unreadCount: 1,
-        isFavorite: true
-    },
-    {
-        id: 'demo_tech_group',
-        isGroup: true,
-        groupName: 'Wholesale Partners Arusha (Demo)',
-        groupType: 'professional',
-        lastMessage: 'Meeting Mode is now active.',
-        lastMessageSender: 'demo_admin',
-        lastMessageTimestamp: { toDate: () => new Date() },
-        participants: ['current', 'demo_asha', 'demo_brian'],
-        participantDetails: { 'current': { displayName: 'You' } },
-        mode: 'meeting'
-    }
-];
-
 export default function MessagesPage() {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
@@ -93,21 +64,33 @@ export default function MessagesPage() {
 
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return query(collection(firestore, 'chats'), where('participants', 'array-contains', user.uid), orderBy('lastMessageTimestamp', 'desc'));
+        return query(
+            collection(firestore, 'chats'), 
+            where('participants', 'array-contains', user.uid), 
+            orderBy('lastMessageTimestamp', 'desc')
+        );
     }, [firestore, user]);
 
-    const { data: realConversations, isLoading } = useCollection<Conversation>(conversationsQuery);
-    const conversations = useMemo(() => [...(realConversations || []), ...DEMO_CONVERSATIONS], [realConversations]);
+    const { data: conversations, isLoading } = useCollection<Conversation>(conversationsQuery);
 
     const filteredChats = useMemo(() => {
+        if (!conversations) return [];
         return conversations.filter(c => {
+            // Filter by Tab
             if (activeTab === 'messages' && c.isGroup) return false;
             if (activeTab === 'groups' && !c.isGroup) return false;
+            
+            // Filter by Quick Filters
             if (messageFilter === 'unread' && !(c.unreadCount && c.unreadCount > 0)) return false;
             if (messageFilter === 'favorite' && !c.isFavorite) return false;
+
+            // Filter by Search
             const term = searchQuery.toLowerCase();
-            const name = c.isGroup ? (c.groupName || '') : (c.participantDetails[c.participants?.find(p => p !== user?.uid) || '']?.displayName || '');
-            return name.toLowerCase().includes(term) || c.lastMessage.toLowerCase().includes(term);
+            const otherId = c.participants?.find(p => p !== user?.uid) || '';
+            const otherName = c.participantDetails?.[otherId]?.displayName || '';
+            const name = c.isGroup ? (c.groupName || '') : otherName;
+            
+            return name.toLowerCase().includes(term) || (c.lastMessage || '').toLowerCase().includes(term);
         });
     }, [conversations, activeTab, messageFilter, searchQuery, user?.uid]);
 
@@ -120,11 +103,15 @@ export default function MessagesPage() {
             participants: [user.uid],
             adminId: user.uid,
             admins: [user.uid],
-            lastMessage: `Group created`,
+            lastMessage: `Group created by ${user.displayName}`,
             lastMessageTimestamp: serverTimestamp(),
             participantDetails: { [user.uid]: { displayName: user.displayName, profilePictureUrl: user.photoURL } }
         });
-        if (res) { setIsCreateGroupOpen(false); setNewGroupName(''); toast({ title: "Group Created" }); }
+        if (res) { 
+            setIsCreateGroupOpen(false); 
+            setNewGroupName(''); 
+            toast({ title: "Group Created ✨", description: "You can now invite members from the chat info page." }); 
+        }
     };
 
     const handleHeaderBgChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -136,75 +123,132 @@ export default function MessagesPage() {
     };
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 animate-in fade-in duration-500">
              <div 
-                className="relative h-48 rounded-2xl overflow-hidden mb-8 shadow-xl flex items-end group"
+                className="relative h-48 rounded-[2.5rem] overflow-hidden mb-8 shadow-xl flex items-end group border-4 border-background"
                 style={{ backgroundImage: `url(${headerBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
             >
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="relative z-10 p-6 flex justify-between items-center w-full">
-                    <h1 className="text-4xl font-headline font-bold text-white">My Messages</h1>
+                <div className="relative z-10 p-8 flex justify-between items-center w-full">
+                    <div>
+                        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-white">Archives</h1>
+                        <p className="text-white/60 text-xs font-bold uppercase tracking-widest mt-1">Ecosystem Communications</p>
+                    </div>
                     <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="text-white bg-white/10 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="text-white bg-white/10 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity rounded-full h-12 w-12"
                         onClick={() => fileInputRef.current?.click()}
                     >
-                        <ImageIcon className="h-5 w-5" />
+                        <ImageIcon className="h-6 w-6" />
                     </Button>
                     <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleHeaderBgChange} />
                 </div>
             </div>
 
-            <div className="flex justify-between items-center mb-6">
-                <div className="flex gap-2 overflow-x-auto pb-2">
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mb-8">
+                <div className="flex gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide">
                     {['all', 'unread', 'favorite'].map(f => (
-                        <Button key={f} variant={messageFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setMessageFilter(f as any)} className="rounded-full capitalize">
+                        <Button key={f} variant={messageFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setMessageFilter(f as any)} className="rounded-full capitalize font-bold h-10 px-6 border-primary/10">
                             {f === 'favorite' && <Star className="mr-1.5 h-3 w-3 fill-current"/>}
                             {f}
                         </Button>
                     ))}
                 </div>
-                {activeTab === 'groups' && <Button onClick={() => setIsCreateGroupOpen(true)} size="sm"><Plus className="mr-2 h-4 w-4"/>Create Group</Button>}
+                {activeTab === 'groups' && (
+                    <Button onClick={() => setIsCreateGroupOpen(true)} className="rounded-full h-11 px-6 font-black uppercase italic tracking-tighter gap-2 shadow-lg">
+                        <Plus className="h-4 w-4"/> Create Group
+                    </Button>
+                )}
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="messages">Chats</TabsTrigger>
-                    <TabsTrigger value="groups">Groups</TabsTrigger>
-                    <TabsTrigger value="calls">Calls</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-8">
+                    <TabsTrigger value="messages" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                        <UserIcon className="h-3.5 w-3.5" /> Direct
+                    </TabsTrigger>
+                    <TabsTrigger value="groups" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Briefcase className="h-3.5 w-3.5" /> Groups
+                    </TabsTrigger>
+                    <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Zap className="h-3.5 w-3.5" /> Log
+                    </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="messages" className="mt-4 space-y-4">
+                <TabsContent value="messages" className="m-0 space-y-4">
                     <SearchInput value={searchQuery} onChange={setSearchQuery}/>
-                    <div className="divide-y border rounded-lg bg-card overflow-hidden">
-                        {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<MessagesSquare/>} text="No recent chats."/>}
+                    <div className="grid gap-3">
+                        {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? (
+                            filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
+                        ) : (
+                            <div className="py-20 flex flex-col items-center justify-center text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                                <MessagesSquare className="h-16 w-16 opacity-10" />
+                                <div className="space-y-1">
+                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Frequency Silent</h3>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs">No direct transmissions found in your current circle.</p>
+                                </div>
+                                <Button variant="outline" className="rounded-full border-primary/20 text-primary font-black uppercase italic tracking-widest" asChild>
+                                    <Link href="/socialize">Find Members</Link>
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 </TabsContent>
 
-                <TabsContent value="groups" className="mt-4 space-y-4">
+                <TabsContent value="groups" className="m-0 space-y-4">
                     <SearchInput value={searchQuery} onChange={setSearchQuery}/>
-                    <div className="divide-y border rounded-lg bg-card overflow-hidden">
-                        {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>) : <EmptyState icon={<Shield/>} text="No groups yet."/>}
+                    <div className="grid gap-3">
+                        {isLoading ? <ChatSkeleton/> : filteredChats.length > 0 ? (
+                            filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
+                        ) : (
+                            <div className="py-20 flex flex-col items-center justify-center text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                                <Shield className="h-16 w-16 opacity-10" />
+                                <div className="space-y-1">
+                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Group Nodes</h3>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs">Collaborate with teams by creating your first business or social group.</p>
+                                </div>
+                                <Button onClick={() => setIsCreateGroupOpen(true)} className="rounded-full font-black uppercase italic tracking-widest">Deploy Group</Button>
+                            </div>
+                        )}
                     </div>
                 </TabsContent>
 
-                <TabsContent value="calls"><Card><CallHistory/></Card></TabsContent>
+                <TabsContent value="calls" className="m-0">
+                    <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-card">
+                        <CallHistory/>
+                    </Card>
+                </TabsContent>
             </Tabs>
 
             <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
-                <DialogContent className="rounded-[2rem]">
-                    <DialogHeader><DialogTitle>Create Group</DialogTitle></DialogHeader>
-                    <div className="space-y-4 py-4">
-                        <div className="space-y-2"><Label>Name</Label><Input value={newGroupName} onChange={e => setNewGroupName(e.target.value)} placeholder="Group Name"/></div>
-                        <div className="space-y-2"><Label>Type</Label>
-                            <RadioGroup value={newGroupType} onValueChange={v => setNewGroupType(v as any)} className="flex gap-4">
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="socializing" id="g-social"/><Label htmlFor="g-social">Social</Label></div>
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="professional" id="g-prof"/><Label htmlFor="g-prof">Professional</Label></div>
+                <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
+                    <div className="bg-primary p-8 text-white text-center space-y-2">
+                        <Shield className="mx-auto h-12 w-12 mb-2" />
+                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Draft Group</DialogTitle>
+                        <DialogDescription className="text-white/80 font-medium">Establish a community or professional node.</DialogDescription>
+                    </div>
+                    <div className="p-8 space-y-8">
+                        <div className="space-y-3">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Identity Name</Label>
+                            <Input value={newGroupName} onChange={e => setNewGroupName(e.target.value)} placeholder="e.g. Arusha Retailers Network" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
+                        </div>
+                        <div className="space-y-3">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Engagement Logic</Label>
+                            <RadioGroup value={newGroupType} onValueChange={v => setNewGroupType(v as any)} className="grid grid-cols-2 gap-4">
+                                <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'socializing' ? "bg-primary/5 border-primary/20" : "bg-muted/20 border-transparent")} onClick={() => setNewGroupType('socializing')}>
+                                    <RadioGroupItem value="socializing" id="g-social" />
+                                    <Label htmlFor="g-social" className="font-bold cursor-pointer">Social Hub</Label>
+                                </div>
+                                <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'professional' ? "bg-indigo-50 border-indigo-200" : "bg-muted/20 border-transparent")} onClick={() => setNewGroupType('professional')}>
+                                    <RadioGroupItem value="professional" id="g-prof" />
+                                    <Label htmlFor="g-prof" className="font-bold cursor-pointer text-indigo-700">Professional</Label>
+                                </div>
                             </RadioGroup>
                         </div>
                     </div>
-                    <DialogFooter><Button onClick={handleCreateGroup} className="rounded-xl w-full">Create</Button></DialogFooter>
+                    <DialogFooter className="p-8 pt-0">
+                        <Button onClick={handleCreateGroup} className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl">Execute Deployment</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
@@ -212,48 +256,68 @@ export default function MessagesPage() {
 }
 
 function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
-    const [isMounted, setIsMounted] = useState(false);
-    useEffect(() => setIsMounted(true), []);
-
     const otherId = convo.participants?.find(p => p !== userId) || '';
     const details = convo.participantDetails?.[otherId] || {};
     
     return (
-        <Link href={`/messages/${convo.id}`} className="block hover:bg-muted/50 p-4 transition-colors">
-            <div className="flex items-center gap-4">
-                <div className="relative">
-                    <Avatar className="h-12 w-12 border shadow-sm">
-                        <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/><AvatarFallback>{convo.isGroup ? <Shield/> : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
-                    </Avatar>
-                    {convo.mode === 'meeting' && <span className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full"><Zap className="h-2 w-2 text-white fill-current animate-pulse"/></span>}
-                </div>
-                <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-start">
-                        <h3 className="font-bold text-sm truncate">{convo.isGroup ? convo.groupName : details.displayName}</h3>
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap opacity-60">
-                          {isMounted && convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : '...'}
-                        </span>
+        <Link href={`/messages/${convo.id}`} className="block group">
+            <Card className="rounded-[1.8rem] border-none shadow-md group-hover:shadow-xl transition-all duration-300 group-hover:-translate-y-0.5 bg-card overflow-hidden">
+                <CardContent className="p-5 flex items-center gap-5">
+                    <div className="relative">
+                        <Avatar className="h-14 w-14 border-2 border-background shadow-lg transition-transform group-hover:scale-105">
+                            <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/>
+                            <AvatarFallback className="bg-muted text-sm font-black italic uppercase">{convo.isGroup ? 'G' : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
+                        </Avatar>
+                        {convo.mode === 'meeting' && (
+                            <div className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full shadow-lg border-2 border-background animate-pulse">
+                                <Zap className="h-2.5 w-2.5 text-white fill-current"/>
+                            </div>
+                        )}
                     </div>
-                    <p className="text-xs text-muted-foreground truncate opacity-80 mt-0.5">{convo.lastMessage}</p>
-                </div>
-                {convo.unreadCount && convo.unreadCount > 0 && (
-                    <div className="h-5 w-5 bg-primary rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-lg">
-                        {convo.unreadCount}
+                    <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-start mb-0.5">
+                            <h3 className="font-black italic uppercase tracking-tighter text-sm truncate group-hover:text-primary transition-colors">
+                                {convo.isGroup ? convo.groupName : details.displayName}
+                            </h3>
+                            <span className="text-[9px] font-black uppercase opacity-30 tracking-widest whitespace-nowrap ml-2">
+                                {convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : 'Now'}
+                            </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate font-medium opacity-80 italic line-clamp-1">
+                            {convo.lastMessageSender === userId ? 'You: ' : ''}{convo.lastMessage || 'No transmissions recorded.'}
+                        </p>
                     </div>
-                )}
-            </div>
+                    {convo.unreadCount && convo.unreadCount > 0 && (
+                        <div className="h-6 w-6 bg-primary rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-xl animate-in zoom-in">
+                            {convo.unreadCount}
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </Link>
     )
 }
 
 function SearchInput({ value, onChange }: any) {
-    return <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Search messages or people..." value={value} onChange={e => onChange(e.target.value)} className="pl-10 rounded-full bg-muted/50 border-none h-11"/></div>
-}
-
-function EmptyState({ icon, text }: { icon: React.ReactNode, text: string }) {
-    return <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2"><div className="opacity-10 scale-[2]">{icon}</div><p className="text-sm italic font-medium">{text}</p></div>
+    return (
+        <div className="relative group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
+            <Input 
+                placeholder="Search archive or contacts..." 
+                value={value} 
+                onChange={e => onChange(e.target.value)} 
+                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-medium placeholder:italic"
+            />
+        </div>
+    )
 }
 
 function ChatSkeleton() {
-    return <div className="p-4 space-y-6">{[1,2,3].map(i => <div key={i} className="flex gap-4"><Skeleton className="h-12 w-12 rounded-full"/><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/4"/><Skeleton className="h-3 w-3/4"/></div></div>)}</div>
+    return (
+        <div className="grid gap-3">
+            {[1, 2, 3].map(i => (
+                <div key={i} className="h-24 w-full rounded-[1.8rem] bg-muted/40 animate-pulse" />
+            ))}
+        </div>
+    );
 }
