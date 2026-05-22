@@ -136,7 +136,7 @@ export default function RootLayout({
                         <Suspense fallback={
                           <div className="flex h-full items-center justify-center bg-background min-h-[60vh]">
                             <div className="relative animate-in zoom-in duration-500">
-                                <Image src="/logo.png" alt="Jefis" width={80} height={80} className="rounded-[2rem] shadow-2xl animate-pulse" />
+                                <Image src="/logo.png" alt="Jefis" width={80} height={80} className="rounded-full shadow-2xl animate-pulse" />
                                 <div className="absolute inset-0 blur-2xl bg-primary/20 -z-10 animate-pulse" />
                             </div>
                           </div>

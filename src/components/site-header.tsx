@@ -13,7 +13,7 @@ export function SiteHeader() {
       <div className="container flex h-16 items-center space-x-4">
         <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
            <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <div className="relative h-8 w-8 rounded-lg overflow-hidden shadow-sm transition-transform group-hover:scale-110">
+              <div className="relative h-8 w-8 rounded-full overflow-hidden shadow-sm transition-transform group-hover:scale-110 border border-primary/10">
                 <Image src="/logo.png" alt="Jefis" fill className="object-cover" />
               </div>
               <span className="hidden md:inline font-black italic uppercase tracking-tighter text-primary">Jefis</span>

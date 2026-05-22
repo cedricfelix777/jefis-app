@@ -114,7 +114,7 @@ export default function HomeHub() {
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
       {/* Subtle Background Watermark */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.03] pointer-events-none -z-50 select-none">
-          <Image src="/logo.png" alt="" width={800} height={800} className="grayscale" />
+          <Image src="/logo.png" alt="" width={800} height={800} className="grayscale rounded-full" />
       </div>
 
       <div className="-mx-4 -mt-8 mb-8">

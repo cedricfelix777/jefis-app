@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { useAuth, useUser, useFirestore, setDocumentNonBlocking } from "@/firebase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -170,7 +169,7 @@ export default function SignupPage() {
       <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden bg-card">
         <CardHeader className="bg-primary/5 pb-8 text-center">
             <div className="mx-auto mb-4 relative h-16 w-16">
-              <Image src="/logo.png" alt="Jefis" fill className="rounded-2xl shadow-lg object-cover" />
+              <Image src="/logo.png" alt="Jefis" fill className="rounded-full shadow-lg object-cover border-2 border-primary/20" />
             </div>
             <CardTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Join Jefis</CardTitle>
             <CardDescription className="font-medium mt-1">
