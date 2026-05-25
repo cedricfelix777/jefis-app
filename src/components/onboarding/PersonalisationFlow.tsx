@@ -75,7 +75,7 @@ export function PersonalisationFlow() {
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [notificationMode, setNotificationMode] = useState<'smart' | 'all'>('smart');
   const [dailyDigest, setDailyDigest] = useState(false);
-  const [accountType, setAccountType] = useState<'buyer' | 'seller' | 'gamer' | null>(null);
+  const [accountType, setAccountType] = useState<'buyer' | 'seller' | 'gamer' | 'social' | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -276,7 +276,7 @@ export function PersonalisationFlow() {
                       )}
                     >
                       <div className={cn(
-                        "h-10 w-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-inner",
+                        "h-10 w-10 rounded-xl flex items-center justify-center shrink-0 shadow-inner transition-transform group-hover:scale-110",
                         selectedInterests.includes(interest.id) ? "bg-primary text-white" : "bg-background text-muted-foreground"
                       )}>
                         {interest.icon}
@@ -355,7 +355,7 @@ export function PersonalisationFlow() {
                 title="How will you use Jefis?" 
                 description="This optimizes your dashboard for your primary role."
               >
-                <div className="grid gap-4 py-8">
+                <div className="grid gap-4 py-8 overflow-y-auto max-h-[45vh] pr-2">
                   <RoleOption 
                     active={accountType === 'buyer'} 
                     onClick={() => setAccountType('buyer')}
@@ -376,6 +376,13 @@ export function PersonalisationFlow() {
                     icon="🎮"
                     title="Gamer & Explorer"
                     desc="I'm here for the tactical games and community."
+                  />
+                  <RoleOption 
+                    active={accountType === 'social'} 
+                    onClick={() => setAccountType('social')}
+                    icon="🤝"
+                    title="Fun & Interaction"
+                    desc="I'm here to have fun, socialize, and make new connections."
                   />
                 </div>
                 <div className="flex flex-col gap-4">
