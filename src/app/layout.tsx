@@ -114,9 +114,9 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
         {/* Apple Splash Screens & PWA Capability */}
-        <link rel="apple-touch-startup-image" href="/apple-touch-icon.png" />
-        <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="/splash-1170x2532.png" />
-        <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="/splash-828x1792.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-1170x2532.png" />
+        <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-828x1792.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Jefis" />
