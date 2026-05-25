@@ -13,6 +13,7 @@ import { RentalCard } from "@/components/rental-card";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const PAGE_SIZE = 15;
 
@@ -190,7 +191,7 @@ export default function HomeHub() {
       </section>
 
       <div className="py-8 border-y border-dashed border-primary/10">
-        <ReelsRow type="business" />
+        <ReelsRow type="social" />
       </div>
       
       <div className="py-8">
