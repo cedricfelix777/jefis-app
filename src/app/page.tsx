@@ -34,7 +34,9 @@ export default function HomeHub() {
   // Fetch user role for admin tools visibility
   const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
   const { data: userData } = useDoc<any>(userRef);
-  const isAdmin = userData?.role === 'admin';
+  
+  // Strict admin role verification
+  const isAdmin = userData && userData.role === 'admin';
 
   const newsItems = [
     "Marketplace Unified: Categories consolidated for 40% faster browsing. 🌿",
@@ -155,7 +157,7 @@ export default function HomeHub() {
               <button 
                 onClick={() => { fetchListings(true); }} 
                 disabled={isLoading}
-                className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20"
+                className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20 bg-primary/5 px-4 py-1.5 border border-primary/10 shadow-sm"
               >
                 <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Purge Cache
               </button>

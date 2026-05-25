@@ -65,6 +65,9 @@ export function SocialPostCard({ post }: { post: any }) {
     const isSaved = savedItems.includes(post.id);
     const comments = post.comments || [];
 
+    // Attachment validation: check if the URL looks like a real Firebase/HTTP link
+    const hasValidAttachment = post.mediaType === 'file' && post.mediaUrl && post.mediaUrl.startsWith('http');
+
     const handleSaveToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
         let newSavedItems;
@@ -230,21 +233,25 @@ export function SocialPostCard({ post }: { post: any }) {
                       playsInline 
                     />
                 )}
-                {post.mediaType === 'file' && post.mediaUrl && post.mediaMetadata && (
-                    <div className="border rounded-2xl p-4 flex items-center justify-between gap-4 bg-muted/20">
+                {hasValidAttachment && post.mediaMetadata && (
+                    <div className="border-2 border-dashed rounded-3xl p-5 flex items-center justify-between gap-4 bg-muted/10 transition-all hover:bg-muted/20">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
-                            {getFileIcon(post.mediaMetadata.name)}
+                            <div className="h-14 w-14 rounded-2xl bg-background flex items-center justify-center shadow-inner">
+                                {getFileIcon(post.mediaMetadata.name)}
+                            </div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-bold text-sm truncate">{post.mediaMetadata.name}</p>
-                                <p className="text-[10px] uppercase font-black opacity-40">
-                                    {post.mediaMetadata.size ? `${(post.mediaMetadata.size / (1024 * 1024)).toFixed(2)} MB` : 'Size unknown'}
-                                </p>
+                                <p className="font-black uppercase italic tracking-tighter text-sm truncate">{post.mediaMetadata.name}</p>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <span className="text-[10px] font-black uppercase text-primary/60 px-2 py-0.5 rounded-full bg-primary/5 border border-primary/10">
+                                        {post.mediaMetadata.size ? `${(post.mediaMetadata.size / (1024 * 1024)).toFixed(2)} MB` : 'Size unknown'}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                         {post.allowDownload !== false && (
-                            <Button asChild variant="ghost" size="icon" className="rounded-full h-10 w-10 shrink-0">
+                            <Button asChild variant="ghost" size="icon" className="rounded-full h-12 w-12 shrink-0 bg-primary/10 text-primary hover:bg-primary hover:text-white shadow-sm">
                                 <a href={post.mediaUrl} download={post.mediaMetadata.name} target="_blank" rel="noopener noreferrer">
-                                    <Download className="h-5 w-5" />
+                                    <Download className="h-6 w-6" />
                                 </a>
                             </Button>
                         )}
