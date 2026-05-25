@@ -20,13 +20,12 @@ import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
   weight: ['400', '700'],
-  variable: '--font-body',
+  variable: '--font-sans',
 });
 
 const notoSerif = Noto_Serif({
@@ -44,9 +43,9 @@ const courierPrime = Courier_Prime({
 export const metadata: Metadata = {
   title: {
     default: 'Jefis | Digital Lifestyle Ecosystem',
-    template: '%s | Jefis'
+    template: '%s | Jefis | Digital Lifestyle Ecosystem'
   },
-  description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
+  description: 'The high-performance platform for commerce, social interaction, and tactical gaming across East Africa.',
   manifest: '/manifest.json',
   openGraph: {
     type: 'website',
@@ -54,20 +53,20 @@ export const metadata: Metadata = {
     url: 'https://jefis-ecosystem.web.app',
     siteName: 'Jefis | Digital Lifestyle Ecosystem',
     title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
+    description: 'The high-performance platform for commerce, social interaction, and tactical gaming across East Africa.',
     images: [
       {
         url: '/logo.png',
         width: 1200,
         height: 630,
-        alt: 'Jefis | Digital Lifestyle Ecosystem',
+        alt: 'Jefis Branding',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Your all-in-one platform for commerce, social, gaming, and lifestyle',
+    description: 'Unified commerce, social, and gaming.',
     images: ['/logo.png'],
   },
   appleWebApp: {
@@ -84,8 +83,22 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-function NavFallback() {
-  return <div className="h-12 w-full bg-muted/10 animate-pulse" />;
+function GlobalLoadingFallback() {
+  return (
+    <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-[9999]">
+      <div className="relative animate-in zoom-in duration-500 flex flex-col items-center gap-6">
+          <div className="relative h-24 w-24 rounded-full overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse">
+            <Image src="/logo.png" alt="Jefis" fill className="object-cover" />
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary">Jefis</h2>
+            <div className="h-1 w-24 bg-muted rounded-full overflow-hidden">
+                <div className="h-full bg-primary animate-progress-indefinite" />
+            </div>
+          </div>
+      </div>
+    </div>
+  );
 }
 
 export default function RootLayout({
@@ -94,13 +107,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
         <link rel="manifest" href="/manifest.json" />
       </head>
       <body
         className={cn(
-          'min-h-screen bg-background font-body antialiased',
+          'min-h-screen bg-background font-sans antialiased',
           ptSans.variable,
           notoSerif.variable,
           courierPrime.variable
@@ -120,27 +133,14 @@ export default function RootLayout({
                   <CallProvider />
                   <LoginAlert />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
-                    <Suspense fallback={<div className="h-16 w-full bg-background border-b" />}>
-                      <SiteHeader />
-                    </Suspense>
+                    <SiteHeader />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
-                      <Suspense fallback={<NavFallback />}>
-                        <CategoryNav />
-                      </Suspense>
-                      <Suspense fallback={<NavFallback />}>
-                        <SubCategoryNav />
-                      </Suspense>
+                      <CategoryNav />
+                      <SubCategoryNav />
                     </div>
-                    <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto">
+                    <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
                       <SwipeWrapper>
-                        <Suspense fallback={
-                          <div className="flex h-full items-center justify-center bg-background min-h-[60vh]">
-                            <div className="relative animate-in zoom-in duration-500">
-                                <Image src="/logo.png" alt="Jefis" width={80} height={80} className="rounded-full shadow-2xl animate-pulse" />
-                                <div className="absolute inset-0 blur-2xl bg-primary/20 -z-10 animate-pulse" />
-                            </div>
-                          </div>
-                        }>
+                        <Suspense fallback={<GlobalLoadingFallback />}>
                           {children}
                         </Suspense>
                       </SwipeWrapper>
