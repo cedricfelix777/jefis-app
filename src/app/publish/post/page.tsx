@@ -143,6 +143,17 @@ export default function PublishPostPage() {
 
         const postDoc = await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
         
+        // Register document in specific collection for optimization tracking
+        if (activeTab === 'document' && postDoc) {
+             await setDoc(doc(firestore, 'documents', postDoc.id), {
+                postId: postDoc.id,
+                userId: user.uid,
+                originalName: mediaFile?.name,
+                status: 'pending_optimization',
+                createdAt: serverTimestamp()
+             });
+        }
+
         if (audience !== 'private') {
             const followersRef = collection(firestore, 'users', user.uid, 'followers');
             const followersSnap = await getDocs(followersRef);
@@ -375,7 +386,7 @@ export default function PublishPostPage() {
                         <div className="text-center p-6 space-y-3">
                             <FileText className="h-10 w-10 text-muted-foreground mx-auto group-hover:text-primary transition-colors" />
                             <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Attach Document</p>
-                            <p className="text-[10px] text-muted-foreground opacity-60">PDF, Word, or Sheets (Max 50MB)</p>
+                            <p className="text-[10px] text-muted-foreground opacity-60">PDF, XLSX, or CSV (Max 50MB)</p>
                         </div>
                     )}
                 </div>
@@ -385,9 +396,11 @@ export default function PublishPostPage() {
                         <div className="bg-primary/5 p-4 rounded-2xl border-2 border-dashed border-primary/20 flex items-start gap-4">
                             <ShieldCheck className="h-6 w-6 text-primary shrink-0 mt-0.5" />
                             <div className="space-y-1">
-                                <p className="text-xs font-black uppercase text-primary">Privacy & Optimization Active</p>
+                                <p className="text-xs font-black uppercase text-primary">Optimization Engine Active</p>
                                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase">
-                                    Your file will be stripped of private metadata and compressed (~40–60%) for faster ecosystem delivery. 🌿
+                                    {mediaFile.name?.endsWith('.pdf') ? 'PDF metadata will be stripped and images compressed (~40–60%).' : 
+                                     mediaFile.name?.endsWith('.csv') ? 'Large CSVs will be converted to XLSX for better efficiency.' :
+                                     'Unused spreadsheet overhead will be purged and zipped at Level 9.'} 🌿
                                 </p>
                             </div>
                         </div>
@@ -407,7 +420,7 @@ export default function PublishPostPage() {
                 ref={fileInputRef} 
                 onChange={handleFileChange} 
                 className="hidden" 
-                accept={activeTab === 'photo' ? "image/*" : activeTab === 'video' ? "video/*" : "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"} 
+                accept={activeTab === 'photo' ? "image/*" : activeTab === 'video' ? "video/*" : ".pdf,.xlsx,.xls,.csv"} 
             />
 
             <div className="grid sm:grid-cols-2 gap-8 pt-6 border-t">
