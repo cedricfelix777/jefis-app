@@ -51,6 +51,20 @@ export const metadata: Metadata = {
   },
   description: 'The high-performance platform for commerce, social interaction, and tactical gaming across East Africa.',
   manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+    other: [
+      { rel: 'icon', url: '/icon-192x192.png', sizes: '192x192' },
+      { rel: 'icon', url: '/icon-512x512.png', sizes: '512x512' },
+    ],
+  },
   openGraph: {
     type: 'website',
     locale: 'en_TZ',
@@ -60,7 +74,7 @@ export const metadata: Metadata = {
     description: 'Unified commerce, social interaction, and tactical gaming in one ecosystem.',
     images: [
       {
-        url: '/logo.png',
+        url: '/og-image.png',
         width: 1200,
         height: 630,
         alt: 'Jefis Ecosystem Branding',
@@ -71,7 +85,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Jefis | Digital Lifestyle Ecosystem',
     description: 'Unified commerce, social, and gaming.',
-    images: ['/logo.png'],
+    images: ['/og-image.png'],
   },
   appleWebApp: {
     title: 'Jefis Ecosystem',
@@ -140,7 +154,7 @@ export default function RootLayout({
                   <PersonalisationFlow />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
                     <TopBar />
-                    <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
+                    <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
                       <CategoryNav />
                       <SubCategoryNav />
                     </div>
