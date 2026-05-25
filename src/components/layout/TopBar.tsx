@@ -124,14 +124,14 @@ export function TopBar() {
       <div className="container flex h-16 items-center space-x-4">
         <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
            <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <div className="relative h-10 w-10 rounded-full overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
+              <div className="relative h-10 w-10 rounded-xl overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
                 <Image 
                   src="/logo.png" 
                   alt="Jefis" 
-                  fill 
+                  width={40}
+                  height={40}
                   priority={true}
-                  sizes="40px"
-                  className="object-cover" 
+                  className="object-cover rounded-xl" 
                 />
               </div>
               <div className="hidden lg:flex flex-col">
