@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as HotToaster } from 'react-hot-toast';
 import { ThemeProvider } from '@/components/theme-provider';
-import { SiteHeader } from '@/components/site-header';
+import { TopBar } from '@/components/layout/TopBar';
 import { FirebaseClientProvider } from '@/firebase';
 import { BottomNav } from '@/components/bottom-nav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
@@ -139,7 +139,7 @@ export default function RootLayout({
                   <FeatureTour />
                   <PersonalisationFlow />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
-                    <SiteHeader />
+                    <TopBar />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
                       <CategoryNav />
                       <SubCategoryNav />
