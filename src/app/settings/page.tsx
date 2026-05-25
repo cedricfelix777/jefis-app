@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, useUser } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -35,13 +36,17 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export default function SettingsPage() {
-    const { user, auth } = useFirebase();
+    const { user, auth, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
     const { theme, setTheme } = useTheme();
-    const { activeThemeId, setActiveThemeId } = useChatStore();
 
     const [notifications, setNotifications] = useState(true);
+
+    // Identity Role Check for Admin Tools
+    const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
+    const { data: userData } = useDoc<any>(userRef);
+    const isAdmin = userData?.role === 'admin';
 
     const handleLogout = () => {
         auth.signOut();
@@ -186,20 +191,22 @@ export default function SettingsPage() {
                             </div>
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
                         </div>
-                        <div className="p-6 flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                                <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-600">
-                                    <Database className="h-6 w-6" />
+                        {isAdmin && (
+                            <div className="p-6 flex items-center justify-between animate-in slide-in-from-left-2">
+                                <div className="flex items-center gap-4">
+                                    <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-600">
+                                        <Database className="h-6 w-6" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold">Ecosystem Sync</p>
+                                        <p className="text-[10px] text-muted-foreground italic">Admin: Purge local cache and reset state.</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="font-bold">Ecosystem Sync</p>
-                                    <p className="text-[10px] text-muted-foreground italic">Delete local data cached in your phone browser.</p>
-                                </div>
+                                <Button variant="outline" size="sm" className="rounded-full h-10 px-6 text-[10px] font-black uppercase italic gap-2 border-primary/20 text-primary" onClick={resetEcosystem}>
+                                    <RefreshCw className="h-3.5 w-3.5" /> Purge Cache
+                                </Button>
                             </div>
-                            <Button variant="outline" size="sm" className="rounded-full h-10 px-6 text-[10px] font-black uppercase italic gap-2" onClick={resetEcosystem}>
-                                <RefreshCw className="h-3.5 w-3.5" /> Purge Cache
-                            </Button>
-                        </div>
+                        )}
                     </CardContent>
                 </Card>
             </section>

@@ -41,9 +41,10 @@ const courierPrime = Courier_Prime({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://jefis-ecosystem.web.app'),
   title: {
     default: 'Jefis | Digital Lifestyle Ecosystem',
-    template: '%s | Jefis | Digital Lifestyle Ecosystem'
+    template: '%s | Jefis'
   },
   description: 'The high-performance platform for commerce, social interaction, and tactical gaming across East Africa.',
   manifest: '/manifest.json',
@@ -53,13 +54,13 @@ export const metadata: Metadata = {
     url: 'https://jefis-ecosystem.web.app',
     siteName: 'Jefis | Digital Lifestyle Ecosystem',
     title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'The high-performance platform for commerce, social interaction, and tactical gaming across East Africa.',
+    description: 'Unified commerce, social interaction, and tactical gaming in one ecosystem.',
     images: [
       {
         url: '/logo.png',
         width: 1200,
         height: 630,
-        alt: 'Jefis Branding',
+        alt: 'Jefis Ecosystem Branding',
       },
     ],
   },
@@ -70,7 +71,7 @@ export const metadata: Metadata = {
     images: ['/logo.png'],
   },
   appleWebApp: {
-    title: 'Jefis | Digital Lifestyle Ecosystem',
+    title: 'Jefis Ecosystem',
     statusBarStyle: 'default',
   },
 };

@@ -30,7 +30,8 @@ import {
   Sparkles,
   Trash2,
   ShieldCheck,
-  AlertTriangle
+  AlertTriangle,
+  Download
 } from "lucide-react";
 import { useRef, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -66,6 +67,7 @@ export default function PublishPostPage() {
   const [audience, setAudience] = useState<AudienceType>('everyone');
   const [allowDownload, setAllowDownload] = useState(true);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaMetadata, setMediaMetadata] = useState<any>(null);
   
   const [textStyle, setTextStyle] = useState({
     fontWeight: 'normal',
@@ -77,6 +79,11 @@ export default function PublishPostPage() {
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
   const router = useRouter();
+
+  const handleUpload = (url: string, metadata?: any) => {
+    setMediaUrl(url);
+    if (metadata) setMediaMetadata(metadata);
+  };
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +101,7 @@ export default function PublishPostPage() {
     try {
         const newPost = {
             userId: user.uid,
-            userName: user.displayName || "Merchant",
+            userName: user.displayName || "Member",
             userAvatar: user.photoURL || "",
             type: activeTab,
             content: postContent,
@@ -102,6 +109,7 @@ export default function PublishPostPage() {
             caption,
             mediaUrl,
             mediaType: activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : 'file',
+            mediaMetadata: mediaMetadata,
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
@@ -112,7 +120,7 @@ export default function PublishPostPage() {
 
         const postDoc = await addDocumentNonBlocking(collection(firestore, 'socialPosts'), newPost);
         
-        if (audience !== 'private') {
+        if (audience !== 'private' && user.uid) {
             const followersRef = collection(firestore, 'users', user.uid, 'followers');
             const followersSnap = await getDocs(followersRef);
             
@@ -202,10 +210,19 @@ export default function PublishPostPage() {
 
             {activeTab !== 'framez' && (
                 <div className="space-y-6">
-                    <MediaCapture onUpload={setMediaUrl} type={activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : 'both'} />
+                    <MediaCapture onUpload={handleUpload} type={activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : 'both'} />
                     {mediaUrl && (
                         <div className="aspect-video relative rounded-[2rem] overflow-hidden border shadow-inner bg-muted">
                             {activeTab === 'video' ? <video src={mediaUrl} className="w-full h-full object-cover" controls /> : <Image src={mediaUrl} alt="Preview" fill className="object-cover" />}
+                        </div>
+                    )}
+                    {activeTab === 'document' && mediaUrl && (
+                        <div className="flex items-center justify-between p-4 bg-primary/5 rounded-2xl border border-dashed border-primary/20">
+                            <div className="space-y-0.5">
+                                <Label className="text-sm font-black uppercase italic tracking-tighter">Allow Member Downloads</Label>
+                                <p className="text-[10px] text-muted-foreground font-medium">Allow other users to save this document.</p>
+                            </div>
+                            <Switch checked={allowDownload} onCheckedChange={setAllowDownload} />
                         </div>
                     )}
                 </div>

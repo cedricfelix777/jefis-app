@@ -65,8 +65,8 @@ export function SocialPostCard({ post }: { post: any }) {
     const isSaved = savedItems.includes(post.id);
     const comments = post.comments || [];
 
-    // Attachment validation: check if the URL looks like a real Firebase/HTTP link
-    const hasValidAttachment = post.mediaType === 'file' && post.mediaUrl && post.mediaUrl.startsWith('http');
+    // Attachment validation: strictly check for real cloud URLs
+    const hasValidAttachment = post.mediaType === 'file' && post.mediaUrl && post.mediaUrl.startsWith('http') && !post.mediaUrl.includes('localhost');
 
     const handleSaveToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -234,7 +234,7 @@ export function SocialPostCard({ post }: { post: any }) {
                     />
                 )}
                 {hasValidAttachment && post.mediaMetadata && (
-                    <div className="border-2 border-dashed rounded-3xl p-5 flex items-center justify-between gap-4 bg-muted/10 transition-all hover:bg-muted/20">
+                    <div className="border-2 border-dashed rounded-3xl p-5 flex items-center justify-between gap-4 bg-muted/10 transition-all hover:bg-muted/20 animate-in fade-in">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
                             <div className="h-14 w-14 rounded-2xl bg-background flex items-center justify-center shadow-inner">
                                 {getFileIcon(post.mediaMetadata.name)}
