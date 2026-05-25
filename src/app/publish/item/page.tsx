@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X } from "lucide-react";
+import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X, Info, CheckCircle2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,6 +23,7 @@ import { collection, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { MediaCapture } from "@/components/media-capture";
 import { ImageEditor } from "@/components/image-editor";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   type JefisTag, 
   type JefisTagType, 
@@ -41,6 +43,8 @@ export default function PublishItemPage() {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [description, setDescription] = useState('');
+  const [isNegotiable, setIsNegotiable] = useState(false);
   
   // Jefis Tags State
   const [tags, setTags] = useState<Omit<JefisTag, 'id'>[]>([]);
@@ -110,13 +114,14 @@ export default function PublishItemPage() {
             brand: formData.get("brand"),
             model: formData.get("model"),
             price: Number(formData.get("price")),
+            isNegotiable,
             condition: formData.get("condition"),
             location: {
                 city: formData.get("location") as string || "Dar es Salaam",
                 area: "General"
             },
             contact: formData.get("contact"),
-            description: formData.get("description"),
+            description: description,
             images: imageUrls,
             postedAt: serverTimestamp(),
             createdAt: serverTimestamp(),
@@ -145,17 +150,31 @@ export default function PublishItemPage() {
 
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
+      
+      {/* High-Fidelity Tips Banner */}
+      <div className="bg-blue-50 border-2 border-dashed border-blue-200 p-6 rounded-[2rem] flex items-start gap-4">
+        <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-lg shadow-blue-200">
+          <Info className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-sm font-black uppercase tracking-tighter text-blue-900">Seller Strategy</p>
+          <p className="text-xs text-blue-800 leading-relaxed font-medium italic mt-0.5">
+            "💡 Listings with 5+ photos and a full description get 4× more WhatsApp contacts."
+          </p>
+        </div>
+      </div>
+
       <form onSubmit={handlePublish}>
         <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
           <CardHeader className="bg-primary/5 border-b pb-8 text-center">
             <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Business Node Deployment</CardTitle>
-            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">High-fidelity marketplace publishing.</CardDescription>
+            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">Establish your presence in the ecosystem.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-8 p-8">
             
             <section className="space-y-6">
                 <div className="flex items-center justify-between px-1">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Media Gallery</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Visual Media & Identity</Label>
                     <span className="text-[10px] font-bold text-muted-foreground">{imageUrls.length}/10</span>
                 </div>
                 <MediaCapture onUpload={(url) => setImageUrls(prev => [...prev, url])} />
@@ -221,22 +240,29 @@ export default function PublishItemPage() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Listing Title / Brand</Label>
-                <Input name="brand" placeholder="e.g. Modern Sofa" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Model / Specific Type</Label>
-                <Input name="model" placeholder="e.g. L-Shaped" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
-              </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Listing Title / Brand</Label>
+              <Input 
+                name="brand" 
+                placeholder="e.g. Samsung Galaxy S24 Ultra — 256GB Black" 
+                required 
+                className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" 
+              />
+              <p className="text-[9px] font-bold text-muted-foreground px-1 uppercase opacity-60 tracking-widest">
+                Be specific: include brand, model, storage, and colour for 3× more views.
+              </p>
             </div>
 
             <div className="space-y-4 pt-4 border-t border-primary/5">
                 <div className="flex items-center justify-between">
-                    <Label className="text-xs uppercase font-black tracking-widest text-primary flex items-center gap-2">
-                        <Tag className="h-4 w-4" /> Jefis Tags (Digital Labels)
-                    </Label>
+                    <div className="flex flex-col">
+                        <Label className="text-xs uppercase font-black tracking-widest text-primary flex items-center gap-2">
+                            <Tag className="h-4 w-4" /> Jefis Tags (Discovery Optimization)
+                        </Label>
+                        <span className="text-[9px] font-bold text-muted-foreground mt-1 px-1 uppercase opacity-60 tracking-widest">
+                            Add 3–5 tags to help buyers find you. e.g. #Samsung #Android #Dar
+                        </span>
+                    </div>
                     {!showTagForm && tags.length < 4 && (
                          <Button type="button" variant="ghost" size="sm" className="h-8 text-[10px] font-black uppercase gap-1.5" onClick={() => setShowTagForm(true)}>
                             <Plus className="h-3 w-3" /> Add Tag
@@ -285,19 +311,55 @@ export default function PublishItemPage() {
                 )}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
                 <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Description / Services Offered</Label>
-                <Textarea name="description" placeholder="Describe your business or product details..." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
+                <Textarea 
+                  value={description}
+                  onChange={e => setDescription(e.target.value.substring(0, 500))}
+                  placeholder="Describe condition (new/used), included accessories, reason for selling, and any defects." 
+                  required 
+                  className="min-h-[150px] rounded-2xl bg-muted/30 border-none shadow-inner p-5 font-medium" 
+                />
+                <div className="flex justify-end px-2">
+                    <span className={cn("text-[9px] font-black uppercase tracking-widest", description.length >= 450 ? "text-red-500" : "text-muted-foreground")}>
+                      {description.length} / 500
+                    </span>
+                </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Price / Starting From (TZS)</Label>
-                    <Input name="price" type="number" placeholder="0.00" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                <div className="space-y-3">
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Asking Price (TZS)</Label>
+                    <Input name="price" type="number" placeholder="0" required className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
+                    <div className="flex items-center space-x-2 px-1">
+                      <Checkbox id="negotiable" checked={isNegotiable} onCheckedChange={(v) => setIsNegotiable(!!v)} />
+                      <Label htmlFor="negotiable" className="text-[10px] font-bold uppercase cursor-pointer opacity-60">Price is negotiable</Label>
+                    </div>
+                </div>
+                <div className="space-y-3">
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact Protocol (WhatsApp)</Label>
+                    <Input name="contact" placeholder="+255..." required className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+                    <p className="text-[9px] font-bold text-muted-foreground px-1 uppercase opacity-60 tracking-widest">
+                      Include country code: e.g. +255712345678
+                    </p>
+                </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-6 pt-4 border-t border-primary/5">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Trade Coordinate (City)</Label>
+                    <Input name="location" placeholder="e.g. Dar es Salaam" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
                 </div>
                 <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact Protocol</Label>
-                    <Input name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Condition</Label>
+                  <Select name="condition" defaultValue="Used">
+                    <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-2xl">
+                      <SelectItem value="New">Brand New</SelectItem>
+                      <SelectItem value="Like New">Like New</SelectItem>
+                      <SelectItem value="Used">Used</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
             </div>
           </CardContent>
@@ -311,3 +373,4 @@ export default function PublishItemPage() {
     </div>
   );
 }
+

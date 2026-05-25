@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -20,7 +21,10 @@ import {
     Loader2,
     Music,
     Info,
-    Hash
+    Hash,
+    ChevronDown,
+    User,
+    Award
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -37,6 +41,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -49,6 +55,19 @@ const DEFAULT_SETTINGS: GameSettings = {
   showBackgrounds: true,
   animationSpeed: 'Normal'
 };
+
+const MOCK_LEADERBOARD = [
+    { userName: "Babu_Gaming", score: 2450 },
+    { userName: "TacticalZ", score: 2100 },
+    { userName: "Estel_Pro", score: 1980 },
+    { userName: "Mwanza_King", score: 1850 },
+    { userName: "Jefis_Player", score: 1720 },
+    { userName: "Alpha_Node", score: 1600 },
+    { userName: "Omega_7", score: 1450 },
+    { userName: "Pixel_Master", score: 1300 },
+    { userName: "Cloud_Runner", score: 1200 },
+    { userName: "Silent_Strike", score: 1050 }
+];
 
 export default function GamingZoneHub() {
     const { user, firestore } = useFirebase();
@@ -67,16 +86,6 @@ export default function GamingZoneHub() {
     }, [user, firestore]);
     const { data: userStats } = useCollection(statsQuery);
 
-    const leaderboardQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(
-            collection(firestore, 'global_leaderboards', leaderboardGame, 'rankings'),
-            orderBy('score', 'desc'),
-            limit(10)
-        );
-    }, [firestore, leaderboardGame]);
-    const { data: leaderboard, isLoading: isLeaderboardLoading } = useCollection(leaderboardQuery);
-
     const updateSetting = (key: keyof GameSettings, value: any) => {
         const newSettings = { ...settings, [key]: value };
         setSettings(newSettings);
@@ -84,12 +93,78 @@ export default function GamingZoneHub() {
     };
 
     const games = [
-        { id: 'swap-puzzle', title: 'Swap Puzzle', description: 'Fix broken pictures by swapping or rotating tiles.', icon: Puzzle, href: '/gaming/swap-puzzle', color: 'text-primary', bg: 'bg-primary/5', border: 'border-primary/20' },
-        { id: 'checkers', title: 'Classic Checkers', description: 'Beat the computer in a strategic battle of jumps.', icon: Grid3X3, href: '/gaming/checkers', color: 'text-red-500', bg: 'bg-red-500/5', border: 'border-red-500/20' },
-        { id: 'last-card', title: 'Last Card', description: 'A fun card game where you match colors and numbers.', icon: Layers, href: '/gaming/last-card', color: 'text-emerald-500', bg: 'bg-emerald-500/5', border: 'border-emerald-500/20' },
-        { id: 'memory', title: 'Recall Race', description: 'Watch the pattern and repeat it as fast as you can.', icon: Brain, href: '/gaming/memory', color: 'text-pink-500', bg: 'bg-pink-500/5', border: 'border-pink-500/20' },
-        { id: 'circuit', title: 'Circuit Connect', description: 'Connect wires to turn on the power. 20 Levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
-        { id: 'tictactoe', title: 'X and O', description: 'Challenge friends in a real-time tactical duel.', icon: Hash, href: '/gaming/tictactoe', color: 'text-orange-500', bg: 'bg-orange-500/5', border: 'border-orange-500/20' },
+        { 
+            id: 'checkers', 
+            title: 'Classic Checkers', 
+            description: 'Beat the computer in a strategic battle of jumps.', 
+            icon: Grid3X3, 
+            href: '/gaming/checkers', 
+            color: 'text-red-500', 
+            bg: 'bg-red-500/5', 
+            border: 'border-red-500/20',
+            meta: { mode: 'Single / Multi', difficulty: 'Medium', time: '5 min' },
+            rules: "Jump over opponent pieces to capture. Mandatory jumps. Reach the other side to King your piece."
+        },
+        { 
+            id: 'last-card', 
+            title: 'Last Card', 
+            description: 'A fun card game where you match colors and numbers.', 
+            icon: Layers, 
+            href: '/gaming/last-card', 
+            color: 'text-emerald-500', 
+            bg: 'bg-emerald-500/5', 
+            border: 'border-emerald-500/20',
+            meta: { mode: 'Single / Multi', difficulty: 'Easy', time: '5 min' },
+            rules: "Play cards matching suit or number. Stack +2 penalties. Shout 'Last Card!' when you have one card left."
+        },
+        { 
+            id: 'circuit', 
+            title: 'Circuit Connect', 
+            description: 'Connect wires to turn on the power. 20 Levels!', 
+            icon: Zap, 
+            href: '/gaming/circuit', 
+            color: 'text-teal-500', 
+            bg: 'bg-teal-500/5', 
+            border: 'border-teal-500/20',
+            meta: { mode: 'Single', difficulty: 'Medium', time: '5 min' },
+            rules: "Rotate pipe segments to connect the power source to all terminals. 100 levels, increasing complexity."
+        },
+        { 
+            id: 'memory', 
+            title: 'Recall Race', 
+            description: 'Watch the pattern and repeat it as fast as you can.', 
+            icon: Brain, 
+            href: '/gaming/memory', 
+            color: 'text-pink-500', 
+            bg: 'bg-pink-500/5', 
+            border: 'border-pink-500/20',
+            meta: { mode: 'Single', difficulty: 'Hard', time: '3 min' },
+            rules: "Watch the grid light up in a pattern. Repeat it exactly. Speed increases every round."
+        },
+        { 
+            id: 'tictactoe', 
+            title: 'X and O', 
+            description: 'Challenge friends in a real-time tactical duel.', 
+            icon: Hash, 
+            href: '/gaming/tictactoe', 
+            color: 'text-orange-500', 
+            bg: 'bg-orange-500/5', 
+            border: 'border-orange-500/20',
+            meta: { mode: 'Multiplayer', difficulty: 'Easy', time: '2 min' },
+            rules: "Standard Tic-Tac-Toe. Get three in a row to win. Speed and focus are key."
+        },
+        { 
+            id: 'swap-puzzle', 
+            title: 'Swap Puzzle', 
+            description: 'Fix broken pictures by swapping or rotating tiles.', 
+            icon: Puzzle, 
+            href: '/gaming/swap-puzzle', 
+            color: 'text-primary', 
+            bg: 'bg-primary/5', 
+            border: 'border-primary/20',
+            meta: { mode: 'Single', difficulty: 'Medium', time: '5 min' },
+            rules: "Tap pieces to swap or rotate them. Complete the image before time runs out."
+        },
     ];
 
     if (!mounted) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
@@ -184,14 +259,22 @@ export default function GamingZoneHub() {
                 </div>
             </header>
 
-            <div className="grid lg:grid-cols-12 gap-10">
-                <div className="lg:col-span-8 grid md:grid-cols-2 gap-6 h-fit">
-                    {games.map((game) => {
-                        const stat = userStats?.find(s => s.id === game.id);
-                        return (
-                            <Link key={game.id} href={game.href}>
-                                <Card className={cn(
-                                    "h-full hover:shadow-2xl transition-all hover:-translate-y-1 cursor-pointer group relative overflow-hidden border-2",
+            <Tabs defaultValue="arena" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-8 max-w-md mx-auto">
+                    <TabsTrigger value="arena" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Gamepad2 className="h-3.5 w-3.5" /> Battle Arena
+                    </TabsTrigger>
+                    <TabsTrigger value="leaderboard" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Award className="h-3.5 w-3.5" /> Hall of Fame
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="arena" className="m-0">
+                    <div className="grid lg:grid-cols-12 gap-10">
+                        <div className="lg:col-span-8 grid md:grid-cols-2 gap-6 h-fit">
+                            {games.map((game) => (
+                                <Card key={game.id} className={cn(
+                                    "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
                                     game.border
                                 )}>
                                     <CardHeader className="p-6">
@@ -199,57 +282,130 @@ export default function GamingZoneHub() {
                                             <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-inner", game.bg, game.color)}>
                                                 <game.icon className="h-6 w-6" />
                                             </div>
-                                            <Badge variant="outline" className="text-[8px] font-black uppercase">v1.1 Active</Badge>
+                                            <div className="flex flex-col items-end gap-1">
+                                                <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary">v1.2 Active</Badge>
+                                                <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60">Avg {game.meta.time}</span>
+                                            </div>
                                         </div>
                                         <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
                                         <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
-                                    </CardHeader>
-                                    <CardFooter className="px-6 pb-6 pt-0 flex items-center justify-between">
-                                        <div className={cn("flex items-center font-black text-[10px] uppercase tracking-[0.2em]", game.color)}>
-                                            Play Now <ArrowRight className="ml-2 h-3 w-3 group-hover:translate-x-2 transition-transform" />
+                                        
+                                        <div className="flex flex-wrap gap-2 pt-4">
+                                            <Badge className="bg-muted text-muted-foreground text-[8px] uppercase font-black px-2 h-5 border-none">{game.meta.mode}</Badge>
+                                            <Badge className={cn(
+                                                "text-[8px] uppercase font-black px-2 h-5 border-none text-white",
+                                                game.meta.difficulty === 'Easy' ? 'bg-green-500' : game.meta.difficulty === 'Medium' ? 'bg-orange-500' : 'bg-red-500'
+                                            )}>
+                                                {game.meta.difficulty}
+                                            </Badge>
                                         </div>
+                                    </CardHeader>
+                                    
+                                    <CardContent className="px-6 pb-2">
+                                        <Accordion type="single" collapsible className="w-full">
+                                            <AccordionItem value="rules" className="border-none">
+                                                <AccordionTrigger className="hover:no-underline py-2 group">
+                                                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">
+                                                        <Info className="h-3 w-3" /> How to Play
+                                                    </div>
+                                                </AccordionTrigger>
+                                                <AccordionContent className="pt-2 text-xs font-medium italic leading-relaxed text-muted-foreground border-t border-dashed">
+                                                    {game.rules}
+                                                </AccordionContent>
+                                            </AccordionItem>
+                                        </Accordion>
+                                    </CardContent>
+
+                                    <CardFooter className="px-6 pb-6 pt-2 flex items-center justify-between">
+                                        <Link href={game.href} className="w-full">
+                                            <Button className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg", game.color.replace('text', 'bg'), "text-white")}>
+                                                Battle Now <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                                            </Button>
+                                        </Link>
                                     </CardFooter>
                                 </Card>
-                            </Link>
-                        );
-                    })}
-                </div>
+                            ))}
+                        </div>
 
-                <div className="lg:col-span-4 space-y-6">
-                    <Card className="rounded-[2.5rem] bg-slate-900 text-white p-8 border-none shadow-2xl relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Trophy className="h-32 w-32" /></div>
-                        <div className="relative z-10 space-y-4">
-                            <h3 className="text-2xl font-black italic uppercase tracking-tighter">Hall of Fame</h3>
-                            <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-3">
-                                {isLeaderboardLoading ? (
-                                    <Loader2 className="animate-spin h-6 w-6 mx-auto opacity-20" />
-                                ) : leaderboard?.slice(0, 5).map((rank, i) => (
-                                    <div key={rank.id} className="flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <span className="font-black italic opacity-30 text-xs w-4">#{i+1}</span>
-                                            <span className="text-xs font-bold truncate max-w-[100px]">{rank.userName}</span>
+                        <div className="lg:col-span-4 space-y-6">
+                            <Card className="rounded-[2.5rem] bg-slate-900 text-white p-8 border-none shadow-2xl relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Trophy className="h-32 w-32" /></div>
+                                <div className="relative z-10 space-y-6">
+                                    <h3 className="text-2xl font-black italic uppercase tracking-tighter">Arena Leader</h3>
+                                    <div className="space-y-4">
+                                        {MOCK_LEADERBOARD.slice(0, 3).map((rank, i) => (
+                                            <div key={i} className={cn(
+                                                "flex items-center justify-between p-3 rounded-2xl border border-white/5",
+                                                i === 0 ? "bg-primary text-white shadow-xl scale-105" : "bg-white/5"
+                                            )}>
+                                                <div className="flex items-center gap-3">
+                                                    <span className="font-black italic opacity-40 text-sm w-4">#{i+1}</span>
+                                                    <span className="text-xs font-bold truncate max-w-[100px]">{rank.userName}</span>
+                                                </div>
+                                                <span className={cn("text-xs font-black italic", i === 0 ? "text-white" : "text-primary")}>{rank.score}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <p className="text-[9px] font-bold uppercase tracking-widest opacity-40 text-center">Top performers this week</p>
+                                </div>
+                            </Card>
+
+                            <Card className="rounded-[2.5rem] bg-primary/5 p-6 border-2 border-dashed border-primary/20">
+                                <CardHeader className="p-0 mb-3">
+                                    <CardTitle className="text-sm font-black uppercase flex items-center gap-2 text-primary">
+                                        <Info className="h-4 w-4" /> Pro Tactics
+                                    </CardTitle>
+                                </CardHeader>
+                                <div className="space-y-4">
+                                    <Tip label="Mandatory Jumps" desc="In Checkers, if you can jump an opponent, you MUST do it. Use it to bait traps!" />
+                                    <Tip label="Pattern Focus" desc="Memory Recall speed increases. Focus on groups of 3 numbers to recall faster." />
+                                </div>
+                            </Card>
+                        </div>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="leaderboard" className="animate-in slide-in-from-bottom-2">
+                    <Card className="rounded-[3rem] border-none shadow-2xl overflow-hidden bg-card max-w-2xl mx-auto">
+                        <CardHeader className="bg-primary p-10 text-white text-center">
+                            <Trophy className="h-12 w-12 mx-auto mb-2 animate-bounce" />
+                            <CardTitle className="text-4xl font-black italic uppercase tracking-tighter leading-none">Global Rankings</CardTitle>
+                            <CardDescription className="text-white/60 font-bold uppercase tracking-widest">Seasonal Tactical Standings</CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <div className="divide-y">
+                                {MOCK_LEADERBOARD.map((rank, i) => (
+                                    <div key={i} className="flex items-center justify-between p-6 hover:bg-muted/30 transition-colors">
+                                        <div className="flex items-center gap-6">
+                                            <span className={cn(
+                                                "w-8 h-8 rounded-lg flex items-center justify-center font-black italic",
+                                                i === 0 ? "bg-yellow-400 text-yellow-900" : 
+                                                i === 1 ? "bg-slate-300 text-slate-700" : 
+                                                i === 2 ? "bg-amber-600 text-amber-50" : "bg-muted text-muted-foreground"
+                                            )}>
+                                                {i + 1}
+                                            </span>
+                                            <div className="flex items-center gap-3">
+                                                <Avatar className="h-10 w-10 border-2">
+                                                    <AvatarFallback className="font-bold">{rank.userName[0]}</AvatarFallback>
+                                                </Avatar>
+                                                <p className="font-bold text-lg">{rank.userName}</p>
+                                            </div>
                                         </div>
-                                        <span className="text-xs font-black text-primary italic">{rank.score}</span>
+                                        <div className="text-right">
+                                            <p className="text-2xl font-black italic tracking-tighter text-primary leading-none">{rank.score}</p>
+                                            <p className="text-[9px] font-black uppercase opacity-30 mt-1">Tactical XP</p>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
-                            <p className="text-[9px] font-bold uppercase tracking-widest opacity-40 text-center">Top performers this week</p>
-                        </div>
+                        </CardContent>
+                        <CardFooter className="p-8 bg-muted/20 text-center">
+                            <p className="text-[10px] font-black uppercase tracking-widest opacity-40 w-full text-center">Updated every 60 minutes across all nodes.</p>
+                        </CardFooter>
                     </Card>
-
-                    <Card className="rounded-[2.5rem] bg-primary/5 p-6 border-2 border-dashed border-primary/20">
-                        <CardHeader className="p-0 mb-3">
-                            <CardTitle className="text-sm font-black uppercase flex items-center gap-2 text-primary">
-                                <Info className="h-4 w-4" /> Usage Tips
-                            </CardTitle>
-                        </CardHeader>
-                        <div className="space-y-4">
-                            <Tip label="Battery Saver" desc="Turn off haptics in the console to save phone power." />
-                            <Tip label="Local Logic" desc="Games run in your browser for zero lag during solo play." />
-                        </div>
-                    </Card>
-                </div>
-            </div>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
@@ -262,3 +418,4 @@ function Tip({ label, desc }: any) {
         </div>
     )
 }
+

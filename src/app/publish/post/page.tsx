@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,9 @@ import {
   Trash2,
   ShieldCheck,
   AlertTriangle,
-  Download
+  Download,
+  HelpCircle,
+  BookOpen
 } from "lucide-react";
 import { useRef, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -52,6 +55,7 @@ import { AudienceSelector, type AudienceType } from "@/components/audience-selec
 import { ImageEditor } from "@/components/image-editor";
 import { Switch } from "@/components/ui/switch";
 import { MediaCapture } from "@/components/media-capture";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 const FONT_FAMILIES = [
   { name: 'Sans', value: 'font-sans' },
@@ -68,6 +72,7 @@ export default function PublishPostPage() {
   const [allowDownload, setAllowDownload] = useState(true);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaMetadata, setMediaMetadata] = useState<any>(null);
+  const [isExplainModalOpen, setIsExplainModalOpen] = useState(false);
   
   const [textStyle, setTextStyle] = useState({
     fontWeight: 'normal',
@@ -159,28 +164,33 @@ export default function PublishPostPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setMediaUrl(null); }} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-6">
-          <TabsTrigger value="framez" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-            <Type className="h-3 w-3" /> Writes
-          </TabsTrigger>
-          <TabsTrigger value="photo" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-            <ImageIcon className="h-3 w-3" /> Photos
-          </TabsTrigger>
-          <TabsTrigger value="video" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-            <Video className="h-3 w-3" /> Video
-          </TabsTrigger>
-          <TabsTrigger value="document" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-            <FileText className="h-3 w-3" /> Docs
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex items-center justify-between mb-6 px-1">
+            <TabsList className="grid w-[85%] grid-cols-4 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner">
+                <TabsTrigger value="framez" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <Type className="h-3 w-3" /> Framez
+                </TabsTrigger>
+                <TabsTrigger value="photo" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <ImageIcon className="h-3 w-3" /> Photo
+                </TabsTrigger>
+                <TabsTrigger value="video" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <Video className="h-3 w-3" /> Video
+                </TabsTrigger>
+                <TabsTrigger value="document" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <FileText className="h-3 w-3" /> Doc
+                </TabsTrigger>
+            </TabsList>
+            <Button variant="ghost" size="icon" className="h-14 w-14 rounded-2xl text-primary/40 hover:text-primary" onClick={() => setIsExplainModalOpen(true)}>
+                <HelpCircle className="h-6 w-6" />
+            </Button>
+        </div>
 
         <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
           <CardHeader className="bg-primary/5 pb-6 border-b">
             <CardTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-2">
-               {activeTab === 'framez' && <><Zap className="h-5 w-5 text-primary" /> Framez Post</>}
-               {activeTab === 'photo' && <><Camera className="h-5 w-5 text-primary" /> Photo Update</>}
-               {activeTab === 'video' && <><Video className="h-5 w-5 text-primary" /> Video Highlight</>}
-               {activeTab === 'document' && <><FileText className="h-5 w-5 text-primary" /> Resource Share</>}
+               {activeTab === 'framez' && <><Zap className="h-5 w-5 text-primary" /> High-Focus Write</>}
+               {activeTab === 'photo' && <><Camera className="h-5 w-5 text-primary" /> Visual Moment</>}
+               {activeTab === 'video' && <><Video className="h-5 w-5 text-primary" /> Immersive Loop</>}
+               {activeTab === 'document' && <><FileText className="h-5 w-5 text-primary" /> Resource Library</>}
             </CardTitle>
           </CardHeader>
           
@@ -196,7 +206,7 @@ export default function PublishPostPage() {
                 </div>
 
                 <Textarea 
-                    placeholder="Write your article here..." 
+                    placeholder="Express your business vision or write a community article..." 
                     value={postContent}
                     onChange={e => setPostContent(e.target.value)}
                     className={cn(
@@ -231,7 +241,7 @@ export default function PublishPostPage() {
             <div className="grid sm:grid-cols-2 gap-8 pt-6 border-t">
                 <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Heading</Label>
-                    <Input placeholder="Short title..." value={caption} onChange={e => setCaption(e.target.value)} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+                    <Input placeholder="A catchy title for your post..." value={caption} onChange={e => setCaption(e.target.value)} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <AudienceSelector value={audience} onChange={setAudience} />
             </div>
@@ -244,6 +254,47 @@ export default function PublishPostPage() {
           </CardFooter>
         </Card>
       </Tabs>
+
+      {/* Framez Explanation Modal */}
+      <Dialog open={isExplainModalOpen} onOpenChange={setIsExplainModalOpen}>
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card">
+            <div className="bg-primary p-6 text-white text-center space-y-2">
+                <BookOpen className="mx-auto h-12 w-12 mb-2 animate-pulse" />
+                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Framez Posts</DialogTitle>
+                <DialogDescription className="text-white/80 font-medium italic">High-Focus Article Format</DialogDescription>
+            </div>
+            <div className="p-8 space-y-6">
+                <p className="text-sm text-muted-foreground leading-relaxed font-medium">
+                    Framez are high-performance text posts designed for sharing long-form content, business strategies, and community announcements without requiring media.
+                </p>
+                <div className="space-y-3">
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Strategic Features</h4>
+                    <ul className="space-y-2">
+                        <li className="flex items-center gap-3 text-xs font-bold">
+                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            Rich text formatting (Bold, Italic)
+                        </li>
+                        <li className="flex items-center gap-3 text-xs font-bold">
+                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            Optimized for low-bandwidth reading
+                        </li>
+                        <li className="flex items-center gap-3 text-xs font-bold">
+                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            Priority indexing in the Socialize hub
+                        </li>
+                    </ul>
+                </div>
+                <DialogFooter className="pt-4">
+                    <Button onClick={() => setIsExplainModalOpen(false)} className="w-full rounded-xl uppercase font-black tracking-widest h-12">Got It</Button>
+                </DialogFooter>
+            </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+function CheckCircle2(props: any) {
+    return <Zap {...props} />
+}
+

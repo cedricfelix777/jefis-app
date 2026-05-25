@@ -15,10 +15,15 @@ import {
     Sparkles, 
     MessageSquare,
     PlusCircle,
-    ChevronDown
+    ChevronDown,
+    Info,
+    X,
+    Globe,
+    UserPlus,
+    Compass
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc, getDocs, startAfter, DocumentData, QueryDocumentSnapshot, where } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -55,6 +60,10 @@ export default function SocializePage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isFetchingMore, setIsFetchingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
+    const [showInfoStrip, setShowInfoStrip] = useState(true);
+    const [activeTab, setActiveTab] = useState('global');
+
+    const userCity = user?.city || "your city";
 
     const fetchPosts = useCallback(async (isInitial = false) => {
         if (!firestore) return;
@@ -148,12 +157,19 @@ export default function SocializePage() {
     }, [user?.uid, followingIds]);
 
     const filteredPosts = useMemo(() => {
-        return posts.filter(post => {
+        let base = posts;
+        if (activeTab === 'community' && user) {
+            // In a real app, this would be a Firestore query 'where userId in followingIds'
+            // For now we filter locally for the prototype
+            base = posts.filter(p => followingIds.includes(p.userId) || p.location?.city === user.city);
+        }
+        
+        return base.filter(post => {
             if (!searchQuery) return true;
             return post.content?.toLowerCase().includes(searchQuery) || 
                    post.userName?.toLowerCase().includes(searchQuery);
         });
-    }, [posts, searchQuery]);
+    }, [posts, searchQuery, activeTab, followingIds, user]);
 
     const currentCountryName = countries.find(c => c.code === countryCode)?.name || 'Global';
 
@@ -217,110 +233,156 @@ export default function SocializePage() {
             <StoriesBar currentUserId={user.uid} followingIds={followingIds} />
         )}
 
-        <div className="space-y-12">
-            <div className="space-y-6">
-                {isLoading ? (
-                    <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary h-12 w-12 opacity-20" /></div>
-                ) : filteredPosts.length > 0 ? (
-                    <>
-                        {filteredPosts.slice(0, 1).map(post => <SocialPostCard key={post.id} post={post} />)}
-                        
-                        <div className="py-2">
-                            <ReelsRow type="social" />
-                        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-6">
+                <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <Globe className="h-3.5 w-3.5" /> Global
+                </TabsTrigger>
+                <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">
+                    <Users className="h-3.5 w-3.5" /> Community
+                </TabsTrigger>
+            </TabsList>
 
-                        {filteredPosts.slice(1).map(post => <SocialPostCard key={post.id} post={post} />)}
-                        
-                        {hasMore && (
-                            <div className="flex justify-center py-8">
-                                <Button 
-                                    variant="ghost" 
-                                    className="rounded-full gap-2 font-black uppercase italic tracking-widest text-primary hover:bg-primary/5"
-                                    onClick={() => fetchPosts(false)}
-                                    disabled={isFetchingMore}
-                                >
-                                    {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                    Load More Content
-                                </Button>
+            {showInfoStrip && (
+                <div className="mb-8 animate-in slide-in-from-top-2">
+                    <Card className="rounded-[1.5rem] border-2 border-dashed border-primary/20 bg-primary/5 p-4 relative overflow-hidden">
+                        <div className="flex items-start gap-4">
+                            <div className="h-10 w-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-lg">
+                                <Info className="h-5 w-5" />
                             </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="py-24 text-center text-muted-foreground italic bg-muted/20 rounded-[2rem] border-2 border-dashed">
-                        No community transmission detected yet. 🌿
-                    </div>
-                )}
-            </div>
+                            <div className="space-y-1.5 flex-1 pr-8">
+                                <p className="text-xs font-black uppercase tracking-tighter text-primary italic">Channel Intelligence</p>
+                                <div className="space-y-1">
+                                    <p className="text-[11px] font-medium leading-relaxed">🌍 <span className="font-bold">Global:</span> Posts from all sellers and users across East Africa.</p>
+                                    <p className="text-[11px] font-medium leading-relaxed">🏘️ <span className="font-bold">Community:</span> People you follow + posts from <span className="text-primary font-bold">{userCity}</span>.</p>
+                                </div>
+                            </div>
+                            <button onClick={() => setShowInfoStrip(false)} className="absolute top-2 right-2 p-1 opacity-40 hover:opacity-100"><X className="h-4 w-4" /></button>
+                        </div>
+                    </Card>
+                </div>
+            )}
 
-            <section className="space-y-6 pt-8 border-t">
-                <div className="flex items-center gap-2 mb-2 px-1">
-                    <Sparkles className="h-5 w-5 text-primary animate-pulse" />
-                    <h2 className="text-xl font-black italic uppercase tracking-tighter">Community Connections</h2>
+            <div className="space-y-12">
+                <div className="space-y-6">
+                    {isLoading ? (
+                        <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary h-12 w-12 opacity-20" /></div>
+                    ) : filteredPosts.length > 0 ? (
+                        <>
+                            {filteredPosts.slice(0, 1).map(post => <SocialPostCard key={post.id} post={post} />)}
+                            
+                            <div className="py-2">
+                                <ReelsRow type="social" />
+                            </div>
+
+                            {filteredPosts.slice(1).map(post => <SocialPostCard key={post.id} post={post} />)}
+                            
+                            {hasMore && (
+                                <div className="flex justify-center py-8">
+                                    <Button 
+                                        variant="ghost" 
+                                        className="rounded-full gap-2 font-black uppercase italic tracking-widest text-primary hover:bg-primary/5"
+                                        onClick={() => fetchPosts(false)}
+                                        disabled={isFetchingMore}
+                                    >
+                                        {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                        Load More Content
+                                    </Button>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="py-24 text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                            {activeTab === 'community' ? (
+                                <>
+                                    <UserPlus className="h-16 w-16 mx-auto opacity-10" />
+                                    <div className="space-y-1">
+                                        <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
+                                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6">
+                                            You haven't followed anyone yet. Tap Follow on any member profile to start building your community feed.
+                                        </p>
+                                    </div>
+                                    <Button onClick={() => setActiveTab('global')} variant="outline" className="rounded-full font-black uppercase italic text-[10px] tracking-widest border-primary/20 text-primary">Discover Members</Button>
+                                </>
+                            ) : (
+                                <div className="italic opacity-30 font-bold uppercase text-sm tracking-widest">
+                                    No community transmission detected yet. 🌿
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
 
-                <Tabs defaultValue="suggestions" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 rounded-xl p-1 mb-6">
-                        <TabsTrigger value="suggestions" className="rounded-lg font-bold">Suggestions</TabsTrigger>
-                        <TabsTrigger value="updates" className="rounded-lg font-bold">Updates</TabsTrigger>
-                    </TabsList>
+                <section className="space-y-6 pt-8 border-t">
+                    <div className="flex items-center gap-2 mb-2 px-1">
+                        <Sparkles className="h-5 w-5 text-primary animate-pulse" />
+                        <h2 className="text-xl font-black italic uppercase tracking-tighter">Community Connections</h2>
+                    </div>
 
-                    <TabsContent value="suggestions">
-                        <div className="flex overflow-x-auto pb-4 gap-4 scrollbar-hide -mx-1 px-1">
-                            {suggestedUsers.map(suggested => (
-                                <UserCard 
-                                    key={suggested.id} 
-                                    user={{
-                                        id: suggested.id,
-                                        displayName: suggested.displayName,
-                                        avatarUrl: suggested.avatarUrl,
-                                        location: suggested.location
-                                    }} 
-                                    initialIsFollowing={followingIds.includes(suggested.id)} 
-                                />
-                            ))}
-                        </div>
-                    </TabsContent>
+                    <Tabs defaultValue="suggestions" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 rounded-xl p-1 mb-6">
+                            <TabsTrigger value="suggestions" className="rounded-lg font-bold">Suggestions</TabsTrigger>
+                            <TabsTrigger value="updates" className="rounded-lg font-bold">Updates</TabsTrigger>
+                        </TabsList>
 
-                    <TabsContent value="updates">
-                        {isFollowersLoading ? (
-                            <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-primary opacity-20" /></div>
-                        ) : followersList && followersList.length > 0 ? (
-                            <div className="space-y-3">
-                                {followersList.map((follower: any) => (
-                                    <div key={follower.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-2xl border border-dashed border-primary/10">
-                                        <div className="flex items-center gap-3">
-                                            <Avatar>
-                                                <AvatarImage src={follower.avatarUrl} />
-                                                <AvatarFallback>{follower.name?.[0]}</AvatarFallback>
-                                            </Avatar>
-                                            <div>
-                                                <p className="text-sm font-bold">{follower.name}</p>
-                                                <p className="text-[10px] text-muted-foreground uppercase font-black">
-                                                    Followed you <RelativeTime date={follower.followedAt?.toDate ? follower.followedAt.toDate() : new Date()} />
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <Button 
-                                            size="sm" 
-                                            variant={followingIds.includes(follower.id) ? "outline" : "default"}
-                                            className="rounded-full h-8 px-4 font-black uppercase text-[10px] tracking-widest"
-                                            onClick={() => handleFollowToggle({ id: follower.id, name: follower.name })}
-                                        >
-                                            {followingIds.includes(follower.id) ? 'Following' : 'Follow Back'}
-                                        </Button>
-                                    </div>
+                        <TabsContent value="suggestions">
+                            <div className="flex overflow-x-auto pb-4 gap-4 scrollbar-hide -mx-1 px-1">
+                                {suggestedUsers.map(suggested => (
+                                    <UserCard 
+                                        key={suggested.id} 
+                                        user={{
+                                            id: suggested.id,
+                                            displayName: suggested.displayName,
+                                            avatarUrl: suggested.avatarUrl,
+                                            location: suggested.location
+                                        }} 
+                                        initialIsFollowing={followingIds.includes(suggested.id)} 
+                                    />
                                 ))}
                             </div>
-                        ) : (
-                            <div className="py-12 text-center bg-muted/10 rounded-2xl border-2 border-dashed">
-                                <Users className="h-8 w-8 mx-auto opacity-20 mb-2" />
-                                <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">No recent follow updates</p>
-                            </div>
-                        )}
-                    </TabsContent>
-                </Tabs>
-            </section>
-        </div>
+                        </TabsContent>
+
+                        <TabsContent value="updates">
+                            {isFollowersLoading ? (
+                                <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-primary opacity-20" /></div>
+                            ) : followersList && followersList.length > 0 ? (
+                                <div className="space-y-3">
+                                    {followersList.map((follower: any) => (
+                                        <div key={follower.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-2xl border border-dashed border-primary/10">
+                                            <div className="flex items-center gap-3">
+                                                <Avatar>
+                                                    <AvatarImage src={follower.avatarUrl} />
+                                                    <AvatarFallback>{follower.name?.[0]}</AvatarFallback>
+                                                </Avatar>
+                                                <div>
+                                                    <p className="text-sm font-bold">{follower.name}</p>
+                                                    <p className="text-[10px] text-muted-foreground uppercase font-black">
+                                                        Followed you <RelativeTime date={follower.followedAt?.toDate ? follower.followedAt.toDate() : new Date()} />
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <Button 
+                                                size="sm" 
+                                                variant={followingIds.includes(follower.id) ? "outline" : "default"}
+                                                className="rounded-full h-8 px-4 font-black uppercase text-[10px] tracking-widest"
+                                                onClick={() => handleFollowToggle({ id: follower.id, name: follower.name })}
+                                            >
+                                                {followingIds.includes(follower.id) ? 'Following' : 'Follow Back'}
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="py-12 text-center bg-muted/10 rounded-2xl border-2 border-dashed">
+                                    <Users className="h-8 w-8 mx-auto opacity-20 mb-2" />
+                                    <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">No recent follow updates</p>
+                                </div>
+                            )}
+                        </TabsContent>
+                    </Tabs>
+                </section>
+            </div>
+        </Tabs>
 
         <style jsx global>{`
             .scrollbar-hide::-webkit-scrollbar {
