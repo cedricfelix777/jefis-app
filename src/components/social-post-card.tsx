@@ -1,7 +1,7 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download, Loader2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
@@ -65,8 +65,7 @@ export function SocialPostCard({ post }: { post: any }) {
     const isSaved = savedItems.includes(post.id);
     const comments = post.comments || [];
 
-    // Attachment validation: strictly check for real cloud URLs
-    const hasValidAttachment = post.mediaType === 'file' && post.mediaUrl && post.mediaUrl.startsWith('http') && !post.mediaUrl.includes('localhost');
+    const hasValidAttachment = post.mediaType === 'file' && post.mediaUrl && post.mediaUrl.startsWith('http');
 
     const handleSaveToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -243,7 +242,7 @@ export function SocialPostCard({ post }: { post: any }) {
                                 <p className="font-black uppercase italic tracking-tighter text-sm truncate">{post.mediaMetadata.name}</p>
                                 <div className="flex items-center gap-2 mt-1">
                                     <span className="text-[10px] font-black uppercase text-primary/60 px-2 py-0.5 rounded-full bg-primary/5 border border-primary/10">
-                                        {post.mediaMetadata.size ? `${(post.mediaMetadata.size / (1024 * 1024)).toFixed(2)} MB` : 'Size unknown'}
+                                        {post.mediaMetadata.size ? `${(post.mediaMetadata.size / (1024 * 1024)).toFixed(2)} MB` : 'Dynamic Node'}
                                     </span>
                                 </div>
                             </div>

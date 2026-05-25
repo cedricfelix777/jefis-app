@@ -22,7 +22,8 @@ import {
     Info,
     Volume2,
     HardDrive,
-    LogOut
+    LogOut,
+    Loader2
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
@@ -57,50 +58,28 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
     const { toast } = useToast();
     const { firestore, user } = useFirebase();
 
-    // Settings State
     const [autoDownload, setAutoDownload] = useState(true);
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const [ringtone, setRingtone] = useState('default');
 
-    const isDemo = conversationId?.startsWith('demo_');
-
     const convoDocRef = useMemoFirebase(() => {
-        if (!firestore || !conversationId || isDemo) return null;
+        if (!firestore || !conversationId) return null;
         return doc(firestore, 'chats', conversationId);
-    }, [firestore, conversationId, isDemo]);
+    }, [firestore, conversationId]);
 
-    const { data: convo } = useDoc<ConversationData>(convoDocRef);
+    const { data: convo, isLoading: isConvoLoading } = useDoc<ConversationData>(convoDocRef);
     const myId = user?.uid || 'current';
     
-    // Fallback for demo
-    const effectiveConvo = isDemo ? {
-        id: 'demo_private',
-        isGroup: false,
-        participants: ['current', 'demo_jane'],
-        participantDetails: {
-            'demo_jane': { 
-                displayName: 'Jane Doe (Demo)', 
-                profilePictureUrl: 'https://picsum.photos/seed/jane/200',
-                bio: 'Love finding deals on tech and fashion! Arusha based.'
-            },
-            'current': {
-                displayName: 'You',
-                profilePictureUrl: 'https://picsum.photos/seed/me/200'
-            }
-        }
-    } : convo;
-
-    const otherParticipantId = effectiveConvo?.participants?.find(p => p !== myId);
-    const otherParticipant = effectiveConvo?.participantDetails?.[otherParticipantId || ''];
+    const otherParticipantId = useMemo(() => convo?.participants?.find(p => p !== myId), [convo, myId]);
+    const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
 
     const messagesQuery = useMemoFirebase(() => {
-        if (!firestore || isDemo) return null;
+        if (!firestore || !conversationId) return null;
         return query(collection(firestore, 'chats', conversationId, 'messages'), orderBy('timestamp', 'desc'));
-    }, [firestore, conversationId, isDemo]);
+    }, [firestore, conversationId]);
 
     const { data: messages } = useCollection<Message>(messagesQuery);
     
-    // Extract shared items
     const media = useMemo(() => messages?.filter(m => m.mediaUrl && (m.mediaType === 'image' || m.mediaType === 'video')) || [], [messages]);
     const documents = useMemo(() => messages?.filter(m => m.mediaType === 'file') || [], [messages]);
     const links = useMemo(() => {
@@ -120,6 +99,9 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
         toast({ title: "Manage Storage", description: "Chat cache cleared. Firestore history remains." });
     };
 
+    if (isConvoLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>;
+    if (!convo) return <div className="p-20 text-center italic opacity-40">Conversation node unreachable.</div>;
+
     return (
         <div className="container max-w-2xl mx-auto p-0 flex flex-col h-full bg-muted/10">
             <header className="flex items-center gap-4 py-4 border-b sticky top-0 z-10 px-4 bg-background">
@@ -129,20 +111,19 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
 
             <ScrollArea className="flex-1 pb-24">
                 <div className="p-4 space-y-6">
-                    {/* Profile Header */}
                     <Card className="text-center p-6 border-none shadow-none bg-transparent">
                         <Avatar className="h-32 w-32 mx-auto mb-4 border-4 border-primary/10">
-                            <AvatarImage src={effectiveConvo?.isGroup ? effectiveConvo.groupAvatar : otherParticipant?.profilePictureUrl} />
-                            <AvatarFallback className="text-4xl">{effectiveConvo?.isGroup ? 'G' : otherParticipant?.displayName?.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={convo.isGroup ? convo.groupAvatar : otherParticipant?.profilePictureUrl} />
+                            <AvatarFallback className="text-4xl">{convo.isGroup ? 'G' : (otherParticipant?.displayName?.charAt(0) || 'U')}</AvatarFallback>
                         </Avatar>
                         <h2 className="text-2xl font-black italic tracking-tighter uppercase">
-                            {effectiveConvo?.isGroup ? effectiveConvo.groupName : otherParticipant?.displayName}
+                            {convo.isGroup ? convo.groupName : otherParticipant?.displayName}
                         </h2>
                         <p className="text-sm text-muted-foreground mt-2 max-w-xs mx-auto leading-relaxed">
-                            {otherParticipant?.bio || "No bio provided."}
+                            {otherParticipant?.bio || "Participating in the Jefis Ecosystem."}
                         </p>
                         <div className="flex items-center justify-center gap-3 mt-6">
-                            {!effectiveConvo?.isGroup && (
+                            {!convo.isGroup && (
                                 <Button className="rounded-full gap-2 px-6" onClick={handleCreateGroup}>
                                     <UserPlus className="h-4 w-4" /> Create Group
                                 </Button>
@@ -153,7 +134,6 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                         </div>
                     </Card>
 
-                    {/* Shared Content Tabs */}
                     <Tabs defaultValue="media" className="w-full">
                         <TabsList className="grid w-full grid-cols-3 h-12 bg-muted/50 rounded-xl p-1">
                             <TabsTrigger value="media" className="gap-2"><ImageIcon className="h-4 w-4"/> Media</TabsTrigger>
@@ -169,7 +149,6 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                                             {media.map(m => (
                                                 <div key={m.id} className="relative aspect-square rounded-md overflow-hidden bg-muted group cursor-pointer">
                                                     <Image src={m.mediaUrl!} alt="Shared media" fill className="object-cover transition-transform group-hover:scale-105" />
-                                                    {m.mediaType === 'video' && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><Download className="h-6 w-6 text-white opacity-80"/></div>}
                                                 </div>
                                             ))}
                                         </div>
@@ -189,8 +168,8 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                                                 <div key={d.id} className="flex items-center gap-3 p-3 hover:bg-muted/50 rounded-lg transition-colors cursor-pointer">
                                                     <div className="h-10 w-10 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600"><FileText className="h-5 w-5"/></div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-sm font-bold truncate">Document_{d.id.substring(0,5)}.pdf</p>
-                                                        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">1.2 MB • PDF</p>
+                                                        <p className="text-sm font-bold truncate">Resource_{d.id.substring(0,5)}</p>
+                                                        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">Shared File</p>
                                                     </div>
                                                     <Download className="h-4 w-4 text-muted-foreground"/>
                                                 </div>
@@ -226,7 +205,6 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                         </TabsContent>
                     </Tabs>
 
-                    {/* Chat Settings */}
                     <div className="space-y-4">
                         <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1">Configuration</h3>
                         <Card>
@@ -251,31 +229,10 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                                     </div>
                                     <Switch checked={notificationsEnabled} onCheckedChange={setNotificationsEnabled} />
                                 </div>
-                                <div className="flex items-center justify-between p-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-8 w-8 rounded-full bg-purple-50 flex items-center justify-center text-purple-600"><Volume2 className="h-4 w-4"/></div>
-                                        <div className="space-y-0.5">
-                                            <Label className="text-sm font-bold">Ringtone</Label>
-                                            <p className="text-[10px] text-muted-foreground">Choose custom sound</p>
-                                        </div>
-                                    </div>
-                                    <Select value={ringtone} onValueChange={setRingtone}>
-                                        <SelectTrigger className="w-[120px] h-8 text-xs rounded-full">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="default">Default</SelectItem>
-                                            <SelectItem value="crystal">Crystal</SelectItem>
-                                            <SelectItem value="bounce">Bounce</SelectItem>
-                                            <SelectItem value="none">None</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
                             </CardContent>
                         </Card>
                     </div>
 
-                    {/* Chat Management */}
                     <div className="space-y-4">
                         <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1">Storage & Data</h3>
                         <Card className="border-l-4 border-l-red-500">
@@ -283,17 +240,17 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-3 text-red-600">
                                         <HardDrive className="h-5 w-5"/>
-                                        <span className="text-sm font-bold">Storage Usage</span>
+                                        <span className="text-sm font-bold">Session Size</span>
                                     </div>
-                                    <span className="font-mono text-sm font-black">24.5 MB</span>
+                                    <span className="font-mono text-sm font-black">Dynamic</span>
                                 </div>
-                                <Progress value={15} className="h-1.5" />
+                                <Progress value={5} className="h-1.5" />
                                 <div className="flex gap-2">
                                     <Button variant="outline" size="sm" className="flex-1 text-xs border-red-200 text-red-600 hover:bg-red-50" onClick={handleClearChat}>
-                                        <Trash2 className="h-3 w-3 mr-2"/> Clear Local Storage
+                                        <Trash2 className="h-3 w-3 mr-2"/> Clear Cache
                                     </Button>
                                     <Button variant="destructive" size="sm" className="flex-1 text-xs shadow-lg">
-                                        <LogOut className="h-3 w-3 mr-2"/> Delete History
+                                        <LogOut className="h-3 w-3 mr-2"/> Purge History
                                     </Button>
                                 </div>
                             </CardContent>
@@ -301,7 +258,7 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
                     </div>
 
                     <div className="text-center py-6">
-                        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Encrypted End-to-End</p>
+                        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Encrypted Signal Established</p>
                     </div>
                 </div>
             </ScrollArea>
