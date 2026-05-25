@@ -45,51 +45,38 @@ const courierPrime = Courier_Prime({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://jefis-ecosystem.web.app'),
-  title: {
-    default: 'Jefis | Digital Lifestyle Ecosystem',
-    template: '%s | Jefis'
-  },
+  title: 'Jefis | Digital Lifestyle Ecosystem',
   description: 'The high-performance platform for commerce, social interaction, and tactical gaming across East Africa.',
-  manifest: '/manifest.json',
   icons: {
     icon: [
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/favicon.ico' },
+      { url: '/favicon.ico', sizes: 'any' },
     ],
-    apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-    ],
-    other: [
-      { rel: 'icon', url: '/icon-192x192.png', sizes: '192x192' },
-      { rel: 'icon', url: '/icon-512x512.png', sizes: '512x512' },
-    ],
+    apple: '/apple-touch-icon.png',
+    shortcut: '/favicon.ico',
   },
   openGraph: {
-    type: 'website',
-    locale: 'en_TZ',
-    url: 'https://jefis-ecosystem.web.app',
-    siteName: 'Jefis | Digital Lifestyle Ecosystem',
     title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Unified commerce, social interaction, and tactical gaming in one ecosystem.',
+    description: 'Unified commerce, social, and gaming.',
+    url: 'https://jefis-ecosystem.web.app',
+    siteName: 'Jefis',
     images: [
       {
-        url: '/og-image.png',
+        url: 'https://jefis-ecosystem.web.app/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Jefis Ecosystem Branding',
+        alt: 'Jefis Branding',
       },
     ],
+    locale: 'en_TZ',
+    type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Jefis | Digital Lifestyle Ecosystem',
     description: 'Unified commerce, social, and gaming.',
-    images: ['/og-image.png'],
-  },
-  appleWebApp: {
-    title: 'Jefis Ecosystem',
-    statusBarStyle: 'default',
+    images: ['https://jefis-ecosystem.web.app/og-image.png'],
   },
 };
 
