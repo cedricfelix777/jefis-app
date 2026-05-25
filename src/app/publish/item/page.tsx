@@ -13,8 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X, Info, CheckCircle2 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X, Info, CheckCircle2, AlertCircle } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase } from "@/firebase";
@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { MediaCapture } from "@/components/media-capture";
 import { ImageEditor } from "@/components/image-editor";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { 
   type JefisTag, 
   type JefisTagType, 
@@ -38,6 +39,7 @@ import {
   serviceSubCategories,
   gadgetSubCategories
 } from "@/lib/data";
+import { cn } from "@/lib/utils";
 
 export default function PublishItemPage() {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -45,6 +47,7 @@ export default function PublishItemPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [description, setDescription] = useState('');
   const [isNegotiable, setIsNegotiable] = useState(false);
+  const [showTip, setShowTip] = useLocalStorage("jefis_publish_tip_seen", true);
   
   // Jefis Tags State
   const [tags, setTags] = useState<Omit<JefisTag, 'id'>[]>([]);
@@ -113,7 +116,7 @@ export default function PublishItemPage() {
             title: formData.get("brand"),
             brand: formData.get("brand"),
             model: formData.get("model"),
-            price: Number(formData.get("price")),
+            price: isNegotiable ? 0 : Number(formData.get("price")),
             isNegotiable,
             condition: formData.get("condition"),
             location: {
@@ -151,18 +154,22 @@ export default function PublishItemPage() {
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
       
-      {/* High-Fidelity Tips Banner */}
-      <div className="bg-blue-50 border-2 border-dashed border-blue-200 p-6 rounded-[2rem] flex items-start gap-4">
-        <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-lg shadow-blue-200">
-          <Info className="h-5 w-5" />
+      {showTip && (
+        <div className="bg-blue-600 text-white p-6 rounded-[2rem] flex items-start gap-4 relative shadow-xl shadow-blue-900/10 animate-in slide-in-from-top-4">
+            <div className="h-10 w-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="pr-8">
+                <p className="text-sm font-black italic uppercase tracking-tighter">Strategic Advice</p>
+                <p className="text-xs font-medium leading-relaxed opacity-90 mt-0.5">
+                    💡 Listings with 5+ photos and a complete description get 4× more WhatsApp contacts. Take 2 extra minutes to fill everything in.
+                </p>
+            </div>
+            <button onClick={() => setShowTip(false)} className="absolute top-4 right-4 p-1 opacity-60 hover:opacity-100 transition-opacity">
+                <X className="h-4 w-4" />
+            </button>
         </div>
-        <div>
-          <p className="text-sm font-black uppercase tracking-tighter text-blue-900">Seller Strategy</p>
-          <p className="text-xs text-blue-800 leading-relaxed font-medium italic mt-0.5">
-            "💡 Listings with 5+ photos and a full description get 4× more WhatsApp contacts."
-          </p>
-        </div>
-      </div>
+      )}
 
       <form onSubmit={handlePublish}>
         <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
@@ -257,11 +264,11 @@ export default function PublishItemPage() {
                 <div className="flex items-center justify-between">
                     <div className="flex flex-col">
                         <Label className="text-xs uppercase font-black tracking-widest text-primary flex items-center gap-2">
-                            <Tag className="h-4 w-4" /> Jefis Tags (Discovery Optimization)
+                            <Tag className="h-4 w-4" /> Jefis Tags
                         </Label>
-                        <span className="text-[9px] font-bold text-muted-foreground mt-1 px-1 uppercase opacity-60 tracking-widest">
-                            Add 3–5 tags to help buyers find you. e.g. #Samsung #Android #Dar
-                        </span>
+                        <p className="text-[9px] font-bold text-muted-foreground mt-1 px-1 uppercase opacity-60 tracking-widest">
+                            Add 3–5 tags to help buyers find you. e.g. #Samsung #Android #Dar #NewPhone
+                        </p>
                     </div>
                     {!showTagForm && tags.length < 4 && (
                          <Button type="button" variant="ghost" size="sm" className="h-8 text-[10px] font-black uppercase gap-1.5" onClick={() => setShowTagForm(true)}>
@@ -312,7 +319,12 @@ export default function PublishItemPage() {
             </div>
 
             <div className="space-y-3">
-                <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Description / Services Offered</Label>
+                <div className="flex justify-between items-center px-1">
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60">Full Description</Label>
+                    <span className={cn("text-[9px] font-black uppercase tracking-widest", description.length >= 450 ? "text-red-500" : "text-muted-foreground")}>
+                      {description.length} / 500
+                    </span>
+                </div>
                 <Textarea 
                   value={description}
                   onChange={e => setDescription(e.target.value.substring(0, 500))}
@@ -320,27 +332,25 @@ export default function PublishItemPage() {
                   required 
                   className="min-h-[150px] rounded-2xl bg-muted/30 border-none shadow-inner p-5 font-medium" 
                 />
-                <div className="flex justify-end px-2">
-                    <span className={cn("text-[9px] font-black uppercase tracking-widest", description.length >= 450 ? "text-red-500" : "text-muted-foreground")}>
-                      {description.length} / 500
-                    </span>
-                </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div className="space-y-3">
                     <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Asking Price (TZS)</Label>
-                    <Input name="price" type="number" placeholder="0" required className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
-                    <div className="flex items-center space-x-2 px-1">
-                      <Checkbox id="negotiable" checked={isNegotiable} onCheckedChange={(v) => setIsNegotiable(!!v)} />
-                      <Label htmlFor="negotiable" className="text-[10px] font-bold uppercase cursor-pointer opacity-60">Price is negotiable</Label>
+                    <Input name="price" type="number" placeholder="0" required={!isNegotiable} disabled={isNegotiable} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
+                    <div className="space-y-1 px-1">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="negotiable" checked={isNegotiable} onCheckedChange={(v) => setIsNegotiable(!!v)} />
+                          <Label htmlFor="negotiable" className="text-[10px] font-bold uppercase cursor-pointer opacity-60">Price is negotiable</Label>
+                        </div>
+                        <p className="text-[8px] font-bold text-muted-foreground uppercase">Enter in TZS. Type 0 if price is negotiable.</p>
                     </div>
                 </div>
                 <div className="space-y-3">
-                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact Protocol (WhatsApp)</Label>
-                    <Input name="contact" placeholder="+255..." required className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
-                    <p className="text-[9px] font-bold text-muted-foreground px-1 uppercase opacity-60 tracking-widest">
-                      Include country code: e.g. +255712345678
+                    <Label className="text-[10px] uppercase font-black tracking-widest opacity-60 px-1">Contact WhatsApp</Label>
+                    <Input name="contact" placeholder="+255712345678" required className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+                    <p className="text-[9px] font-bold text-muted-foreground px-1 uppercase opacity-60 tracking-widest leading-relaxed">
+                      Include country code. Buyers will tap this to message you directly on WhatsApp.
                     </p>
                 </div>
             </div>
@@ -373,4 +383,3 @@ export default function PublishItemPage() {
     </div>
   );
 }
-

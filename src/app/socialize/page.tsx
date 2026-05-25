@@ -20,7 +20,8 @@ import {
     X,
     Globe,
     UserPlus,
-    Compass
+    Compass,
+    HelpCircle
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc, getDocs, startAfter, DocumentData, QueryDocumentSnapshot, where } from "firebase/firestore";
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserCard } from "@/components/UserCard";
 import { StoriesBar } from "@/components/stories-bar";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 
 const POSTS_PER_PAGE = 10;
 
@@ -49,6 +51,7 @@ export default function SocializePage() {
     const router = useRouter();
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
+    const [showInfoStrip, setShowInfoStrip] = useLocalStorage("jefis_social_tabs_seen", true);
 
     const countryCode = searchParams.get('country') || 'global';
     const regionQuery = searchParams.get('region') || '';
@@ -60,7 +63,6 @@ export default function SocializePage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isFetchingMore, setIsFetchingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
-    const [showInfoStrip, setShowInfoStrip] = useState(true);
     const [activeTab, setActiveTab] = useState('global');
 
     const userCity = user?.city || "your city";
@@ -159,8 +161,6 @@ export default function SocializePage() {
     const filteredPosts = useMemo(() => {
         let base = posts;
         if (activeTab === 'community' && user) {
-            // In a real app, this would be a Firestore query 'where userId in followingIds'
-            // For now we filter locally for the prototype
             base = posts.filter(p => followingIds.includes(p.userId) || p.location?.city === user.city);
         }
         
@@ -251,13 +251,15 @@ export default function SocializePage() {
                                 <Info className="h-5 w-5" />
                             </div>
                             <div className="space-y-1.5 flex-1 pr-8">
-                                <p className="text-xs font-black uppercase tracking-tighter text-primary italic">Channel Intelligence</p>
+                                <p className="text-xs font-black italic uppercase tracking-tighter text-primary">Channel Intelligence</p>
                                 <div className="space-y-1">
-                                    <p className="text-[11px] font-medium leading-relaxed">🌍 <span className="font-bold">Global:</span> Posts from all sellers and users across East Africa.</p>
+                                    <p className="text-[11px] font-medium leading-relaxed">🌍 <span className="font-bold">Global:</span> Posts from all Jefis members across East Africa.</p>
                                     <p className="text-[11px] font-medium leading-relaxed">🏘️ <span className="font-bold">Community:</span> People you follow + posts from <span className="text-primary font-bold">{userCity}</span>.</p>
                                 </div>
                             </div>
-                            <button onClick={() => setShowInfoStrip(false)} className="absolute top-2 right-2 p-1 opacity-40 hover:opacity-100"><X className="h-4 w-4" /></button>
+                            <button onClick={() => setShowInfoStrip(false)} className="absolute top-2 right-2 p-1 opacity-40 hover:opacity-100 transition-opacity">
+                                <X className="h-4 w-4" />
+                            </button>
                         </div>
                     </Card>
                 </div>
@@ -298,8 +300,8 @@ export default function SocializePage() {
                                     <UserPlus className="h-16 w-16 mx-auto opacity-10" />
                                     <div className="space-y-1">
                                         <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
-                                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6">
-                                            You haven't followed anyone yet. Tap Follow on any member profile to start building your community feed.
+                                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">
+                                            "You haven't followed anyone yet. Tap Follow on any member profile to start building your community feed."
                                         </p>
                                     </div>
                                     <Button onClick={() => setActiveTab('global')} variant="outline" className="rounded-full font-black uppercase italic text-[10px] tracking-widest border-primary/20 text-primary">Discover Members</Button>

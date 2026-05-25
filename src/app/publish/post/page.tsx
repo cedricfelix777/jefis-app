@@ -255,7 +255,7 @@ export default function PublishPostPage() {
                 <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Heading</Label>
                     <Input 
-                        placeholder="A catchy title for your post..." 
+                        placeholder={activeTab === 'framez' ? "A catchy heading..." : "Tell the community about this..."} 
                         value={caption} 
                         onChange={e => setCaption(e.target.value.substring(0, 280))} 
                         className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" 
@@ -269,9 +269,20 @@ export default function PublishPostPage() {
                 <div className="space-y-3">
                     <AudienceSelector value={audience} onChange={setAudience} />
                     <div className="flex items-center gap-1.5 px-1 opacity-40 cursor-pointer hover:opacity-100 transition-opacity" onClick={() => setIsPrivacyModalOpen(true)}>
-                        <ShieldCheck className="h-3 w-3 text-primary" />
-                        <span className="text-[9px] font-black uppercase tracking-widest">Privacy Protocol 1.0</span>
-                        <HelpCircle className="h-2.5 w-2.5" />
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div className="flex items-center gap-1.5">
+                                        <ShieldCheck className="h-3 w-3 text-primary" />
+                                        <span className="text-[9px] font-black uppercase tracking-widest">Privacy Protocol 1.0</span>
+                                        <HelpCircle className="h-2.5 w-2.5" />
+                                    </div>
+                                </TooltipTrigger>
+                                <TooltipContent className="rounded-xl font-bold text-[10px] uppercase bg-indigo-950 text-white border-none shadow-xl px-4 py-2">
+                                    Your post follows Jefis safety rules. Harmful content is automatically filtered.
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                 </div>
             </div>
@@ -283,86 +294,7 @@ export default function PublishPostPage() {
             </Button>
           </CardFooter>
         </Card>
-      </Tabs>
-
-      {/* Framez Explanation Modal */}
-      <Dialog open={isExplainModalOpen} onOpenChange={setIsExplainModalOpen}>
-        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card">
-            <div className="bg-primary p-6 text-white text-center space-y-2">
-                <BookOpen className="mx-auto h-12 w-12 mb-2 animate-pulse" />
-                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Framez Posts</DialogTitle>
-                <DialogDescription className="text-white/80 font-medium italic">High-Focus Article Format</DialogDescription>
-            </div>
-            <div className="p-8 space-y-6">
-                <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                    Framez are high-performance text posts designed for sharing long-form content, business strategies, and community announcements without requiring media.
-                </p>
-                <div className="space-y-3">
-                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Strategic Features</h4>
-                    <ul className="space-y-2">
-                        <li className="flex items-center gap-3 text-xs font-bold">
-                            <Zap className="h-4 w-4 text-green-500" />
-                            Rich text formatting (Bold, Italic)
-                        </li>
-                        <li className="flex items-center gap-3 text-xs font-bold">
-                            <Zap className="h-4 w-4 text-green-500" />
-                            Optimized for low-bandwidth reading
-                        </li>
-                        <li className="flex items-center gap-3 text-xs font-bold">
-                            <Zap className="h-4 w-4 text-green-500" />
-                            Priority indexing in the Socialize hub
-                        </li>
-                    </ul>
-                </div>
-                <DialogFooter className="pt-4">
-                    <Button onClick={() => setIsExplainModalOpen(false)} className="w-full rounded-xl uppercase font-black tracking-widest h-12">Got It</Button>
-                </DialogFooter>
-            </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Privacy Protocol Explanation Modal */}
-      <Dialog open={isPrivacyModalOpen} onOpenChange={setIsPrivacyModalOpen}>
-        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card">
-            <div className="bg-indigo-950 p-6 text-white text-center space-y-2">
-                <ShieldCheck className="mx-auto h-12 w-12 mb-2 text-primary" />
-                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Privacy Protocol 1.0</DialogTitle>
-                <DialogDescription className="text-indigo-200 font-medium italic">Hardened Community Shield</DialogDescription>
-            </div>
-            <div className="p-8 space-y-6">
-                <div className="bg-indigo-50 p-6 rounded-[2rem] flex items-start gap-4">
-                    <Info className="h-6 w-6 text-indigo-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-indigo-900 leading-relaxed font-medium">
-                        "Privacy Protocol 1.0 ensures your post complies with the Jefis Community Audit. Spam, harmful content, and fraudulent listings are automatically filtered to protect our members."
-                    </p>
-                </div>
-                <div className="space-y-4">
-                    <p className="text-sm font-bold uppercase tracking-widest text-primary">Core Safeguards:</p>
-                    <ul className="space-y-3">
-                        <li className="flex items-start gap-3">
-                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
-                            <p className="text-xs font-medium">Encryption at rest and in transit for all media nodes.</p>
-                        </li>
-                        <li className="flex items-start gap-3">
-                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
-                            <p className="text-xs font-medium">Automatic toxicity and scam detection on all text transmissions.</p>
-                        </li>
-                        <li className="flex items-start gap-3">
-                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
-                            <p className="text-xs font-medium">Strict audience controls (Everyone vs Followers vs Private).</p>
-                        </li>
-                    </ul>
-                </div>
-                <DialogFooter className="pt-4">
-                    <Button onClick={() => setIsPrivacyModalOpen(false)} className="w-full rounded-xl uppercase font-black tracking-widest h-12 bg-indigo-950">Confirm Knowledge</Button>
-                </DialogFooter>
-            </div>
-        </DialogContent>
-      </Dialog>
+      </form>
     </div>
   );
-}
-
-function CheckCircle2(props: any) {
-    return <Zap {...props} />
 }

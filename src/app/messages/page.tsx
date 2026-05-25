@@ -4,7 +4,7 @@
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon, Loader2, PhoneMissed, MessageSquarePlus } from "lucide-react";
+import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon, Loader2, PhoneMissed, MessageSquarePlus, Phone, Inbox } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +36,7 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { RelativeTime } from "@/components/relative-time";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useRouter } from "next/navigation";
 
 type Conversation = {
     id: string;
@@ -55,6 +56,7 @@ type Conversation = {
 export default function MessagesPage() {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
+    const router = useRouter();
     const [activeTab, setActiveTab] = useState('messages');
     const [messageFilter, setMessageFilter] = useState<'all' | 'unread' | 'favorite'>('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -161,7 +163,7 @@ export default function MessagesPage() {
                             </TooltipTrigger>
                             {f === 'favorite' && (
                                 <TooltipContent className="rounded-xl font-bold text-[10px] uppercase bg-indigo-950 text-white border-none shadow-xl px-4 py-2">
-                                    Tap the star ★ on any conversation to add it to Favorites
+                                    Tap the star ★ on any conversation to add it to Favorites for quick access.
                                 </TooltipContent>
                             )}
                         </Tooltip>
@@ -198,8 +200,8 @@ export default function MessagesPage() {
                                 <MessagesSquare className="h-16 w-16 opacity-10" />
                                 <div className="space-y-1">
                                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Frequency Silent</h3>
-                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-4">
-                                        No messages yet. When you tap "Message" on a listing or chat with a member, it appears here. 🌿
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-4 italic">
+                                        "No messages yet. When you tap 'Message' on a listing or chat with a member, it appears here. 🌿"
                                     </p>
                                 </div>
                                 <Button variant="outline" className="rounded-full border-primary/20 text-primary font-black uppercase italic tracking-widest" asChild>
@@ -220,8 +222,8 @@ export default function MessagesPage() {
                                 <Shield className="h-16 w-16 opacity-10" />
                                 <div className="space-y-1">
                                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Group Nodes</h3>
-                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-4">
-                                        Groups let you create a chat with multiple sellers or buyers. Tap + to establish your first community or professional node.
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-4 italic">
+                                        "Groups let you create a chat with multiple sellers or buyers. Tap + to establish your first community or professional node."
                                     </p>
                                 </div>
                                 <Button onClick={() => setIsCreateGroupOpen(true)} className="rounded-full font-black uppercase italic tracking-widest">Deploy Group</Button>
@@ -239,8 +241,8 @@ export default function MessagesPage() {
                                     <PhoneMissed className="h-16 w-16 mx-auto opacity-10" />
                                     <div className="space-y-1">
                                         <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Log Archive Silent</h3>
-                                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">
-                                            Ecosystem voice and video calls are active. Your recent transmission history will be archived here.
+                                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto italic">
+                                            "Voice and video calls are active. Your recent transmission history will be archived here for record-keeping."
                                         </p>
                                     </div>
                                 </div>
@@ -253,7 +255,7 @@ export default function MessagesPage() {
             {/* Floating Compose Button */}
             <Button 
                 size="icon" 
-                className="fixed bottom-24 right-4 h-14 w-14 rounded-full shadow-2xl bg-primary text-white transition-transform hover:scale-110 active:scale-95 z-50 md:hidden"
+                className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-2xl bg-primary text-white transition-transform hover:scale-110 active:scale-95 z-50 md:hidden"
                 onClick={() => router.push('/socialize')}
             >
                 <MessageSquarePlus className="h-6 w-6" />

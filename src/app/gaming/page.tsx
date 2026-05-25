@@ -24,7 +24,8 @@ import {
     Hash,
     ChevronDown,
     User,
-    Award
+    Award,
+    Clock
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -222,7 +223,7 @@ export default function GamingZoneHub() {
 
                                 <section className="space-y-6">
                                     <div className="space-y-3">
-                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Haptic Strength</Label>
+                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Haptic Intensity</Label>
                                         <div className="grid grid-cols-3 gap-2">
                                             {['Gentle', 'Normal', 'Strong'].map(level => (
                                                 <Button 
@@ -291,12 +292,17 @@ export default function GamingZoneHub() {
                                         <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
                                         
                                         <div className="flex flex-wrap gap-2 pt-4">
-                                            <Badge className="bg-muted text-muted-foreground text-[8px] uppercase font-black px-2 h-5 border-none">{game.meta.mode}</Badge>
+                                            <Badge className="bg-muted text-muted-foreground text-[8px] uppercase font-black px-2 h-5 border-none flex items-center gap-1">
+                                                <Users className="h-2 w-2" /> {game.meta.mode}
+                                            </Badge>
                                             <Badge className={cn(
                                                 "text-[8px] uppercase font-black px-2 h-5 border-none text-white",
                                                 game.meta.difficulty === 'Easy' ? 'bg-green-500' : game.meta.difficulty === 'Medium' ? 'bg-orange-500' : 'bg-red-500'
                                             )}>
                                                 {game.meta.difficulty}
+                                            </Badge>
+                                            <Badge variant="outline" className="text-[8px] uppercase font-black px-2 h-5 flex items-center gap-1 border-muted-foreground/20">
+                                                <Clock className="h-2 w-2" /> {game.meta.time}
                                             </Badge>
                                         </div>
                                     </CardHeader>
@@ -418,4 +424,3 @@ function Tip({ label, desc }: any) {
         </div>
     )
 }
-
