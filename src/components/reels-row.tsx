@@ -8,10 +8,12 @@ import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 import { PlayCircle, Video, Users, Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { LazyVideo } from "./lazy-video";
 
 /**
  * @fileOverview Dynamic Reels Row.
- * Fetches immersive 9:16 vertical cards from Firestore instead of hardcoded data.
+ * Fetches immersive 9:16 vertical cards from Firestore.
+ * Uses LazyVideo to prevent memory crashes on mobile.
  */
 export function ReelsRow({ type }: { type: 'business' | 'social' }) {
     const { firestore } = useFirebase();
@@ -20,7 +22,7 @@ export function ReelsRow({ type }: { type: 'business' | 'social' }) {
         if (!firestore) return null;
         return query(
             collection(firestore, 'reels'),
-            where('status', '==', 'active'),
+            where('status', '==', 'ready'), // Only show transcoded reels
             orderBy('createdAt', 'desc'),
             limit(10)
         );
@@ -59,14 +61,11 @@ export function ReelsRow({ type }: { type: 'business' | 'social' }) {
                         <Link href="/reels" key={reel.id} className="w-[180px] flex-shrink-0 group">
                             <Card className="overflow-hidden border-2 border-transparent group-hover:border-primary/20 transition-all rounded-[1.8rem] shadow-md hover:shadow-xl bg-black">
                                 <CardHeader className="p-0 relative aspect-[9/16] w-full">
-                                    <video
+                                    <LazyVideo
                                         src={reel.hlsUrl || reel.videoUrl}
-                                        className="h-full w-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
-                                        playsInline
-                                        muted
-                                        loop
-                                        preload="metadata"
                                         poster={reel.thumbnailUrl}
+                                        className="h-full w-full opacity-80 group-hover:opacity-100 transition-opacity"
+                                        autoPlayInView={true}
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
                                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">

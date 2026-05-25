@@ -27,7 +27,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity Reels Player with HLS Support.
- * Uses hls.js for adaptive bitrate streaming and standard video fallback.
+ * Optimized for mobile with safe autoplay and viewport-only loading.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -51,7 +51,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const hlsRef = useRef<Hls | null>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
 
-    // 1. Initialize HLS Playback
+    // 1. Initialize HLS Playback only when active or near viewport
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !isActive) return;
@@ -67,18 +67,16 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             hls.loadSource(videoSrc);
             hls.attachMedia(video);
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                video.play().then(() => setIsPlaying(true)).catch(() => {});
+                video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
             });
         } 
         else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            // Native HLS (Safari/iOS)
             video.src = videoSrc;
-            video.play().then(() => setIsPlaying(true)).catch(() => {});
+            video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
         }
         else if (videoSrc) {
-            // Standard MP4 Fallback
             video.src = videoSrc;
-            video.play().then(() => setIsPlaying(true)).catch(() => {});
+            video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
         }
 
         return () => {
@@ -89,12 +87,15 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         };
     }, [isActive, reel.hlsUrl, reel.videoUrl]);
 
-    // 2. Play/Pause based on Active State
+    // 2. Control Playback based on Page Observer
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
         if (isActive) {
-            video.play().then(() => setIsPlaying(true)).catch(() => {});
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.then(() => setIsPlaying(true)).catch(() => {});
+            }
         } else {
             video.pause();
             setIsPlaying(false);
@@ -241,15 +242,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             )}
 
             <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
-                <Button variant="ghost" size="icon" className="rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10" onClick={() => setIsMuted(!isMuted)}>
+                <button 
+                  onClick={() => setIsMuted(!isMuted)}
+                  className="h-10 w-10 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10 flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+                >
                     {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-                </Button>
-                {reel.status === 'processing' && (
-                    <div className="bg-primary/20 backdrop-blur-md px-3 py-1 rounded-full border border-primary/40 flex items-center gap-1.5">
-                        <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Optimizing</span>
-                    </div>
-                )}
+                </button>
             </div>
 
             <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10 pointer-events-none">
@@ -303,11 +301,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                                                       <RelativeTime date={c.createdAt} />
                                                     </span>
                                                 </div>
-                                                {user?.uid === c.userId && (
-                                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100" onClick={() => {}}>
-                                                        <Trash2 className="h-3 w-3" />
-                                                    </Button>
-                                                )}
                                             </div>
                                             <p className={cn("text-sm p-3 rounded-2xl rounded-tl-none font-medium italic transition-all", currentTheme.bubbleThem)}>"{c.text}"</p>
                                         </div>
