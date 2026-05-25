@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -12,9 +11,7 @@ import { BottomNav } from '@/components/bottom-nav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';
-import { LifestyleWidget } from '@/components/lifestyle-widget';
 import { SubCategoryNav } from '@/components/sub-category-nav';
-import { ChatbotWidget } from '@/components/chatbot-widget';
 import { CallProvider } from '@/components/call-provider';
 import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
@@ -23,6 +20,8 @@ import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { PermissionsFlow } from '@/components/onboarding/PermissionsFlow';
 import { FeatureTour } from '@/components/onboarding/FeatureTour';
 import { PersonalisationFlow } from '@/components/onboarding/PersonalisationFlow';
+import { FloatingButtons } from '@/components/ui/floating-buttons';
+import { InteractionListener } from '@/components/interaction-listener';
 import { Suspense } from 'react';
 import Image from 'next/image';
 
@@ -135,6 +134,7 @@ export default function RootLayout({
                   <ServiceWorkerRegistrar />
                   <CallProvider />
                   <LoginAlert />
+                  <InteractionListener />
                   <PermissionsFlow />
                   <FeatureTour />
                   <PersonalisationFlow />
@@ -151,10 +151,7 @@ export default function RootLayout({
                         </Suspense>
                       </SwipeWrapper>
                     </main>
-                    <div className="fixed bottom-20 right-4 z-40 flex flex-col gap-4">
-                      <ChatbotWidget />
-                      <LifestyleWidget />
-                    </div>
+                    <FloatingButtons />
                     <BottomNav />
                   </div>
                   <Toaster />

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { create } from 'zustand';
@@ -30,6 +29,20 @@ type LifeSyncState = {
 export const useLifeSyncStore = create<LifeSyncState>((set) => ({
   noteFromTask: null,
   setNoteFromTask: (noteFromTask) => set({ noteFromTask }),
+}));
+
+export type InteractionState = {
+    scrollY: number;
+    isReelPlaying: boolean;
+    setScrollY: (y: number) => void;
+    setIsReelPlaying: (playing: boolean) => void;
+};
+
+export const useInteractionStore = create<InteractionState>((set) => ({
+    scrollY: 0,
+    isReelPlaying: false,
+    setScrollY: (scrollY) => set({ scrollY }),
+    setIsReelPlaying: (isReelPlaying) => set({ isReelPlaying }),
 }));
 
 export type ChatMessage = {

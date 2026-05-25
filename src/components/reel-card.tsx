@@ -15,7 +15,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Input } from "./ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { RelativeTime } from "./relative-time";
-import { useChatStore } from "@/lib/store";
+import { useChatStore, useInteractionStore } from "@/lib/store";
 import { CHAT_THEMES } from "@/lib/theme-config";
 import { moderateContent } from "@/ai/flows/moderation-flow";
 import Hls from 'hls.js';
@@ -44,6 +44,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     const [savedReels, setSavedReels] = useLocalStorage<string[]>('saved-reels', []);
     const isSaved = savedReels.includes(reel.id);
+    const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
 
     const liked = reel.likedBy?.includes(user?.uid);
     const comments = reel.recentComments || [];
@@ -73,7 +74,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             hls.loadSource(videoSrc);
             hls.attachMedia(video);
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
+                video.play().then(() => {
+                    setIsPlaying(true);
+                    setIsReelPlaying(true);
+                }).catch((e) => console.warn("Autoplay block", e));
             });
             hls.on(Hls.Events.ERROR, (_, data) => {
                 if (data.fatal) setHasLoadError(true);
@@ -81,11 +85,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         } 
         else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = videoSrc;
-            video.play().then(() => setIsPlaying(true)).catch(() => setHasLoadError(true));
+            video.play().then(() => {
+                setIsPlaying(true);
+                setIsReelPlaying(true);
+            }).catch(() => setHasLoadError(true));
         }
         else {
             video.src = videoSrc;
-            video.play().then(() => setIsPlaying(true)).catch(() => setHasLoadError(true));
+            video.play().then(() => {
+                setIsPlaying(true);
+                setIsReelPlaying(true);
+            }).catch(() => setHasLoadError(true));
         }
     };
 
@@ -107,14 +117,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (isActive) {
             const playPromise = video.play();
             if (playPromise !== undefined) {
-                playPromise.then(() => setIsPlaying(true)).catch(() => {});
+                playPromise.then(() => {
+                    setIsPlaying(true);
+                    setIsReelPlaying(true);
+                }).catch(() => {});
             }
         } else {
             video.pause();
             setIsPlaying(false);
             if (hlsRef.current) hlsRef.current.stopLoad();
         }
-    }, [isActive]);
+    }, [isActive, setIsReelPlaying]);
 
     const togglePlay = () => {
         const video = videoRef.current;
@@ -122,8 +135,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!video.paused) {
             video.pause();
             setIsPlaying(false);
+            setIsReelPlaying(false);
         } else {
-            video.play().then(() => setIsPlaying(true)).catch(() => {});
+            video.play().then(() => {
+                setIsPlaying(true);
+                setIsReelPlaying(true);
+            }).catch(() => {});
         }
     };
 
@@ -286,7 +303,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <span className="text-[10px] font-black text-white uppercase">{reel.likes || 0}</span>
                 </div>
 
-                <Sheet>
+                <Sheet onOpenChange={(open) => { if (open && isPlaying) togglePlay(); }}>
                     <SheetTrigger asChild>
                         <div className="flex flex-col items-center gap-1 cursor-pointer">
                             <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10 shadow-2xl">
