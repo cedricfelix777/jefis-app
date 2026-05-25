@@ -3,9 +3,14 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Input } from "./ui/input";
 import { Search, Loader2, Zap } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { LocationFilter } from "./location-filter";
 import { useToast } from "@/hooks/use-toast";
+
+/**
+ * @fileOverview Debounced Global Search.
+ * Prevents expensive Firestore lookups by delaying the query 500ms after user input.
+ */
 
 export function SearchForm() {
   const searchParams = useSearchParams();
@@ -14,22 +19,26 @@ export function SearchForm() {
   const { toast } = useToast();
 
   const [isSearching, setIsSearching] = useState(false);
-  const defaultSearch = searchParams.get("query")?.toString() || "";
+  const [searchTerm, setSearchQuery] = useState(searchParams.get("query")?.toString() || "");
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const searchQuery = formData.get("search") as string;
-    
-    if (!searchQuery.trim()) return;
+  // High-Fidelity Debounce Logic
+  useEffect(() => {
+    if (!searchTerm.trim() || searchTerm === searchParams.get("query")) return;
 
+    const handler = setTimeout(() => {
+      executeSearch(searchTerm);
+    }, 500); // 500ms Debounce
+
+    return () => clearTimeout(handler);
+  }, [searchTerm]);
+
+  const executeSearch = async (queryStr: string) => {
     setIsSearching(true);
-
     try {
       const response = await fetch('/api/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: searchQuery })
+        body: JSON.stringify({ query: queryStr })
       });
 
       const result = await response.json();
@@ -43,7 +52,7 @@ export function SearchForm() {
         router.push(result.path);
       } else {
         const params = new URLSearchParams(searchParams.toString());
-        params.set("query", searchQuery);
+        params.set("query", queryStr);
         router.push(`${pathname}?${params.toString()}`);
       }
     } catch (err) {
@@ -51,6 +60,11 @@ export function SearchForm() {
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    executeSearch(searchTerm);
   };
 
   return (
@@ -67,7 +81,8 @@ export function SearchForm() {
           name="search"
           placeholder="Search items, tools, or ask Estel..."
           className="pl-10 rounded-full bg-muted/50 border-none h-11 focus-visible:ring-1"
-          defaultValue={defaultSearch}
+          value={searchTerm}
+          onChange={(e) => setSearchQuery(e.target.value)}
           disabled={isSearching}
         />
       </form>

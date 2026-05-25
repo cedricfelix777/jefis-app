@@ -3,13 +3,13 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, initializeFirestore } from 'firebase/firestore'
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage';
 import { getDatabase } from 'firebase/database';
 
 /**
- * @fileOverview Standardized Firebase Initialization.
- * Using experimentalForceLongPolling to ensure connectivity in restrictive cloud environments.
+ * @fileOverview Optimized Firebase Initialization.
+ * Enables persistence and multi-tab sync for high-performance offline support.
  */
 
 export function initializeFirebase() {
@@ -21,10 +21,11 @@ export function initializeFirebase() {
       firebaseApp = initializeApp(firebaseConfig);
     }
 
-    // CRITICAL FIX: experimentalForceLongPolling and experimentalAutoDetectLongPolling 
-    // cannot be used together. ForceLongPolling is safer for Studio connectivity.
+    // High-Fidelity Performance: Enable persistent local cache
     initializeFirestore(firebaseApp, {
-      experimentalForceLongPolling: true,
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager()
+      })
     });
 
     return getSdks(firebaseApp);
