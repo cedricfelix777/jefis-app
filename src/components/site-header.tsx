@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import Image from "next/image";
 import { MainNav } from "@/components/main-nav";
@@ -44,7 +43,7 @@ export function SiteHeader() {
                     <ShieldCheck className="h-5 w-5" />
                 </Link>
             </Button>
-            <Button variant="ghost" size="icon" className="hidden sm:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Gaming Zone">
+            <Button id="gaming-zone-link" variant="ghost" size="icon" className="hidden sm:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Gaming Zone">
                 <Link href="/gaming">
                     <Gamepad2 className="h-5 w-5" />
                     <span className="sr-only">Gaming Zone</span>

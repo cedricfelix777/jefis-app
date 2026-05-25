@@ -78,6 +78,7 @@ export function SearchForm() {
           )}
         </div>
         <Input
+          id="global-search-input"
           name="search"
           placeholder="Search items, tools, or ask Estel..."
           className="pl-10 rounded-full bg-muted/50 border-none h-11 focus-visible:ring-1"

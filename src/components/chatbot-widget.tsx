@@ -34,6 +34,7 @@ export function ChatbotWidget() {
     <Popover>
       <PopoverTrigger asChild>
         <Button
+          id="ai-chatbot-button"
           variant="default"
           className="h-14 w-14 rounded-full shadow-lg"
         >

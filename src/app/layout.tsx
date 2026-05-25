@@ -20,6 +20,7 @@ import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { PermissionsFlow } from '@/components/onboarding/PermissionsFlow';
+import { FeatureTour } from '@/components/onboarding/FeatureTour';
 import { Suspense } from 'react';
 import Image from 'next/image';
 
@@ -133,6 +134,7 @@ export default function RootLayout({
                   <CallProvider />
                   <LoginAlert />
                   <PermissionsFlow />
+                  <FeatureTour />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
                     <SiteHeader />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">

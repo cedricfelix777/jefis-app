@@ -47,7 +47,7 @@ export function NotificationBell() {
     return (
         <Sheet>
             <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative group rounded-full hover:bg-primary/5 h-10 w-10">
+                <Button id="notification-bell-trigger" variant="ghost" size="icon" className="relative group rounded-full hover:bg-primary/5 h-10 w-10">
                     <Bell className={cn("h-5 w-5 transition-transform group-hover:scale-110", unreadCount > 0 && "text-primary")} />
                     {unreadCount > 0 && (
                         <span className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-primary border-2 border-background flex items-center justify-center text-[8px] font-black text-white shadow-lg animate-in zoom-in">

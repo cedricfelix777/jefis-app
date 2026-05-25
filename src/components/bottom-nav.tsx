@@ -32,12 +32,12 @@ export function BottomNav() {
   ];
 
   return (
-    <footer className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
+    <footer id="bottom-nav-bar" className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
       <div className="container flex h-16 items-center justify-around">
         {navItems.map((item) => {
           if (item.isCenter) {
             return (
-              <Link href={item.href} key={item.href} className="-mt-10 relative z-[110]">
+              <Link id="publish-button" href={item.href} key={item.href} className="-mt-10 relative z-[110]">
                 <div className={cn(
                   'flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl transition-transform hover:scale-110 active:scale-95',
                   pathname === item.href && 'ring-4 ring-primary/20'
