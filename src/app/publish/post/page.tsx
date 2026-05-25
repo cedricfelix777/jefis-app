@@ -34,7 +34,8 @@ import {
   AlertTriangle,
   Download,
   HelpCircle,
-  BookOpen
+  BookOpen,
+  Info
 } from "lucide-react";
 import { useRef, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -56,6 +57,7 @@ import { ImageEditor } from "@/components/image-editor";
 import { Switch } from "@/components/ui/switch";
 import { MediaCapture } from "@/components/media-capture";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const FONT_FAMILIES = [
   { name: 'Sans', value: 'font-sans' },
@@ -73,6 +75,7 @@ export default function PublishPostPage() {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaMetadata, setMediaMetadata] = useState<any>(null);
   const [isExplainModalOpen, setIsExplainModalOpen] = useState(false);
+  const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   
   const [textStyle, setTextStyle] = useState({
     fontWeight: 'normal',
@@ -84,6 +87,13 @@ export default function PublishPostPage() {
   const { toast } = useToast();
   const { storage, user, firestore } = useFirebase();
   const router = useRouter();
+
+  const tabPlaceholders = {
+    framez: "A Framez is a curated daily post with a high-focus text layout. Perfect for morning engagement, business updates, or strategic news... 🌿",
+    photo: "Add up to 10 photos of your new arrivals or lifestyle moments. Tap to reorder. First photo becomes the cover node.",
+    video: "Upload a short clip (Max 3 mins). For immersive vertical loops, please use the 'Reels' broadcast channel instead.",
+    document: "Share a PDF price list, catalog, or professional terms document (Max 20MB). Verified members can download these assets."
+  };
 
   const handleUpload = (url: string, metadata?: any) => {
     setMediaUrl(url);
@@ -206,11 +216,11 @@ export default function PublishPostPage() {
                 </div>
 
                 <Textarea 
-                    placeholder="Express your business vision or write a community article..." 
+                    placeholder={tabPlaceholders.framez} 
                     value={postContent}
                     onChange={e => setPostContent(e.target.value)}
                     className={cn(
-                        "min-h-[250px] rounded-[2rem] bg-muted/20 border-none p-8 text-lg",
+                        "min-h-[250px] rounded-[2rem] bg-muted/20 border-none p-8 text-lg placeholder:italic",
                         textStyle.fontWeight === 'bold' && "font-bold",
                         textStyle.fontStyle === 'italic' && "italic",
                         textStyle.fontFamily
@@ -220,6 +230,9 @@ export default function PublishPostPage() {
 
             {activeTab !== 'framez' && (
                 <div className="space-y-6">
+                    <div className="bg-primary/5 p-4 rounded-2xl border border-dashed border-primary/10">
+                        <p className="text-xs font-medium italic text-muted-foreground leading-relaxed">{tabPlaceholders[activeTab as keyof typeof tabPlaceholders]}</p>
+                    </div>
                     <MediaCapture onUpload={handleUpload} type={activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : 'both'} />
                     {mediaUrl && (
                         <div className="aspect-video relative rounded-[2rem] overflow-hidden border shadow-inner bg-muted">
@@ -241,9 +254,26 @@ export default function PublishPostPage() {
             <div className="grid sm:grid-cols-2 gap-8 pt-6 border-t">
                 <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Caption / Heading</Label>
-                    <Input placeholder="A catchy title for your post..." value={caption} onChange={e => setCaption(e.target.value)} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+                    <Input 
+                        placeholder="A catchy title for your post..." 
+                        value={caption} 
+                        onChange={e => setCaption(e.target.value.substring(0, 280))} 
+                        className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" 
+                    />
+                    <div className="flex justify-end px-1">
+                        <span className={cn("text-[8px] font-black uppercase tracking-widest", caption.length >= 250 ? "text-red-500" : "text-muted-foreground opacity-40")}>
+                            {caption.length}/280
+                        </span>
+                    </div>
                 </div>
-                <AudienceSelector value={audience} onChange={setAudience} />
+                <div className="space-y-3">
+                    <AudienceSelector value={audience} onChange={setAudience} />
+                    <div className="flex items-center gap-1.5 px-1 opacity-40 cursor-pointer hover:opacity-100 transition-opacity" onClick={() => setIsPrivacyModalOpen(true)}>
+                        <ShieldCheck className="h-3 w-3 text-primary" />
+                        <span className="text-[9px] font-black uppercase tracking-widest">Privacy Protocol 1.0</span>
+                        <HelpCircle className="h-2.5 w-2.5" />
+                    </div>
+                </div>
             </div>
           </CardContent>
 
@@ -271,21 +301,60 @@ export default function PublishPostPage() {
                     <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Strategic Features</h4>
                     <ul className="space-y-2">
                         <li className="flex items-center gap-3 text-xs font-bold">
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            <Zap className="h-4 w-4 text-green-500" />
                             Rich text formatting (Bold, Italic)
                         </li>
                         <li className="flex items-center gap-3 text-xs font-bold">
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            <Zap className="h-4 w-4 text-green-500" />
                             Optimized for low-bandwidth reading
                         </li>
                         <li className="flex items-center gap-3 text-xs font-bold">
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            <Zap className="h-4 w-4 text-green-500" />
                             Priority indexing in the Socialize hub
                         </li>
                     </ul>
                 </div>
                 <DialogFooter className="pt-4">
                     <Button onClick={() => setIsExplainModalOpen(false)} className="w-full rounded-xl uppercase font-black tracking-widest h-12">Got It</Button>
+                </DialogFooter>
+            </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Privacy Protocol Explanation Modal */}
+      <Dialog open={isPrivacyModalOpen} onOpenChange={setIsPrivacyModalOpen}>
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card">
+            <div className="bg-indigo-950 p-6 text-white text-center space-y-2">
+                <ShieldCheck className="mx-auto h-12 w-12 mb-2 text-primary" />
+                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Privacy Protocol 1.0</DialogTitle>
+                <DialogDescription className="text-indigo-200 font-medium italic">Hardened Community Shield</DialogDescription>
+            </div>
+            <div className="p-8 space-y-6">
+                <div className="bg-indigo-50 p-6 rounded-[2rem] flex items-start gap-4">
+                    <Info className="h-6 w-6 text-indigo-600 shrink-0 mt-0.5" />
+                    <p className="text-xs text-indigo-900 leading-relaxed font-medium">
+                        "Privacy Protocol 1.0 ensures your post complies with the Jefis Community Audit. Spam, harmful content, and fraudulent listings are automatically filtered to protect our members."
+                    </p>
+                </div>
+                <div className="space-y-4">
+                    <p className="text-sm font-bold uppercase tracking-widest text-primary">Core Safeguards:</p>
+                    <ul className="space-y-3">
+                        <li className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
+                            <p className="text-xs font-medium">Encryption at rest and in transit for all media nodes.</p>
+                        </li>
+                        <li className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
+                            <p className="text-xs font-medium">Automatic toxicity and scam detection on all text transmissions.</p>
+                        </li>
+                        <li className="flex items-start gap-3">
+                            <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
+                            <p className="text-xs font-medium">Strict audience controls (Everyone vs Followers vs Private).</p>
+                        </li>
+                    </ul>
+                </div>
+                <DialogFooter className="pt-4">
+                    <Button onClick={() => setIsPrivacyModalOpen(false)} className="w-full rounded-xl uppercase font-black tracking-widest h-12 bg-indigo-950">Confirm Knowledge</Button>
                 </DialogFooter>
             </div>
         </DialogContent>
@@ -297,4 +366,3 @@ export default function PublishPostPage() {
 function CheckCircle2(props: any) {
     return <Zap {...props} />
 }
-

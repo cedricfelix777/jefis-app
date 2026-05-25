@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
-import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon, Loader2 } from "lucide-react";
+import { MessagesSquare, User as UserIcon, EllipsisVertical, Plus, Shield, Briefcase, Search, Star, Circle, Zap, Image as ImageIcon, Loader2, PhoneMissed, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { RelativeTime } from "@/components/relative-time";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Conversation = {
     id: string;
@@ -123,7 +125,7 @@ export default function MessagesPage() {
     };
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 animate-in fade-in duration-500">
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 animate-in fade-in duration-500 relative">
              <div 
                 className="relative h-48 rounded-[2.5rem] overflow-hidden mb-8 shadow-xl flex items-end group border-4 border-background"
                 style={{ backgroundImage: `url(${headerBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
@@ -148,12 +150,23 @@ export default function MessagesPage() {
 
             <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mb-8">
                 <div className="flex gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide">
+                    <TooltipProvider>
                     {['all', 'unread', 'favorite'].map(f => (
-                        <Button key={f} variant={messageFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setMessageFilter(f as any)} className="rounded-full capitalize font-bold h-10 px-6 border-primary/10">
-                            {f === 'favorite' && <Star className="mr-1.5 h-3 w-3 fill-current"/>}
-                            {f}
-                        </Button>
+                        <Tooltip key={f}>
+                            <TooltipTrigger asChild>
+                                <Button variant={messageFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setMessageFilter(f as any)} className="rounded-full capitalize font-bold h-10 px-6 border-primary/10">
+                                    {f === 'favorite' && <Star className="mr-1.5 h-3 w-3 fill-current"/>}
+                                    {f}
+                                </Button>
+                            </TooltipTrigger>
+                            {f === 'favorite' && (
+                                <TooltipContent className="rounded-xl font-bold text-[10px] uppercase bg-indigo-950 text-white border-none shadow-xl px-4 py-2">
+                                    Tap the star ★ on any conversation to add it to Favorites
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
                     ))}
+                    </TooltipProvider>
                 </div>
                 {activeTab === 'groups' && (
                     <Button onClick={() => setIsCreateGroupOpen(true)} className="rounded-full h-11 px-6 font-black uppercase italic tracking-tighter gap-2 shadow-lg">
@@ -185,7 +198,9 @@ export default function MessagesPage() {
                                 <MessagesSquare className="h-16 w-16 opacity-10" />
                                 <div className="space-y-1">
                                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Frequency Silent</h3>
-                                    <p className="text-sm text-muted-foreground font-medium max-w-xs">No direct transmissions found in your current circle.</p>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-4">
+                                        No messages yet. When you tap "Message" on a listing or chat with a member, it appears here. 🌿
+                                    </p>
                                 </div>
                                 <Button variant="outline" className="rounded-full border-primary/20 text-primary font-black uppercase italic tracking-widest" asChild>
                                     <Link href="/socialize">Find Members</Link>
@@ -205,7 +220,9 @@ export default function MessagesPage() {
                                 <Shield className="h-16 w-16 opacity-10" />
                                 <div className="space-y-1">
                                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Group Nodes</h3>
-                                    <p className="text-sm text-muted-foreground font-medium max-w-xs">Collaborate with teams by creating your first business or social group.</p>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-4">
+                                        Groups let you create a chat with multiple sellers or buyers. Tap + to establish your first community or professional node.
+                                    </p>
                                 </div>
                                 <Button onClick={() => setIsCreateGroupOpen(true)} className="rounded-full font-black uppercase italic tracking-widest">Deploy Group</Button>
                             </div>
@@ -214,11 +231,33 @@ export default function MessagesPage() {
                 </TabsContent>
 
                 <TabsContent value="calls" className="m-0">
-                    <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-card">
-                        <CallHistory/>
-                    </Card>
+                    <div className="grid gap-3">
+                         <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-card min-h-[400px] flex flex-col items-center justify-center text-center p-8">
+                            <CallHistory/>
+                            {(!isLoading && (!conversations || conversations.length === 0)) && (
+                                <div className="space-y-6 animate-in fade-in duration-700">
+                                    <PhoneMissed className="h-16 w-16 mx-auto opacity-10" />
+                                    <div className="space-y-1">
+                                        <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Log Archive Silent</h3>
+                                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">
+                                            Ecosystem voice and video calls are active. Your recent transmission history will be archived here.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </Card>
+                    </div>
                 </TabsContent>
             </Tabs>
+
+            {/* Floating Compose Button */}
+            <Button 
+                size="icon" 
+                className="fixed bottom-24 right-4 h-14 w-14 rounded-full shadow-2xl bg-primary text-white transition-transform hover:scale-110 active:scale-95 z-50 md:hidden"
+                onClick={() => router.push('/socialize')}
+            >
+                <MessageSquarePlus className="h-6 w-6" />
+            </Button>
 
             <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
                 <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
