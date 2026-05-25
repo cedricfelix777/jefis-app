@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -11,10 +11,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Sparkles, X, Camera } from 'lucide-react';
+import { ArrowLeft, Loader2, Video, Sparkles, X, Camera, Clock, Zap } from 'lucide-react';
 import { VideoEditor } from '@/components/video-editor';
 import { FaceDetection } from '@/components/face-detection';
 import { AudienceSelector, type AudienceType } from '@/components/audience-selector';
+import { estimateUploadTime } from '@/lib/compression';
 
 export default function PublishReelPage() {
     const { user, firestore } = useFirebase();
@@ -26,6 +27,7 @@ export default function PublishReelPage() {
     const [isUploading, setIsUploading] = useState(false);
     const [showArStudio, setShowArStudio] = useState(false);
     const [audience, setAudience] = useState<AudienceType>('everyone');
+    const [fileSize, setFileSize] = useState<number>(0);
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -164,6 +166,15 @@ export default function PublishReelPage() {
                                         setActiveFilter(filter);
                                     }} 
                                 />
+                                {reelUrl && (
+                                     <div className="bg-primary/5 p-4 rounded-2xl border border-dashed border-primary/20 flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <Clock className="h-4 w-4 text-primary" />
+                                            <span className="text-[10px] font-black uppercase tracking-widest">Est. Sync Time</span>
+                                        </div>
+                                        <span className="text-sm font-black italic tracking-tighter text-primary">{estimateUploadTime(fileSize || 50 * 1024 * 1024)}</span>
+                                     </div>
+                                )}
                             </section>
                         )}
 
