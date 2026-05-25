@@ -113,6 +113,11 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
         <link rel="manifest" href="/manifest.json" />
+        {/* Apple Splash Screens & PWA Capability */}
+        <link rel="apple-touch-startup-image" href="/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Jefis" />
       </head>
       <body
         className={cn(
