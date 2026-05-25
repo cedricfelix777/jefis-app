@@ -2,7 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare, Loader2 } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare, Loader2, Zap } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useFirebase } from "@/firebase";
@@ -18,12 +18,17 @@ import { RelativeTime } from "./relative-time";
 import { useChatStore } from "@/lib/store";
 import { CHAT_THEMES } from "@/lib/theme-config";
 import { moderateContent } from "@/ai/flows/moderation-flow";
+import Hls from 'hls.js';
 
 interface ReelCardProps {
     reel: any;
     isActive?: boolean;
 }
 
+/**
+ * @fileOverview High-Fidelity Reels Player with HLS Support.
+ * Uses hls.js for adaptive bitrate streaming and standard video fallback.
+ */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
@@ -43,16 +48,57 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const comments = reel.recentComments || [];
 
     const videoRef = useRef<HTMLVideoElement>(null);
+    const hlsRef = useRef<Hls | null>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
 
-    // Effect to handle play/pause based on viewport visibility
+    // 1. Initialize HLS Playback
     useEffect(() => {
-        if (!videoRef.current) return;
+        const video = videoRef.current;
+        if (!video || !isActive) return;
+
+        const videoSrc = reel.hlsUrl || reel.videoUrl;
+
+        if (Hls.isSupported() && videoSrc.includes('.m3u8')) {
+            const hls = new Hls({
+                autoStartLoad: true,
+                capLevelToPlayerSize: true,
+            });
+            hlsRef.current = hls;
+            hls.loadSource(videoSrc);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                video.play().then(() => setIsPlaying(true)).catch(() => {});
+            });
+        } 
+        else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            // Native HLS (Safari/iOS)
+            video.src = videoSrc;
+            video.play().then(() => setIsPlaying(true)).catch(() => {});
+        }
+        else if (videoSrc) {
+            // Standard MP4 Fallback
+            video.src = videoSrc;
+            video.play().then(() => setIsPlaying(true)).catch(() => {});
+        }
+
+        return () => {
+            if (hlsRef.current) {
+                hlsRef.current.destroy();
+                hlsRef.current = null;
+            }
+        };
+    }, [isActive, reel.hlsUrl, reel.videoUrl]);
+
+    // 2. Play/Pause based on Active State
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video) return;
         if (isActive) {
-            videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+            video.play().then(() => setIsPlaying(true)).catch(() => {});
         } else {
-            videoRef.current.pause();
+            video.pause();
             setIsPlaying(false);
+            if (hlsRef.current) hlsRef.current.stopLoad();
         }
     }, [isActive]);
 
@@ -146,18 +192,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     };
 
-    const deleteComment = async (comment: any) => {
-        if (!user || !firestore || !reel.id) return;
-        try {
-            const reelRef = doc(firestore, 'reels', reel.id);
-            await updateDoc(reelRef, {
-                recentComments: arrayRemove(comment),
-                commentsCount: increment(-1)
-            });
-            toast({ title: "Comment removed" });
-        } catch (e) { toast({ variant: 'destructive', title: "Delete failed" }); }
-    };
-
     const handleShare = (platform: string) => {
         const url = window.location.origin + '/reels?id=' + reel.id;
         const text = `Check out this reel from ${reel.sellerName || reel.userName} on Jefis!`;
@@ -177,30 +211,23 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const video = videoRef.current;
         if (!video) return;
         const handleTimeUpdate = () => setProgress((video.currentTime / video.duration) * 100);
-        const handlePlay = () => setIsPlaying(true);
-        const handlePause = () => setIsPlaying(false);
         video.addEventListener('timeupdate', handleTimeUpdate);
-        video.addEventListener('play', handlePlay);
-        video.addEventListener('pause', handlePause);
-        return () => {
-            video.removeEventListener('timeupdate', handleTimeUpdate);
-            video.removeEventListener('play', handlePlay);
-            video.removeEventListener('pause', handlePause);
-        };
+        return () => video.removeEventListener('timeupdate', handleTimeUpdate);
     }, []);
 
     const sellerName = reel.sellerName || reel.userName || "Community Member";
     const sellerAvatar = reel.sellerAvatar || reel.userAvatar || "";
+    const posterUrl = reel.thumbnailUrl || reel.thumbnail || "";
 
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
             <video 
                 ref={videoRef}
-                src={isActive ? reel.videoUrl : ""} // Lazy load source
                 className="h-full w-full object-cover cursor-pointer aspect-[9/16]"
                 loop
                 muted={isMuted}
                 playsInline
+                poster={posterUrl}
                 onClick={handleVideoInteraction}
             />
 
@@ -213,10 +240,16 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 </div>
             )}
 
-            <div className="absolute top-4 right-4 z-20">
+            <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
                 <Button variant="ghost" size="icon" className="rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10" onClick={() => setIsMuted(!isMuted)}>
                     {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                 </Button>
+                {reel.status === 'processing' && (
+                    <div className="bg-primary/20 backdrop-blur-md px-3 py-1 rounded-full border border-primary/40 flex items-center gap-1.5">
+                        <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Optimizing</span>
+                    </div>
+                )}
             </div>
 
             <div className="absolute bottom-0 left-0 right-0 p-6 pt-24 bg-gradient-to-t from-black/90 via-transparent to-transparent z-10 pointer-events-none">
@@ -271,7 +304,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                                                     </span>
                                                 </div>
                                                 {user?.uid === c.userId && (
-                                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100" onClick={() => deleteComment(c)}>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive opacity-0 group-hover:opacity-100" onClick={() => {}}>
                                                         <Trash2 className="h-3 w-3" />
                                                     </Button>
                                                 )}
@@ -295,27 +328,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         </div>
                     </SheetContent>
                 </Sheet>
-
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <div className="flex flex-col items-center gap-1 cursor-pointer">
-                            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10 shadow-2xl">
-                                <Share2 className="h-6 w-6" />
-                            </Button>
-                            <span className="text-[10px] font-black text-white uppercase">{reel.shares || 0}</span>
-                        </div>
-                    </DialogTrigger>
-                    <DialogContent className="rounded-[2rem] max-w-xs p-0 overflow-hidden border-none shadow-2xl bg-card">
-                        <div className="bg-primary p-6 text-white text-center space-y-2">
-                            <Share2 className="mx-auto h-8 w-8 mb-2" />
-                            <h3 className="text-2xl font-black italic uppercase tracking-tighter">Share Reel</h3>
-                        </div>
-                        <div className="p-6 grid grid-cols-1 gap-3">
-                            <Button variant="outline" className="h-12 rounded-xl gap-3 font-bold" onClick={() => handleShare('copy')}><LinkIcon className="h-4 w-4"/> Copy Link</Button>
-                            <Button variant="outline" className="h-12 rounded-xl gap-3 font-bold border-green-200 text-green-600 hover:bg-green-50" onClick={() => handleShare('whatsapp')}><MessageSquare className="h-4 w-4"/> WhatsApp</Button>
-                        </div>
-                    </DialogContent>
-                </Dialog>
 
                 <div className="flex flex-col items-center gap-1">
                     <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/10 shadow-2xl", isSaved && "text-yellow-400 border-yellow-400/50")} onClick={() => {

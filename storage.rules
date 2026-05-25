@@ -22,24 +22,25 @@ service firebase.storage {
       allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
     }
 
-    match /images/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
-    }
-
-    match /videos/{userId}/{allPaths=**} {
+    match /reels/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && isValidVideo();
+    }
+
+    // HLS Adaptive Streams: Public read, Function-only write
+    match /reels-hls/{userId}/{videoId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Only Cloud Functions (Admin SDK) can write here
+    }
+
+    match /reels-thumbnails/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
     }
 
     match /social_posts/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && (isValidImage() || isValidVideo());
-    }
-
-    match /reels/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isAuthenticated() && request.auth.uid == userId && isValidVideo();
     }
 
     match /chatroom_media/{roomId}/{allPaths=**} {
@@ -50,11 +51,6 @@ service firebase.storage {
     match /chatrooms/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isAuthenticated() && request.auth.uid == userId && isValidImage();
-    }
-    
-    match /uploads/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isAuthenticated() && request.auth.uid == userId;
     }
   }
 }
