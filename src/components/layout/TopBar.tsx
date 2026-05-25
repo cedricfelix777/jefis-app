@@ -131,6 +131,7 @@ export function TopBar() {
                   width={48}
                   height={48}
                   priority={true}
+                  style={{ borderRadius: '10px' }}
                   className="object-cover" 
                 />
               </div>
