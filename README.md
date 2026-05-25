@@ -15,7 +15,7 @@ To make all features work, ensure the following are enabled in your [Firebase Co
 - [ ] Location: Choose the one closest to your users.
 
 ### 3. Realtime Database
-- [ ] Enable for **Live Gaming** and **Real-time Auctions**.
+- [ ] Enable for **Live Gaming**.
 
 ### 4. Cloud Storage
 - [ ] Enable for **Media Uploads** (Images, Videos, Reels).

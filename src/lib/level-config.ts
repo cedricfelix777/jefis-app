@@ -31,7 +31,7 @@ export const LEVEL_CONFIGS: Record<string, LevelConfig[]> = {
     if (id <= 20) return { id, tier: 'intermediate', label: 'Intermediate', settings: { gridSize: 4, seqMin: 8, seqMax: 12, flashSpeed: 800, recallTime: 8 } };
     return { id, tier: 'hard', label: 'Hard', settings: { gridSize: 4, seqMin: 13, seqMax: 20, flashSpeed: 500, recallTime: 6 } };
   }),
-  'circuit': Array.from({ length: 30 }, (_, i) => {
+  'circuit': Array.from({ length: 20 }, (_, i) => {
     const id = i + 1;
     if (id <= 10) return { id, tier: 'simple', label: 'Simple', settings: { gridSize: 4, showSolved: 3, hints: 0, timeLimit: null } };
     if (id <= 20) return { id, tier: 'medium', label: 'Medium', settings: { gridSize: 5, showSolved: 0, hints: 1, timeLimit: 300 } };

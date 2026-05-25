@@ -19,12 +19,6 @@
            ".write": "auth != null"
         }
       }
-    },
-    "auctions": {
-      "$auctionId": {
-        ".read": "true",
-        ".write": "auth != null"
-      }
     }
   }
 }

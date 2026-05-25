@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -23,7 +22,7 @@ export default function CircuitLobbyPage() {
     const { data: stats, isLoading } = useDoc<any>(statsRef);
     const unlockedLevel = stats?.maxLevel || 1;
 
-    const levels = Array.from({ length: 30 }, (_, i) => i + 1);
+    const levels = Array.from({ length: 20 }, (_, i) => i + 1);
 
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
@@ -59,7 +58,7 @@ export default function CircuitLobbyPage() {
                     <Card className="md:col-span-2 border-white/20 bg-white/10 backdrop-blur-md text-white rounded-[2rem]">
                         <CardHeader>
                             <CardTitle className="font-black italic uppercase tracking-tighter">Solo Journey</CardTitle>
-                            <CardDescription className="text-white/60">30 levels of increasing engineering challenges.</CardDescription>
+                            <CardDescription className="text-white/60">20 levels of increasing engineering challenges.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="grid grid-cols-5 sm:grid-cols-6 gap-3">

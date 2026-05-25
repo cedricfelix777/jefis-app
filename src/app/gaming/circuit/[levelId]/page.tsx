@@ -267,9 +267,15 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                             <p className="text-5xl font-black text-white">{points}</p>
                         </div>
                         <div className="grid gap-3">
-                            <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-purple-600 hover:bg-purple-500 shadow-xl" onClick={() => router.push(`/gaming/circuit/${levelId + 1}`)}>
-                                Next Circuit <ChevronRight className="h-6 w-6" />
-                            </Button>
+                            {levelId < 20 ? (
+                                <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-purple-600 hover:bg-purple-500 shadow-xl" onClick={() => router.push(`/gaming/circuit/${levelId + 1}`)}>
+                                    Next Circuit <ChevronRight className="h-6 w-6" />
+                                </Button>
+                            ) : (
+                                <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary hover:bg-primary/90 shadow-xl" onClick={() => router.push(`/gaming`)}>
+                                    Back to Hub <Trophy className="h-6 w-6" />
+                                </Button>
+                            )}
                         </div>
                     </Card>
                 </div>
