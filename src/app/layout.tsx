@@ -7,7 +7,7 @@ import { Toaster as HotToaster } from 'react-hot-toast';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TopBar } from '@/components/layout/TopBar';
 import { FirebaseClientProvider } from '@/firebase';
-import { BottomNav } from '@/components/bottom-nav';
+import { BottomNav } from '@/components/layout/BottomNav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';

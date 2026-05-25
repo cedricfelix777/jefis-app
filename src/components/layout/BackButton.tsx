@@ -1,0 +1,85 @@
+'use client';
+
+import React from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { ChevronLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+/**
+ * @fileOverview Contextual Back Button System.
+ * Manages return labels and safety confirmations for focus-intensive pages.
+ */
+
+const BACK_BUTTON_CONFIG: Record<string, { label: string; href: string; confirmMessage?: string }> = {
+  '/publish/item': { label: 'Publish Hub', href: '/publish' },
+  '/publish/reel': { label: 'Cancel Recording', href: '/publish' },
+  '/publish/post': { label: 'Discard Post', href: '/publish' },
+  '/publish/phone': { label: 'Publish', href: '/publish' },
+  '/publish/car': { label: 'Publish', href: '/publish' },
+  '/publish/pc': { label: 'Publish', href: '/publish' },
+  '/publish/gadget': { label: 'Publish', href: '/publish' },
+  '/publish/clothes': { label: 'Publish', href: '/publish' },
+  '/publish/shoes': { label: 'Publish', href: '/publish' },
+  '/publish/appliance': { label: 'Publish', href: '/publish' },
+  '/publish/furniture': { label: 'Publish', href: '/publish' },
+  '/publish/hardware': { label: 'Publish', href: '/publish' },
+  '/publish/service': { label: 'Publish', href: '/publish' },
+  '/publish/construction': { label: 'Publish', href: '/publish' },
+  '/publish/consulting': { label: 'Publish', href: '/publish' },
+  '/publish/decorative': { label: 'Publish', href: '/publish' },
+  '/publish/stays-eats': { label: 'Publish', href: '/publish' },
+  '/publish/event': { label: 'Publish', href: '/publish' },
+  '/publish/story': { label: 'Cancel', href: '/publish' },
+  '/gaming/': { label: 'Gaming Zone', href: '/gaming', confirmMessage: 'Quit this game? Your progress will be lost.' },
+  '/profile/': { label: 'Back', href: '' },
+  '/messages/': { label: 'Messages', href: '/messages' },
+  '/rental/': { label: 'Marketplace', href: '/' },
+  '/phones/': { label: 'Marketplace', href: '/' },
+};
+
+export function BackButton({ className }: { className?: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Find matching config using "starts with" logic
+  const matchKey = Object.keys(BACK_BUTTON_CONFIG).find(key => 
+    pathname.startsWith(key) && pathname !== '/'
+  );
+
+  if (!matchKey) return null;
+
+  const config = BACK_BUTTON_CONFIG[matchKey];
+
+  const handleBack = (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    if (config.confirmMessage) {
+      const confirmed = window.confirm(config.confirmMessage);
+      if (!confirmed) return;
+    }
+
+    if (config.href) {
+      router.push(config.href);
+    } else {
+      router.back();
+    }
+  };
+
+  return (
+    <button
+      onClick={handleBack}
+      className={cn(
+        "flex items-center gap-1.5 transition-all text-muted-foreground hover:text-primary group",
+        className
+      )}
+    >
+      <div className="h-8 w-8 rounded-full bg-muted/20 flex items-center justify-center transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+        <ChevronLeft className="h-5 w-5" />
+      </div>
+      <span className="text-[13px] font-black uppercase italic tracking-tighter">
+        {config.label}
+      </span>
+    </button>
+  );
+}
