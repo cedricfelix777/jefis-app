@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -20,18 +19,24 @@ import {
     Info,
     ArrowRight,
     Target,
-    BarChart3
+    BarChart3,
+    ChevronRight,
+    Loader2
 } from 'lucide-react';
 import { calculateNPV, calculateIRR, calculatePI, calculatePaybackPeriod, getManualSuggestions } from '@/lib/investment-logic';
 import { cn } from '@/lib/utils';
 import { useFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+type MetricType = 'npv' | 'irr' | 'pi' | 'payback';
 
 export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const { user, firestore } = useFirebase();
     const { toast } = useToast();
 
+    const [activeMetric, setActiveMetric] = useState<MetricType>('npv');
     const [title, setTitle] = useState('');
     const [initialInvestment, setInitialInvestment] = useState('1000000');
     const [discountRate, setDiscountRate] = useState('10');
@@ -53,8 +58,8 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const runCalculation = () => {
         const inv = parseFloat(initialInvestment);
         const rate = parseFloat(discountRate);
-        if (isNaN(inv) || inv <= 0 || rate >= 100) {
-            toast({ variant: 'destructive', title: "Validation Error", description: "Invalid investment or rate." });
+        if (isNaN(inv) || inv <= 0) {
+            toast({ variant: 'destructive', title: "Validation Error", description: "Invalid investment amount." });
             return;
         }
 
@@ -99,53 +104,91 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
         }
     };
 
+    const metricGuides = {
+        npv: {
+            title: "Net Present Value",
+            desc: "The gold standard of investment appraisal. It tells you exactly how much wealth (in today's shillings) the project will add to your business.",
+            rule: "If NPV is Positive (+), the project increases your wealth."
+        },
+        irr: {
+            title: "Internal Rate of Return",
+            desc: "The expected annual growth rate of your investment. It essentially finds the 'interest rate' your business project earns.",
+            rule: "Compare IRR to your bank loan rate or Hurdle Rate. Higher is better."
+        },
+        pi: {
+            title: "Profitability Index",
+            desc: "Efficiency ratio. It measures the relationship between the cost of the project and the expected benefits.",
+            rule: "A PI greater than 1.0 indicates that the project is profitable."
+        },
+        payback: {
+            title: "Payback Period",
+            desc: "Measures time risk. It calculates how many years it takes for the business inflows to cover the initial start-up costs.",
+            rule: "Focus on projects with a payback period shorter than your target timeline."
+        }
+    };
+
     return (
         <div className="grid lg:grid-cols-5 gap-10">
             <div className="lg:col-span-3 space-y-8">
                 <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card overflow-hidden">
-                    <CardHeader className="bg-primary/5 p-10 border-b">
-                        <CardTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-3">
-                            <Calculator className="h-6 w-6 text-primary" />
-                            Calculation Inputs
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-10 space-y-8">
-                        <div className="space-y-3">
-                            <div className="space-y-1">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Title</Label>
-                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">Give your project a unique name. This helps you identify and compare different business visions in your archive later.</p>
+                    <CardHeader className="bg-primary/5 p-8 border-b">
+                        <div className="flex flex-col gap-4">
+                            <div className="flex items-center gap-3">
+                                <Calculator className="h-6 w-6 text-primary" />
+                                <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Strategic Appraiser</CardTitle>
                             </div>
-                            <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Mwanza Expansion Project" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
+                            <Tabs value={activeMetric} onValueChange={(v: any) => setActiveMetric(v)} className="w-full">
+                                <TabsList className="grid grid-cols-4 bg-muted/50 rounded-xl p-1 h-11">
+                                    <TabsTrigger value="npv" className="rounded-lg text-[10px] font-black uppercase">NPV</TabsTrigger>
+                                    <TabsTrigger value="irr" className="rounded-lg text-[10px] font-black uppercase">IRR</TabsTrigger>
+                                    <TabsTrigger value="pi" className="rounded-lg text-[10px] font-black uppercase">PI</TabsTrigger>
+                                    <TabsTrigger value="payback" className="rounded-lg text-[10px] font-black uppercase">Payback</TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                        </div>
+                    </CardHeader>
+                    
+                    <CardContent className="p-8 space-y-10">
+                        <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 space-y-2 animate-in fade-in slide-in-from-left-2">
+                            <div className="flex items-center gap-2">
+                                <Info className="h-4 w-4 text-primary" />
+                                <h4 className="font-black italic uppercase tracking-widest text-sm text-primary">{metricGuides[activeMetric].title} Protocol</h4>
+                            </div>
+                            <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">"{metricGuides[activeMetric].desc}"</p>
+                            <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest">{metricGuides[activeMetric].rule}</p>
+                        </div>
+
+                        <div className="space-y-3">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Objective</Label>
+                            <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. New Outlet Feasibility" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                         </div>
                         
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                             <div className="space-y-3">
-                                <div className="space-y-1">
-                                    <Label className="text-[10px] font-black uppercase opacity-60">Initial Capital (TZS)</Label>
-                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Total upfront cost. Sum up equipment costs, rent deposits, licenses, and initial stock.</p>
-                                </div>
-                                <Input type="number" value={initialInvestment} onChange={e => setInitialInvestment(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Initial Capital (TZS)</Label>
+                                <Input type="number" value={initialInvestment} onChange={e => setInitialInvestment(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
+                                <p className="text-[9px] text-muted-foreground px-1 italic">Total start-up costs (Equipments, Rent, Stock).</p>
                             </div>
-                            <div className="space-y-3">
-                                <div className="space-y-1">
-                                    <Label className="text-[10px] font-black uppercase opacity-60">Hurdle Rate (%)</Label>
-                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Minimum profit % needed. Usually matches current bank interest or your required margin.</p>
+
+                            {(activeMetric === 'npv' || activeMetric === 'pi') && (
+                                <div className="space-y-3 animate-in zoom-in-95">
+                                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hurdle Rate (%)</Label>
+                                    <Input type="number" value={discountRate} onChange={e => setDiscountRate(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl" />
+                                    <p className="text-[9px] text-muted-foreground px-1 italic">Minimum required growth or bank interest.</p>
                                 </div>
-                                <Input type="number" value={discountRate} onChange={e => setDiscountRate(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
-                            </div>
+                            )}
+
                             <div className="space-y-3">
-                                <div className="space-y-1">
-                                    <Label className="text-[10px] font-black uppercase opacity-60">Horizon (Years)</Label>
-                                    <p className="text-[9px] text-muted-foreground leading-tight italic px-1">Project lifespan. How many years do you plan to run this specific business vision?</p>
-                                </div>
-                                <Input type="number" value={years} onChange={e => setYears(e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Strategy Horizon (Years)</Label>
+                                <Input type="number" value={years} onChange={e => setYears(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl" />
+                                <p className="text-[9px] text-muted-foreground px-1 italic">Total project lifespan for this appraisal.</p>
                             </div>
                         </div>
 
                         <div className="pt-6 border-t border-dashed">
-                             <div className="mb-6 space-y-1">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1 block">Projected Cash Flow Timeline</Label>
-                                <p className="text-[10px] text-muted-foreground font-medium italic px-1">Your expected profit per year. Calculate this by taking Projected Revenue minus Projected Expenses for each year.</p>
+                             <div className="mb-6">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Inflow Timeline</Label>
+                                <p className="text-[9px] text-muted-foreground font-medium italic mt-1">Expected profit (Revenue minus Expenses) per year.</p>
                              </div>
                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                 {cashFlows.map((flow, i) => (
@@ -165,8 +208,8 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                                 ))}
                              </div>
                         </div>
-                        <Button className="w-full h-16 rounded-2xl text-xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 transition-all hover:scale-[1.02]" onClick={runCalculation}>
-                            Run Strategic Appraisal
+                        <Button className="w-full h-16 rounded-2xl text-xl font-black uppercase italic tracking-widest shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]" onClick={runCalculation}>
+                            Calculate {activeMetric.toUpperCase()} Results
                         </Button>
                     </CardContent>
                 </Card>
@@ -184,14 +227,14 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                             </div>
                             <div>
                                 <h4 className="text-4xl font-black italic uppercase tracking-tighter">{results.decision} PROJECT</h4>
-                                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40 mt-2">Executive Recommendation</p>
+                                <p className="text-[10px] font-bold uppercase tracking-widest opacity-40 mt-2">Strategic Recommendation</p>
                             </div>
                             
                             <div className="grid grid-cols-2 gap-6 pt-6 border-t border-white/10">
-                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} desc="Net Present Value: Total profit created in today's currency value." />
-                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" desc="Internal Rate: The annual percentage profit this project returns." />
-                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" desc="Profit Index: How much value is created for every shilling spent." />
-                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" desc="Recovery Speed: Time needed to get your initial capital back." />
+                                <MetricDisplay label="NPV" value={results.npv.toLocaleString()} color={results.npv > 0 ? "text-green-400" : "text-red-400"} active={activeMetric === 'npv'} />
+                                <MetricDisplay label="IRR %" value={`${results.irr.toFixed(2)}%`} color="text-blue-400" active={activeMetric === 'irr'} />
+                                <MetricDisplay label="PI Ratio" value={results.pi.toFixed(2)} color="text-purple-400" active={activeMetric === 'pi'} />
+                                <MetricDisplay label="Payback" value={`${results.payback.toFixed(1)}y`} color="text-amber-400" active={activeMetric === 'payback'} />
                             </div>
 
                             <Button className="w-full h-14 rounded-2xl bg-white text-indigo-950 font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleSave}>
@@ -200,7 +243,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         </Card>
 
                         <div className="space-y-3">
-                            <h3 className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-4">Strategic Interpretation</h3>
+                            <h3 className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-4">Strategic Audit</h3>
                             <div className="space-y-2">
                                 {results.interpretations.map((text: string, i: number) => (
                                     <div key={i} className="bg-primary/5 p-4 rounded-2xl border-2 border-dashed border-primary/20 flex items-start gap-3 animate-in slide-in-from-right-2" style={{ animationDelay: `${i * 100}ms` }}>
@@ -219,32 +262,28 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                             </div>
                             <div className="space-y-2">
                                 <h3 className="text-2xl font-black italic uppercase tracking-tighter opacity-30">Awaiting Variables</h3>
-                                <p className="text-xs font-bold text-muted-foreground uppercase opacity-40 leading-relaxed">Define project capital and projected inflows to generate a high-precision strategic appraisal.</p>
+                                <p className="text-xs font-bold text-muted-foreground uppercase opacity-40 leading-relaxed">Select a metric and input the required financial coordinates to generate a strategic projection.</p>
                             </div>
                         </div>
 
                         <div className="space-y-4 pt-4 border-t border-dashed">
-                             <p className="text-[10px] font-black uppercase tracking-widest opacity-30 text-center">Protocol Explanation</p>
+                             <p className="text-[10px] font-black uppercase tracking-widest opacity-30 text-center">Protocol Reference</p>
                              <div className="grid gap-3">
-                                <ExplanationSnippet 
-                                    icon={<TrendingUp className="h-4 w-4 text-green-600" />} 
-                                    title="NPV (Net Wealth Created)" 
-                                    text="Shows if the project creates wealth. A positive number means you are winning." 
+                                <ProtocolSnippet 
+                                    label="NPV" 
+                                    text="Net wealth created in today's value." 
                                 />
-                                <ExplanationSnippet 
-                                    icon={<BarChart3 className="h-4 w-4 text-blue-600" />} 
-                                    title="IRR (Annual Return %)" 
-                                    text="The annual profit percentage. Aim for higher than bank interest." 
+                                <ProtocolSnippet 
+                                    label="IRR" 
+                                    text="The annual yield of the investment." 
                                 />
-                                <ExplanationSnippet 
-                                    icon={<Target className="h-4 w-4 text-purple-600" />} 
-                                    title="PI (Value Efficiency)" 
-                                    text="Efficiency ratio. Above 1.0 means every shilling spent is working hard." 
+                                <ProtocolSnippet 
+                                    label="PI" 
+                                    text="Value efficiency ratio." 
                                 />
-                                <ExplanationSnippet 
-                                    icon={<Clock className="h-4 w-4 text-amber-600" />} 
-                                    title="Payback (Speed of Recovery)" 
-                                    text="How fast you get your money back. Lower years mean lower risk." 
+                                <ProtocolSnippet 
+                                    label="Payback" 
+                                    text="Time risk measure." 
                                 />
                              </div>
                         </div>
@@ -255,24 +294,20 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     );
 }
 
-function MetricDisplay({ label, value, color, desc }: { label: string, value: string, color: string, desc: string }) {
+function MetricDisplay({ label, value, color, active }: { label: string, value: string, color: string, active: boolean }) {
     return (
-        <div className="space-y-1">
-            <p className="text-[9px] font-black uppercase opacity-40">{label}</p>
+        <div className={cn("space-y-1 transition-all", active ? "scale-110" : "opacity-40")}>
+            <p className="text-[9px] font-black uppercase opacity-60">{label}</p>
             <p className={cn("text-2xl font-black tracking-tighter italic", color)}>{value}</p>
-            <p className="text-[8px] font-bold text-white/30 uppercase leading-tight mt-1">{desc}</p>
         </div>
     );
 }
 
-function ExplanationSnippet({ icon, title, text }: { icon: React.ReactNode, title: string, text: string }) {
+function ProtocolSnippet({ label, text }: { label: string, text: string }) {
     return (
-        <div className="flex items-start gap-3 bg-background/40 p-3 rounded-2xl border border-white/5 shadow-sm">
-            <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0">{icon}</div>
-            <div>
-                <p className="text-[10px] font-black uppercase italic leading-none mb-1 opacity-60">{title}</p>
-                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase">{text}</p>
-            </div>
+        <div className="flex items-center justify-between bg-background/40 p-3 rounded-2xl border border-white/5">
+            <span className="text-[10px] font-black uppercase italic text-primary">{label}</span>
+            <span className="text-[9px] font-bold text-muted-foreground uppercase">{text}</span>
         </div>
     );
 }
