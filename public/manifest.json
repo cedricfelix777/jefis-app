@@ -1,22 +1,24 @@
 {
-  "name": "Simu Ze2",
-  "short_name": "Simu Ze2",
-  "description": "Premium Electronics Marketplace & Social Hub",
+  "name": "Jefis | Digital Lifestyle Ecosystem",
+  "short_name": "Jefis",
+  "description": "Commerce, social, and gaming across East Africa.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fffcf9",
+  "background_color": "#0a0e1a",
   "theme_color": "#d9480f",
+  "orientation": "portrait",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/app-icon/192/192",
+      "src": "/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "https://picsum.photos/seed/app-icon/512/512",
+      "src": "/icon-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
