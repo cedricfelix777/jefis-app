@@ -19,6 +19,7 @@ import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
+import { PermissionsFlow } from '@/components/onboarding/PermissionsFlow';
 import { Suspense } from 'react';
 import Image from 'next/image';
 
@@ -80,7 +81,6 @@ export const viewport: Viewport = {
   themeColor: '#d9480f',
   width: 'device-width',
   initialScale: 1,
-  // Removed maximumScale and userScalable for WCAG 1.4.4 compliance
 };
 
 function GlobalLoadingFallback() {
@@ -132,6 +132,7 @@ export default function RootLayout({
                   <ServiceWorkerRegistrar />
                   <CallProvider />
                   <LoginAlert />
+                  <PermissionsFlow />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
                     <SiteHeader />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
