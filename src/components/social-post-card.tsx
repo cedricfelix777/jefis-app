@@ -20,6 +20,7 @@ import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
 import { doc, updateDoc, arrayUnion, arrayRemove, increment } from 'firebase/firestore';
 import { moderateContent } from '@/ai/flows/moderation-flow';
+import { LazyVideo } from './lazy-video';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -106,7 +107,6 @@ export function SocialPostCard({ post }: { post: any }) {
 
         setIsModerating(true);
         try {
-            // AI Moderation
             const safety = await moderateContent(commentText, 'comment');
             if (!safety.isSafe) {
                 toast({ variant: 'destructive', title: "Safety Warning", description: safety.reason });
@@ -212,14 +212,23 @@ export function SocialPostCard({ post }: { post: any }) {
                 )}
                 
                 {post.mediaType === 'image' && post.mediaUrl && (
-                    <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border">
-                        <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" />
+                    <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border bg-muted">
+                        <Image 
+                          src={post.mediaUrl} 
+                          alt="Post media" 
+                          fill 
+                          className="object-cover" 
+                          sizes="(max-width: 640px) 100vw, 600px"
+                        />
                     </div>
                 )}
                 {post.mediaType === 'video' && post.mediaUrl && (
-                    <div className="aspect-video w-full rounded-[2rem] overflow-hidden bg-black shadow-md border">
-                        <video src={post.mediaUrl} className="w-full h-full object-contain" controls playsInline />
-                    </div>
+                    <LazyVideo 
+                      src={post.mediaUrl} 
+                      className="aspect-video w-full rounded-[2rem] shadow-md border"
+                      controls 
+                      playsInline 
+                    />
                 )}
                 {post.mediaType === 'file' && post.mediaUrl && post.mediaMetadata && (
                     <div className="border rounded-2xl p-4 flex items-center justify-between gap-4 bg-muted/20">

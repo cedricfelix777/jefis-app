@@ -11,39 +11,40 @@ import {
 } from 'firebase/firestore';
 import { memoizedFirebaseObjects } from '@/firebase/provider';
 
-/** Utility type to add an 'id' field to a given type T. */
+/** Global cache for single documents */
+const docCache = new Map<string, any>();
+
 type WithId<T> = T & { id: string };
 
-/**
- * Interface for the return value of the useDoc hook.
- * @template T Type of the document data.
- */
 export interface UseDocResult<T> {
-  data: WithId<T> | null; // Document data with ID, or null.
-  isLoading: boolean;       // True if loading.
-  error: FirestoreError | Error | null; // Error object, or null.
+  data: WithId<T> | null;
+  isLoading: boolean;
+  error: FirestoreError | Error | null;
+  isCached: boolean;
 }
 
 /**
- * React hook to subscribe to a single Firestore document in real-time.
+ * Enhanced hook with local caching to minimize Firestore reads.
  */
 export function useDoc<T = any>(
   memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
 ): UseDocResult<T> {
-  const [data, setData] = useState<WithId<T> | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const cacheKey = memoizedDocRef?.path || '';
+
+  const [data, setData] = useState<WithId<T> | null>(() => docCache.get(cacheKey) || null);
+  const [isLoading, setIsLoading] = useState<boolean>(!docCache.has(cacheKey));
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
     if (!memoizedDocRef) {
       setData(null);
       setIsLoading(false);
-      setError(null);
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    if (!docCache.has(cacheKey)) {
+        setIsLoading(true);
+    }
 
     let unsubscribe: Unsubscribe;
 
@@ -51,7 +52,9 @@ export function useDoc<T = any>(
       memoizedDocRef,
       (snapshot: DocumentSnapshot<DocumentData>) => {
         if (snapshot.exists()) {
-          setData({ ...(snapshot.data() as T), id: snapshot.id });
+          const result = { ...(snapshot.data() as T), id: snapshot.id };
+          if (cacheKey) docCache.set(cacheKey, result);
+          setData(result);
         } else {
           setData(null);
         }
@@ -59,29 +62,20 @@ export function useDoc<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        console.warn("Firestore useDoc handled an error gracefully:", err);
-        if (err.code === 'permission-denied') {
-          console.warn(`[Firestore Dev] Permission Denied for doc: ${memoizedDocRef.path}. Check your rules.`);
-        } else {
-          setError(err);
-        }
-        
-        // Ensure state transition to non-loading even on error
-        setData(null);
+        console.warn("Firestore sync issue:", err);
+        setError(err);
         setIsLoading(false);
       }
     );
 
     return () => {
-      if (typeof unsubscribe === 'function') {
-        unsubscribe();
-      }
+      if (typeof unsubscribe === 'function') unsubscribe();
     };
-  }, [memoizedDocRef]);
+  }, [memoizedDocRef, cacheKey]);
 
   if(memoizedDocRef && typeof memoizedDocRef === 'object' && !memoizedFirebaseObjects.has(memoizedDocRef)) {
-    throw new Error(memoizedDocRef + ' was not properly memoized using useMemoFirebase');
+    throw new Error('DocRef was not properly memoized using useMemoFirebase');
   }
 
-  return { data, isLoading, error };
+  return { data, isLoading, error, isCached: !!docCache.get(cacheKey) };
 }

@@ -25,8 +25,7 @@ import { ReportButton } from "./report-button";
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
 /**
- * @fileOverview Optimized Product Card.
- * Synchronized with the high-fidelity 'listings' document structure.
+ * @fileOverview Optimized Product Card with Next.js Image optimization (sizes).
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -45,7 +44,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     }
   }
 
-  // MAPPING: Use 'images' array and 'title' as per new spec
   const imageToDisplay = product.images?.[0] || product.imageUrls?.[0] || PLACEHOLDER_IMAGE;
   const listingTitle = product.title || product.model;
 
@@ -53,8 +51,14 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 relative bg-card">
         <Link href={`/phones/${product.id}`} className="flex-1 flex flex-col">
             <CardHeader className="p-0 relative">
-                <div className="relative aspect-square w-full">
-                    <Image src={imageToDisplay} alt={listingTitle} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                <div className="relative aspect-square w-full bg-muted">
+                    <Image 
+                      src={imageToDisplay} 
+                      alt={listingTitle} 
+                      fill 
+                      className="object-cover transition-transform duration-700 group-hover:scale-110" 
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 350px"
+                    />
                     
                     <div className="absolute top-4 right-4 flex flex-col gap-2">
                         <Button variant="secondary" size="icon" className="h-9 w-9 rounded-full bg-black/40 text-white backdrop-blur-md border-none" onClick={handleSaveToggle}>
