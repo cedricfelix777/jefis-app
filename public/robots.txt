@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
-Allow: /reels
-Disallow: /admin
-Disallow: /api
+Disallow: /admin/
+Disallow: /api/
+Disallow: /messages/
+
+Sitemap: https://jefis-ecosystem.web.app/sitemap.xml

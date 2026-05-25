@@ -1,75 +1,57 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
 
-// Define the hook
+/**
+ * @fileOverview Hydration-safe LocalStorage Hook.
+ * Ensures the initial render matches the server to prevent console errors,
+ * then synchronizes with local storage after the component mounts.
+ */
 export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T) => void] {
-    // State to store our value
-    // Pass initial state function to useState so logic is only executed once
-    const readValue = useCallback((): T => {
-        // Prevent build errors from server-side rendering
-        if (typeof window === 'undefined') {
-            return initialValue;
-        }
+    // 1. Initialize with the initialValue (Safe for SSR and Hydration)
+    const [storedValue, setStoredValue] = useState<T>(initialValue);
 
+    // 2. Read from localStorage once the component has mounted on the client
+    useEffect(() => {
         try {
-            // Get from local storage by key
             const item = window.localStorage.getItem(key);
-            // Parse stored json or if none return initialValue
-            return item ? (JSON.parse(item) as T) : initialValue;
+            if (item) {
+                setStoredValue(JSON.parse(item));
+            }
         } catch (error) {
-            // If error also return initialValue
             console.warn(`Error reading localStorage key “${key}”:`, error);
-            return initialValue;
         }
-    }, [initialValue, key]);
+    }, [key]);
 
-    const [storedValue, setStoredValue] = useState<T>(readValue);
-
-    // Return a wrapped version of useState's setter function that ...
-    // ... persists the new value to localStorage.
+    // 3. Wrap the setter to persist values
     const setValue = (value: T) => {
-        // Prevent build errors from server-side rendering
-        if (typeof window == 'undefined') {
-            console.warn(
-                `Tried setting localStorage key “${key}” even though environment is not a client`
-            );
-        }
-
         try {
             // Allow value to be a function so we have same API as useState
             const valueToStore = value instanceof Function ? value(storedValue) : value;
-            // Save state
+            
+            // Update state
             setStoredValue(valueToStore);
-            // Save to local storage
-            window.localStorage.setItem(key, JSON.stringify(valueToStore));
+            
+            // Persist to local storage
+            if (typeof window !== 'undefined') {
+                window.localStorage.setItem(key, JSON.stringify(valueToStore));
+            }
         } catch (error) {
-            // A more advanced implementation would handle the error case
-            console.log(error);
+            console.error(`Error setting localStorage key “${key}”:`, error);
         }
     };
-    
-    // Read stored value from localStorage on mount
-     useEffect(() => {
-        setStoredValue(readValue());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
-    // Listen for changes to the storage key
+    // 4. Synchronize state across multiple tabs
     useEffect(() => {
         const handleStorageChange = (e: StorageEvent) => {
-            if (e.key === key) {
-                setStoredValue(readValue());
+            if (e.key === key && e.newValue) {
+                setStoredValue(JSON.parse(e.newValue));
             }
         };
 
         window.addEventListener('storage', handleStorageChange);
-        return () => {
-            window.removeEventListener('storage', handleStorageChange);
-        };
-    }, [key, readValue]);
-
+        return () => window.removeEventListener('storage', handleStorageChange);
+    }, [key]);
 
     return [storedValue, setValue];
 }

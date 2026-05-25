@@ -46,6 +46,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
   const imageToDisplay = product.images?.[0] || product.imageUrls?.[0] || PLACEHOLDER_IMAGE;
   const listingTitle = product.title || product.model;
+  const sellerName = product.sellerName || product.seller?.displayName || "Merchant";
 
   return (
     <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 relative bg-card">
@@ -65,7 +66,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                             <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />
                         </Button>
                         <ReportButton 
-                            reportedUserId={product.userId || product.sellerId || ''} 
+                            reportedUserId={product.userId || product.sellerId || product.seller?.id || ''} 
                             contentId={product.id} 
                             contentType="listing"
                             className="h-9 w-9 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center hover:bg-red-500/80"
@@ -101,10 +102,10 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="flex items-center gap-2">
                         <Avatar className="h-7 w-7 border shadow-sm">
                             <AvatarImage src={product.seller?.avatarUrl} />
-                            <AvatarFallback className="bg-muted text-[10px] font-black italic">{(product.sellerName || product.seller?.displayName)?.[0]}</AvatarFallback>
+                            <AvatarFallback className="bg-muted text-[10px] font-black italic">{sellerName[0]}</AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black tracking-tight leading-none">{product.sellerName || product.seller?.displayName}</span>
+                            <span className="text-[10px] font-black tracking-tight leading-none">{sellerName}</span>
                             <div className="flex items-center gap-1 mt-0.5">
                                 <Star className="h-2 w-2 text-yellow-500 fill-current" />
                                 <span className="text-[8px] font-black">{product.seller?.averageRating || 'N/A'}</span>
@@ -117,7 +118,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
             <CardFooter className="p-5 pt-0">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground opacity-60">
                     <MapPin className="h-3.5 w-3.5 text-primary" />
-                    <span className="truncate">{product.location?.city || product.seller?.location}</span>
+                    <span className="truncate">{product.location?.city || product.seller?.location || "Unknown"}</span>
                 </div>
             </CardFooter>
         </Link>

@@ -71,7 +71,11 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
   useEffect(() => {
     if (!auth) {
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
+      setUserAuthState({ 
+        user: null, 
+        isUserLoading: false, 
+        userError: new Error("Authentication node unreachable.") 
+      });
       return;
     }
 
@@ -81,7 +85,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
         setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
       },
       (error) => {
-        console.warn("FirebaseProvider Auth Sync:", error.message);
+        console.warn("Firebase Auth Sync Failure:", error.message);
         setUserAuthState({ user: null, isUserLoading: false, userError: error });
       }
     );
@@ -117,7 +121,7 @@ export const useFirebase = (): FirebaseServicesAndUser => {
     throw new Error('useFirebase must be used within a FirebaseProvider.');
   }
   if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.storage || !context.database) {
-    throw new Error('Firebase core services not available.');
+    throw new Error('Ecosystem core services not synchronized.');
   }
   return {
     firebaseApp: context.firebaseApp,
