@@ -2,7 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare, Loader2, Zap } from "lucide-react";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Bookmark, FastForward, Rewind, Send, Trash2, Link as LinkIcon, MessageSquare, Loader2, Zap, AlertCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useFirebase } from "@/firebase";
@@ -26,7 +26,7 @@ interface ReelCardProps {
 }
 
 /**
- * @fileOverview High-Fidelity Reels Player with HLS Support.
+ * @fileOverview High-Fidelity Reels Player with HLS Support and Error Recovery.
  * Optimized for mobile with safe autoplay and viewport-only loading.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
@@ -36,6 +36,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [seekFeedback, setSeekFeedback] = useState<'forward' | 'back' | null>(null);
     const [commentText, setCommentText] = useState("");
     const [isModerating, setIsModerating] = useState(false);
+    const [hasLoadError, setHasLoadError] = useState(false);
     
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
@@ -51,12 +52,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const hlsRef = useRef<Hls | null>(null);
     const clickTimer = useRef<NodeJS.Timeout | null>(null);
 
-    // 1. Initialize HLS Playback only when active or near viewport
-    useEffect(() => {
+    const initHls = () => {
         const video = videoRef.current;
         if (!video || !isActive) return;
 
+        setHasLoadError(false);
         const videoSrc = reel.hlsUrl || reel.videoUrl;
+
+        if (!videoSrc) {
+            setHasLoadError(true);
+            return;
+        }
 
         if (Hls.isSupported() && videoSrc.includes('.m3u8')) {
             const hls = new Hls({
@@ -69,16 +75,24 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
                 video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
             });
+            hls.on(Hls.Events.ERROR, (_, data) => {
+                if (data.fatal) setHasLoadError(true);
+            });
         } 
         else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = videoSrc;
-            video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
+            video.play().then(() => setIsPlaying(true)).catch(() => setHasLoadError(true));
         }
-        else if (videoSrc) {
+        else {
             video.src = videoSrc;
-            video.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Autoplay block", e));
+            video.play().then(() => setIsPlaying(true)).catch(() => setHasLoadError(true));
         }
+    };
 
+    useEffect(() => {
+        if (isActive) {
+            initHls();
+        }
         return () => {
             if (hlsRef.current) {
                 hlsRef.current.destroy();
@@ -87,7 +101,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         };
     }, [isActive, reel.hlsUrl, reel.videoUrl]);
 
-    // 2. Control Playback based on Page Observer
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
@@ -193,21 +206,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     };
 
-    const handleShare = (platform: string) => {
-        const url = window.location.origin + '/reels?id=' + reel.id;
-        const text = `Check out this reel from ${reel.sellerName || reel.userName} on Jefis!`;
-        switch (platform) {
-            case 'copy':
-                navigator.clipboard.writeText(url);
-                toast({ title: "Link copied! 🔗" });
-                break;
-            case 'whatsapp':
-                window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, '_blank');
-                break;
-        }
-        if (firestore && reel.id) updateDoc(doc(firestore, 'reels', reel.id), { shares: increment(1) }).catch(() => {});
-    };
-
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
@@ -222,15 +220,31 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
-            <video 
-                ref={videoRef}
-                className="h-full w-full object-cover cursor-pointer aspect-[9/16]"
-                loop
-                muted={isMuted}
-                playsInline
-                poster={posterUrl}
-                onClick={handleVideoInteraction}
-            />
+            {hasLoadError ? (
+                <div className="absolute inset-0 z-40 bg-zinc-900 flex flex-col items-center justify-center p-8 text-center gap-6 animate-in fade-in">
+                    <div className="h-20 w-20 bg-white/5 rounded-full flex items-center justify-center border border-white/10">
+                        <AlertCircle className="h-10 w-10 text-red-500/60" />
+                    </div>
+                    <div className="space-y-1">
+                        <h4 className="text-xl font-black italic uppercase tracking-tighter text-white">Signal Interrupted</h4>
+                        <p className="text-xs text-white/40 font-medium uppercase tracking-widest leading-relaxed">Broadcast failed to reach your node. Check your connection.</p>
+                    </div>
+                    <Button onClick={initHls} variant="outline" className="rounded-full border-white/20 text-white gap-2 font-black uppercase text-[10px] tracking-widest h-11 px-8">
+                        <RefreshCw className="h-3 w-3" /> Retry Transmission
+                    </Button>
+                </div>
+            ) : (
+                <video 
+                    ref={videoRef}
+                    className="h-full w-full object-cover cursor-pointer aspect-[9/16]"
+                    loop
+                    muted={isMuted}
+                    playsInline
+                    poster={posterUrl}
+                    onClick={handleVideoInteraction}
+                    onError={() => setHasLoadError(true)}
+                />
+            )}
 
             {seekFeedback && (
                 <div className={cn("absolute top-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-50", seekFeedback === 'back' ? "left-[15%]" : "right-[15%]")}>
@@ -333,7 +347,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 </div>
             </div>
 
-            {!isPlaying && (
+            {!isPlaying && !hasLoadError && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="h-20 w-20 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center border border-white/10 animate-in zoom-in duration-200">
                         <Play className="h-10 w-10 text-white/80 fill-white/80 ml-1" />

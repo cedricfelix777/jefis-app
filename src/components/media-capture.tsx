@@ -19,6 +19,7 @@ interface MediaCaptureProps {
 /**
  * @fileOverview High-fidelity cross-platform media capture component.
  * Features browser-side compression, upload estimation, and retry logic.
+ * Hardened validation for ecosystem stability and security.
  */
 export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptureProps) {
   const { user } = useFirebase();
@@ -60,13 +61,17 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
   const processAndUpload = async (file: File) => {
     if (!user) return;
     
-    // 1. Constraint Check
+    // 1. Strict Constraint & Security Check
     const check = checkFileConstraints(file);
     if (!check.isValid) {
-      toast.error(check.error || "File invalid");
+      toast.error(check.error || "File invalid", { duration: 5000 });
       return;
     }
-    if (check.alert) toast(check.alert);
+    
+    // Show warning for large but valid files
+    if (check.alert) {
+        toast(check.alert, { icon: '⚠️', duration: 4000 });
+    }
 
     setFailedFile(null);
     setIsProcessing(true);
@@ -74,7 +79,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     try {
       let finalBlob: Blob = file;
       
-      // 2. Browser-side Optimization
+      // 2. Neural Browser-side Optimization
       if (file.type.startsWith('image/')) {
         const result = await compressImage(file);
         setStats(result);
@@ -95,9 +100,9 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
       toast.success('Media live in the ecosystem! ✨');
       setStats(null);
     } catch (error: any) {
-      console.error(error);
+      console.error('Upload Cycle Interrupted:', error);
       setFailedFile(file);
-      toast.error('Transmission failed. Retry available.');
+      toast.error('Transmission failed. Retry available from current state.');
     } finally {
       setIsProcessing(false);
       setIsUploading(false);

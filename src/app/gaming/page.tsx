@@ -19,7 +19,8 @@ import {
     Trophy,
     Loader2,
     Music,
-    Info
+    Info,
+    Hash
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -35,6 +36,7 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -87,20 +89,21 @@ export default function GamingZoneHub() {
         { id: 'last-card', title: 'Last Card', description: 'A fun card game where you match colors and numbers.', icon: Layers, href: '/gaming/last-card', color: 'text-emerald-500', bg: 'bg-emerald-500/5', border: 'border-emerald-500/20' },
         { id: 'memory', title: 'Recall Race', description: 'Watch the pattern and repeat it as fast as you can.', icon: Brain, href: '/gaming/memory', color: 'text-pink-500', bg: 'bg-pink-500/5', border: 'border-pink-500/20' },
         { id: 'circuit', title: 'Circuit Connect', description: 'Connect wires to turn on the power. 20 Levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
+        { id: 'tictactoe', title: 'X and O', description: 'Challenge friends in a real-time tactical duel.', icon: Hash, href: '/gaming/tictactoe', color: 'text-orange-500', bg: 'bg-orange-500/5', border: 'border-orange-500/20' },
     ];
 
-    if (!mounted) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+    if (!mounted) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
     return (
         <div className="container max-w-7xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-500">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="flex items-center gap-4">
-                    <div className="h-16 w-16 bg-primary/10 rounded-[1.5rem] flex items-center justify-center text-primary shadow-inner">
+                    <div className="h-16 w-16 bg-primary/10 rounded-[1.5rem] flex items-center justify-center text-primary shadow-inner border border-primary/10">
                         <Gamepad2 className="h-8 w-8" />
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary leading-none">Gaming Hub</h1>
-                        <p className="text-muted-foreground text-sm font-medium mt-1">Simple games. Big fun. Private scoring.</p>
+                        <p className="text-muted-foreground text-sm font-medium mt-1 uppercase tracking-widest">Tactical Arena • High Precision Play</p>
                     </div>
                 </div>
 
@@ -196,7 +199,7 @@ export default function GamingZoneHub() {
                                             <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-inner", game.bg, game.color)}>
                                                 <game.icon className="h-6 w-6" />
                                             </div>
-                                            <Badge variant="outline" className="text-[8px] font-black uppercase">v1.0</Badge>
+                                            <Badge variant="outline" className="text-[8px] font-black uppercase">v1.1 Active</Badge>
                                         </div>
                                         <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
                                         <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
