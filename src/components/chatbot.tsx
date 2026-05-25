@@ -4,13 +4,18 @@ import { useState, useRef, useEffect, type FormEvent } from "react";
 import { askEstel } from "@/ai/flows/assistant-flow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCircle, ChevronLeft } from "lucide-react";
+import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCircle, ChevronLeft, AlertCircle } from "lucide-react";
 import { ScrollArea } from "./ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
 import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useChatStore, type ChatMessage } from "@/lib/store";
+
+/**
+ * @fileOverview Hardened Chatbot Interface.
+ * Features request deduplication, loading states, and resilient error UI.
+ */
 
 export function Chatbot() {
   const [isMounted, setIsMounted] = useState(false);
@@ -26,6 +31,7 @@ export function Chatbot() {
 
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -36,13 +42,6 @@ export function Chatbot() {
 
   const currentSession = sessions.find(s => s.id === currentSessionId);
   const messages = currentSession?.messages || [];
-
-  const userDocRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [user, firestore]);
-
-  const { data: profile } = useDoc<any>(userDocRef);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -56,9 +55,9 @@ export function Chatbot() {
   const handleSubmit = async (e?: FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
     const trimmedInput = input.trim();
-    if (!trimmedInput) return;
-    if (isLoading) return;
+    if (!trimmedInput || isLoading) return; // Deduplication logic
 
+    setError(null);
     let sessionId = currentSessionId;
     if (!sessionId) {
       sessionId = addSession(trimmedInput.substring(0, 30));
@@ -91,13 +90,9 @@ export function Chatbot() {
       };
       
       updateSession(sessionId, [...updatedMessages, botMessage]);
-    } catch (error) {
-      console.error("Chatbot Error:", error);
-      const errorMessage: ChatMessage = {
-        role: "bot",
-        text: "Estel is taking a quick breather! 🌿 Please try again in a moment.",
-      };
-      updateSession(sessionId, [...updatedMessages, errorMessage]);
+    } catch (err: any) {
+      console.error("Estel Sync Error:", err);
+      setError("Estel is currently synchronizing with the ecosystem. 🌿 Please wait a moment or retry your transmission.");
     } finally {
       setIsLoading(false);
     }
@@ -106,6 +101,7 @@ export function Chatbot() {
   const startNewChat = () => {
     setCurrentSessionId(null);
     setShowHistory(false);
+    setError(null);
   };
 
   if (!isMounted) return (
@@ -123,7 +119,7 @@ export function Chatbot() {
       )}>
         <div className="p-4 border-b flex items-center justify-between">
           <h3 className="font-bold text-xs uppercase tracking-widest text-muted-foreground">Ecosystem History</h3>
-          <Button variant="ghost" size="icon" onClick={() => setShowHistory(false)}><ChevronLeft className="h-4 w-4"/></Button>
+          <Button variant="ghost" size="icon" onClick={() => setShowHistory(false)}><X className="h-4 w-4"/></Button>
         </div>
         <ScrollArea className="h-[calc(100%-8rem)]">
           <div className="p-2 space-y-2">
@@ -150,7 +146,7 @@ export function Chatbot() {
           </div>
         </ScrollArea>
         <div className="p-4 border-t">
-          <Button className="w-full gap-2 rounded-full" variant="outline" onClick={startNewChat}>
+          <Button className="w-full gap-2 rounded-full font-black uppercase text-[10px] tracking-widest" variant="outline" onClick={startNewChat}>
             <PlusCircle className="h-4 w-4" /> New Consultation
           </Button>
         </div>
@@ -161,14 +157,14 @@ export function Chatbot() {
         <div className="border-b p-2 flex items-center gap-2 bg-background/50">
             <Button variant="ghost" size="sm" onClick={() => setShowHistory(!showHistory)} className="gap-2">
                 <History className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase">Archive</span>
+                <span className="text-xs font-black uppercase tracking-tighter">Archive</span>
             </Button>
             <div className="h-4 w-px bg-border mx-1" />
-            <span className="text-xs font-bold text-muted-foreground truncate">{currentSession?.title || "New Consultation"}</span>
+            <span className="text-[10px] font-black uppercase text-muted-foreground truncate tracking-widest">{currentSession?.title || "New Consultation"}</span>
         </div>
 
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
-          <div className="p-6 space-y-6">
+          <div className="p-6 space-y-6 pb-20">
             {messages.length === 0 && (
               <div className="text-center text-muted-foreground pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div className="relative inline-block">
@@ -176,8 +172,8 @@ export function Chatbot() {
                   <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
                 </div>
                 <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Jefis Intelligence</h2>
-                <p className="max-w-xs mx-auto mt-2 text-sm font-medium">
-                  Hello, I'm Estel. I can help you navigate the Jefis marketplace, manage your scheduler, or draft social bios. How can I assist you today? 🌿✨
+                <p className="max-w-xs mx-auto mt-2 text-sm font-medium leading-relaxed italic">
+                  "I'm Estel, the intelligence core. I navigate the marketplace, manage your productivity suite, and verify ecosystem integrity." 🌿✨
                 </p>
               </div>
             )}
@@ -190,7 +186,7 @@ export function Chatbot() {
                 )}
               >
                 {message.role === "bot" && (
-                  <Avatar className="w-8 h-8 border border-primary/20 bg-primary/5">
+                  <Avatar className="w-8 h-8 border-2 border-primary/10 bg-primary/5 shadow-inner">
                     <AvatarFallback className="bg-transparent">
                       <Bot className="w-5 h-5 text-primary" />
                     </AvatarFallback>
@@ -198,62 +194,70 @@ export function Chatbot() {
                 )}
                 <div
                   className={cn(
-                    "p-3 rounded-2xl max-w-[85%] text-sm shadow-sm",
+                    "p-4 rounded-[1.5rem] max-w-[85%] text-sm shadow-sm transition-all",
                     message.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-tr-none font-bold"
-                      : "bg-muted text-foreground rounded-tl-none border border-border/50 leading-relaxed"
+                      ? "bg-primary text-primary-foreground rounded-tr-none font-bold italic tracking-tight"
+                      : "bg-muted/40 text-foreground rounded-tl-none border border-border/50 leading-relaxed font-medium"
                   )}
                 >
-                  <p className="whitespace-pre-wrap">
-                      {message.text}
-                  </p>
+                  <p className="whitespace-pre-wrap">{message.text}</p>
                 </div>
                 {message.role === "user" && (
-                  <Avatar className="w-8 h-8 border">
-                    <AvatarFallback>
-                      <UserIcon className="w-5 h-5" />
-                    </AvatarFallback>
+                  <Avatar className="w-8 h-8 border-2 border-primary/20 shadow-sm">
+                    <AvatarFallback className="text-[10px] font-black italic uppercase">{user?.displayName?.[0] || 'U'}</AvatarFallback>
                   </Avatar>
                 )}
               </div>
             ))}
+            
             {isLoading && (
               <div className="flex items-start gap-3 animate-in fade-in duration-300">
-                <Avatar className="w-8 h-8 border border-primary/20 bg-primary/5">
+                <Avatar className="w-8 h-8 border-2 border-primary/10 bg-primary/5">
                   <AvatarFallback className="bg-transparent">
                     <Bot className="w-5 h-5 text-primary" />
                   </AvatarFallback>
                 </Avatar>
-                <div className="p-4 rounded-2xl bg-muted rounded-tl-none flex items-center gap-2">
+                <div className="p-4 rounded-2xl bg-muted/40 rounded-tl-none flex items-center gap-2 border border-dashed">
                   <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                  <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Estel is thinking...</span>
+                  <span className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Estel is analyzing channels...</span>
                 </div>
               </div>
+            )}
+
+            {error && (
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-100 flex items-start gap-3 animate-in slide-in-from-bottom-2">
+                    <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+                    <p className="text-xs font-bold text-red-900 leading-relaxed italic">{error}</p>
+                </div>
             )}
           </div>
         </ScrollArea>
 
-        <div className="border-t p-4 bg-background/95 backdrop-blur-sm">
+        <div className="border-t p-4 bg-background/95 backdrop-blur-sm shadow-[0_-5px_15px_rgba(0,0,0,0.02)]">
           <form onSubmit={handleSubmit} className="flex gap-2 max-w-3xl mx-auto">
               <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Consult with Estel..."
+                  placeholder="Ask Estel about the marketplace..."
                   autoComplete="off"
-                  className="rounded-full bg-muted/50 border-none focus-visible:ring-1 h-11 px-6 font-medium"
+                  className="rounded-full bg-muted/50 border-none focus-visible:ring-1 h-11 px-6 font-medium shadow-inner"
                   disabled={isLoading}
               />
               <Button 
                   type="submit" 
                   size="icon" 
-                  className="rounded-full shrink-0 shadow-lg h-11 w-11 bg-primary hover:bg-primary/90"
+                  className="rounded-full shrink-0 shadow-lg h-11 w-11 bg-primary hover:bg-primary/90 transition-transform active:scale-90"
                   disabled={!input.trim() || isLoading}
               >
-                  <Send className="h-4 w-4 text-primary-foreground" />
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 text-primary-foreground" />}
               </Button>
           </form>
         </div>
       </div>
     </div>
   );
+}
+
+function X(props: any) {
+    return <ChevronLeft {...props} />
 }
