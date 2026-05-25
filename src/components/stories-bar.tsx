@@ -24,10 +24,9 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
 
     // Fetch active stories from people the user follows
     const storiesQuery = useMemoFirebase(() => {
-        if (!firestore || followingIds.length === 0) return null;
+        if (!firestore || !followingIds || followingIds.length === 0) return null;
         
         // Note: Firestore 'in' query supports up to 30 items.
-        // For larger lists, we'd need to chunk or use collectionGroup with client-side filtering.
         return query(
             collectionGroup(firestore, 'stories'),
             where('userId', 'in', followingIds.slice(0, 30)),
@@ -52,7 +51,7 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
         return Array.from(uniqueUsers.values());
     }, [stories]);
 
-    if (followingIds.length === 0) return null;
+    if (!followingIds || followingIds.length === 0) return null;
 
     return (
         <div className="space-y-3 mb-8">

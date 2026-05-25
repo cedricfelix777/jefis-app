@@ -14,24 +14,26 @@ import type { Auction } from "@/lib/auction-data";
 import { useState, useEffect } from "react";
 
 function Countdown({ endTime }: { endTime: number }) {
-  const [now, setNow] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState<string | null>(null);
   
   useEffect(() => {
-    setNow(Date.now());
-    const interval = setInterval(() => setNow(Date.now()), 1000);
+    const updateTime = () => {
+      const diff = endTime - Date.now();
+      if (diff <= 0) {
+        setTimeLeft("Ended");
+        return;
+      }
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      setTimeLeft(`${hours}h ${minutes}m left`);
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 1000 * 60); // Update every minute for card view
     return () => clearInterval(interval);
-  }, []);
+  }, [endTime]);
 
-  if (now === null) return <span>...</span>;
-
-  const diff = endTime - now;
-
-  if (diff <= 0) return <span className="text-destructive">Ended</span>;
-
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-  return <span>{`${hours}h ${minutes}m left`}</span>;
+  return <span>{timeLeft || "..."}</span>;
 }
 
 export function AuctionCard({ auction }: { auction: Auction }) {

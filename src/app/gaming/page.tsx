@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
     Gamepad2, 
@@ -27,18 +27,14 @@ import {
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
-import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -55,12 +51,14 @@ const DEFAULT_SETTINGS: GameSettings = {
 
 export default function GamingZoneHub() {
     const { user, firestore } = useFirebase();
+    const [mounted, setMounted] = useState(false);
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
-    const [isOfflineSynced, setIsOfflineSynced] = useLocalStorage('jefis-offline-games', false);
-    const [syncProgress, setSyncProgress] = useState(0);
-    const [isSyncing, setIsSyncing] = useState(false);
     const [leaderboardGame, setLeaderboardGame] = useState('checkers');
     const { toast } = useToast();
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
 
     // Fetch user progress for "Your Best" badges
     const statsQuery = useMemoFirebase(() => {
@@ -94,8 +92,16 @@ export default function GamingZoneHub() {
         { id: 'circuit', title: 'Circuit Connect', description: 'Rotate terminals locally to restore power. 100 levels!', icon: Zap, href: '/gaming/circuit', color: 'text-teal-500', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
     ];
 
+    if (!mounted) {
+        return (
+            <div className="container py-12 flex items-center justify-center">
+                <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            </div>
+        );
+    }
+
     return (
-        <div className="container max-w-7xl mx-auto py-12 px-4 pb-32 space-y-12">
+        <div className="container max-w-7xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-500">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="flex items-center gap-4">
                     <div className="h-16 w-16 bg-primary/10 rounded-[1.5rem] flex items-center justify-center text-primary shadow-inner">
@@ -157,7 +163,6 @@ export default function GamingZoneHub() {
             </header>
 
             <div className="grid lg:grid-cols-12 gap-10">
-                {/* Games List */}
                 <div className="lg:col-span-8 space-y-8">
                     <div className="grid md:grid-cols-2 gap-6">
                         {games.map((game) => {
@@ -199,7 +204,6 @@ export default function GamingZoneHub() {
                     </div>
                 </div>
 
-                {/* Sidebar: Leaderboards */}
                 <div className="lg:col-span-4 space-y-8">
                     <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card overflow-hidden h-fit">
                         <CardHeader className="bg-primary text-white p-8">
@@ -256,27 +260,6 @@ export default function GamingZoneHub() {
                                 </div>
                             )}
                         </CardContent>
-                        <div className="p-6 bg-muted/20 border-t text-center">
-                            <Button variant="ghost" className="w-full rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 opacity-60 hover:opacity-100" asChild>
-                                <Link href="/gaming/leaderboards">View All Rankings <ChevronRight className="h-3 w-3" /></Link>
-                            </Button>
-                        </div>
-                    </Card>
-
-                    <Card className="rounded-[2.5rem] bg-indigo-950 text-white p-8 border-none shadow-xl relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12 transition-transform group-hover:scale-110"><Zap className="h-24 w-24 text-primary" /></div>
-                        <div className="relative z-10 space-y-4">
-                            <h4 className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-2">
-                                <Sparkles className="h-5 w-5 text-primary" /> Tactical Mastery
-                            </h4>
-                            <p className="text-[11px] font-medium leading-relaxed italic opacity-80">
-                                "Compete in global tactical duels to earn XP. Your score is automatically synced to the Jefis cloud network upon each victory. Dominate the board."
-                            </p>
-                            <div className="pt-2 flex items-center gap-2">
-                                <ShieldCheck className="h-4 w-4 text-primary" />
-                                <span className="text-[8px] font-black uppercase tracking-widest">Score Verification Protocol 1.0</span>
-                            </div>
-                        </div>
                     </Card>
                 </div>
             </div>
