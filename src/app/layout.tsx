@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -21,6 +22,7 @@ import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { PermissionsFlow } from '@/components/onboarding/PermissionsFlow';
 import { FeatureTour } from '@/components/onboarding/FeatureTour';
+import { PersonalisationFlow } from '@/components/onboarding/PersonalisationFlow';
 import { Suspense } from 'react';
 import Image from 'next/image';
 
@@ -135,6 +137,7 @@ export default function RootLayout({
                   <LoginAlert />
                   <PermissionsFlow />
                   <FeatureTour />
+                  <PersonalisationFlow />
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
                     <SiteHeader />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm">
