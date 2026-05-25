@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { 
     Sheet, 
     SheetContent, 
@@ -24,12 +25,22 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-// Sub-components (Drafted below for modularity)
-import { AgendaSection } from './agenda-section';
-import { StrategySection } from './strategy-section';
-import { BudgetSection } from './budget-section';
-import { AttendanceSection } from './attendance-section';
-import { ReminderSection } from './reminder-section';
+// Use dynamic imports for toolbox sections to keep the main chat lightweight
+const AgendaSection = dynamic(() => import('./agenda-section').then(mod => mod.AgendaSection), { 
+    loading: () => <SectionLoader label="Meeting Protocol" /> 
+});
+const StrategySection = dynamic(() => import('./strategy-section').then(mod => mod.StrategySection), { 
+    loading: () => <SectionLoader label="Strategic Goals" /> 
+});
+const BudgetSection = dynamic(() => import('./budget-section').then(mod => mod.BudgetSection), { 
+    loading: () => <SectionLoader label="Financial Ledger" /> 
+});
+const AttendanceSection = dynamic(() => import('./attendance-section').then(mod => mod.AttendanceSection), { 
+    loading: () => <SectionLoader label="Roll Call" /> 
+});
+const ReminderSection = dynamic(() => import('./reminder-section').then(mod => mod.ReminderSection), { 
+    loading: () => <SectionLoader label="Team Alerts" /> 
+});
 
 interface ProfessionalToolboxProps {
     isOpen: boolean;
@@ -101,5 +112,14 @@ function ToolTab({ value, icon, label }: { value: string, icon: React.ReactNode,
             {icon}
             <span className="text-[8px] font-black uppercase tracking-tighter">{label}</span>
         </TabsTrigger>
+    );
+}
+
+function SectionLoader({ label }: { label: string }) {
+    return (
+        <div className="h-full w-full flex flex-col items-center justify-center p-12 text-center gap-4 opacity-40">
+            <Loader2 className="h-8 w-8 animate-spin" />
+            <p className="text-[10px] font-black uppercase tracking-widest">Opening {label} Node</p>
+        </div>
     );
 }

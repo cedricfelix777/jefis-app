@@ -80,8 +80,7 @@ export const viewport: Viewport = {
   themeColor: '#d9480f',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Removed maximumScale and userScalable for WCAG 1.4.4 compliance
 };
 
 function GlobalLoadingFallback() {

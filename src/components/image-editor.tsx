@@ -1,11 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import FilerobotImageEditor from 'filerobot-image-editor';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Edit, Loader2 } from 'lucide-react';
 import { uploadMedia } from '@/lib/media-upload';
 import { useToast } from '@/hooks/use-toast';
+
+// Use dynamic import for the heavy FilerobotImageEditor library (~1MB)
+const FilerobotImageEditor = dynamic(() => import('filerobot-image-editor'), {
+  loading: () => <Loader2 className="h-10 w-10 animate-spin text-primary" />,
+  ssr: false
+});
 
 interface ImageEditorProps {
   imageUrl: string;
@@ -17,7 +23,7 @@ interface ImageEditorProps {
 
 /**
  * @fileOverview Sophisticated in-app image editor using Filerobot.
- * Allows members to crop, filter, and annotate images before cloud sync.
+ * Features dynamic loading to preserve ecosystem initial load speed.
  */
 export function ImageEditor({ imageUrl, onSave, onSaveBlob, userId, className }: ImageEditorProps) {
   const [isOpen, setIsOpen] = useState(false);

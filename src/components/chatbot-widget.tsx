@@ -1,14 +1,25 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from './ui/button';
-import { Bot } from 'lucide-react';
-import { Chatbot } from './chatbot';
+import { Bot, Loader2 } from 'lucide-react';
+
+// Use dynamic import for the heavy Chatbot component to reduce initial bundle size
+const Chatbot = dynamic(() => import('./chatbot').then(mod => mod.Chatbot), {
+  loading: () => (
+    <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center gap-4">
+      <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+      <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Connecting to Estel...</p>
+    </div>
+  ),
+  ssr: false // AI/Chat logic is client-side only
+});
 
 export function ChatbotWidget() {
   const [isMounted, setIsMounted] = useState(false);
