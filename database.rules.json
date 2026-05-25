@@ -6,18 +6,18 @@
         ".write": "auth != null && $uid === auth.uid"
       }
     },
-    "status": {
-      "$uid": {
-        ".read": "auth != null",
-        ".write": "auth != null && $uid === auth.uid"
-      }
-    },
     "games": {
       "$gameType": {
         "$roomCode": {
            ".read": "auth != null",
            ".write": "auth != null"
         }
+      }
+    },
+    "auctions": {
+      "$auctionId": {
+        ".read": "true",
+        ".write": "auth != null"
       }
     }
   }

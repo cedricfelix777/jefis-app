@@ -11,7 +11,6 @@ service firebase.storage {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Binary Validation Utilities
     function isValidImage(maxSize) {
       return request.resource.contentType.matches('image/(jpeg|png|webp)') 
              && request.resource.size < maxSize;
@@ -21,63 +20,45 @@ service firebase.storage {
       return request.resource.contentType.matches('video/(mp4|quicktime)') 
              && request.resource.size < maxSize;
     }
-    
-    function isValidDoc(maxSize) {
-      return (request.resource.contentType == 'application/pdf' ||
-              request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
-              request.resource.contentType == 'text/csv')
-             && request.resource.size < maxSize;
-    }
 
-    // Profile Identity
+    // Profile Nodes
     match /avatars/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && isValidImage(5 * 1024 * 1024);
     }
 
-    // Immersive Reels
-    match /reels/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isOwner(userId) && isValidVideo(200 * 1024 * 1024);
-    }
-
-    // Adaptive Bitrate Streams (Transcoding Engine Only)
-    match /reels-hls/{userId}/{videoId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if false; // Admin/Function writes only
-    }
-
-    match /reels-thumbnails/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-    // Unified Marketplace
+    // Ecosystem Marketplace
     match /listings/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && isValidImage(10 * 1024 * 1024);
     }
 
-    // Strategic Documents
-    match /documents/{userId}/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(userId) && isValidDoc(50 * 1024 * 1024);
+    // Immersive Reels (MP4/MOV Only)
+    match /reels/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner(userId) && isValidVideo(200 * 1024 * 1024);
+    }
+    
+    match /reels-thumbnails/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // System generated
     }
 
-    // Social Transmissions
+    // Chatroom & Social Media
     match /social_posts/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && (isValidImage(10 * 1024 * 1024) || isValidVideo(100 * 1024 * 1024));
     }
 
-    // Ephemeral Temporary Path
-    match /tmp-uploads/{userId}/{allPaths=**} {
-      allow read, write: if isOwner(userId);
-    }
-
     match /chatroom_media/{roomId}/{allPaths=**} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && isValidImage(5 * 1024 * 1024);
+    }
+
+    // Documents
+    match /documents/{userId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) && request.resource.size < 50 * 1024 * 1024;
     }
   }
 }
