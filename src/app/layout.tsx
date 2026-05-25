@@ -90,8 +90,8 @@ function GlobalLoadingFallback() {
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-[9999]">
       <div className="relative animate-in zoom-in duration-500 flex flex-col items-center gap-6">
-          <div className="relative h-24 w-24 rounded-full overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse">
-            <Image src="/logo.png" alt="Jefis" fill className="object-cover" />
+          <div className="relative h-24 w-24 rounded-full overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse bg-background">
+            <Image src="/logo.png" alt="Jefis" fill className="object-cover" priority />
           </div>
           <div className="flex flex-col items-center gap-1">
             <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary">Jefis</h2>
@@ -113,7 +113,6 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
         <link rel="manifest" href="/manifest.json" />
-        {/* Apple Splash Screens & PWA Capability */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-1170x2532.png" />
         <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-828x1792.png" />

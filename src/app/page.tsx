@@ -109,7 +109,7 @@ export default function HomeHub() {
       {/* Background Circular Logo Watermark */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.02] pointer-events-none -z-50 select-none">
           <div className="relative h-[800px] w-[800px]">
-            <Image src="/logo.png" alt="" fill className="grayscale rounded-full" />
+            <Image src="/logo.png" alt="" fill className="grayscale rounded-full object-contain" />
           </div>
       </div>
 
