@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -172,34 +171,37 @@ function InstructionsModal() {
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-slate-950 text-white">
                 <div className="bg-primary p-8 text-white text-center">
                     <Puzzle className="h-12 w-12 mx-auto mb-2" />
-                    <h2 className="text-4xl font-black italic uppercase tracking-tighter">How to Puzzle</h2>
+                    <h2 className="text-4xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
-                <div className="p-8 space-y-8">
-                    <div className="grid grid-cols-1 gap-6">
-                        <div className="flex items-center gap-4 bg-white/5 p-4 rounded-3xl border border-white/10">
-                            <div className="h-12 w-12 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
-                                <ArrowRightLeft className="h-6 w-6 text-primary" />
-                            </div>
-                            <div>
-                                <p className="text-sm font-black uppercase tracking-tight italic">Swap (Lv 1-25)</p>
-                                <p className="text-[11px] text-white/60">Tap two tiles to exchange their positions. Match the target image!</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4 bg-white/5 p-4 rounded-3xl border border-white/10">
-                            <div className="h-12 w-12 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
-                                <RotateCw className="h-6 w-6 text-primary" />
-                            </div>
-                            <div>
-                                <p className="text-sm font-black uppercase tracking-tight italic">Rotate (Lv 26-50)</p>
-                                <p className="text-[11px] text-white/60">Tiles are in place but upside down. Tap to rotate them until correct.</p>
-                            </div>
-                        </div>
+                <div className="p-8 space-y-6">
+                    <div className="space-y-4">
+                        <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>
+                        <ul className="space-y-4">
+                            <li className="flex items-start gap-3">
+                                <div className="h-10 w-10 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
+                                    <ArrowRightLeft className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-black uppercase italic">Swap Mode (Level 1-25)</p>
+                                    <p className="text-[11px] text-white/60">Tap one tile, then tap another to switch their places. Put them in the right spot to fix the photo!</p>
+                                </div>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <div className="h-10 w-10 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
+                                    <RotateCw className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-black uppercase italic">Rotate Mode (Level 26-50)</p>
+                                    <p className="text-[11px] text-white/60">Tiles are already in the right place but upside down. Tap them to rotate until they look correct.</p>
+                                </div>
+                            </li>
+                        </ul>
                     </div>
 
                     <div className="bg-blue-500/10 p-5 rounded-2xl border border-blue-500/20 flex items-start gap-3">
                         <Trophy className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
                         <p className="text-xs font-bold text-blue-100 italic leading-relaxed">
-                            VICTORY: Restore the full picture before time expires. Earn XP based on speed and efficiency!
+                            Goal: Rebuild the image before the timer hits zero. Be fast to earn extra XP! 🏆
                         </p>
                     </div>
                 </div>

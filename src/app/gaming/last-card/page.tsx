@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -26,7 +25,6 @@ import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 type ViewState = 'mode-selection' | 'level-selection' | 'playing';
-type PlayMode = 'solo' | 'multiplayer';
 
 export default function LastCardLobby() {
     const router = useRouter();
@@ -172,7 +170,7 @@ function LevelCard({ lvl, isLocked, isCurrent, isCompleted, onPlay }: any) {
     return (
         <Card className={cn(
             "relative w-40 h-48 md:w-full md:h-auto flex flex-col items-center justify-center p-6 rounded-[2rem] transition-all border-4",
-            isLocked ? "bg-black/20 grayscale opacity-40 border-transparent pointer-events-none" : 
+            isLocked ? "bg-black/40 grayscale opacity-40 border-transparent pointer-events-none" : 
             isCurrent ? "bg-white/10 border-orange-500 shadow-2xl scale-105" :
             isCompleted ? "bg-green-500/10 border-green-500/20" : "bg-white/10 border-white/20 shadow-xl"
         )}>
@@ -212,31 +210,31 @@ function InstructionsModal() {
                     <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
                 <div className="p-8 space-y-6">
-                    <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                        Play cards matching the current suit or value. The goal is to be the first to empty your hand. 
-                        Watch out for special cards that can turn the tide!
-                    </p>
-                    
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="hover:bg-transparent">
-                                <TableHead className="w-24 text-[10px] font-black uppercase">Card</TableHead>
-                                <TableHead className="text-[10px] font-black uppercase">Effect</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <RuleRow icon="2️⃣" label="Pick 2" desc="Next player draws 2 cards unless they stack another 2." />
-                            <RuleRow icon="7️⃣" label="Skip" desc="The next player's turn is skipped immediately." />
-                            <RuleRow icon="8️⃣" label="Reverse" desc="Changes the direction of play (Clockwise/Counter)." />
-                            <RuleRow icon="🃏" label="Joker" desc="Wildcard! Next player picks 5 cards." />
-                        </TableBody>
-                    </Table>
+                    <div className="space-y-4">
+                        <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                                <p className="text-sm font-medium">You must play a card that matches the <span className="font-bold text-teal-600">Color (Suit)</span> or the <span className="font-bold text-teal-600">Number (Rank)</span> on the pile.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+                                <p className="text-sm font-medium">Use '2' to make the next player take 2 cards. Use '7' to skip a player's turn.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+                                <p className="text-sm font-medium">Use '8' to reverse the order of play. The game will go backwards!</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
+                                <p className="text-sm font-medium">When you have only <span className="font-bold text-teal-600">one card left</span>, you must call "Last Card!" or you will be penalized with +2 cards.</p>
+                            </li>
+                        </ul>
+                    </div>
 
                     <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100 flex items-start gap-3">
                         <Zap className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-amber-900 italic">
-                            CRITICAL: Call "Last Card!" when you have 1 card left. If caught not calling it, draw +2 penalty!
-                        </p>
+                        <p className="text-xs font-bold text-amber-900 italic">Goal: Be the first to empty your hand to win the round! 🏆</p>
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
@@ -244,14 +242,5 @@ function InstructionsModal() {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-    );
-}
-
-function RuleRow({ icon, label, desc }: any) {
-    return (
-        <TableRow className="hover:bg-muted/30 border-none">
-            <TableCell className="font-bold flex items-center gap-2"><span>{icon}</span> {label}</TableCell>
-            <TableCell className="text-xs text-muted-foreground">{desc}</TableCell>
-        </TableRow>
     );
 }

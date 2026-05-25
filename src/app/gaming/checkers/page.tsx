@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -209,43 +208,38 @@ function InstructionsModal() {
                     <Grid3X3 className="h-10 w-10 mx-auto mb-2" />
                     <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
-                <div className="p-8 space-y-8">
-                    <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                        Capture opponent pieces by jumping over them diagonally. Reach the opposite end to become a King.
-                    </p>
-                    
-                    <div className="grid grid-cols-1 gap-6">
-                        <VisualInstruction icon="🏃" title="Normal Move" desc="Diagonal forward, one square at a time." />
-                        <VisualInstruction icon="⚔️" title="Mandatory Jump" desc="If you can capture a piece, you MUST jump!" />
-                        <VisualInstruction icon="👑" title="King Promotion" desc="Kings can move and jump backwards." />
+                <div className="p-8 space-y-6">
+                    <div className="space-y-4">
+                        <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                                <p className="text-sm font-medium">Pick your red piece. You can only move <span className="font-bold text-red-600">forward</span> and <span className="font-bold text-red-600">diagonally</span>.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+                                <p className="text-sm font-medium">If an enemy is next to you and there is a gap behind them, you <span className="font-bold text-red-600">must jump</span> over to take them!</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+                                <p className="text-sm font-medium">Reach the far side to become a <span className="font-bold text-red-600">King</span>. Kings can move backwards too!</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
+                                <p className="text-sm font-medium">Take all the enemy pieces or block them to win the match.</p>
+                            </li>
+                        </ul>
                     </div>
 
                     <div className="bg-green-50 p-4 rounded-2xl border border-green-100 flex items-start gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-green-900 italic">Victory: Capture all opponent pieces or block them so they have no legal moves left.</p>
-                    </div>
-
-                    <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3">
-                        <Users className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-blue-900 italic">Multiplayer: Create a room and share the 6-digit code. Moves sync instantly via Firestore.</p>
+                        <Zap className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
+                        <p className="text-xs font-bold text-green-900 italic">Pro Tip: Always check for multi-jumps. You can take more than one piece in one turn! ⚔️</p>
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-red-600 text-white" onClick={() => {}}>Got It</Button>
+                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-red-600 text-white" onClick={() => {}}>Understood</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-    );
-}
-
-function VisualInstruction({ icon, title, desc }: any) {
-    return (
-        <div className="flex items-center gap-4 group">
-            <div className="h-12 w-12 rounded-xl bg-muted flex items-center justify-center text-xl group-hover:scale-110 transition-transform">{icon}</div>
-            <div>
-                <p className="text-sm font-black uppercase tracking-tight italic">{title}</p>
-                <p className="text-[11px] text-muted-foreground">{desc}</p>
-            </div>
-        </div>
     );
 }

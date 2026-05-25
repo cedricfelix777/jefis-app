@@ -6,9 +6,10 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Zap, Trophy, Lock, ArrowLeft, Users, Loader2, RotateCw, CheckCircle2, Settings2 } from 'lucide-react';
+import { Zap, Trophy, Lock, ArrowLeft, Users, Loader2, RotateCw, CheckCircle2, Settings2, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 
 export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
@@ -36,10 +37,7 @@ export default function CircuitLobbyPage() {
                         <ArrowLeft className="mr-2 h-4 w-4" /> Back
                     </Button>
                     <div className="flex gap-2">
-                        <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full flex items-center gap-2 border border-white/20">
-                            <Trophy className="h-4 w-4 text-yellow-500" />
-                            <span className="font-bold text-white">LVL {unlockedLevel}</span>
-                        </div>
+                        <InstructionsModal />
                         <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
                             <Settings2 className="h-5 w-5" />
                         </Button>
@@ -104,26 +102,61 @@ export default function CircuitLobbyPage() {
                                 <CardDescription className="text-blue-100 font-medium">Race a friend to complete circuits.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4 relative z-10">
-                                <div className="bg-white/10 p-4 rounded-xl text-sm italic font-bold">
-                                    "The fastest engineer wins the contract!"
-                                </div>
                                 <Button variant="secondary" className="w-full bg-white text-blue-600 font-black uppercase italic tracking-tighter" onClick={() => router.push('/gaming/circuit/multiplayer')}>
                                     Enter Arena
                                 </Button>
                             </CardContent>
                         </Card>
-                        
-                        <Card className="bg-slate-900 border-white/10 rounded-[2rem] p-6 text-white text-center">
-                            <h3 className="text-xs font-black uppercase tracking-widest text-white/40 mb-2">How to Connect</h3>
-                            <div className="flex justify-center gap-4">
-                                <RotateCw className="h-5 w-5 text-primary" />
-                                <Zap className="h-5 w-5 text-yellow-500" />
-                                <CheckCircle2 className="h-5 w-5 text-green-500" />
-                            </div>
-                        </Card>
                     </div>
                 </div>
             </div>
         </div>
+    );
+}
+
+function InstructionsModal() {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
+            </DialogTrigger>
+            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
+                <div className="bg-teal-600 p-6 text-white text-center">
+                    <Zap className="h-10 w-10 mx-auto mb-2" />
+                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
+                </div>
+                <div className="p-8 space-y-6">
+                    <div className="space-y-4">
+                        <p className="text-sm font-bold uppercase tracking-widest text-teal-600">Simple Instructions:</p>
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                                <p className="text-sm font-medium">Find the <span className="font-bold text-teal-600">Power Source</span> (the glowing box).</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+                                <p className="text-sm font-medium">Tap each wire piece on the grid to <span className="font-bold text-teal-600">rotate</span> it 90 degrees.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+                                <p className="text-sm font-medium">Connect all wires until the power flows from the source to the <span className="font-bold text-teal-600">Circular Sink</span>.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
+                                <p className="text-sm font-medium">When the sink turns <span className="font-bold text-teal-600">bright orange</span>, you win the level!</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div className="bg-teal-50 p-4 rounded-2xl border border-teal-100 flex items-start gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
+                        <p className="text-xs font-bold text-teal-900 italic">Goal: Restore power to the entire system within the time limit. ⚡🏆</p>
+                    </div>
+                </div>
+                <DialogFooter className="p-6 pt-0">
+                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600 text-white" onClick={() => {}}>Got It</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

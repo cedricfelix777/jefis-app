@@ -19,7 +19,6 @@ export default function PatternRecallPage() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
 
-    // Progression State
     const progressRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'gameProgress', 'patternRecall', 'soleLevels');
@@ -32,7 +31,6 @@ export default function PatternRecallPage() {
         return Math.min(max, 30);
     }, [completedLevelIds]);
 
-    // Game Logic State
     const [phase, setPhase] = useState<GamePhase>('lobby');
     const [currentLevel, setCurrentLevel] = useState<number>(1);
     const [pattern, setPattern] = useState<number[]>([]);
@@ -40,12 +38,10 @@ export default function PatternRecallPage() {
     const [userInput, setUserSequence] = useState<number[]>([]);
     const [timeLeft, setTimeLeft] = useState(0);
     const [revealCountdown, setRevealCountdown] = useState(0);
-    const [retries, setRetries] = useState(1); // Manual challenge - fewer retries
     const [isError, setIsError] = useState(false);
 
     const config = useMemo(() => LEVEL_CONFIGS['memory'].find(l => l.id === currentLevel)!, [currentLevel]);
 
-    // Start Level
     const startLevel = (lvlId: number) => {
         audioManager.playSFX('click');
         let pLength = 5;
@@ -58,14 +54,12 @@ export default function PatternRecallPage() {
         setCurrentLevel(lvlId);
         setPattern(newPattern);
         setUserSequence([]);
-        setRetries(1);
         setRevealCountdown(3);
         setPhase('reveal');
         setIsError(false);
-        audioManager.playBGM();
+        audioManager.playBGM('energetic');
     };
 
-    // Phase: Reveal Pattern
     useEffect(() => {
         if (phase !== 'reveal' || revealCountdown <= 0) return;
         const timer = setInterval(() => setRevealCountdown(prev => prev - 1), 1000);
@@ -75,7 +69,6 @@ export default function PatternRecallPage() {
     useEffect(() => {
         if (phase === 'reveal' && revealCountdown === 0) {
             let i = 0;
-            // High speed reveal for "race" feel
             const flashSpeed = config.settings.flashSpeed * 0.8;
             const interval = setInterval(() => {
                 if (i < pattern.length) {
@@ -93,7 +86,6 @@ export default function PatternRecallPage() {
         }
     }, [phase, revealCountdown, pattern, config]);
 
-    // Phase: Recall Timer
     useEffect(() => {
         if (phase !== 'recall' || timeLeft <= 0) return;
         const timer = setInterval(() => {
@@ -116,6 +108,7 @@ export default function PatternRecallPage() {
         if (tileId === expectedTile) {
             const nextSequence = [...userInput, tileId];
             setUserSequence(nextSequence);
+            audioManager.playSFX('pop');
             audioManager.vibrate(40);
             
             if (nextSequence.length === pattern.length) {
@@ -173,7 +166,7 @@ export default function PatternRecallPage() {
                             <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Progression: {completedLevelIds.size} / 30</p>
                         </div>
 
-                        <div className="hidden md:grid grid-cols-5 gap-6">
+                        <div className="hidden md:grid grid-cols-5 gap-6 pt-8">
                             {LEVEL_CONFIGS['memory'].map((lvl) => (
                                 <LevelCard 
                                     key={lvl.id} 
@@ -216,14 +209,10 @@ export default function PatternRecallPage() {
             <div className="max-w-md w-full space-y-8 z-10">
                 <div className="text-center space-y-2">
                     <h2 className="text-white text-3xl font-black italic uppercase tracking-tighter">Race Level {currentLevel}</h2>
-                    {phase === 'reveal' && (
-                        <div className="space-y-1">
-                            <p className="text-primary font-bold animate-pulse uppercase text-xs tracking-widest">Watch the Sequence</p>
-                        </div>
-                    )}
+                    {phase === 'reveal' && <p className="text-primary font-bold animate-pulse uppercase text-xs tracking-widest">Watch the Sequence</p>}
                     {phase === 'recall' && (
                         <div className="flex flex-col items-center gap-2">
-                            <p className="text-green-400 font-bold uppercase tracking-widest text-sm">Action Required: {userInput.length}/{pattern.length}</p>
+                            <p className="text-green-400 font-bold uppercase tracking-widest text-sm">Action: {userInput.length}/{pattern.length}</p>
                             <div className="flex items-center gap-2 bg-black/40 px-4 py-1 rounded-full border border-white/10">
                                 <Timer className={cn("h-4 w-4", timeLeft < 3 ? "text-red-500 animate-pulse" : "text-white")} />
                                 <span className={cn("font-mono font-bold", timeLeft < 3 ? "text-red-500" : "text-white")}>{timeLeft}s</span>
@@ -245,7 +234,7 @@ export default function PatternRecallPage() {
                                 onClick={() => handleTileClick(id)}
                                 className={cn(
                                     "aspect-square rounded-2xl flex items-center justify-center text-xs font-black transition-all duration-150 relative overflow-hidden border-2",
-                                    isFlashed ? "bg-blue-500 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.8)] scale-110 z-20" : 
+                                    isFlashed ? "bg-blue-500 border-blue-400 scale-110 z-20" : 
                                     isCorrect ? "bg-green-500 border-green-400 text-white" :
                                     isWrong ? "bg-red-500 border-red-400" :
                                     "bg-white/5 border-white/5 text-white/20 hover:bg-white/10"
@@ -269,14 +258,12 @@ export default function PatternRecallPage() {
                             <>
                                 <Trophy className="h-20 w-20 mx-auto text-yellow-500 animate-bounce" />
                                 <h2 className="text-5xl font-black italic uppercase tracking-tighter text-primary leading-none">RANK UP!</h2>
-                                <p className="text-muted-foreground font-bold">Fastest Recall in Level {currentLevel}.</p>
                                 <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase" onClick={() => startLevel(currentLevel + 1)}>Next Tier</Button>
                             </>
                         ) : (
                             <>
                                 <AlertTriangle className="h-20 w-20 mx-auto text-red-500" />
                                 <h2 className="text-4xl font-black italic uppercase tracking-tighter text-red-500">FAILED</h2>
-                                <p className="text-muted-foreground font-bold leading-tight">Response time or accuracy failed.</p>
                                 <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase" onClick={() => startLevel(currentLevel)}>Restart Race</Button>
                             </>
                         )}
@@ -308,7 +295,7 @@ function LevelCard({ lvl, isLocked, isCurrent, isCompleted, onPlay }: any) {
                 onClick={onPlay}
                 className={cn(
                     "w-full rounded-xl font-black uppercase tracking-tighter text-[10px]",
-                    isCurrent ? "bg-orange-600 text-white shadow-lg animate-pulse" :
+                    isCurrent ? "bg-orange-500 text-white shadow-lg animate-pulse" :
                     !isLocked && !isCompleted ? "bg-white text-blue-900 shadow-lg" : "bg-white/5 text-white/40"
                 )}
             >
@@ -327,10 +314,35 @@ function InstructionsModal() {
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
                 <div className="bg-blue-600 p-6 text-white text-center">
                     <Brain className="h-10 w-10 mx-auto mb-2" />
-                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">Manual Recall</h2>
+                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
-                <div className="p-8 space-y-8 text-center">
-                    <p className="text-sm font-medium leading-relaxed">Watch the sequence flash, then repeat it before the timer hits zero. No retries, just raw recall speed.</p>
+                <div className="p-8 space-y-6">
+                    <div className="space-y-4">
+                        <p className="text-sm font-bold uppercase tracking-widest text-blue-600">Simple Steps:</p>
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                                <p className="text-sm font-medium">Wait for the countdown. Then, watch the screen carefully.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+                                <p className="text-sm font-medium">A sequence of numbers will <span className="font-bold text-blue-600">flash blue</span>. Remember the order!</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+                                <p className="text-sm font-medium">Tap the numbers in the <span className="font-bold text-blue-600">exact same order</span> before the timer runs out.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
+                                <p className="text-sm font-medium">If you miss one number or time out, the round ends.</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3">
+                        <Zap className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+                        <p className="text-xs font-bold text-blue-900 italic">Goal: Clear all 30 levels of increasing speed and length! 🧠✨</p>
+                    </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
                     <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-blue-600" onClick={() => {}}>Understood</Button>

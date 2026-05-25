@@ -105,8 +105,8 @@ export default function SettingsPage() {
                                     <User className="h-6 w-6" />
                                 </div>
                                 <div>
-                                    <p className="font-bold">{user?.displayName || 'User Profile'}</p>
-                                    <p className="text-xs text-muted-foreground truncate max-w-[200px]">{user?.email}</p>
+                                    <p className="font-bold">User Profile</p>
+                                    <p className="text-[10px] text-muted-foreground italic">Manage your public name and photo.</p>
                                 </div>
                             </div>
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -118,7 +118,7 @@ export default function SettingsPage() {
                                 </div>
                                 <div>
                                     <p className="font-bold">Edit My Vibe</p>
-                                    <p className="text-xs text-muted-foreground">Bio and status emoji</p>
+                                    <p className="text-[10px] text-muted-foreground italic">Update your social bio and status emoji.</p>
                                 </div>
                             </div>
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -139,7 +139,7 @@ export default function SettingsPage() {
                                 </div>
                                 <div className="space-y-0.5">
                                     <Label className="font-bold text-base">Push Notifications</Label>
-                                    <p className="text-xs text-muted-foreground">Alerts for messages and sales</p>
+                                    <p className="text-[10px] text-muted-foreground italic">Get alerts when people message you or buy your items.</p>
                                 </div>
                             </div>
                             <Switch checked={notifications} onCheckedChange={setNotifications} className="data-[state=checked]:bg-primary" />
@@ -151,7 +151,7 @@ export default function SettingsPage() {
                                 </div>
                                 <div className="space-y-0.5">
                                     <Label className="font-bold text-base">Theme Appearance</Label>
-                                    <p className="text-xs text-muted-foreground">Light, Dark or System</p>
+                                    <p className="text-[10px] text-muted-foreground italic">Switch between Light, Dark, or System mode.</p>
                                 </div>
                             </div>
                             <Select value={theme} onValueChange={setTheme}>
@@ -181,7 +181,7 @@ export default function SettingsPage() {
                                 </div>
                                 <div>
                                     <p className="font-bold">Privacy Center</p>
-                                    <p className="text-xs text-muted-foreground">Manage profile visibility</p>
+                                    <p className="text-[10px] text-muted-foreground italic">Control who can see your location and birthday.</p>
                                 </div>
                             </div>
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -193,11 +193,11 @@ export default function SettingsPage() {
                                 </div>
                                 <div>
                                     <p className="font-bold">Ecosystem Sync</p>
-                                    <p className="text-xs text-muted-foreground">Clear local app archives</p>
+                                    <p className="text-[10px] text-muted-foreground italic">Delete local data cached in your phone browser.</p>
                                 </div>
                             </div>
                             <Button variant="outline" size="sm" className="rounded-full h-10 px-6 text-[10px] font-black uppercase italic gap-2" onClick={resetEcosystem}>
-                                <RefreshCw className="h-3.5 w-3.5" /> Purge Archives
+                                <RefreshCw className="h-3.5 w-3.5" /> Purge Cache
                             </Button>
                         </div>
                     </CardContent>
