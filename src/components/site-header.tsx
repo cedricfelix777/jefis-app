@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import Image from "next/image";
 import { MainNav } from "@/components/main-nav";
@@ -18,7 +19,14 @@ export function SiteHeader() {
         <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
            <Link href="/" className="flex items-center gap-2 shrink-0 group">
               <div className="relative h-10 w-10 rounded-full overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
-                <Image src="/logo.png" alt="Jefis" fill className="object-cover" />
+                <Image 
+                  src="/logo.png" 
+                  alt="Jefis" 
+                  fill 
+                  priority={true}
+                  sizes="40px"
+                  className="object-cover" 
+                />
               </div>
               <div className="hidden md:flex flex-col">
                 <span className="font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>

@@ -1,39 +1,84 @@
+
 'use client';
 
 import { ReelCard } from "@/components/reel-card";
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, where } from "firebase/firestore";
-import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus } from "lucide-react";
+import { useFirebase, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+
+const REELS_PER_PAGE = 3;
 
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
- * Fetches dynamic content from Firestore and removes hardcoded demo fallbacks.
+ * Features IntersectionObserver for loading/playback and cursor-based pagination.
+ * Optimized for low-bandwidth 3G connections.
  */
-
 export default function ReelsPage() {
     const { firestore } = useFirebase();
     const router = useRouter();
-    const [activeReelId, setActiveReelId] = useState<string | null>(null);
-    const containerRef = useRef<HTMLDivElement>(null);
     
-    const reelsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(
-            collection(firestore, 'reels'),
-            where('status', '==', 'ready'), // Only show transcoded reels
-            orderBy('createdAt', 'desc'),
-            limit(20)
-        );
-    }, [firestore]);
+    const [reels, setReels] = useState<any[]>([]);
+    const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isFetchingMore, setIsFetchingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
+    const [activeReelId, setActiveReelId] = useState<string | null>(null);
+    const [error, setError] = useState(false);
+    
+    const containerRef = useRef<HTMLDivElement>(null);
 
-    const { data: dbReels, isLoading, error } = useCollection(reelsQuery);
+    const fetchReels = useCallback(async (isInitial = false) => {
+        if (!firestore) return;
+        
+        try {
+            if (isInitial) setIsLoading(true);
+            else setIsFetchingMore(true);
+
+            const reelsRef = collection(firestore, 'reels');
+            let q = query(
+                reelsRef,
+                where('status', '==', 'ready'),
+                orderBy('createdAt', 'desc'),
+                limit(REELS_PER_PAGE)
+            );
+
+            if (!isInitial && lastVisible) {
+                q = query(q, startAfter(lastVisible));
+            }
+
+            const snapshot = await getDocs(q);
+            
+            if (snapshot.empty) {
+                if (isInitial) setReels([]);
+                setHasMore(false);
+            } else {
+                const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                if (isInitial) setReels(newItems);
+                else setReels(prev => [...prev, ...newItems]);
+                
+                setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
+                setHasMore(snapshot.docs.length === REELS_PER_PAGE);
+            }
+            setError(false);
+        } catch (err) {
+            console.error("Reels Sync Error:", err);
+            setError(true);
+        } finally {
+            setIsLoading(false);
+            setIsFetchingMore(false);
+        }
+    }, [firestore, lastVisible]);
+
+    useEffect(() => {
+        fetchReels(true);
+    }, [fetchReels]);
 
     // IntersectionObserver to control playback
     useEffect(() => {
-        if (!dbReels || dbReels.length === 0) return;
+        if (reels.length === 0) return;
 
         const observer = new IntersectionObserver(
             (entries) => {
@@ -51,15 +96,15 @@ export default function ReelsPage() {
         elements?.forEach((el) => observer.observe(el));
 
         return () => observer.disconnect();
-    }, [dbReels]);
+    }, [reels]);
 
-    if (error) {
+    if (error && reels.length === 0) {
         return (
             <div className="h-[calc(100dvh-4rem)] flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
                 <AlertCircle className="h-16 w-16 text-red-500" />
                 <h2 className="text-2xl font-black italic uppercase tracking-tighter">Connection Interrupted</h2>
                 <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost. Please check your internet node.</p>
-                <Button onClick={() => window.location.reload()} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
+                <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
             </div>
         );
     }
@@ -78,7 +123,7 @@ export default function ReelsPage() {
             </div>
 
             <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full">
-                {isLoading && (!dbReels || dbReels.length === 0) ? (
+                {isLoading && reels.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-white gap-6">
                         <div className="relative">
                             <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -86,16 +131,32 @@ export default function ReelsPage() {
                         </div>
                         <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning Channels</p>
                     </div>
-                ) : dbReels && dbReels.length > 0 ? (
-                    dbReels.map((reel, idx) => (
-                        <div 
-                            key={`reel-${reel.id}-${idx}`} 
-                            data-reel-id={reel.id}
-                            className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black"
-                        >
-                            <ReelCard reel={reel} isActive={activeReelId === reel.id} />
-                        </div>
-                    ))
+                ) : reels.length > 0 ? (
+                    <>
+                        {reels.map((reel, idx) => (
+                            <div 
+                                key={`reel-${reel.id}-${idx}`} 
+                                data-reel-id={reel.id}
+                                className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black"
+                            >
+                                <ReelCard reel={reel} isActive={activeReelId === reel.id} />
+                            </div>
+                        ))}
+                        
+                        {hasMore && (
+                            <div className="h-full w-full snap-start flex items-center justify-center bg-black p-8">
+                                <Button 
+                                    variant="outline" 
+                                    className="rounded-full border-white/20 text-white font-black uppercase tracking-widest gap-2"
+                                    onClick={() => fetchReels(false)}
+                                    disabled={isFetchingMore}
+                                >
+                                    {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                    Sync More Reels
+                                </Button>
+                            </div>
+                        )}
+                    </>
                 ) : (
                     <div className="h-full flex flex-col items-center justify-center text-center p-12 text-muted-foreground gap-6">
                         <PlayCircle className="h-20 w-20 opacity-10 animate-pulse" />

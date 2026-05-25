@@ -1,8 +1,9 @@
+
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";
 import { ReelsRow } from "@/components/reels-row";
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { countries } from "@/lib/location-data";
 import { 
@@ -14,10 +15,10 @@ import {
     Sparkles, 
     MessageSquare,
     PlusCircle,
-    EllipsisVertical
+    ChevronDown
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,8 @@ import {
 import { UserCard } from "@/components/UserCard";
 import { StoriesBar } from "@/components/stories-bar";
 
+const POSTS_PER_PAGE = 10;
+
 export default function SocializePage() {
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -46,13 +49,52 @@ export default function SocializePage() {
     const regionQuery = searchParams.get('region') || '';
     const searchQuery = searchParams.get('query')?.toLowerCase() || '';
 
-    // Real-time Social Posts Collection
-    const postsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'socialPosts'), orderBy('createdAt', 'desc'), limit(30));
-    }, [firestore]);
+    // Pagination State
+    const [posts, setPosts] = useState<any[]>([]);
+    const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isFetchingMore, setIsFetchingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
 
-    const { data: dbPosts, isLoading: isPostsLoading } = useCollection<any>(postsQuery);
+    const fetchPosts = useCallback(async (isInitial = false) => {
+        if (!firestore) return;
+        
+        try {
+            if (isInitial) setIsLoading(true);
+            else setIsFetchingMore(true);
+
+            const postsRef = collection(firestore, 'socialPosts');
+            let q = query(postsRef, orderBy('createdAt', 'desc'), limit(POSTS_PER_PAGE));
+
+            if (!isInitial && lastVisible) {
+                q = query(q, startAfter(lastVisible));
+            }
+
+            const snapshot = await getDocs(q);
+            
+            if (snapshot.empty) {
+                if (isInitial) setPosts([]);
+                setHasMore(false);
+            } else {
+                const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                if (isInitial) setPosts(newItems);
+                else setPosts(prev => [...prev, ...newItems]);
+                
+                setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
+                setHasMore(snapshot.docs.length === POSTS_PER_PAGE);
+            }
+        } catch (err) {
+            console.error("Social Sync Error:", err);
+            toast({ variant: 'destructive', title: "Archive Sync Failed" });
+        } finally {
+            setIsLoading(false);
+            setIsFetchingMore(false);
+        }
+    }, [firestore, lastVisible, toast]);
+
+    useEffect(() => {
+        fetchPosts(true);
+    }, [fetchPosts]);
 
     // Following tracking
     const followingCollectionRef = useMemoFirebase(() => {
@@ -106,13 +148,12 @@ export default function SocializePage() {
     }, [user?.uid, followingIds]);
 
     const filteredPosts = useMemo(() => {
-        if (!dbPosts) return [];
-        return dbPosts.filter(post => {
+        return posts.filter(post => {
             if (!searchQuery) return true;
             return post.content?.toLowerCase().includes(searchQuery) || 
                    post.userName?.toLowerCase().includes(searchQuery);
         });
-    }, [dbPosts, searchQuery]);
+    }, [posts, searchQuery]);
 
     const currentCountryName = countries.find(c => c.code === countryCode)?.name || 'Global';
 
@@ -178,7 +219,7 @@ export default function SocializePage() {
 
         <div className="space-y-12">
             <div className="space-y-6">
-                {isPostsLoading ? (
+                {isLoading ? (
                     <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary h-12 w-12 opacity-20" /></div>
                 ) : filteredPosts.length > 0 ? (
                     <>
@@ -189,6 +230,20 @@ export default function SocializePage() {
                         </div>
 
                         {filteredPosts.slice(1).map(post => <SocialPostCard key={post.id} post={post} />)}
+                        
+                        {hasMore && (
+                            <div className="flex justify-center py-8">
+                                <Button 
+                                    variant="ghost" 
+                                    className="rounded-full gap-2 font-black uppercase italic tracking-widest text-primary hover:bg-primary/5"
+                                    onClick={() => fetchPosts(false)}
+                                    disabled={isFetchingMore}
+                                >
+                                    {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                    Load More Content
+                                </Button>
+                            </div>
+                        )}
                     </>
                 ) : (
                     <div className="py-24 text-center text-muted-foreground italic bg-muted/20 rounded-[2rem] border-2 border-dashed">

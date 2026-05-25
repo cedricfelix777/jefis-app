@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
+    minimumCacheTTL: 3600, // Cache external images for at least 1 hour
     remotePatterns: [
       {
         protocol: 'https',
@@ -47,10 +48,20 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
+            // Progressive caching: s-maxage for CDN, stale-while-revalidate for background updates
             value: 's-maxage=1, stale-while-revalidate=59',
           }
         ],
       },
+      {
+        source: '/logo.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          }
+        ],
+      }
     ];
   },
 };
