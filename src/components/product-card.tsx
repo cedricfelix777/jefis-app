@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { memo, useMemo } from 'react';
@@ -30,7 +31,11 @@ const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
-  const isSaved = useMemo(() => savedItems.includes(product.id), [savedItems, product.id]);
+  
+  const isSaved = useMemo(() => {
+    if (!Array.isArray(savedItems)) return false;
+    return savedItems.includes(product.id);
+  }, [savedItems, product.id]);
 
   const handleSaveToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -39,22 +44,46 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
         setSavedItems(savedItems.filter(id => id !== product.id));
         toast({ title: "Removed from Saved" });
     } else {
-        setSavedItems([...savedItems, product.id]);
+        setSavedItems([...(Array.isArray(savedItems) ? savedItems : []), product.id]);
         toast({ title: "Product Saved! 🔖" });
     }
   }
 
-  const imageToDisplay = product.images?.[0] || product.imageUrls?.[0] || PLACEHOLDER_IMAGE;
-  const listingTitle = product.title || product.model || "Untitled Listing";
-  const sellerName = product.sellerName || product.seller?.displayName || "Merchant";
+  const imageToDisplay = useMemo(() => {
+    const primary = product.images?.[0] || product.imageUrls?.[0];
+    return typeof primary === 'string' ? primary : PLACEHOLDER_IMAGE;
+  }, [product.images, product.imageUrls]);
+
+  const listingTitle = useMemo(() => {
+    const title = product.title || product.model;
+    return typeof title === 'string' ? title : "Untitled Listing";
+  }, [product.title, product.model]);
+
+  const sellerName = useMemo(() => {
+    const name = product.sellerName || product.seller?.displayName;
+    return typeof name === 'string' ? name : "Merchant";
+  }, [product.sellerName, product.seller]);
 
   // Defensive currency display logic to prevent "toUpperCase is not a function"
   const displayCurrency = useMemo(() => {
     if (product && typeof product.currency === 'string') {
-      return product.currency.toUpperCase();
+      try {
+        return product.currency.toUpperCase();
+      } catch (e) {
+        return 'TZS';
+      }
     }
     return 'TZS';
   }, [product.currency]);
+
+  const formattedPrice = useMemo(() => {
+    if (typeof product.price !== 'number') return '0';
+    try {
+      return product.price.toLocaleString();
+    } catch (e) {
+      return String(product.price);
+    }
+  }, [product.price]);
 
   return (
     <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 relative bg-card">
@@ -83,7 +112,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     
                     <div className="absolute bottom-4 left-4">
                         <Badge className="bg-primary font-black uppercase italic tracking-tighter text-[10px] px-3 py-1">
-                            {product.category || 'Product'}
+                            {typeof product.category === 'string' ? product.category : 'Product'}
                         </Badge>
                     </div>
                 </div>
@@ -91,7 +120,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
             <CardContent className="flex-grow p-5 space-y-4">
                 <div className="space-y-1">
                     <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
-                        <span>{product.brand || product.category || 'Item'}</span>
+                        <span>{typeof product.brand === 'string' ? product.brand : (typeof product.category === 'string' ? product.category : 'Item')}</span>
                         <span>{product.createdAt ? <RelativeTime date={product.createdAt} /> : (product.postedAt ? <RelativeTime date={product.postedAt} /> : '')}</span>
                     </div>
                     <CardTitle className="text-xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
@@ -101,9 +130,9 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
                 <div className="flex items-center justify-between">
                     <p className="text-2xl font-black text-primary tracking-tighter">
-                        {displayCurrency} {product.price?.toLocaleString() || '0'}
+                        {displayCurrency} {formattedPrice}
                     </p>
-                    <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{product.condition || 'Used'}</Badge>
+                    <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{typeof product.condition === 'string' ? product.condition : 'Used'}</Badge>
                 </div>
 
                 <div className="pt-3 border-t flex items-center justify-between">
