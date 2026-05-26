@@ -9,9 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Lock, ShieldCheck, Eye, Loader2, Bot, Sparkles } from 'lucide-react';
+import { ArrowLeft, Lock, ShieldCheck, Eye, Loader2, Bot, Sparkles, Share2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
+/**
+ * @fileOverview Jefis Privacy Center.
+ * Manages user visibility nodes and data masks.
+ */
 export default function PrivacyCenter() {
     const { user, firestore } = useFirebase();
     const router = useRouter();
@@ -28,7 +32,8 @@ export default function PrivacyCenter() {
     const [privacySettings, setPrivacySettings] = useState({
         show_birthday: true,
         show_location: true,
-        show_status: true
+        show_status: true,
+        posts_only_to_followers: false
     });
 
     useEffect(() => {
@@ -37,7 +42,8 @@ export default function PrivacyCenter() {
             setPrivacySettings({
                 show_birthday: profile.privacy_settings?.show_birthday ?? true,
                 show_location: profile.privacy_settings?.show_location ?? true,
-                show_status: profile.privacy_settings?.show_status ?? true
+                show_status: profile.privacy_settings?.show_status ?? true,
+                posts_only_to_followers: profile.privacy_settings?.posts_only_to_followers ?? false
             });
         }
     }, [profile]);
@@ -62,7 +68,7 @@ export default function PrivacyCenter() {
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
 
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
+        <div className="container max-w-2xl mx-auto py-12 px-4 pb-32 space-y-8 animate-in fade-in duration-500">
             <header className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full hover:bg-muted"><ArrowLeft /></Button>
                 <div>
@@ -100,7 +106,7 @@ export default function PrivacyCenter() {
                             <Sparkles className="h-3 w-3 text-yellow-500 animate-pulse" />
                         </div>
                         <p className="text-sm text-foreground/80 leading-relaxed font-medium italic">
-                            "Hey! Keeping your hometown and birthday visible helps friends find you, but if you're a business, you might want to keep your location public for more sales! 🌿"
+                            "Hey! Restricting your posts to followers is great for privacy, but if you're looking for more engagement, keeping them public helps more people find your content! 🌿"
                         </p>
                     </div>
                 </CardContent>
@@ -130,6 +136,13 @@ export default function PrivacyCenter() {
                             checked={privacySettings.show_status} 
                             onChange={() => toggleField('show_status')}
                         />
+                        <PrivacyToggle 
+                            label="Restrict Posts" 
+                            description="Only authorize followers and people you follow to see your posts." 
+                            checked={privacySettings.posts_only_to_followers} 
+                            onChange={() => toggleField('posts_only_to_followers')}
+                            icon={<Share2 className="h-4 w-4" />}
+                        />
                     </CardContent>
                 </Card>
             </div>
@@ -149,12 +162,15 @@ export default function PrivacyCenter() {
     );
 }
 
-function PrivacyToggle({ label, description, checked, onChange }: any) {
+function PrivacyToggle({ label, description, checked, onChange, icon }: any) {
     return (
         <div className="flex items-center justify-between p-8 hover:bg-muted/30 transition-colors">
-            <div className="space-y-1">
-                <Label className="text-lg font-bold tracking-tight">{label}</Label>
-                <p className="text-xs text-muted-foreground font-medium">{description}</p>
+            <div className="flex items-start gap-4">
+                {icon && <div className="mt-1 text-primary">{icon}</div>}
+                <div className="space-y-1">
+                    <Label className="text-lg font-bold tracking-tight">{label}</Label>
+                    <p className="text-xs text-muted-foreground font-medium">{description}</p>
+                </div>
             </div>
             <Switch checked={checked} onCheckedChange={onChange} className="data-[state=checked]:bg-primary" />
         </div>

@@ -52,7 +52,8 @@ export default function FriendlyProfileEditor() {
     const [privacySettings, setPrivacySettings] = useState({
         show_birthday: true,
         show_location: true,
-        show_status: true
+        show_status: true,
+        posts_only_to_followers: false
     });
 
     const [isGenerating, setIsGenerating] = useState(false);
@@ -74,7 +75,8 @@ export default function FriendlyProfileEditor() {
             setPrivacySettings({
                 show_birthday: profile.privacy_settings?.show_birthday ?? true,
                 show_location: profile.privacy_settings?.show_location ?? true,
-                show_status: profile.privacy_settings?.show_status ?? true
+                show_status: profile.privacy_settings?.show_status ?? true,
+                posts_only_to_followers: profile.privacy_settings?.posts_only_to_followers ?? false
             });
         }
     }, [profile]);
@@ -141,7 +143,7 @@ export default function FriendlyProfileEditor() {
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
 
     return (
-        <div className="container max-w-5xl mx-auto py-8 px-4 pb-24 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="container max-w-5xl mx-auto py-8 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
             <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={() => router.back()} className="rounded-full hover:bg-primary/5">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back
@@ -219,6 +221,13 @@ export default function FriendlyProfileEditor() {
                             <div className="flex items-center justify-between bg-background/50 p-3 rounded-2xl">
                                 <span className="text-sm font-bold">Show Status Emoji</span>
                                 <Switch checked={privacySettings.show_status} onCheckedChange={(v) => setPrivacySettings(p => ({...p, show_status: v}))} />
+                            </div>
+                            <div className="flex items-center justify-between bg-background/50 p-3 rounded-2xl">
+                                <div className="space-y-0.5">
+                                    <span className="text-sm font-bold block">Restrict Posts</span>
+                                    <p className="text-[10px] text-muted-foreground uppercase font-black opacity-60">Followers only mode</p>
+                                </div>
+                                <Switch checked={privacySettings.posts_only_to_followers} onCheckedChange={(v) => setPrivacySettings(p => ({...p, posts_only_to_followers: v}))} />
                             </div>
                         </div>
                     </div>
