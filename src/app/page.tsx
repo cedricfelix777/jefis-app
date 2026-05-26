@@ -198,8 +198,8 @@ export default function HomeHub() {
         <div className="bg-slate-950 text-white rounded-[3rem] p-10 relative overflow-hidden shadow-2xl">
             <div className="absolute top-0 right-0 p-12 opacity-10 rotate-12"><ShieldCheck className="h-48 w-48" /></div>
             <div className="relative z-10 max-w-lg space-y-6">
-                <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-tight">Secure Trading Protocol</h3>
-                <p className="text-white/60 font-medium italic">Every listing in our ecosystem undergoes an automated AI audit for integrity. Look for the <span className="text-green-500 font-bold">Verified Badge</span> for maximum trust.</p>
+                <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Secure Trading Protocol</h3>
+                <p className="text-white/60 font-medium italic">Every listing in our ecosystem undergoes an automated AI audit for integrity. Beware and report fake listings, prices or misinformation.</p>
                 <Button className="rounded-full h-12 px-8 font-black uppercase italic tracking-widest" variant="secondary" asChild>
                     <Link href="/security">Security Guidelines</Link>
                 </Button>
