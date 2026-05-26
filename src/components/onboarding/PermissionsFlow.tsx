@@ -34,6 +34,11 @@ export function PermissionsFlow() {
 
   const { data: record, isLoading: isChecking } = useDoc(permissionsRef);
 
+  // Temporary Bypass for development/pre-auth phase
+  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+    return null;
+  }
+
   if (!user || isChecking || record?.completedAt) {
     return null;
   }
@@ -66,7 +71,7 @@ export function PermissionsFlow() {
     try {
       const status = await Notification.requestPermission();
       if (status === 'granted') {
-        setPermissionState(prev => ({ ...p, notifications: true }));
+        setPermissionState(prev => ({ ...prev, notifications: true }));
         if (VAPID_KEY && firebaseApp && firestore) {
           const messaging = getMessaging(firebaseApp);
           const token = await getToken(messaging, { vapidKey: VAPID_KEY });

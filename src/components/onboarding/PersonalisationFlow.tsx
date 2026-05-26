@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -92,6 +91,11 @@ export function PersonalisationFlow() {
     if (user?.displayName) setDisplayName(user.displayName);
     if (user?.photoURL) setPhotoURL(user.photoURL);
   }, [user]);
+
+  // Temporary Bypass for development/pre-auth phase
+  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+    return null;
+  }
 
   if (!isMounted || isChecking || record?.personalisationComplete) {
     return null;
@@ -272,7 +276,7 @@ export function PersonalisationFlow() {
                         "flex items-center gap-3 p-4 rounded-2xl border-2 transition-all text-left group",
                         selectedInterests.includes(interest.id) 
                           ? "bg-primary/5 border-primary shadow-md" 
-                          : "bg-muted/20 border-transparent hover:border-primary/20"
+                          : "bg-muted/10 border-transparent hover:border-primary/20"
                       )}
                     >
                       <div className={cn(

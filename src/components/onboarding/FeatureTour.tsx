@@ -112,6 +112,11 @@ export function FeatureTour() {
         };
     }, [currentStepIdx, isMounted, isChecking, tourRecord, permissionsRecord, pathname]);
 
+    // Temporary Bypass for development/pre-auth phase
+    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+        return null;
+    }
+
     if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/' || !targetRect) {
         return null;
     }
