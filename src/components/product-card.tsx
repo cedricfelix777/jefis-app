@@ -26,7 +26,8 @@ import { ReportButton } from "./report-button";
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
 /**
- * @fileOverview Optimized Product Card with Next.js Image optimization (sizes).
+ * @fileOverview Optimized Product Card with robust data validation and safe formatting.
+ * Implements high-fidelity type checking to prevent runtime errors from malformed data.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -64,25 +65,23 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     return typeof name === 'string' ? name : "Merchant";
   }, [product.sellerName, product.seller]);
 
-  // Defensive currency display logic to prevent "toUpperCase is not a function"
+  // Robust currency validation and formatting
   const displayCurrency = useMemo(() => {
-    if (product && typeof product.currency === 'string') {
-      try {
-        return product.currency.toUpperCase();
-      } catch (e) {
-        return 'TZS';
-      }
+    const rawCurrency = product.currency;
+    if (typeof rawCurrency === 'string' && rawCurrency.trim() !== '') {
+      return rawCurrency.toUpperCase();
     }
     return 'TZS';
   }, [product.currency]);
 
+  // Safe price formatting
   const formattedPrice = useMemo(() => {
-    if (typeof product.price !== 'number') return '0';
-    try {
-      return product.price.toLocaleString();
-    } catch (e) {
-      return String(product.price);
+    const price = product.price;
+    if (typeof price === 'number') {
+      return price.toLocaleString();
     }
+    const parsedPrice = parseFloat(String(price));
+    return isNaN(parsedPrice) ? '0' : parsedPrice.toLocaleString();
   }, [product.price]);
 
   return (
