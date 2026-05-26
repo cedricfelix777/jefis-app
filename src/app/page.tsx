@@ -1,11 +1,12 @@
+
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ProductCard } from "@/components/product-card";
-import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, startAfter, getDocs, doc } from "firebase/firestore";
+import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
+import { collection, query, orderBy, limit, startAfter, getDocs, doc, where } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
-import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck } from "lucide-react";
+import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck, MapPin } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
@@ -17,10 +18,6 @@ import Link from 'next/link';
 
 const PAGE_SIZE = 15;
 
-/**
- * @fileOverview HomeHub Component - Central Ecosystem Marketplace.
- * Displays listings from the unified 'listings' collection with pagination and caching.
- */
 export default function HomeHub() {
   const { firestore, user } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
@@ -29,14 +26,15 @@ export default function HomeHub() {
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isNearYouMode, setIsNearYouMode] = useState(false);
 
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v3', []);
 
-  // Fetch user role for admin tools visibility
   const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
   const { data: userData } = useDoc<any>(userRef);
   
   const isAdmin = userData && userData.role === 'admin';
+  const userCity = userData?.workCity || userData?.city;
 
   const newsItems = [
     "Jefis Ecosystem: Strategic branding unified. 🌿",
@@ -58,6 +56,10 @@ export default function HomeHub() {
 
       const listingsRef = collection(firestore, 'listings');
       let q = query(listingsRef, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
+
+      if (isNearYouMode && userCity) {
+          q = query(q, where('location.city', '==', userCity));
+      }
 
       if (!isInitial && lastDoc) {
         q = query(q, startAfter(lastDoc));
@@ -96,7 +98,7 @@ export default function HomeHub() {
       setIsLoading(false);
       setIsFetchingMore(false);
     }
-  }, [firestore, lastDoc, setCachedFeed]);
+  }, [firestore, lastDoc, setCachedFeed, isNearYouMode, userCity]);
 
   useEffect(() => {
     if (firestore) {
@@ -104,9 +106,17 @@ export default function HomeHub() {
     }
   }, [firestore, fetchListings]); 
 
+  const toggleNearYou = () => {
+    if (!userCity) {
+        toast({ title: "Location Missing", description: "Define your city in Profile Settings to use this filter." });
+        return;
+    }
+    setIsNearYouMode(!isNearYouMode);
+    setLastDoc(null);
+  };
+
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
-      {/* Background Circular Logo Watermark */}
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.02] pointer-events-none -z-50 select-none">
           <div className="relative h-[800px] w-[800px]">
             <Image src="/logo.png" alt="" fill className="grayscale rounded-full object-contain" />
@@ -121,41 +131,37 @@ export default function HomeHub() {
         <SafetyBanner />
       </div>
 
-      {error && (
-        <div className="max-w-4xl mx-auto px-2 animate-in slide-in-from-top-2">
-          <div className="bg-destructive/10 border border-destructive/20 p-6 rounded-[2rem] flex flex-col sm:flex-row items-center gap-4 text-destructive text-sm font-bold shadow-lg">
-            <AlertCircle className="h-8 w-8 shrink-0 opacity-50" />
-            <div className="flex-1 space-y-1 text-center sm:text-left">
-                <p className="font-black uppercase tracking-widest text-[10px]">Sync Protocol Interrupted</p>
-                <p className="italic font-medium">{error}</p>
-            </div>
-            <Button 
-              variant="outline" 
-              size="lg" 
-              onClick={() => fetchListings(true)} 
-              className="rounded-full border-destructive/20 bg-background h-12 px-8 font-black uppercase tracking-widest text-xs"
-            >
-              <RefreshCw className="mr-2 h-4 w-4" /> Restart Sync
-            </Button>
-          </div>
-        </div>
-      )}
-
       <section className="space-y-6">
-          <div className="flex items-center justify-between px-2">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary leading-none">
               <Sparkles className="h-6 w-6" />
               Unified Marketplace
             </h2>
-            {isAdmin && (
-              <button 
-                onClick={() => fetchListings(true)} 
-                disabled={isLoading}
-                className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20 bg-primary/5 px-4 py-1.5 border border-primary/10 shadow-sm"
-              >
-                <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Admin Flush
-              </button>
-            )}
+            
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className={cn(
+                        "rounded-full gap-2 font-black uppercase italic text-[10px] tracking-widest flex-1 sm:flex-none h-10 border-primary/20",
+                        isNearYouMode ? "bg-primary text-white border-primary" : "text-primary"
+                    )}
+                    onClick={toggleNearYou}
+                >
+                    <MapPin className="h-4 w-4" /> 
+                    {isNearYouMode ? `In ${userCity}` : "Near You"}
+                </Button>
+
+                {isAdmin && (
+                <button 
+                    onClick={() => fetchListings(true)} 
+                    disabled={isLoading}
+                    className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20 bg-primary/5 px-4 py-2.5 border border-primary/10 shadow-sm"
+                >
+                    <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Admin Flush
+                </button>
+                )}
+            </div>
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -170,9 +176,9 @@ export default function HomeHub() {
               ))}
           </div>
 
-          {!isLoading && listings.length === 0 && !error && (
+          {!isLoading && listings.length === 0 && (
             <div className="py-32 text-center opacity-30 italic font-bold uppercase text-sm tracking-widest bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
-              Market registry silent. No nodes detected.
+              {isNearYouMode ? `No nodes detected in ${userCity}.` : "Market registry silent."}
             </div>
           )}
 

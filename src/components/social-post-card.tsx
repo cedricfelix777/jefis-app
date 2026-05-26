@@ -4,7 +4,20 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Send, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download, Loader2 } from 'lucide-react';
+import { 
+    MessageCircle, 
+    Heart, 
+    Send, 
+    Bookmark, 
+    File as FileIcon, 
+    FileArchive, 
+    FileSpreadsheet, 
+    FileText, 
+    Presentation, 
+    Download, 
+    Loader2,
+    Share2
+} from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, CSSProperties, useMemo } from 'react';
@@ -16,9 +29,15 @@ import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
-import { doc, updateDoc, arrayUnion, arrayRemove, increment } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion, arrayRemove, increment, setDoc, serverTimestamp } from 'firebase/firestore';
 import { LazyVideo } from './lazy-video';
 import { CommentsPanel } from './CommentsPanel';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -31,6 +50,14 @@ const fontSizes: Record<string, string> = {
     'normal': '1rem',
     'big': '1.5rem',
 };
+
+const REACTION_EMOJIS = [
+    { emoji: "❤️", label: "heart" },
+    { emoji: "😂", label: "haha" },
+    { emoji: "😮", label: "wow" },
+    { emoji: "😢", label: "sad" },
+    { emoji: "🔥", label: "fire" }
+];
 
 const getFileIcon = (fileName?: string) => {
     if (!fileName) return <FileIcon className="h-10 w-10 text-muted-foreground" />;
@@ -54,35 +81,50 @@ export function SocialPostCard({ post }: { post: any }) {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
-    const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-social-posts', []);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+    const [isSaved, setIsSaved] = useState(false);
 
     const isLiked = post.likedBy?.includes(user?.uid);
-    const isSaved = savedItems.includes(post.id);
 
-    const handleSaveToggle = (e: React.MouseEvent) => {
+    const handleSaveToggle = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (isSaved) {
-            setSavedItems(savedItems.filter(id => id !== post.id));
-            toast({ title: "Removed from Saved" });
-        } else {
-            setSavedItems([...savedItems, post.id]);
-            toast({ title: "Saved! 🔖" });
+        if (!user || !firestore) return router.push('/login');
+        
+        const saveRef = doc(firestore, 'users', user.uid, 'savedItems', post.id);
+        
+        try {
+            await setDoc(saveRef, {
+                itemId: post.id,
+                type: 'post',
+                savedAt: serverTimestamp(),
+                content: post.content?.substring(0, 100),
+                userName: post.userName
+            });
+            setIsSaved(true);
+            toast({ title: "Saved to Vault! 🔖" });
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Could not save post" });
         }
     }
 
-    const handleLike = async (e?: React.MouseEvent) => {
-        e?.stopPropagation();
+    const handleReaction = async (label: string) => {
         if (!user || !firestore) return router.push('/login');
         const postRef = doc(firestore, 'socialPosts', post.id);
+        
         try {
-            if (isLiked) {
-                await updateDoc(postRef, { likes: increment(-1), likedBy: arrayRemove(user.uid) });
-            } else {
-                await updateDoc(postRef, { likes: increment(1), likedBy: arrayUnion(user.uid) });
-                toast({ title: "Liked! ❤️" });
-            }
+            await updateDoc(postRef, { 
+                likes: increment(1), 
+                likedBy: arrayUnion(user.uid),
+                [`reactions.${label}`]: increment(1)
+            });
+            toast({ title: `Reacted with ${label}! ✨` });
         } catch (error) { console.error(error); }
+    };
+
+    const handleShare = () => {
+        const url = `${window.location.origin}/post/${post.id}`;
+        navigator.clipboard.writeText(url);
+        toast({ title: "Link Copied! 🔗", description: "Share this link in your messages." });
     };
 
     const contentStyle: CSSProperties = {
@@ -129,29 +171,32 @@ export function SocialPostCard({ post }: { post: any }) {
                     {post.mediaType === 'video' && post.mediaUrl && (
                         <LazyVideo src={post.mediaUrl} className="aspect-video w-full rounded-[2rem] shadow-md border" controls playsInline />
                     )}
-                    {post.mediaType === 'file' && post.mediaUrl && post.mediaMetadata && (
-                        <div className="border-2 border-dashed rounded-3xl p-5 flex items-center justify-between gap-4 bg-muted/10">
-                            <div className="flex items-center gap-4 flex-1 min-w-0">
-                                <div className="h-14 w-14 rounded-2xl bg-background flex items-center justify-center shadow-inner">{getFileIcon(post.mediaMetadata.name)}</div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="font-black uppercase italic tracking-tighter text-sm truncate">{post.mediaMetadata.name}</p>
-                                    <span className="text-[10px] font-black uppercase text-primary/60 px-2 py-0.5 rounded-full bg-primary/5">{ (post.mediaMetadata.size / (1024*1024)).toFixed(2) } MB</span>
-                                </div>
-                            </div>
-                            {post.allowDownload !== false && <Button asChild variant="ghost" size="icon" className="rounded-full h-12 w-12 bg-primary/10 text-primary"><a href={post.mediaUrl} download={post.mediaMetadata.name} target="_blank" rel="noopener noreferrer"><Download className="h-6 w-6" /></a></Button>}
-                        </div>
-                    )}
                     {post.caption && <p className="mt-4 text-sm font-medium italic opacity-80">"{post.caption}"</p>}
                 </CardContent>
                 <CardFooter className="flex justify-between items-center px-6 py-4 bg-muted/10">
                     <div className="flex items-center gap-4">
-                        <Button variant="ghost" size="sm" onClick={handleLike} className={cn("rounded-full gap-2", isLiked && "text-red-500 bg-red-50")}>
-                            <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
-                            <span className="font-black text-[10px]">{post.likes || 0}</span>
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className={cn("rounded-full gap-2", isLiked && "text-red-500 bg-red-50")}>
+                                    <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
+                                    <span className="font-black text-[10px]">{post.likes || 0}</span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background shadow-2xl border-none">
+                                {REACTION_EMOJIS.map(r => (
+                                    <button key={r.label} onClick={() => handleReaction(r.label)} className="text-xl hover:scale-125 transition-transform active:scale-90 p-1">
+                                        {r.emoji}
+                                    </button>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
                         <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => setIsCommentsOpen(true)}>
                             <MessageCircle className="h-5 w-5" />
                             <span className="font-black text-[10px]">{post.commentsCount || 0}</span>
+                        </Button>
+                        <Button variant="ghost" size="sm" className="rounded-full h-10 w-10" onClick={handleShare}>
+                            <Share2 className="h-5 w-5" />
                         </Button>
                     </div>
                     <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
