@@ -48,6 +48,9 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const listingTitle = product.title || product.model;
   const sellerName = product.sellerName || product.seller?.displayName || "Merchant";
 
+  // Safe currency display logic
+  const displayCurrency = typeof product.currency === 'string' ? product.currency.toUpperCase() : 'TZS';
+
   return (
     <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 relative bg-card">
         <Link href={`/phones/${product.id}`} className="flex-1 flex flex-col">
@@ -93,7 +96,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
                 <div className="flex items-center justify-between">
                     <p className="text-2xl font-black text-primary tracking-tighter">
-                        {product.currency?.toUpperCase() || 'TZS'} {product.price.toLocaleString()}
+                        {displayCurrency} {product.price?.toLocaleString() || '0'}
                     </p>
                     <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{product.condition}</Badge>
                 </div>
