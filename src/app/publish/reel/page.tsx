@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -11,11 +12,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, Video, Sparkles, X, Camera, Clock, Zap } from 'lucide-react';
+import { ArrowLeft, Loader2, Video, Sparkles, X, Camera, Clock } from 'lucide-react';
 import { VideoEditor } from '@/components/video-editor';
-import { FaceDetection } from '@/components/face-detection';
 import { AudienceSelector, type AudienceType } from '@/components/audience-selector';
 import { estimateUploadTime } from '@/lib/compression';
+
+// Dynamic import for the heavy MediaPipe AR component
+const FaceDetection = dynamic(() => import('@/components/face-detection').then(mod => mod.FaceDetection), {
+  ssr: false,
+  loading: () => (
+    <div className="h-64 flex flex-col items-center justify-center bg-muted/40 rounded-[2.5rem] border-2 border-dashed gap-4">
+      <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+      <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing AR Studio Node...</p>
+    </div>
+  )
+});
 
 export default function PublishReelPage() {
     const { user, firestore } = useFirebase();

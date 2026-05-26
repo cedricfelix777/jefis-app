@@ -1,7 +1,7 @@
 'use client';
 
-import { ReelCard } from "@/components/reel-card";
-import { useFirebase, useMemoFirebase } from "@/firebase";
+import dynamic from 'next/dynamic';
+import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,19 @@ import { useState, useEffect, useRef, useCallback } from "react";
 
 const REELS_PER_PAGE = 3;
 
+// Dynamic import for ReelCard to lazy-load hls.js
+const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex flex-col items-center justify-center bg-black gap-6">
+        <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+    </div>
+  )
+});
+
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
- * Optimized for high-performance with a strict 80% visibility threshold for playback.
+ * Optimized for high-performance with dynamic code splitting and visibility thresholds.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -81,14 +91,13 @@ export default function ReelsPage() {
         const observer = new IntersectionObserver(
             (entries) => {
                 entries.forEach((entry) => {
-                    // Only activate when at least 80% of the video node is visible
                     if (entry.isIntersecting && entry.intersectionRatio >= 0.8) {
                         const id = entry.target.getAttribute('data-reel-id');
                         setActiveReelId(id);
                     }
                 });
             },
-            { threshold: 0.8 } // Corrected to 80% as requested
+            { threshold: 0.8 }
         );
 
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
@@ -116,7 +125,7 @@ export default function ReelsPage() {
             </div>
 
             <div className="absolute top-24 right-4 z-40">
-                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
             </div>

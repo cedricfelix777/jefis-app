@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -7,7 +6,7 @@ import { collection, query, orderBy, serverTimestamp, Timestamp } from 'firebase
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, LayoutList, Calendar, CheckCircle2, Clock, AlertCircle, Search, ArrowUpDown, PieChart as PieIcon, Loader2, Info } from 'lucide-react';
+import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,7 +16,12 @@ import { format, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts';
+import dynamic from 'next/dynamic';
+
+const StrategyAnalytics = dynamic(() => import('@/components/lifestyle/strategy-analytics').then(mod => mod.StrategyAnalytics), {
+    ssr: false,
+    loading: () => <div className="h-48 w-48 rounded-full border-8 border-muted animate-pulse" />
+});
 
 type Strategy = {
     id: string;
@@ -44,12 +48,10 @@ export default function PlansPage() {
     const { user, firestore } = useFirebase();
     const { toast } = useToast();
     
-    // Filters & Sorting
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortBy, setSortBy] = useState('newest');
     
-    // New Plan Form State
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [newPlan, setNewPlan] = useState({
         title: '',
@@ -96,12 +98,6 @@ export default function PlansPage() {
         const approved = plans.filter(p => p.approvalStatus === 'approved').length;
         return { total, completed, inProgress, overdue, approved };
     }, [plans]);
-
-    const chartData = [
-        { name: 'Completed', value: stats.completed, color: '#10b981' },
-        { name: 'In Progress', value: stats.inProgress, color: '#eab308' },
-        { name: 'Overdue', value: stats.overdue, color: '#ef4444' },
-    ].filter(d => d.value > 0);
 
     const handleAddStrategy = () => {
         setStrategies([...strategies, { name: '', description: '', timeline: '', assignedTo: 'Self' }]);
@@ -205,7 +201,6 @@ export default function PlansPage() {
                                             </div>
                                         </div>
                                     ))}
-                                    {strategies.length === 0 && <p className="text-center py-8 text-xs italic opacity-40">No strategies added yet.</p>}
                                 </div>
                             </div>
                         </div>
@@ -216,7 +211,6 @@ export default function PlansPage() {
                 </Dialog>
             </header>
 
-            {/* Summary Dashboard */}
             <div className="grid lg:grid-cols-3 gap-8">
                 <Card className="lg:col-span-2 border-none shadow-2xl bg-gradient-to-br from-primary/10 via-background to-background rounded-[2.5rem] overflow-hidden">
                     <CardHeader className="pb-2">
@@ -225,20 +219,7 @@ export default function PlansPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col md:flex-row items-center justify-between gap-8 p-10">
-                        <div className="h-48 w-48 shrink-0">
-                            {chartData.length > 0 ? (
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <Pie data={chartData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                                            {chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
-                                        </Pie>
-                                        <ChartTooltip />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            ) : (
-                                <div className="h-full w-full rounded-full border-8 border-muted flex items-center justify-center"><LayoutList className="opacity-10 h-12 w-12" /></div>
-                            )}
-                        </div>
+                        <StrategyAnalytics stats={stats} />
                         <div className="flex-1 grid grid-cols-2 gap-6 w-full">
                             <StatBox label="Total Plans" value={stats.total} />
                             <StatBox label="Execution Rate" value={`${stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0}%`} color="text-green-600" />
@@ -260,7 +241,6 @@ export default function PlansPage() {
                 </Card>
             </div>
 
-            {/* Controls & List */}
             <div className="space-y-6">
                 <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
                     <div className="relative flex-1">
@@ -280,15 +260,6 @@ export default function PlansPage() {
                     {filteredPlans.map(plan => (
                         <PlanCard key={plan.id} plan={plan} />
                     ))}
-                    {filteredPlans.length === 0 && (
-                        <div className="col-span-full py-24 text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
-                             <LayoutList className="h-16 w-16 text-muted-foreground mx-auto opacity-20" />
-                             <div className="space-y-2">
-                                <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Plans Found</h3>
-                                <p className="text-sm text-muted-foreground font-medium">Refine your search or create a new strategic goal.</p>
-                             </div>
-                        </div>
-                    )}
                 </div>
             </div>
         </div>
@@ -323,7 +294,7 @@ function PlanCard({ plan }: { plan: Plan }) {
                         </Badge>
                         <StatusBadge status={plan.status} overdue={isOverdue} approval={plan.approvalStatus} />
                     </div>
-                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-tight group-hover:text-primary transition-colors">
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none line-clamp-2 group-hover:text-primary transition-colors">
                         {plan.title}
                     </CardTitle>
                 </CardHeader>

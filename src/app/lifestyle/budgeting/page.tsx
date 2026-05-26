@@ -7,7 +7,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight, TrendingUp, TrendingDown, PieChart as PieIcon, LineChart as LineIcon, ShieldCheck, Globe, Calendar as CalendarDays } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
-import { format, startOfMonth, endOfMonth, startOfDay, isSameDay, startOfISOWeek, endOfISOWeek } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -18,19 +18,18 @@ import { CURRENCIES, RATES_IN_TZS } from '@/lib/filterConfig';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  Legend 
-} from 'recharts';
+import dynamic from 'next/dynamic';
+
+const CHART_COLORS = ['#d9480f', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e', '#06b6d4', '#64748b'];
+
+// Dynamic import for the analytics layer (Recharts)
+const BudgetAnalytics = dynamic(() => import('@/components/lifestyle/budget-analytics').then(mod => mod.BudgetAnalytics), {
+  ssr: false,
+  loading: () => <div className="h-96 flex flex-col items-center justify-center opacity-10 gap-4">
+    <Loader2 className="h-8 w-8 animate-spin" />
+    <p className="text-[10px] font-black uppercase tracking-widest">Compiling Visual Node</p>
+  </div>
+});
 
 type Transaction = {
   id: string;
@@ -44,8 +43,6 @@ type Transaction = {
   subdivision?: 'cashInHand' | 'cashAtBank' | 'assets' | 'other';
   date: any;
 };
-
-const CHART_COLORS = ['#d9480f', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e', '#06b6d4', '#64748b'];
 
 export default function BudgetingPage() {
   const searchParams = useSearchParams();
@@ -328,30 +325,7 @@ export default function BudgetingPage() {
               </div>
           </div>
 
-          <Tabs defaultValue="trends" className="w-full">
-              <TabsList className="flex h-14 bg-muted/50 p-1 rounded-[1.5rem] border-none shadow-inner mb-8 max-w-md">
-                  <TabsTrigger value="trends" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                      <LineIcon className="h-3.5 w-3.5" /> Trend Lines
-                  </TabsTrigger>
-                  <TabsTrigger value="proportions" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                      <PieIcon className="h-3.5 w-3.5" /> Category Split
-                  </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="trends" className="space-y-8 animate-in slide-in-from-bottom-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <TrendCard title="Daily Inflow vs Outflow" data={analyticsData?.dailyTrends || []} currency={displayCurrency} />
-                      <TrendCard title="Monthly Ecosystem Growth" data={analyticsData?.monthlyTrends || []} currency={displayCurrency} />
-                  </div>
-              </TabsContent>
-
-              <TabsContent value="proportions" className="space-y-8 animate-in slide-in-from-bottom-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <ProportionCard title="Income Proportions" data={analyticsData?.incomePie || []} currency={displayCurrency} colors={CHART_COLORS} variant="income" />
-                      <ProportionCard title="Expenditure Breakdown" data={analyticsData?.expensePie || []} currency={displayCurrency} colors={CHART_COLORS} variant="expense" />
-                  </div>
-              </TabsContent>
-          </Tabs>
+          <BudgetAnalytics data={analyticsData} currency={displayCurrency} colors={CHART_COLORS} />
       </section>
 
       <Card className="shadow-2xl border-none rounded-[3rem] overflow-hidden bg-card">
@@ -420,114 +394,4 @@ function StatusMetric({ label, val, currency }: any) {
       </span>
     </div>
   );
-}
-
-function TrendCard({ title, data, currency }: any) {
-  return (
-    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
-      <CardHeader className="bg-primary/5 p-6 border-b">
-        <CardTitle className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
-          <Activity className="h-4 w-4" /> {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="p-6">
-        <div className="h-[300px] w-full overflow-x-auto pb-4 custom-scrollbar">
-          <div className="min-w-[600px] h-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
-                <Tooltip content={<CustomTooltip currency={currency} />} />
-                <Legend verticalAlign="top" height={36} iconType="circle" />
-                <Line type="monotone" dataKey="income" name="Inflow" stroke="#10b981" strokeWidth={4} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} />
-                <Line type="monotone" dataKey="expense" name="Outflow" stroke="#ef4444" strokeWidth={4} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ProportionCard({ title, data, currency, colors, variant }: any) {
-  const total = data.reduce((s: number, d: any) => s + d.value, 0);
-  const bgColor = variant === 'income' ? 'bg-green-50' : 'bg-red-50';
-  const textColor = variant === 'income' ? 'text-green-700' : 'text-red-700';
-
-  return (
-    <Card className="rounded-[2.5rem] border-none shadow-xl bg-card overflow-hidden">
-      <CardHeader className={cn(bgColor, "p-6 border-b")}>
-        <CardTitle className={cn(textColor, "text-sm font-black uppercase tracking-widest flex items-center gap-2")}>
-          <TrendingUp className="h-4 w-4" /> {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="p-8 flex flex-col md:flex-row items-center gap-8">
-        <div className="h-64 w-64 shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={data} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                {data.map((_: any, index: number) => <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />)}
-              </Pie>
-              <Tooltip content={<CustomPieTooltip currency={currency} />} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="flex-1 space-y-3 w-full">
-          {data.map((entry: any, index: number) => (
-            <div key={index} className="flex items-center justify-between text-xs font-bold border-b border-dashed pb-2">
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
-                <span className="truncate max-w-[120px]">{entry.name}</span>
-              </div>
-              <div className="text-right">
-                <span className={cn(variant === 'income' ? 'text-green-600' : 'text-red-600', "mr-2")}>{entry.percentage}%</span>
-                <span className="opacity-40">{new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(entry.value)}</span>
-              </div>
-            </div>
-          ))}
-          {data.length === 0 && <p className="text-center py-10 opacity-20 italic">No proportional data detected.</p>}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function CustomTooltip({ active, payload, label, currency }: any) {
-    if (active && payload && payload.length) {
-        return (
-            <div className="bg-background/95 backdrop-blur-md border rounded-xl p-3 shadow-2xl">
-                <p className="text-[10px] font-black uppercase opacity-60 mb-2 border-b pb-1">{label}</p>
-                {payload.map((p: any, i: number) => (
-                    <div key={i} className="flex items-center justify-between gap-4 py-0.5">
-                        <div className="flex items-center gap-1.5">
-                            <div className="h-2 w-2 rounded-full" style={{ backgroundColor: p.stroke }} />
-                            <span className="text-[10px] font-bold uppercase">{p.name}</span>
-                        </div>
-                        <span className="font-mono text-[10px] font-black" style={{ color: p.stroke }}>
-                            {new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0 }).format(p.value)}
-                        </span>
-                    </div>
-                ))}
-            </div>
-        );
-    }
-    return null;
-}
-
-function CustomPieTooltip({ active, payload, currency }: any) {
-    if (active && payload && payload.length) {
-        const p = payload[0];
-        return (
-            <div className="bg-background/95 backdrop-blur-md border rounded-xl p-3 shadow-2xl">
-                <p className="text-[10px] font-black uppercase opacity-60 mb-1">{p.name}</p>
-                <div className="flex items-center gap-3">
-                    <span className="font-black text-sm">{new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0 }).format(p.value)}</span>
-                    <Badge className="h-5 px-2 text-[8px] bg-primary">{p.payload.percentage}%</Badge>
-                </div>
-            </div>
-        );
-    }
-    return null;
 }
