@@ -1,77 +1,57 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Video, PlusCircle, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * Manages visibility and transparency based on the active ecosystem coordinate.
+ * Manages visibility and unread badges based on ecosystem coordinates.
  */
-
-const BOTTOM_NAV_CONFIG = {
-  SHOW: ['/', '/reels', '/socialize', '/publish', '/messages', '/gaming', '/feeds'],
-  SEMI_TRANSPARENT: ['/reels'],
-  HIDE: [
-    '/publish/item', 
-    '/publish/reel', 
-    '/publish/post', 
-    '/publish/phone',
-    '/publish/car',
-    '/publish/pc',
-    '/publish/gadget',
-    '/publish/clothes',
-    '/publish/shoes',
-    '/publish/appliance',
-    '/publish/furniture',
-    '/publish/hardware',
-    '/publish/service',
-    '/publish/construction',
-    '/publish/consulting',
-    '/publish/decorative',
-    '/publish/stays-eats',
-    '/publish/event',
-    '/publish/story',
-    '/messages/', 
-    '/gaming/', 
-    '/profile/', 
-    '/onboarding/'
-  ],
-};
 
 const navItems = [
   { href: '/', icon: Home, label: 'Home' },
   { href: '/reels', icon: Video, label: 'Reels' },
   { href: '/publish', icon: PlusCircle, label: 'Publish', isCenter: true },
   { href: '/socialize', icon: Users, label: 'Socialize' },
-  { href: '/messages', icon: MessagesSquare, label: 'Messages' },
+  { href: '/messages', icon: MessagesSquare, label: 'Messages', badge: true },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { user, firestore } = useFirebase();
 
-  // 1. Check Hide Conditions (Starts With)
-  const shouldHide = BOTTOM_NAV_CONFIG.HIDE.some(p => pathname.startsWith(p) && pathname !== p.replace('/', ''));
-  // Special check for dynamic subroutes like /messages/[id]
+  // Aggregate unread counts across all active conversation nodes
+  const unreadQuery = useMemoFirebase(() => {
+      if (!user || !firestore) return null;
+      return query(
+          collection(firestore, 'chats'),
+          where('participants', 'array-contains', user.uid),
+          where('unreadCount', '>', 0)
+      );
+  }, [user, firestore]);
+
+  const { data: unreadChats } = useCollection(unreadQuery);
+  const totalUnread = useMemo(() => {
+      if (!unreadChats) return 0;
+      return unreadChats.length; // Count conversations with unread messages
+  }, [unreadChats]);
+
+  // Hide on deep routes (e.g. chat threads, specific listings)
   const isDeepRoute = pathname.split('/').length > 2;
-  const forceHide = BOTTOM_NAV_CONFIG.HIDE.some(p => p.endsWith('/') && pathname.startsWith(p));
+  const hidePaths = ['/onboarding', '/login', '/signup', '/messages/'];
+  const shouldHide = isDeepRoute || hidePaths.some(p => pathname.startsWith(p));
 
-  if (shouldHide || forceHide) return null;
-
-  // 2. Resolve Transparency
-  const isSemiTransparent = BOTTOM_NAV_CONFIG.SEMI_TRANSPARENT.includes(pathname);
+  if (shouldHide) return null;
 
   return (
     <footer 
       id="bottom-nav-bar" 
-      className={cn(
-        "fixed bottom-0 z-[100] w-full border-t transition-all duration-500",
-        isSemiTransparent 
-          ? "bg-background/70 backdrop-blur-md border-white/5" 
-          : "bg-background/95 backdrop-blur-md shadow-[0_-5px_15px_rgba(0,0,0,0.05)] border-border"
-      )}
+      className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md shadow-[0_-5px_15px_rgba(0,0,0,0.05)] border-border"
     >
       <div className="container flex h-16 items-center justify-around">
         {navItems.map((item) => {
@@ -92,7 +72,7 @@ export function BottomNav() {
           }
 
           return (
-            <Link href={item.href} key={item.href} className="min-w-[44px] min-h-[44px] flex items-center justify-center">
+            <Link href={item.href} key={item.href} className="relative min-w-[44px] min-h-[44px] flex items-center justify-center">
               <div className={cn(
                 'flex flex-col items-center justify-center gap-0.5 transition-all duration-300',
                 isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary/70'
@@ -102,6 +82,11 @@ export function BottomNav() {
                   {item.label}
                 </span>
               </div>
+              {item.badge && totalUnread > 0 && (
+                  <div className="absolute top-1 right-2 h-4 w-4 rounded-full bg-primary flex items-center justify-center border-2 border-background animate-in zoom-in">
+                      <span className="text-[8px] font-black text-white">{totalUnread}</span>
+                  </div>
+              )}
             </Link>
           );
         })}

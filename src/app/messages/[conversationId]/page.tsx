@@ -8,7 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, arrayRemove, setDoc } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, arrayRemove, setDoc, increment } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { 
     ArrowLeft, 
@@ -16,16 +16,16 @@ import {
     Search, 
     EllipsisVertical,
     Plus,
-    MapPin,
-    ImageIcon,
-    FileText,
-    Mic,
     X,
     Flag,
     Settings2,
     Zap,
     Loader2,
-    Settings
+    Settings,
+    Smile,
+    Reply,
+    CheckCheck,
+    Check
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -35,14 +35,12 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     DropdownMenuSeparator,
-    DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import {
     Sheet,
     SheetContent,
     SheetHeader,
     SheetTitle,
-    SheetDescription,
 } from "@/components/ui/sheet";
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -56,6 +54,13 @@ type Message = {
     text?: string;
     senderId: string;
     timestamp: any;
+    status?: 'sent' | 'read';
+    replyTo?: {
+        id: string;
+        text: string;
+        userName: string;
+    };
+    reactions?: Record<string, number>;
 };
 
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
@@ -69,10 +74,10 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [messageText, setMessageText] = useState('');
     const [isSearching, setIsSearching] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [showQuickReplies, setShowQuickReplies] = useState(false);
     const [isReportOpen, setIsReportOpen] = useState(false);
+    const [replyingTo, setReplyingTo] = useState<Message | null>(null);
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const autoReplySentRef = useRef<string | null>(null);
@@ -99,6 +104,17 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         if (!searchQuery.trim()) return allMessages || [];
         return allMessages?.filter(m => m.text?.toLowerCase().includes(searchQuery.toLowerCase())) || [];
     }, [allMessages, searchQuery]);
+
+    // Update read status for incoming messages
+    useEffect(() => {
+        if (!firestore || !conversationId || !allMessages || !currentUser) return;
+        
+        const lastMsg = allMessages[allMessages.length - 1];
+        if (lastMsg && lastMsg.senderId !== currentUser.uid && lastMsg.status !== 'read') {
+            const batch = updateDoc(doc(firestore, 'chats', conversationId, 'messages', lastMsg.id), { status: 'read' });
+            updateDoc(doc(firestore, 'chats', conversationId), { unreadCount: 0 });
+        }
+    }, [allMessages, conversationId, currentUser, firestore]);
 
     useEffect(() => {
         if (scrollAreaRef.current) {
@@ -131,23 +147,41 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         const text = payload.text || '';
         
         try {
-            await addDocumentNonBlocking(msgRef, {
+            const newMsg = {
                 ...payload,
                 senderId: currentUser.uid,
                 timestamp: serverTimestamp(),
-            });
+                status: 'sent',
+                replyTo: replyingTo ? {
+                    id: replyingTo.id,
+                    text: replyingTo.text?.substring(0, 50) || 'Media',
+                    userName: replyingTo.senderId === myId ? 'You' : (otherParticipant?.displayName || 'Member')
+                } : null
+            };
+
+            await addDocumentNonBlocking(msgRef, newMsg);
 
             await updateDoc(doc(firestore, 'chats', conversationId), {
                 lastMessage: text,
                 lastMessageSender: currentUser.uid,
-                lastMessageTimestamp: serverTimestamp()
+                lastMessageTimestamp: serverTimestamp(),
+                unreadCount: increment(1)
             });
 
             setMessageText('');
+            setReplyingTo(null);
             setShowQuickReplies(false);
         } catch (e) {
             toast({ variant: 'destructive', title: "Signal Cut", description: "Failed to broadcast message." });
         }
+    };
+
+    const handleReaction = async (messageId: string, emoji: string) => {
+        if (!firestore || !conversationId) return;
+        const msgRef = doc(firestore, 'chats', conversationId, 'messages', messageId);
+        await updateDoc(msgRef, {
+            [`reactions.${emoji}`]: increment(1)
+        });
     };
 
     const handleToggleAutoReply = async (enabled: boolean) => {
@@ -165,7 +199,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
     return (
         <div className={cn("fixed inset-x-0 bottom-0 top-16 container max-w-2xl mx-auto p-0 flex flex-col z-0", currentTheme.container)}>
-            <header className={cn("flex items-center gap-4 py-4 sticky top-0 z-50 px-4", currentTheme.header)}>
+            <header className={cn("flex items-center gap-4 py-4 sticky top-0 z-50 px-4 shadow-sm", currentTheme.header)}>
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full shrink-0"><ArrowLeft className={currentTheme.textMain}/></Button>
                 <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
                     <h2 className={cn("font-bold text-lg truncate leading-tight", currentTheme.textMain)}>
@@ -207,21 +241,84 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             <ScrollArea className="flex-1 relative" ref={scrollAreaRef}>
                 <div className="space-y-6 p-6 pb-12">
                     {filteredMessages.map(msg => (
-                        <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
-                            <div className={cn("rounded-[1.5rem] p-4 text-sm max-w-[85%] shadow-sm relative", 
-                                msg.senderId === myId ? cn(currentTheme.bubbleMe, "rounded-tr-none") : cn(currentTheme.bubbleThem, "rounded-tl-none"))}>
-                                <p className="leading-relaxed whitespace-pre-wrap font-medium">{msg.text}</p>
-                                <span className="text-[8px] font-black uppercase opacity-60 flex justify-end mt-2">
-                                    {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
-                                </span>
+                        <div key={msg.id} className={cn("flex flex-col gap-1 group", msg.senderId === myId ? "items-end" : "items-start")}>
+                            <div className="flex items-end gap-2 max-w-[85%]">
+                                {msg.senderId !== myId && (
+                                    <Avatar className="h-6 w-6">
+                                        <AvatarImage src={otherParticipant?.profilePictureUrl} />
+                                        <AvatarFallback>{otherParticipant?.displayName?.[0]}</AvatarFallback>
+                                    </Avatar>
+                                )}
+                                <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm relative", 
+                                    msg.senderId === myId ? cn(currentTheme.bubbleMe, "rounded-tr-none") : cn(currentTheme.bubbleThem, "rounded-tl-none"))}>
+                                    {msg.replyTo && (
+                                        <div className="mb-2 p-2 rounded-xl bg-black/5 border-l-4 border-primary text-[10px] italic">
+                                            <p className="font-bold uppercase not-italic opacity-60 mb-0.5">{msg.replyTo.userName}</p>
+                                            <p className="line-clamp-1">"{msg.replyTo.text}"</p>
+                                        </div>
+                                    )}
+                                    <p className="leading-relaxed whitespace-pre-wrap font-medium">{msg.text}</p>
+                                    <div className="flex items-center justify-end gap-1.5 mt-2 opacity-60">
+                                        <span className="text-[8px] font-black uppercase">
+                                            {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
+                                        </span>
+                                        {msg.senderId === myId && (
+                                            msg.status === 'read' ? <CheckCheck className="h-3 w-3 text-blue-400" /> : <Check className="h-3 w-3" />
+                                        )}
+                                    </div>
+
+                                    {/* Reactions Display */}
+                                    {msg.reactions && (
+                                        <div className="absolute -bottom-2 -left-1 flex -space-x-1">
+                                            {Object.entries(msg.reactions).map(([emoji, count]) => (
+                                                <div key={emoji} className="bg-background rounded-full px-1.5 py-0.5 border shadow-sm text-[10px] flex items-center gap-1">
+                                                    <span>{emoji}</span>
+                                                    {count > 1 && <span className="font-bold">{count}</span>}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <div className="opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-1">
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => setReplyingTo(msg)}>
+                                        <Reply className="h-4 w-4" />
+                                    </Button>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><Smile className="h-4 w-4" /></Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent side="right" className="flex gap-1 p-1 rounded-full bg-background border shadow-xl">
+                                            {["👍", "❤️", "😂", "😮", "🔥"].map(emoji => (
+                                                <DropdownMenuItem key={emoji} className="p-1 rounded-full cursor-pointer hover:bg-muted" onClick={() => handleReaction(msg.id, emoji)}>
+                                                    {emoji}
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
                             </div>
                         </div>
                     ))}
                 </div>
             </ScrollArea>
 
-            <footer className={cn("border-t bg-background/95 backdrop-blur-md z-50 pb-8", currentTheme.header)}>
+            <footer className={cn("border-t bg-background/95 backdrop-blur-md z-50 pb-8 transition-all", currentTheme.header)}>
+                {replyingTo && (
+                    <div className="p-3 bg-muted/50 border-b flex items-center justify-between animate-in slide-in-from-bottom-2">
+                        <div className="flex items-center gap-3">
+                            <Reply className="h-4 w-4 text-primary" />
+                            <div className="text-[10px]">
+                                <p className="font-black uppercase opacity-40">Replying to {replyingTo.senderId === myId ? 'You' : otherParticipant?.displayName}</p>
+                                <p className="line-clamp-1 italic">"{replyingTo.text}"</p>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReplyingTo(null)}><X className="h-3 w-3"/></Button>
+                    </div>
+                )}
+                
                 <QuickReplyChips isVisible={showQuickReplies} onSelect={(text) => handleSend({ text })} />
+                
                 <div className="p-4">
                     <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ text: messageText }); }} className="flex items-center gap-2 max-w-3xl mx-auto">
                         <Button type="button" variant="ghost" size="icon" onClick={() => setIsPlusMenuOpen(!isPlusMenuOpen)} className="rounded-full h-11 w-11 shrink-0 bg-muted/50"><Plus className={currentTheme.textMain} /></Button>
