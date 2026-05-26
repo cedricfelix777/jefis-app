@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState, useRef } from 'react';
@@ -25,7 +26,9 @@ import {
     Users, 
     Video, 
     LayoutGrid,
-    BookOpen
+    BookOpen,
+    Briefcase,
+    Building
 } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import { SocialPostCard } from '@/components/social-post-card';
@@ -58,7 +61,6 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
 
     const isOwner = currentUser?.uid === userId;
 
-    // Stories Query
     const storiesRef = useMemoFirebase(() => (firestore && userId ? collection(firestore, 'users', userId, 'stories') : null), [firestore, userId]);
     const activeStoriesQuery = useMemoFirebase(() => {
         if (!storiesRef) return null;
@@ -81,7 +83,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
 
     const profile = useMemo(() => ({
         id: userId,
-        displayName: userProfile?.displayName || dbSeller?.displayName || 'Merchant',
+        displayName: userProfile?.displayName || dbSeller?.displayName || 'Member',
         avatarUrl: userProfile?.profilePictureUrl || dbSeller?.avatarUrl,
         verifiedStatus: dbSeller?.verifiedStatus || false,
         rating: dbSeller?.averageRating || 0,
@@ -92,27 +94,24 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
         hobbies: userProfile?.hobbies || '',
         other_contacts: userProfile?.other_contacts || '',
         bio: userProfile?.bio_snippet || '',
+        profession: userProfile?.profession || '',
+        workplace: userProfile?.workplace || '',
+        workCity: userProfile?.workCity || '',
         vibeStatus: userProfile?.vibeStatus || '',
         emoji_status: userProfile?.emoji_status || '🌿'
     }), [userId, userProfile, dbSeller]);
 
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        return query(collection(firestore, 'phoneListings'), where('userId', '==', userId), orderBy('postedAt', 'desc'));
+        return query(collection(firestore, 'listings'), where('userId', '==', userId), orderBy('createdAt', 'desc'));
     }, [firestore, userId]);
-    const { data: listings, isLoading: areListingsLoading } = useCollection<Product>(listingsQuery);
+    const { data: listings, isLoading: areListingsLoading } = useCollection<any>(listingsQuery);
 
     const socialQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
         return query(collection(firestore, 'socialPosts'), where('userId', '==', userId), orderBy('createdAt', 'desc'));
     }, [firestore, userId]);
     const { data: socialPosts } = useCollection<any>(socialQuery);
-
-    const reelsQuery = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return query(collection(firestore, 'reels'), where('userId', '==', userId), orderBy('createdAt', 'desc'));
-    }, [firestore, userId]);
-    const { data: reels } = useCollection<any>(reelsQuery);
 
     const reviewsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
@@ -179,15 +178,18 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                                 <h1 className="text-5xl font-black italic uppercase tracking-tighter">{profile.displayName}</h1>
                                 {isOwner && <Sparkles className="h-5 w-5 text-primary animate-pulse" />}
                             </div>
-                            <div className="flex items-center justify-center md:justify-start gap-2">
-                                <VerificationBadge status={profile.verifiedStatus} isLarge />
-                                <Badge variant="outline" className="rounded-full gap-1 border-primary/20">
-                                    <MapPin className="h-3 w-3" /> {profile.city}
-                                </Badge>
-                                {profile.vibeStatus && (
-                                    <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-[10px] font-black uppercase italic flex items-center gap-1.5">
-                                        <span>{profile.emoji_status}</span>
-                                        <span>{profile.vibeStatus}</span>
+                            <div className="flex flex-col md:flex-row md:items-center gap-3">
+                                <div className="flex items-center justify-center md:justify-start gap-2">
+                                    <VerificationBadge status={profile.verifiedStatus} isLarge />
+                                    <Badge variant="outline" className="rounded-full gap-1 border-primary/20">
+                                        <MapPin className="h-3 w-3" /> {profile.city}
+                                    </Badge>
+                                </div>
+                                {profile.profession && (
+                                    <div className="flex items-center justify-center md:justify-start gap-2 text-[10px] font-black uppercase tracking-widest text-primary/60">
+                                        <Briefcase className="h-3 w-3" /> {profile.profession} 
+                                        {profile.workplace && <><span className="opacity-40">at</span> {profile.workplace}</>}
+                                        {profile.workCity && <><span className="opacity-40">,</span> {profile.workCity}</>}
                                     </div>
                                 )}
                             </div>
@@ -208,33 +210,11 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                 </CardHeader>
             </Card>
 
-            {/* Active Stories Grid */}
-            {activeStories && activeStories.length > 0 && (
-                <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary ml-4 flex items-center gap-2">
-                        <BookOpen className="h-3 w-3" /> Active Moments
-                    </h3>
-                    <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4 px-2">
-                        {activeStories.map(story => (
-                            <button 
-                                key={story.id} 
-                                onClick={() => setSelectedStory(story)}
-                                className="aspect-[3/4] relative rounded-2xl overflow-hidden border-2 border-primary/20 shadow-md group transition-all hover:scale-105 active:scale-95"
-                            >
-                                <Image src={story.mediaUrl} alt="" fill className="object-cover" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                                {story.mediaType === 'video' && <div className="absolute top-1 right-1"><Video className="h-3 w-3 text-white shadow-sm" /></div>}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            )}
-
+            {/* Rest of the profile page... */}
             <Tabs defaultValue="listings" className="w-full">
                 <TabsList className="flex h-14 bg-muted/50 p-1 rounded-full w-full max-w-2xl mx-auto mb-12">
                     <TabsTrigger value="listings" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><ShoppingBag className="h-4 w-4" /> Listings ({listings?.length || 0})</TabsTrigger>
                     <TabsTrigger value="social" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><LayoutGrid className="h-4 w-4" /> Social ({socialPosts?.length || 0})</TabsTrigger>
-                    <TabsTrigger value="reels" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><Video className="h-4 w-4" /> Reels ({reels?.length || 0})</TabsTrigger>
                     <TabsTrigger value="reviews" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><Star className="h-4 w-4" /> Reviews ({reviews?.length || 0})</TabsTrigger>
                 </TabsList>
                 
@@ -248,16 +228,6 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                     {(!socialPosts || socialPosts.length === 0) && <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed italic opacity-30 font-bold uppercase text-sm tracking-widest">No socializing posts shared.</div>}
                 </TabsContent>
 
-                <TabsContent value="reels" className="grid grid-cols-2 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4">
-                    {reels?.map(reel => (
-                        <div key={reel.id} className="aspect-[9/16] rounded-3xl overflow-hidden bg-black relative group shadow-lg">
-                            <video src={reel.videoUrl} className="h-full w-full object-cover opacity-80" />
-                            <Button variant="ghost" size="icon" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push('/reels')}><Video className="h-6 w-6 text-white" /></Button>
-                        </div>
-                    ))}
-                    {(!reels || reels.length === 0) && <div className="col-span-full py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed italic opacity-30 font-bold uppercase text-sm tracking-widest">No immersive reels published.</div>}
-                </TabsContent>
-
                 <TabsContent value="reviews" className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                     {reviews?.map(r => (
                         <Card key={r.id} className="rounded-3xl border-none shadow-lg bg-card p-8">
@@ -269,7 +239,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                                         <div className="flex gap-0.5">{[...Array(5)].map((_, i) => <Star key={i} className={cn("h-3 w-3", i < r.rating ? "fill-yellow-500 text-yellow-500" : "text-muted opacity-20")} />)}</div>
                                     </div>
                                 </div>
-                                <span className="text-[10px] font-black uppercase opacity-30"><RelativeTime date={r.timestamp?.toDate ? r.timestamp.toDate() : new Date()} /></span>
+                                <span className="text-[10px] font-black uppercase opacity-30"><RelativeTime date={r.timestamp} /></span>
                             </div>
                             <p className="text-sm font-medium italic opacity-80">"{r.text}"</p>
                         </Card>
@@ -279,11 +249,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
             </Tabs>
 
             {selectedStory && (
-                <StoryViewer 
-                    story={selectedStory} 
-                    onClose={() => setSelectedStory(null)} 
-                    currentUserId={currentUser?.uid || ''} 
-                />
+                <StoryViewer story={selectedStory} onClose={() => setSelectedStory(null)} currentUserId={currentUser?.uid || ''} />
             )}
         </div>
     );

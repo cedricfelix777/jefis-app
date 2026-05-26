@@ -12,7 +12,10 @@
         "city": { "type": "string" },
         "hobbies": { "type": "string" },
         "bio_snippet": { "type": "string" },
-        "is_private": { "type": "boolean" }
+        "is_private": { "type": "boolean" },
+        "profession": { "type": "string", "description": "Member's primary occupation" },
+        "workplace": { "type": "string", "description": "Name of work or study institution" },
+        "workCity": { "type": "string", "description": "City of work or study" }
       }
     },
     "BusinessGroup": {
