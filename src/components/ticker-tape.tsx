@@ -1,4 +1,3 @@
-
 'use client';
 
 import { cn } from "@/lib/utils";
@@ -10,6 +9,10 @@ interface TickerTapeProps {
   variant?: 'primary' | 'secondary' | 'accent' | 'destructive';
 }
 
+/**
+ * @fileOverview High-Fidelity Ticker Tape.
+ * Optimized with will-change: transform to minimize repaints.
+ */
 export function TickerTape({ items, className, variant = 'primary' }: TickerTapeProps) {
   if (!items || items.length === 0) return null;
 
@@ -31,7 +34,7 @@ export function TickerTape({ items, className, variant = 'primary' }: TickerTape
         <span className="uppercase tracking-tighter text-xs">Alerts</span>
       </div>
       <div className="flex-1 overflow-hidden relative">
-        <div className="inline-block animate-marquee group-hover:[animation-play-state:paused]">
+        <div className="inline-block animate-marquee group-hover:[animation-play-state:paused] will-change-transform">
           <div className="flex items-center">
             {items.map((item, i) => (
               <span key={i} className="mx-12 font-medium text-sm flex items-center">

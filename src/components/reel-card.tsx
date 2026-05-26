@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -50,6 +49,10 @@ interface ReelCardProps {
     isActive?: boolean;
 }
 
+/**
+ * @fileOverview High-Fidelity Reel Node.
+ * Hardened to only load video source when active, preventing bandwidth exhaustion.
+ */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
@@ -86,6 +89,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!video || !isActive) return;
         const videoSrc = reel.hlsUrl || reel.videoUrl;
         
+        // Use standard video loading if HLS isn't explicitly provided or supported
         if (Hls.isSupported() && videoSrc?.includes('.m3u8')) {
             const hls = new Hls({ autoStartLoad: true, capLevelToPlayerSize: true });
             hlsRef.current = hls;
@@ -98,6 +102,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 }).catch(() => {});
             });
         } else {
+            // Lazy set src only when active
             video.src = videoSrc;
             video.play().then(() => { 
                 setIsPlaying(true); 
@@ -107,12 +112,18 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     };
 
     useEffect(() => {
-        if (isActive) initHls();
-        else {
-            if (videoRef.current) videoRef.current.pause();
+        if (isActive) {
+            initHls();
+        } else {
+            if (videoRef.current) {
+                videoRef.current.pause();
+                videoRef.current.src = ""; // Flush source to free memory
+            }
             setIsPlaying(false);
         }
-        return () => { if (hlsRef.current) hlsRef.current.destroy(); };
+        return () => { 
+            if (hlsRef.current) hlsRef.current.destroy(); 
+        };
     }, [isActive, reel.hlsUrl, reel.videoUrl]);
 
     // Speed Control Effect
@@ -167,6 +178,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 loop 
                 muted={isMuted} 
                 playsInline 
+                loading="lazy"
                 onClick={() => setIsPlaying(!isPlaying)} 
             />
             
@@ -183,7 +195,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 </div>
                 <p className="text-white text-sm font-medium drop-shadow-md line-clamp-2">"{reel.title || 'Broadcast moment'}"</p>
                 
-                {/* Chapters / Timestamps Parsing placeholder */}
                 {reel.description?.includes(':') && (
                     <div className="flex gap-2 pointer-events-auto">
                          <Badge variant="secondary" className="bg-white/20 text-white border-none text-[8px] font-black uppercase">
@@ -195,7 +206,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
             {/* Sidebar Actions */}
             <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
-                {/* Reactions */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <div className="flex flex-col items-center gap-1 cursor-pointer">
@@ -214,7 +224,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </DropdownMenuContent>
                 </DropdownMenu>
 
-                {/* Speed Control */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">

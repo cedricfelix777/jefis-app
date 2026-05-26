@@ -23,8 +23,8 @@ import { PersonalisationFlow } from '@/components/onboarding/PersonalisationFlow
 import { FloatingButtons } from '@/components/ui/floating-buttons';
 import { InteractionListener } from '@/components/interaction-listener';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
+import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 import { Suspense } from 'react';
-import Image from 'next/image';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -90,24 +90,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-function GlobalLoadingFallback() {
-  return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-[9999]">
-      <div className="relative animate-in zoom-in duration-500 flex flex-col items-center gap-6">
-          <div className="relative h-24 w-24 rounded-full overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse bg-background">
-            <Image src="/logo.png" alt="Jefis" fill className="object-cover" priority />
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary">Jefis</h2>
-            <div className="h-1 w-24 bg-muted rounded-full overflow-hidden">
-                <div className="h-full bg-primary animate-progress-indefinite" />
-            </div>
-          </div>
-      </div>
-    </div>
-  );
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -142,41 +124,43 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            <GlobalErrorBoundary>
-              <ShortcutProvider>
-                <ComplianceProvider>
-                  <ServiceWorkerRegistrar />
-                  <CallProvider />
-                  <LoginAlert />
-                  <InteractionListener />
-                  {!skipOnboarding && (
-                    <>
-                      <PermissionsFlow />
-                      <FeatureTour />
-                      <PersonalisationFlow />
-                    </>
-                  )}
-                  <div className="relative flex min-h-screen flex-col overflow-hidden">
-                    <TopBar />
-                    <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
-                      <CategoryNav />
-                      <SubCategoryNav />
+            <AuthLoadingBarrier>
+              <GlobalErrorBoundary>
+                <ShortcutProvider>
+                  <ComplianceProvider>
+                    <ServiceWorkerRegistrar />
+                    <CallProvider />
+                    <LoginAlert />
+                    <InteractionListener />
+                    {!skipOnboarding && (
+                      <>
+                        <PermissionsFlow />
+                        <FeatureTour />
+                        <PersonalisationFlow />
+                      </>
+                    )}
+                    <div className="relative flex min-h-screen flex-col overflow-hidden">
+                      <TopBar />
+                      <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
+                        <CategoryNav />
+                        <SubCategoryNav />
+                      </div>
+                      <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
+                        <SwipeWrapper>
+                          <Suspense fallback={<SkeletonLoader count={4} />}>
+                            {children}
+                          </Suspense>
+                        </SwipeWrapper>
+                      </main>
+                      <FloatingButtons />
+                      <BottomNav />
                     </div>
-                    <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
-                      <SwipeWrapper>
-                        <Suspense fallback={<SkeletonLoader count={4} />}>
-                          {children}
-                        </Suspense>
-                      </SwipeWrapper>
-                    </main>
-                    <FloatingButtons />
-                    <BottomNav />
-                  </div>
-                  <Toaster />
-                  <HotToaster position="top-center" reverseOrder={false} />
-                </ComplianceProvider>
-              </ShortcutProvider>
-            </GlobalErrorBoundary>
+                    <Toaster />
+                    <HotToaster position="top-center" reverseOrder={false} />
+                  </ComplianceProvider>
+                </ShortcutProvider>
+              </GlobalErrorBoundary>
+            </AuthLoadingBarrier>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
