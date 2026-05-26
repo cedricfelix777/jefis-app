@@ -59,11 +59,6 @@ const INTERESTS = [
 ];
 
 export function PersonalisationFlow() {
-  // Temporary Bypass for development/pre-auth phase - Moved to top to prevent hook/module instantiation
-  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
-    return null;
-  }
-
   const { user, firestore, storage } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
@@ -96,6 +91,11 @@ export function PersonalisationFlow() {
     if (user?.displayName) setDisplayName(user.displayName);
     if (user?.photoURL) setPhotoURL(user.photoURL);
   }, [user]);
+
+  // Check bypass at the very start of the function body
+  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+    return null;
+  }
 
   if (!isMounted || isChecking || record?.personalisationComplete) {
     return null;
@@ -275,7 +275,7 @@ export function PersonalisationFlow() {
                       className={cn(
                         "flex items-center gap-3 p-4 rounded-2xl border-2 transition-all text-left group",
                         selectedInterests.includes(interest.id) 
-                          ? "bg-primary/5 border-primary shadow-md" 
+                          ? "bg-primary/5 border-primary shadow-sm" 
                           : "bg-muted/10 border-transparent hover:border-primary/20"
                       )}
                     >

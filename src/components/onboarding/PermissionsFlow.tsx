@@ -17,11 +17,6 @@ const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_KEY;
  * Appears once per user to establish communication, hardware, and location nodes.
  */
 export function PermissionsFlow() {
-  // Temporary Bypass for development/pre-auth phase - Moved to top to prevent hook/module instantiation
-  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
-    return null;
-  }
-
   const { user, firestore, firebaseApp } = useFirebase();
   const [step, setStep] = useState(1);
   const [isFinishing, setIsFinishing] = useState(false);
@@ -38,6 +33,11 @@ export function PermissionsFlow() {
   }, [user, firestore]);
 
   const { data: record, isLoading: isChecking } = useDoc(permissionsRef);
+
+  // Check bypass at the very start of the function body
+  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+    return null;
+  }
 
   if (!user || isChecking || record?.completedAt) {
     return null;

@@ -112,6 +112,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const skipOnboarding = process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true';
+
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
@@ -149,9 +151,13 @@ export default function RootLayout({
                   <CallProvider />
                   <LoginAlert />
                   <InteractionListener />
-                  <PermissionsFlow />
-                  <FeatureTour />
-                  <PersonalisationFlow />
+                  {!skipOnboarding && (
+                    <>
+                      <PermissionsFlow />
+                      <FeatureTour />
+                      <PersonalisationFlow />
+                    </>
+                  )}
                   <div className="relative flex min-h-screen flex-col overflow-hidden">
                     <TopBar />
                     <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">

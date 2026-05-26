@@ -63,11 +63,6 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 export function FeatureTour() {
-    // Temporary Bypass for development/pre-auth phase - Moved to top to prevent hook/module instantiation
-    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
-        return null;
-    }
-
     const { user, firestore } = useFirebase();
     const pathname = usePathname();
     const [currentStepIdx, setCurrentStepIdx] = useState(0);
@@ -92,9 +87,14 @@ export function FeatureTour() {
         setIsMounted(true);
     }, []);
 
+    // Check bypass at the very start of the function body
+    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+        return null;
+    }
+
     // Effect to track the target element position
     useEffect(() => {
-        if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/') return;
+        if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/' || process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return;
 
         const updateRect = () => {
             const step = TOUR_STEPS[currentStepIdx];
