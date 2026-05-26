@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Gamepad2, ShieldCheck, Search, Bell, EllipsisVertical, Zap, Briefcase, PlusCircle } from 'lucide-react';
+import { ShieldCheck, Search, Bell, EllipsisVertical, Zap, Briefcase, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { SearchForm } from '@/components/search-form';
@@ -18,17 +18,17 @@ import { BackButton } from './BackButton';
  * Manages visibility of utility nodes based on ecosystem coordinates.
  */
 
-const TOP_BAR_CONFIG: Record<string, { search: boolean; gaming: boolean; notifications: boolean; menu: boolean }> = {
-  '/': { search: true, gaming: true, notifications: true, menu: true },
-  '/reels': { search: false, gaming: true, notifications: true, menu: true },
-  '/socialize': { search: true, gaming: true, notifications: true, menu: true },
-  '/publish': { search: false, gaming: false, notifications: true, menu: true },
-  '/publish/item': { search: false, gaming: false, notifications: false, menu: true },
-  '/publish/reel': { search: false, gaming: false, notifications: false, menu: false },
-  '/publish/post': { search: false, gaming: false, notifications: false, menu: true },
-  '/messages': { search: true, gaming: false, notifications: true, menu: true },
-  '/gaming': { search: true, gaming: false, notifications: true, menu: true },
-  '/profile': { search: true, gaming: false, notifications: true, menu: true },
+const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean }> = {
+  '/': { search: true, notifications: true, menu: true },
+  '/reels': { search: false, notifications: true, menu: true },
+  '/socialize': { search: true, notifications: true, menu: true },
+  '/publish': { search: false, notifications: true, menu: true },
+  '/publish/item': { search: false, notifications: false, menu: true },
+  '/publish/reel': { search: false, notifications: false, menu: false },
+  '/publish/post': { search: false, notifications: false, menu: true },
+  '/messages': { search: true, notifications: true, menu: true },
+  '/gaming': { search: true, notifications: true, menu: true },
+  '/profile': { search: true, notifications: true, menu: true },
 };
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -75,18 +75,18 @@ export function TopBar() {
 
   // 3. Resolve Visibility Configuration
   const config = useMemo(() => {
-    let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, gaming: true, notifications: true, menu: true };
+    let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true };
     
     // Table Overrides for Dynamic Contexts
     if (isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing) {
-        cfg = { search: false, gaming: false, notifications: false, menu: true };
+        cfg = { search: false, notifications: false, menu: true };
     }
 
     return cfg;
   }, [pathname, baseRoute, isDynamicMessages, isDynamicGaming, isDynamicProfile, isDynamicListing]);
 
   // 4. Back Arrow Detection (< 2 Visible Utilities)
-  const visibleCount = [config.search, config.gaming, config.notifications, config.menu].filter(Boolean).length;
+  const visibleCount = [config.search, config.notifications, config.menu].filter(Boolean).length;
   const isBackArrowMode = visibleCount < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
 
   // 5. Title Mapping
@@ -153,17 +153,11 @@ export function TopBar() {
           <nav className="flex items-center gap-0.5 md:gap-1">
             <div className={cn(
                 "transition-all duration-500 overflow-hidden flex items-center gap-1",
-                config.gaming ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
+                "opacity-100 w-auto"
             )}>
                 <Button variant="ghost" size="icon" className="relative hidden xs:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Security Protocol">
                     <Link href="/security">
                         <ShieldCheck className="h-5 w-5" />
-                    </Link>
-                </Button>
-                <Button id="gaming-zone-link" variant="ghost" size="icon" className="hidden sm:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Gaming Zone">
-                    <Link href="/gaming">
-                        <Gamepad2 className="h-5 w-5" />
-                        <span className="sr-only">Gaming Zone</span>
                     </Link>
                 </Button>
             </div>

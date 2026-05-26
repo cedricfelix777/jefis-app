@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SearchForm } from "./search-form";
 import { NotificationBell } from "./notification-bell";
 import { Button } from "./ui/button";
-import { Gamepad2, ShieldCheck, Zap } from "lucide-react";
+import { ShieldCheck, Zap } from "lucide-react";
 
 /**
  * @fileOverview High-Fidelity Site Header.
@@ -41,12 +41,6 @@ export function SiteHeader() {
             <Button variant="ghost" size="icon" className="relative hidden xs:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Security Protocol">
                 <Link href="/security">
                     <ShieldCheck className="h-5 w-5" />
-                </Link>
-            </Button>
-            <Button id="gaming-zone-link" variant="ghost" size="icon" className="hidden sm:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Gaming Zone">
-                <Link href="/gaming">
-                    <Gamepad2 className="h-5 w-5" />
-                    <span className="sr-only">Gaming Zone</span>
                 </Link>
             </Button>
             <NotificationBell />
