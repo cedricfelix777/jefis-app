@@ -22,6 +22,7 @@ import { FeatureTour } from '@/components/onboarding/FeatureTour';
 import { PersonalisationFlow } from '@/components/onboarding/PersonalisationFlow';
 import { FloatingButtons } from '@/components/ui/floating-buttons';
 import { InteractionListener } from '@/components/interaction-listener';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { Suspense } from 'react';
 import Image from 'next/image';
 
@@ -119,12 +120,9 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        
-        {/* Apple Splash Screens synchronized with generation script */}
         <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-iphone14.png" />
         <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-iphoneX.png" />
         <link rel="apple-touch-startup-image" href="/apple-touch-icon.png" />
-        
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Jefis" />
@@ -166,7 +164,7 @@ export default function RootLayout({
                     </div>
                     <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
                       <SwipeWrapper>
-                        <Suspense fallback={<GlobalLoadingFallback />}>
+                        <Suspense fallback={<SkeletonLoader count={4} />}>
                           {children}
                         </Suspense>
                       </SwipeWrapper>

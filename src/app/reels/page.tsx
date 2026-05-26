@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ReelCard } from "@/components/reel-card";
@@ -13,8 +12,7 @@ const REELS_PER_PAGE = 3;
 
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
- * Features IntersectionObserver for loading/playback and cursor-based pagination.
- * Optimized for low-bandwidth 3G connections.
+ * Optimized for high-performance with a strict 80% visibility threshold for playback.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -76,20 +74,21 @@ export default function ReelsPage() {
         fetchReels(true);
     }, [fetchReels]);
 
-    // IntersectionObserver to control playback
+    // IntersectionObserver to control playback with 0.8 (80%) threshold
     useEffect(() => {
         if (reels.length === 0) return;
 
         const observer = new IntersectionObserver(
             (entries) => {
                 entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
+                    // Only activate when at least 80% of the video node is visible
+                    if (entry.isIntersecting && entry.intersectionRatio >= 0.8) {
                         const id = entry.target.getAttribute('data-reel-id');
                         setActiveReelId(id);
                     }
                 });
             },
-            { threshold: 0.6 }
+            { threshold: 0.8 } // Corrected to 80% as requested
         );
 
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
