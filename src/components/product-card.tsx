@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/data";
@@ -30,7 +30,7 @@ const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
-  const isSaved = savedItems.includes(product.id);
+  const isSaved = useMemo(() => savedItems.includes(product.id), [savedItems, product.id]);
 
   const handleSaveToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -45,11 +45,16 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   }
 
   const imageToDisplay = product.images?.[0] || product.imageUrls?.[0] || PLACEHOLDER_IMAGE;
-  const listingTitle = product.title || product.model;
+  const listingTitle = product.title || product.model || "Untitled Listing";
   const sellerName = product.sellerName || product.seller?.displayName || "Merchant";
 
-  // Safe currency display logic
-  const displayCurrency = typeof product.currency === 'string' ? product.currency.toUpperCase() : 'TZS';
+  // Defensive currency display logic to prevent "toUpperCase is not a function"
+  const displayCurrency = useMemo(() => {
+    if (product && typeof product.currency === 'string') {
+      return product.currency.toUpperCase();
+    }
+    return 'TZS';
+  }, [product.currency]);
 
   return (
     <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 border-2 relative bg-card">
@@ -78,7 +83,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     
                     <div className="absolute bottom-4 left-4">
                         <Badge className="bg-primary font-black uppercase italic tracking-tighter text-[10px] px-3 py-1">
-                            {product.category}
+                            {product.category || 'Product'}
                         </Badge>
                     </div>
                 </div>
@@ -86,7 +91,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
             <CardContent className="flex-grow p-5 space-y-4">
                 <div className="space-y-1">
                     <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
-                        <span>{product.brand || product.category}</span>
+                        <span>{product.brand || product.category || 'Item'}</span>
                         <span>{product.createdAt ? <RelativeTime date={product.createdAt} /> : (product.postedAt ? <RelativeTime date={product.postedAt} /> : '')}</span>
                     </div>
                     <CardTitle className="text-xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
@@ -98,7 +103,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <p className="text-2xl font-black text-primary tracking-tighter">
                         {displayCurrency} {product.price?.toLocaleString() || '0'}
                     </p>
-                    <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{product.condition}</Badge>
+                    <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{product.condition || 'Used'}</Badge>
                 </div>
 
                 <div className="pt-3 border-t flex items-center justify-between">
@@ -115,7 +120,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                             </div>
                         </div>
                     </div>
-                    <VerificationBadge status={product.seller?.verifiedStatus} />
+                    <VerificationBadge status={!!product.seller?.verifiedStatus} />
                 </div>
             </CardContent>
             <CardFooter className="p-5 pt-0">
