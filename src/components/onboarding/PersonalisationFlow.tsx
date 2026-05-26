@@ -59,6 +59,11 @@ const INTERESTS = [
 ];
 
 export function PersonalisationFlow() {
+  // Temporary Bypass for development/pre-auth phase - Moved to top to prevent hook/module instantiation
+  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+    return null;
+  }
+
   const { user, firestore, storage } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
@@ -91,11 +96,6 @@ export function PersonalisationFlow() {
     if (user?.displayName) setDisplayName(user.displayName);
     if (user?.photoURL) setPhotoURL(user.photoURL);
   }, [user]);
-
-  // Temporary Bypass for development/pre-auth phase
-  if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
-    return null;
-  }
 
   if (!isMounted || isChecking || record?.personalisationComplete) {
     return null;
