@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -8,7 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, arrayRemove } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, arrayRemove, setDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { 
     ArrowLeft, 
@@ -38,7 +39,8 @@ import {
     Wallet,
     FileEdit,
     CheckCircle2,
-    Loader2
+    Loader2,
+    Settings
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -55,12 +57,21 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/Dialog";
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetDescription,
+} from "@/components/ui/sheet";
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { ReportDialog } from '@/components/report-dialog';
 import { useChatStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-sheet';
+import { QuickReplyChips } from '@/components/QuickReplyChips';
 
 type Message = {
     id: string;
@@ -83,12 +94,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [searchQuery, setSearchQuery] = useState('');
     const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [showQuickReplies, setShowQuickReplies] = useState(false);
     
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [isMembersOpen, setIsMembersOpen] = useState(false);
     const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const autoReplySentRef = useRef<string | null>(null);
 
     const myId = currentUser?.uid || 'current';
 
@@ -97,7 +111,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         return doc(firestore, 'chats', conversationId);
     }, [firestore, conversationId]);
 
+    const autoReplyRef = useMemoFirebase(() => {
+        if (!firestore || !currentUser) return null;
+        return doc(firestore, 'users', currentUser.uid, 'settings', 'autoReply');
+    }, [firestore, currentUser]);
+
     const { data: convo, isLoading: isConvoLoading } = useDoc<any>(convoDocRef);
+    const { data: autoReplySettings } = useDoc<any>(autoReplyRef);
 
     const otherParticipantId = useMemo(() => convo?.participants?.find((p: any) => p !== myId), [convo, myId]);
     const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
@@ -119,13 +139,26 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         if (scrollAreaRef.current) {
             const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
             if (viewport) {
-                // Use a small timeout to ensure DOM layout is complete
                 setTimeout(() => {
                     viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' });
                 }, 100);
             }
         }
     }, [filteredMessages.length]);
+
+    // Autonomous Response Protocol
+    useEffect(() => {
+        if (!allMessages || allMessages.length === 0 || !autoReplySettings?.enabled || !autoReplySettings?.message) return;
+        
+        const lastMessage = allMessages[allMessages.length - 1];
+        if (lastMessage.senderId !== myId && lastMessage.id !== autoReplySentRef.current) {
+            autoReplySentRef.current = lastMessage.id;
+            setTimeout(() => {
+                handleSend({ type: 'text', text: autoReplySettings.message });
+                toast({ title: "Auto-reply Sent 🤖", description: "Protocol executed successfully." });
+            }, 1500);
+        }
+    }, [allMessages, autoReplySettings, myId]);
 
     const handleSend = async (payload: Partial<Message>) => {
         if (!firestore || !currentUser || !conversationId) return;
@@ -140,14 +173,12 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 timestamp: serverTimestamp(),
             });
 
-            // Update parent conversation last message
             await updateDoc(doc(firestore, 'chats', conversationId), {
                 lastMessage: text,
                 lastMessageSender: currentUser.uid,
                 lastMessageTimestamp: serverTimestamp()
             });
 
-            // Trigger FCM Notification
             if (otherParticipantId && !convo?.isGroup) {
                 fetch('/api/send-notification', {
                     method: 'POST',
@@ -162,17 +193,21 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             }
 
             setMessageText('');
+            setShowQuickReplies(false);
         } catch (e) {
             toast({ variant: 'destructive', title: "Signal Cut", description: "Failed to broadcast message." });
         }
     };
 
-    const isProfessionalGroup = convo?.isGroup && convo?.groupType === 'professional';
+    const handleToggleAutoReply = async (enabled: boolean) => {
+        if (!autoReplyRef) return;
+        await setDoc(autoReplyRef, { enabled }, { merge: true });
+        toast({ title: enabled ? "Auto-Reply Armed 🤖" : "Auto-Reply Disarmed" });
+    };
 
-    const handleToggleMode = async (mode: 'discussion' | 'meeting') => {
-        if (!convoDocRef) return;
-        await updateDoc(convoDocRef, { mode });
-        toast({ title: "Channel Mode Synchronized", description: `Active: ${mode}` });
+    const handleSaveAutoReplyMessage = async (msg: string) => {
+        if (!autoReplyRef) return;
+        await setDoc(autoReplyRef, { message: msg }, { merge: true });
     };
 
     const handleLeaveGroup = async () => {
@@ -209,49 +244,12 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
                         <p className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Active Node</p>
-                        {convo?.mode === 'meeting' && (
-                            <span className="bg-indigo-600 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase text-white animate-pulse">Meeting</span>
-                        )}
                     </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                    {isProfessionalGroup && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className={cn("rounded-full h-9 w-9", convo?.mode === 'meeting' ? "text-indigo-600 bg-indigo-50" : "text-primary bg-primary/5")}>
-                                    <Briefcase className="h-5 w-5" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2">
-                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Context Execution</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => handleToggleMode('discussion')} className="rounded-xl gap-3">
-                                    <div className="h-8 w-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600"><Mic className="h-4 w-4"/></div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-sm">Normal Mode</span>
-                                        <span className="text-[10px] opacity-60">Standard group talk</span>
-                                    </div>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleToggleMode('meeting')} className="rounded-xl gap-3">
-                                    <div className="h-8 w-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600"><Zap className="h-4 w-4"/></div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-sm">Meeting Mode</span>
-                                        <span className="text-[10px] opacity-60">High-focus team sync</span>
-                                    </div>
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Professional Toolbox</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => setIsToolboxOpen(true)} className="rounded-xl gap-3">
-                                    <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                                        <Grid3X3 className="h-4 w-4" />
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-sm">Open Workspace</span>
-                                        <span className="text-[10px] opacity-60">Strategies, Agendas, Budgets</span>
-                                    </div>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
+                    <Button variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)} className="rounded-full">
+                        <Settings className={cn("h-5 w-5", currentTheme.textMain)} />
+                    </Button>
 
                     <Button variant="ghost" size="icon" onClick={() => setIsSearching(!isSearching)}><Search className={cn("h-5 w-5", currentTheme.textMain)}/></Button>
                     
@@ -259,42 +257,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon"><EllipsisVertical className={cn("h-5 w-5", currentTheme.textMain)}/></Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-60 rounded-[1.5rem] p-2">
+                        <DropdownMenuContent align="end" className="w-60 rounded-[1.5rem] p-2 shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Context Options</DropdownMenuLabel>
-                            
                             <DropdownMenuItem onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-xl gap-2">
                                 <Settings2 className="h-4 w-4" /> Info & Shared Files
                             </DropdownMenuItem>
-
-                            {convo?.isGroup && (
-                                <DropdownMenuItem onClick={() => setIsMembersOpen(true)} className="rounded-xl gap-2">
-                                    <Users className="h-4 w-4" /> View Group Members
-                                </DropdownMenuItem>
-                            )}
-
-                            <DropdownMenuItem onClick={() => router.push('/settings')} className="rounded-xl gap-2">
-                                <Palette className="h-4 w-4 text-primary" /> Change Theme
-                            </DropdownMenuItem>
-                            
                             <DropdownMenuSeparator />
-                            
-                            {convo?.isGroup ? (
-                                <>
-                                    <DropdownMenuItem onClick={() => setIsReportOpen(true)} className="rounded-xl gap-2">
-                                        <ShieldAlert className="h-4 w-4 text-orange-600" /> Report Misconduct
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={handleLeaveGroup} className="rounded-xl gap-2 text-destructive">
-                                        <LogOut className="h-4 w-4" /> Leave / Exit Group
-                                    </DropdownMenuItem>
-                                </>
-                            ) : (
-                                <DropdownMenuItem onClick={() => setIsReportOpen(true)} className="rounded-xl gap-2">
-                                    <Flag className="h-4 w-4 text-orange-600" /> Report User
-                                </DropdownMenuItem>
-                            )}
-                            
-                            <DropdownMenuItem onClick={() => setIsClearConfirmOpen(true)} className="rounded-xl gap-2 text-destructive">
-                                <Trash2 className="h-4 w-4" /> Clear Local History
+                            <DropdownMenuItem onClick={() => setIsReportOpen(true)} className="rounded-xl gap-2">
+                                <Flag className="h-4 w-4 text-orange-600" /> Report
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -333,11 +303,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     ) : filteredMessages.length > 0 ? (
                         filteredMessages.map(msg => (
                             <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start animate-in slide-in-from-left-2")}>
-                                {convo?.isGroup && msg.senderId !== myId && (
-                                    <span className={cn("text-[9px] font-black uppercase ml-2 mb-0.5 opacity-50", currentTheme.textMain)}>
-                                        {convo.participantDetails[msg.senderId]?.displayName}
-                                    </span>
-                                )}
                                 <div className={cn("rounded-[1.5rem] p-4 text-sm max-w-[85%] shadow-sm relative transition-all duration-300", 
                                     msg.senderId === myId ? cn(currentTheme.bubbleMe, "rounded-tr-none") : cn(currentTheme.bubbleThem, "rounded-tl-none"))}>
                                     <p className="leading-relaxed whitespace-pre-wrap font-medium">{msg.text}</p>
@@ -356,84 +321,86 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </div>
             </ScrollArea>
 
-            {/* Footer / Input */}
-            <footer className={cn("p-4 border-t pb-8 bg-background/95 backdrop-blur-md z-50", currentTheme.header)}>
-                <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ type: 'text', text: messageText }); }} className="flex items-center gap-2 max-w-3xl mx-auto">
-                    <DropdownMenu open={isPlusMenuOpen} onOpenChange={setIsPlusMenuOpen}>
-                        <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform h-11 w-11 shrink-0 bg-muted/50", isPlusMenuOpen && "rotate-45")}><Plus className={currentTheme.textMain} /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent side="top" align="start" className="grid grid-cols-4 gap-2 p-4 w-[300px] rounded-[2rem] mb-2 shadow-2xl">
-                            <AttachmentBtn icon={<ImageIcon/>} label="Media" color="bg-purple-500" />
-                            <AttachmentBtn icon={<FileText/>} label="Docs" color="bg-blue-500" />
-                            <AttachmentBtn icon={<MapPin/>} label="Map" color="bg-green-500" />
-                            <AttachmentBtn icon={<Mic/>} label="Voice" color="bg-red-500" />
-                            <AttachmentBtn icon={<User/>} label="Contact" color="bg-orange-500" />
-                            <AttachmentBtn icon={<BarChart3/>} label="Poll" color="bg-indigo-500" />
-                            <AttachmentBtn icon={<Grid3X3/>} label="Table" color="bg-slate-700" />
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    
-                    <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-muted/50 text-muted-foreground hover:text-primary">
-                        <Camera className={cn("h-5 w-5", currentTheme.textMain)} />
-                    </Button>
-
-                    <Input 
-                        value={messageText} 
-                        onChange={e => setMessageText(e.target.value)} 
-                        placeholder="Say something..." 
-                        autoComplete="off"
-                        className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all bg-muted/50", currentTheme.textMain)} 
-                    />
-                    
-                    {!messageText.trim() ? (
-                        <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-primary/10 text-primary">
-                            <Mic className={cn("h-5 w-5", currentTheme.textMain)} />
-                        </Button>
-                    ) : (
-                        <Button type="submit" size="icon" className={cn("rounded-full h-11 w-11 shrink-0 shadow-lg", currentTheme.button)}>
+            {/* Quick Replies & Footer */}
+            <footer className={cn("border-t bg-background/95 backdrop-blur-md z-50 pb-8 transition-all duration-500", currentTheme.header)}>
+                <QuickReplyChips 
+                    isVisible={showQuickReplies} 
+                    onSelect={(text) => handleSend({ type: 'text', text })} 
+                />
+                
+                <div className="p-4">
+                    <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ type: 'text', text: messageText }); }} className="flex items-center gap-2 max-w-3xl mx-auto">
+                        <DropdownMenu open={isPlusMenuOpen} onOpenChange={setIsPlusMenuOpen}>
+                            <DropdownMenuTrigger asChild>
+                                <Button type="button" variant="ghost" size="icon" className={cn("rounded-full transition-transform h-11 w-11 shrink-0 bg-muted/50", isPlusMenuOpen && "rotate-45")}><Plus className={currentTheme.textMain} /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent side="top" align="start" className="grid grid-cols-4 gap-2 p-4 w-[300px] rounded-[2rem] mb-2 shadow-2xl">
+                                <AttachmentBtn icon={<ImageIcon/>} label="Media" color="bg-purple-500" />
+                                <AttachmentBtn icon={<FileText/>} label="Docs" color="bg-blue-500" />
+                                <AttachmentBtn icon={<MapPin/>} label="Map" color="bg-green-500" />
+                                <AttachmentBtn icon={<Mic/>} label="Voice" color="bg-red-500" />
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        
+                        <Input 
+                            value={messageText} 
+                            onChange={e => setMessageText(e.target.value)} 
+                            onFocus={() => setShowQuickReplies(true)}
+                            placeholder="Say something..." 
+                            autoComplete="off"
+                            className={cn("rounded-full border-none h-11 focus-visible:ring-1 transition-all bg-muted/50", currentTheme.textMain)} 
+                        />
+                        
+                        <Button type="submit" size="icon" className={cn("rounded-full h-11 w-11 shrink-0 shadow-lg", currentTheme.button)} disabled={!messageText.trim()}>
                             <Send className="h-4 w-4 text-white"/>
                         </Button>
-                    )}
-                </form>
+                    </form>
+                </div>
             </footer>
 
-            {isProfessionalGroup && (
-                <ProfessionalToolbox 
-                    isOpen={isToolboxOpen} 
-                    onOpenChange={setIsToolboxOpen} 
-                    convoId={conversationId} 
-                />
-            )}
-
-            <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
-                <DialogContent className="rounded-[2.5rem] max-w-sm">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Group Members</DialogTitle>
-                    </DialogHeader>
-                    <ScrollArea className="max-h-[300px] pr-4">
-                        <div className="py-4 space-y-4">
-                            {convo && Object.values(convo.participantDetails || {}).map((p: any, i) => (
-                                <div key={i} className="flex items-center justify-between group">
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="h-10 w-10 border shadow-sm">
-                                            <AvatarImage src={p.profilePictureUrl} />
-                                            <AvatarFallback>{p.displayName?.[0]}</AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex flex-col">
-                                            <span className="font-bold text-sm">{p.displayName}</span>
-                                            <span className="text-[10px] uppercase font-black opacity-30">Participant</span>
-                                        </div>
-                                    </div>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => router.push(`/profile/${p.id}`)}><User className="h-4 w-4"/></Button>
-                                </div>
-                            ))}
+            {/* Auto-Reply Settings Sheet */}
+            <Sheet open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+                <SheetContent side="bottom" className="rounded-t-[2.5rem] border-none shadow-2xl pb-12">
+                    <SheetHeader className="text-center p-6 border-b">
+                        <div className="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-2 text-primary shadow-inner">
+                            <Zap className="h-6 w-6" />
                         </div>
-                    </ScrollArea>
-                </DialogContent>
-            </Dialog>
+                        <SheetTitle className="text-2xl font-black italic uppercase tracking-tighter">Transmission Protocol</SheetTitle>
+                        <SheetDescription className="font-medium italic">Configure automated response logic.</SheetDescription>
+                    </SheetHeader>
+                    
+                    <div className="p-8 space-y-8">
+                        <div className="flex items-center justify-between p-4 bg-muted/30 rounded-2xl border border-dashed border-primary/20">
+                            <div className="space-y-0.5">
+                                <Label className="text-base font-black italic uppercase tracking-tighter">Armed Auto-Reply</Label>
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">Automated response to incoming signal.</p>
+                            </div>
+                            <Switch 
+                                checked={autoReplySettings?.enabled || false} 
+                                onCheckedChange={handleToggleAutoReply} 
+                            />
+                        </div>
 
-            <ReportDialog isOpen={isReportOpen} onOpenChange={setIsReportOpen} reportedUserId={convo?.isGroup ? conversationId : (otherParticipantId || '')} reportedContentType={convo?.isGroup ? 'post' : 'profile'} />
+                        {autoReplySettings?.enabled && (
+                            <div className="space-y-3 animate-in slide-in-from-top-4">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Response Payload</Label>
+                                <div className="relative">
+                                    <Input 
+                                        defaultValue={autoReplySettings?.message || ''} 
+                                        onChange={e => handleSaveAutoReplyMessage(e.target.value)} 
+                                        placeholder="I'm busy right now, I'll get back to you! 🌿" 
+                                        className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold pr-12" 
+                                    />
+                                    <Zap className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary animate-pulse" />
+                                </div>
+                                <p className="text-[9px] font-medium italic text-muted-foreground px-1">"The message will be sent after a 1.5s verification delay."</p>
+                            </div>
+                        )}
+                    </div>
+                </SheetContent>
+            </Sheet>
+
+            <ReportDialog isOpen={isReportOpen} onOpenChange={setIsReportOpen} reportedUserId={otherParticipantId || ''} reportedContentType="profile" />
         </div>
     );
 }
