@@ -51,6 +51,7 @@ export const metadata: Metadata = {
     icon: [
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' }
     ],
     apple: '/apple-touch-icon.png',
     shortcut: '/favicon.ico',
@@ -116,8 +117,12 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-1170x2532.png" />
-        <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-828x1792.png" />
+        
+        {/* Apple Splash Screens synchronized with generation script */}
+        <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-iphone14.png" />
+        <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-iphoneX.png" />
+        <link rel="apple-touch-startup-image" href="/apple-touch-icon.png" />
+        
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Jefis" />
