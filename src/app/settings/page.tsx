@@ -3,30 +3,27 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { 
     ArrowLeft, 
-    User, 
     Bell, 
     Moon, 
     Shield, 
     Smartphone, 
-    Trash2, 
     LogOut, 
     ChevronRight,
-    Settings,
-    Info,
-    Database,
-    Palette,
-    Check,
     Lock,
     ShieldAlert,
     RefreshCw,
-    Loader2
+    Loader2,
+    MessageSquare,
+    Plus,
+    X,
+    Sparkles
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
@@ -34,6 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { requestNotificationPermission } from '@/firebase/messaging';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
 
 export default function SettingsPage() {
     const { user, auth, firestore } = useFirebase();
@@ -42,53 +40,62 @@ export default function SettingsPage() {
     const { theme, setTheme } = useTheme();
 
     const [isUpdatingNotifs, setIsUpdatingNotifs] = useState(false);
+    const [newReply, setNewReply] = useState('');
 
-    // Identity Role Check & Preferences
     const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
+    const commentRepliesRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid, 'settings', 'commentReplies') : null), [firestore, user]);
+
     const { data: userData, isLoading: isProfileLoading } = useDoc<any>(userRef);
+    const { data: commentRepliesData } = useDoc<any>(commentRepliesRef);
     
     const isAdmin = userData?.role === 'admin';
     const notificationsEnabled = userData?.notificationPreferences?.enabled ?? false;
+    const currentReplies = commentRepliesData?.replies || ["😂 Haha", "🔥 Fire!", "Facts!", "I agree", "Where to buy?", "Nice!", "💯"];
 
     const handleNotificationToggle = async (enabled: boolean) => {
         if (!user || !userRef) return;
         setIsUpdatingNotifs(true);
-
         try {
             if (enabled) {
-                // Trigger Permission flow and registration
                 await requestNotificationPermission();
-                toast({ title: "Broadcast Mode Active 🔔", description: "You will now receive ecosystem alerts." });
+                toast({ title: "Broadcast Mode Active 🔔" });
             } else {
-                await updateDoc(userRef, {
-                    'notificationPreferences.enabled': false,
-                    updatedAt: serverTimestamp()
-                });
+                await updateDoc(userRef, { 'notificationPreferences.enabled': false, updatedAt: serverTimestamp() });
                 toast({ title: "Notifications Paused" });
             }
         } catch (e) {
-            toast({ variant: 'destructive', title: "Update Failed", description: "Could not synchronize preferences." });
+            toast({ variant: 'destructive', title: "Update Failed" });
         } finally {
             setIsUpdatingNotifs(false);
         }
     };
 
+    const handleAddReply = async () => {
+        if (!newReply.trim() || !commentRepliesRef) return;
+        if (currentReplies.length >= 8) {
+            toast({ variant: 'destructive', title: "Limit Reached", description: "You can only have 8 quick replies." });
+            return;
+        }
+        const updated = [...currentReplies, newReply.trim()];
+        await setDoc(commentRepliesRef, { replies: updated }, { merge: true });
+        setNewReply('');
+        toast({ title: "Reply Node Added ✨" });
+    };
+
+    const handleRemoveReply = async (index: number) => {
+        if (!commentRepliesRef) return;
+        const updated = currentReplies.filter((_: any, i: number) => i !== index);
+        await setDoc(commentRepliesRef, { replies: updated }, { merge: true });
+        toast({ title: "Reply Removed" });
+    };
+
     const handleLogout = () => {
         auth.signOut();
-        toast({ title: "Logged out", description: "Come back soon! 🌿" });
         router.push('/');
     };
 
-    const resetEcosystem = () => {
-        if (confirm("Reset Ecosystem Data? This will clear all local settings, game progress, and session caches.")) {
-            localStorage.clear();
-            toast({ title: "Cache Cleared" });
-            window.location.reload();
-        }
-    };
-
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-32 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="container max-w-2xl mx-auto py-12 px-4 pb-32 space-y-8 animate-in fade-in duration-500">
             <header className="flex items-center gap-4 mb-8">
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full h-10 w-10">
                     <ArrowLeft className="h-5 w-5" />
@@ -99,24 +106,43 @@ export default function SettingsPage() {
                 </div>
             </header>
 
-            {/* Security Dashboard Card */}
-            <Card className="rounded-[2.5rem] border-none shadow-2xl bg-indigo-950 text-white overflow-hidden relative group">
-                <div className="absolute top-0 right-0 p-10 opacity-10 rotate-12 transition-transform group-hover:scale-110"><ShieldAlert className="h-32 w-32" /></div>
-                <CardHeader className="p-8 relative z-10">
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className="h-10 w-10 bg-white/10 rounded-xl flex items-center justify-center backdrop-blur-md">
-                            <Lock className="h-5 w-5 text-primary" />
+            {/* Quick Replies Manager */}
+            <section className="space-y-4">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Communication Nodes</h3>
+                <Card className="rounded-[2rem] shadow-xl border-none overflow-hidden">
+                    <CardHeader className="bg-primary/5 pb-4">
+                        <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
+                            <Sparkles className="h-5 w-5 text-primary" />
+                            Manage Quick Replies
+                        </CardTitle>
+                        <CardDescription className="text-[10px] font-bold uppercase opacity-60">Custom chips for comments (Max 8)</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-6">
+                        <div className="flex gap-2">
+                            <Input 
+                                value={newReply} 
+                                onChange={e => setNewReply(e.target.value)} 
+                                placeholder="Add new reply phrase..." 
+                                className="h-11 rounded-xl bg-muted/30 border-none shadow-inner font-bold"
+                                maxLength={20}
+                            />
+                            <Button size="icon" className="h-11 w-11 rounded-xl shadow-lg" onClick={handleAddReply} disabled={!newReply.trim()}>
+                                <Plus className="h-5 w-5" />
+                            </Button>
                         </div>
-                        <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Security Center</CardTitle>
-                    </div>
-                    <CardDescription className="text-indigo-200 font-medium">Encryption logs and identity standing.</CardDescription>
-                </CardHeader>
-                <CardContent className="p-8 pt-0 relative z-10">
-                    <Button variant="outline" className="w-full rounded-xl border-white/20 text-white hover:bg-white/5 h-12 font-black uppercase italic tracking-widest text-xs" asChild>
-                        <Link href="/security">Enter Security Vault <ChevronRight className="ml-2 h-4 w-4" /></Link>
-                    </Button>
-                </CardContent>
-            </Card>
+                        <div className="flex flex-wrap gap-2">
+                            {currentReplies.map((reply: string, i: number) => (
+                                <div key={i} className="bg-muted/40 p-2 pl-4 pr-1 rounded-xl border flex items-center gap-2 group hover:border-primary/20 transition-all">
+                                    <span className="text-[10px] font-black uppercase italic tracking-tighter">{reply}</span>
+                                    <button onClick={() => handleRemoveReply(i)} className="p-1 rounded-lg text-destructive hover:bg-red-50 transition-colors">
+                                        <X className="h-3 w-3" />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            </section>
 
             {/* Preferences */}
             <section className="space-y-4">
@@ -128,17 +154,12 @@ export default function SettingsPage() {
                                 <div className="h-12 w-12 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-600 shadow-inner">
                                     {isUpdatingNotifs ? <Loader2 className="h-6 w-6 animate-spin" /> : <Bell className="h-6 w-6" />}
                                 </div>
-                                <div className="space-y-0.5 max-w-[200px] sm:max-w-none">
+                                <div className="space-y-0.5">
                                     <Label className="font-bold text-base">Push Alerts</Label>
-                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Messages, Deals, and System Broadcats.</p>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Messages, Deals, and System Broadcasts.</p>
                                 </div>
                             </div>
-                            <Switch 
-                                checked={notificationsEnabled} 
-                                disabled={isUpdatingNotifs || isProfileLoading}
-                                onCheckedChange={handleNotificationToggle} 
-                                className="data-[state=checked]:bg-primary" 
-                            />
+                            <Switch checked={notificationsEnabled} disabled={isUpdatingNotifs || isProfileLoading} onCheckedChange={handleNotificationToggle} />
                         </div>
                         <div className="p-6 flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -162,43 +183,6 @@ export default function SettingsPage() {
                                 </SelectContent>
                             </Select>
                         </div>
-                    </CardContent>
-                </Card>
-            </section>
-
-            {/* Security & Data */}
-            <section className="space-y-4">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Node Management</h3>
-                <Card className="rounded-[2rem] overflow-hidden border-none shadow-lg">
-                    <CardContent className="p-0 divide-y">
-                        <div className="p-6 flex items-center justify-between hover:bg-muted/30 transition-colors cursor-pointer group" onClick={() => router.push('/settings/privacy')}>
-                            <div className="flex items-center gap-4">
-                                <div className="h-12 w-12 rounded-2xl bg-green-50 flex items-center justify-center text-green-600 shadow-inner">
-                                    <Shield className="h-6 w-6" />
-                                </div>
-                                <div>
-                                    <p className="font-bold">Privacy Controls</p>
-                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Coordinate visibility & data masks.</p>
-                                </div>
-                            </div>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
-                        </div>
-                        {isAdmin && (
-                            <div className="p-6 flex items-center justify-between animate-in slide-in-from-left-2">
-                                <div className="flex items-center gap-4">
-                                    <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-600">
-                                        <Database className="h-6 w-6" />
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <p className="font-bold">Admin Trace</p>
-                                        <p className="text-[10px] text-muted-foreground italic uppercase font-bold opacity-60">Purge local cache nodes.</p>
-                                    </div>
-                                </div>
-                                <Button variant="outline" size="sm" className="rounded-full h-10 px-6 text-[10px] font-black uppercase italic gap-2 border-primary/20 text-primary" onClick={resetEcosystem}>
-                                    <RefreshCw className="h-3.5 w-3.5" /> Force Reset
-                                </Button>
-                            </div>
-                        )}
                     </CardContent>
                 </Card>
             </section>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -23,7 +22,7 @@ interface QuickReplyChipsProps {
 }
 
 /**
- * @fileOverview Horizontal scrollable quick reply chips.
+ * @fileOverview Horizontal scrollable quick reply chips for Conversations.
  * Provides instant phrase nodes for high-speed communication.
  */
 export function QuickReplyChips({ onSelect, isVisible }: QuickReplyChipsProps) {

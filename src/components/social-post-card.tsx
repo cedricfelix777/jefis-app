@@ -1,12 +1,12 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Heart, Share2, Eye, Send, ThumbsUp, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download, Loader2, Trash2 } from 'lucide-react';
+import { MessageCircle, Heart, Send, Bookmark, File as FileIcon, FileArchive, FileSpreadsheet, FileText, Presentation, Download, Loader2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, CSSProperties, useRef, useEffect } from 'react';
+import { useState, CSSProperties, useRef, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
@@ -21,6 +21,7 @@ import { RelativeTime } from './relative-time';
 import { doc, updateDoc, arrayUnion, arrayRemove, increment } from 'firebase/firestore';
 import { moderateContent } from '@/ai/flows/moderation-flow';
 import { LazyVideo } from './lazy-video';
+import { CommentQuickReplies } from './CommentQuickReplies';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -59,48 +60,35 @@ export function SocialPostCard({ post }: { post: any }) {
     const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-social-posts', []);
     const [commentText, setCommentText] = useState("");
     const [isModerating, setIsModerating] = useState(false);
-    const lastTap = useRef<number>(0);
+    const [showQuickReplies, setShowQuickReplies] = useState(false);
 
     const isLiked = post.likedBy?.includes(user?.uid);
     const isSaved = savedItems.includes(post.id);
     const comments = post.comments || [];
 
-    const hasValidAttachment = post.mediaType === 'file' && post.mediaUrl && post.mediaUrl.startsWith('http');
-
     const handleSaveToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
-        let newSavedItems;
         if (isSaved) {
-            newSavedItems = savedItems.filter(id => id !== post.id);
-            toast({ title: "Unsaved", description: "Post removed from your saved items." });
+            setSavedItems(savedItems.filter(id => id !== post.id));
+            toast({ title: "Removed from Saved" });
         } else {
-            newSavedItems = [...savedItems, post.id];
-            toast({ title: "Saved!", description: "Post added to your saved items." });
+            setSavedItems([...savedItems, post.id]);
+            toast({ title: "Saved! 🔖" });
         }
-        setSavedItems(newSavedItems);
     }
 
     const handleLike = async (e?: React.MouseEvent) => {
         e?.stopPropagation();
         if (!user || !firestore) return router.push('/login');
-        
         const postRef = doc(firestore, 'socialPosts', post.id);
         try {
             if (isLiked) {
-                await updateDoc(postRef, {
-                    likes: increment(-1),
-                    likedBy: arrayRemove(user.uid)
-                });
+                await updateDoc(postRef, { likes: increment(-1), likedBy: arrayRemove(user.uid) });
             } else {
-                await updateDoc(postRef, {
-                    likes: increment(1),
-                    likedBy: arrayUnion(user.uid)
-                });
+                await updateDoc(postRef, { likes: increment(1), likedBy: arrayUnion(user.uid) });
                 toast({ title: "Liked! ❤️" });
             }
-        } catch (error) {
-            console.error(error);
-        }
+        } catch (error) { console.error(error); }
     };
 
     const handleCommentSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -126,40 +114,15 @@ export function SocialPostCard({ post }: { post: any }) {
             };
 
             const postRef = doc(firestore, 'socialPosts', post.id);
-            await updateDoc(postRef, {
-                comments: arrayUnion(commentObj),
-                commentsCount: increment(1)
-            });
-
+            await updateDoc(postRef, { comments: arrayUnion(commentObj), commentsCount: increment(1) });
             setCommentText("");
-            toast({ title: "Comment broadcasted! ✨" });
+            setShowQuickReplies(false);
+            toast({ title: "Comment posted! ✨" });
         } catch (err) {
             toast({ variant: 'destructive', title: "Sync failed" });
         } finally {
             setIsModerating(false);
         }
-    };
-
-    const deleteComment = async (comment: any) => {
-        if (!user || !firestore) return;
-        try {
-            const postRef = doc(firestore, 'socialPosts', post.id);
-            await updateDoc(postRef, {
-                comments: arrayRemove(comment),
-                commentsCount: increment(-1)
-            });
-            toast({ title: "Comment removed" });
-        } catch (e) {
-            toast({ variant: 'destructive', title: "Delete failed" });
-        }
-    };
-
-    const handleVideoDoubleTap = (e: React.MouseEvent) => {
-        const now = Date.now();
-        if (now - lastTap.current < 300) {
-            if (!isLiked) handleLike();
-        }
-        lastTap.current = now;
     };
 
     const contentStyle: CSSProperties = {
@@ -171,11 +134,11 @@ export function SocialPostCard({ post }: { post: any }) {
     };
 
     return (
-        <Card onClick={handleVideoDoubleTap} className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
+        <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
             <CardHeader className="flex-row items-center gap-4 p-6">
                 <Link href={`/profile/${post.userId}`}>
                     <Avatar className="h-12 w-12 border-2 border-primary/10 shadow-sm">
-                        <AvatarImage src={post.userAvatar} alt={post.userName} />
+                        <AvatarImage src={post.userAvatar} />
                         <AvatarFallback>{post.userName?.charAt(0)}</AvatarFallback>
                     </Avatar>
                 </Link>
@@ -188,76 +151,36 @@ export function SocialPostCard({ post }: { post: any }) {
                         <RelativeTime date={post.createdAt} />
                     </p>
                 </div>
-                 <UserActionsMenu
-                  reportedUserId={post.userId}
-                  reportedContentId={post.id}
-                  reportedContentType="post"
-                />
+                <UserActionsMenu reportedUserId={post.userId} reportedContentId={post.id} reportedContentType="post" />
             </CardHeader>
             <CardContent className="px-6 pb-6">
                 {post.content && (
-                    <div
-                        className={cn(
-                            "p-6 rounded-[2rem] mb-4 min-h-[120px] flex items-center justify-center relative overflow-hidden",
-                            post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-muted/30"
-                        )}
-                        style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}
-                    >
+                    <div className={cn("p-6 rounded-[2rem] mb-4 min-h-[120px] flex items-center justify-center relative overflow-hidden", post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-muted/30")} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
                         {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />}
-                        <p 
-                            className="whitespace-pre-wrap relative z-10 w-full" 
-                            style={contentStyle}
-                        >
-                            {post.content}
-                        </p>
+                        <p className="whitespace-pre-wrap relative z-10 w-full" style={contentStyle}>{post.content}</p>
                     </div>
                 )}
-                
                 {post.mediaType === 'image' && post.mediaUrl && (
                     <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border bg-muted">
-                        <Image 
-                          src={post.mediaUrl} 
-                          alt="Post media" 
-                          fill 
-                          className="object-cover" 
-                          sizes="(max-width: 640px) 100vw, 600px"
-                        />
+                        <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" sizes="(max-width: 640px) 100vw, 600px" />
                     </div>
                 )}
                 {post.mediaType === 'video' && post.mediaUrl && (
-                    <LazyVideo 
-                      src={post.mediaUrl} 
-                      className="aspect-video w-full rounded-[2rem] shadow-md border"
-                      controls 
-                      playsInline 
-                    />
+                    <LazyVideo src={post.mediaUrl} className="aspect-video w-full rounded-[2rem] shadow-md border" controls playsInline />
                 )}
-                {hasValidAttachment && post.mediaMetadata && (
-                    <div className="border-2 border-dashed rounded-3xl p-5 flex items-center justify-between gap-4 bg-muted/10 transition-all hover:bg-muted/20 animate-in fade-in">
+                {post.mediaType === 'file' && post.mediaUrl && post.mediaMetadata && (
+                    <div className="border-2 border-dashed rounded-3xl p-5 flex items-center justify-between gap-4 bg-muted/10">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
-                            <div className="h-14 w-14 rounded-2xl bg-background flex items-center justify-center shadow-inner">
-                                {getFileIcon(post.mediaMetadata.name)}
-                            </div>
+                            <div className="h-14 w-14 rounded-2xl bg-background flex items-center justify-center shadow-inner">{getFileIcon(post.mediaMetadata.name)}</div>
                             <div className="flex-1 min-w-0">
                                 <p className="font-black uppercase italic tracking-tighter text-sm truncate">{post.mediaMetadata.name}</p>
-                                <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-[10px] font-black uppercase text-primary/60 px-2 py-0.5 rounded-full bg-primary/5 border border-primary/10">
-                                        {post.mediaMetadata.size ? `${(post.mediaMetadata.size / (1024 * 1024)).toFixed(2)} MB` : 'Dynamic Node'}
-                                    </span>
-                                </div>
+                                <span className="text-[10px] font-black uppercase text-primary/60 px-2 py-0.5 rounded-full bg-primary/5">{ (post.mediaMetadata.size / (1024*1024)).toFixed(2) } MB</span>
                             </div>
                         </div>
-                        {post.allowDownload !== false && (
-                            <Button asChild variant="ghost" size="icon" className="rounded-full h-12 w-12 shrink-0 bg-primary/10 text-primary hover:bg-primary hover:text-white shadow-sm">
-                                <a href={post.mediaUrl} download={post.mediaMetadata.name} target="_blank" rel="noopener noreferrer">
-                                    <Download className="h-6 w-6" />
-                                </a>
-                            </Button>
-                        )}
+                        {post.allowDownload !== false && <Button asChild variant="ghost" size="icon" className="rounded-full h-12 w-12 bg-primary/10 text-primary"><a href={post.mediaUrl} download={post.mediaMetadata.name} target="_blank" rel="noopener noreferrer"><Download className="h-6 w-6" /></a></Button>}
                     </div>
                 )}
-
-                 {post.caption && <p className="mt-4 text-sm font-medium italic opacity-80">"{post.caption}"</p>}
+                {post.caption && <p className="mt-4 text-sm font-medium italic opacity-80">"{post.caption}"</p>}
             </CardContent>
             <CardFooter className="flex justify-between items-center px-6 py-4 bg-muted/10">
                 <div className="flex items-center gap-4">
@@ -265,7 +188,7 @@ export function SocialPostCard({ post }: { post: any }) {
                         <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
                         <span className="font-black text-[10px]">{post.likes || 0}</span>
                     </Button>
-                    <Sheet>
+                    <Sheet onOpenChange={() => setShowQuickReplies(false)}>
                         <SheetTrigger asChild>
                              <Button variant="ghost" size="sm" className="rounded-full gap-2">
                                 <MessageCircle className="h-5 w-5" />
@@ -278,7 +201,7 @@ export function SocialPostCard({ post }: { post: any }) {
                             </SheetHeader>
                             <ScrollArea className="flex-1 p-6">
                                 <div className="space-y-6">
-                                    {comments.length > 0 ? comments.map((comment: any) => (
+                                    {comments.map((comment: any) => (
                                         <div key={comment.id} className="flex items-start gap-4 group">
                                             <Avatar className="h-10 w-10 border shadow-sm">
                                                 <AvatarImage src={comment.userAvatar} />
@@ -287,29 +210,21 @@ export function SocialPostCard({ post }: { post: any }) {
                                             <div className='flex-1 space-y-1'>
                                                 <div className="flex items-center justify-between">
                                                     <span className="font-bold text-sm">{comment.userName}</span>
-                                                    {user?.uid === comment.userId && (
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100" onClick={() => deleteComment(comment)}>
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </Button>
-                                                    )}
+                                                    <button onClick={() => setShowQuickReplies(!showQuickReplies)} className="text-[10px] font-black uppercase text-primary/60 hover:text-primary">Reply</button>
                                                 </div>
                                                 <p className='text-sm bg-muted/40 p-4 rounded-2xl rounded-tl-none font-medium italic'>"{comment.text}"</p>
                                             </div>
                                         </div>
-                                    )) : (
-                                        <div className="py-20 text-center opacity-20 italic">No community talk yet. 🌿</div>
-                                    )}
+                                    ))}
                                 </div>
                             </ScrollArea>
                             <div className="p-6 border-t bg-background pb-12">
-                                <form className="flex items-center gap-3 max-w-2xl mx-auto" onSubmit={handleCommentSubmit}>
-                                    <Avatar className="h-10 w-10 border shrink-0">
-                                        <AvatarImage src={user?.photoURL || undefined} />
-                                        <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                                    </Avatar>
+                                {showQuickReplies && <CommentQuickReplies onSelect={(text) => setCommentText(prev => prev + text)} />}
+                                <form className="flex items-center gap-3 max-w-2xl mx-auto mt-4" onSubmit={handleCommentSubmit}>
                                     <Input 
                                         value={commentText}
                                         onChange={(e) => setCommentText(e.target.value)}
+                                        onFocus={() => setShowQuickReplies(true)}
                                         placeholder="Add to the conversation..." 
                                         className="flex-1 rounded-full h-12 border-none bg-muted/50 px-6 font-medium" 
                                         disabled={!user || isModerating} 
@@ -322,11 +237,9 @@ export function SocialPostCard({ post }: { post: any }) {
                         </SheetContent>
                     </Sheet>
                 </div>
-                <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
-                        <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
-                    </Button>
-                </div>
+                <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
+                    <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
+                </Button>
             </CardFooter>
         </Card>
     );
