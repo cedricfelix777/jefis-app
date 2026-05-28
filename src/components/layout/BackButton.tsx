@@ -34,8 +34,8 @@ const BACK_BUTTON_CONFIG: Record<string, { label: string; href: string; confirmM
   '/gaming/': { label: 'Gaming Zone', href: '/gaming', confirmMessage: 'Quit this game? Your progress will be lost.' },
   '/profile/': { label: 'Back', href: '' },
   '/messages/': { label: 'Messages', href: '/messages' },
-  '/rental/': { label: 'Marketplace', href: '/' },
-  '/phones/': { label: 'Marketplace', href: '/' },
+  '/rental/': { label: 'Market', href: '/' },
+  '/phones/': { label: 'Market', href: '/' },
 };
 
 export function BackButton({ className }: { className?: string }) {

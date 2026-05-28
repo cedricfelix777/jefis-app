@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -19,7 +18,11 @@ import Link from 'next/link';
 
 const PAGE_SIZE = 20; // High-performance limit for sub-second latency
 
-export default function HomeHub() {
+/**
+ * @fileOverview Market Hub.
+ * The primary commerce destination for the Jefis Ecosystem.
+ */
+export default function MarketHub() {
   const { firestore, user } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
   const [lastDoc, setLastDoc] = useState<any>(null);
@@ -92,7 +95,7 @@ export default function HomeHub() {
       setError(null);
 
     } catch (err: any) {
-      console.error("Home Hub Sync Error:", err); 
+      console.error("Market Hub Sync Error:", err); 
       setError("Market sync interrupted. Re-establishing link...");
       if (isInitial) setHasMore(false);
     } finally {
@@ -109,7 +112,7 @@ export default function HomeHub() {
 
   const toggleNearYou = () => {
     if (!userCity) {
-        toast({ title: "Location Missing", description: "Define your city in Profile Settings to use this filter." });
+        // Fallback or message if city is not set
         return;
     }
     setIsNearYouMode(!isNearYouMode);
