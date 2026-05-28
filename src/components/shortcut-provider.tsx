@@ -23,7 +23,7 @@ export function ShortcutProvider({ children }: { children: React.ReactNode }) {
       const key = event.key.toLowerCase();
 
       const shortcuts: Record<string, { path: string; label: string }> = {
-        h: { path: '/', label: 'Home' },
+        h: { path: '/', label: 'Market' },
         r: { path: '/reels', label: 'Reels' },
         p: { path: '/publish', label: 'Publish' },
         s: { path: '/socialize', label: 'Socialize' },

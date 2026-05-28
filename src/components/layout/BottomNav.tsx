@@ -15,7 +15,7 @@ import { collection, query, where } from 'firebase/firestore';
  */
 
 const navItems = [
-  { href: '/', icon: Home, label: 'Home' },
+  { href: '/', icon: Home, label: 'Market' },
   { href: '/reels', icon: Video, label: 'Reels' },
   { href: '/publish', icon: PlusCircle, label: 'Publish', isCenter: true },
   { href: '/gaming', icon: Gamepad2, label: 'Games' },
