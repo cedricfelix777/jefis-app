@@ -21,7 +21,7 @@ import { useState, useRef, useEffect } from "react";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { doc, updateDoc, arrayUnion, arrayRemove, increment, setDoc } from "firebase/firestore";
+import { doc, updateDoc, arrayUnion, arrayRemove, increment, setDoc, serverTimestamp } from "firebase/firestore";
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useInteractionStore } from "@/lib/store";
@@ -34,6 +34,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { motion } from 'framer-motion';
+import { audioManager } from '@/lib/audio-manager';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -133,6 +134,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const handleReaction = async (label: string) => {
         if (!user || !firestore) return toast({ title: "Login required" });
+        
+        audioManager.vibrate(30);
         const reelRef = doc(firestore, 'reels', reel.id);
         
         updateDoc(reelRef, {
@@ -149,6 +152,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const handleSave = async () => {
         if (!user || !firestore) return;
+        
+        audioManager.vibrate(30);
         const saveRef = doc(firestore, 'users', user.uid, 'savedItems', reel.id);
         
         setDoc(saveRef, {

@@ -37,6 +37,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { audioManager } from '@/lib/audio-manager';
 
 const EMOJI_REACTIONS = ["👍", "❤️", "😂", "😮", "🔥", "🙌", "💯"];
 
@@ -103,6 +104,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
         if (!isImagePost && !text) return;
         if (!isImagePost && !validateMessage(text!)) return;
 
+        audioManager.vibrate(30);
         setIsUploading(true);
 
         try {
@@ -157,11 +159,13 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
 
     const handleReaction = async (messageId: string, emoji: string) => {
         if (!user || !firestore || isExpired) return;
+        audioManager.vibrate(20);
         const reactionRef = doc(firestore, 'chatrooms', roomId, 'messages', messageId, 'reactions', user.uid);
         await setDoc(reactionRef, { emoji, createdAt: serverTimestamp() });
     };
 
     const handleShare = () => {
+        audioManager.vibrate(20);
         const url = window.location.origin + `/chatrooms/${roomId}`;
         navigator.clipboard.writeText(url);
         toast({ title: "Link Copied! 🔗", description: "Only the room heading is shareable." });

@@ -22,6 +22,7 @@ import { VerificationBadge } from "./verification-badge";
 import { RelativeTime } from "./relative-time";
 import { ReportButton } from "./report-button";
 import { motion } from 'framer-motion';
+import { audioManager } from '@/lib/audio-manager';
 
 const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
 
@@ -41,6 +42,8 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const handleSaveToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    audioManager.vibrate(30);
     if (isSaved) {
         setSavedItems(savedItems.filter(id => id !== product.id));
         toast({ title: "Removed from Saved" });

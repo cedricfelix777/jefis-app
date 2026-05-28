@@ -46,6 +46,7 @@ import { VideoEditor } from "@/components/video-editor";
 import { MediaCapture } from "@/components/media-capture";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { motion, AnimatePresence } from 'framer-motion';
+import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview Refined Publish Post Page.
@@ -94,6 +95,7 @@ export default function PublishPostPage() {
         return;
     }
 
+    audioManager.vibrate(50);
     setIsUploading(true);
 
     try {

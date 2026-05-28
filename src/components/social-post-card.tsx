@@ -38,6 +38,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from 'framer-motion';
+import { audioManager } from '@/lib/audio-manager';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -72,6 +73,7 @@ export function SocialPostCard({ post }: { post: any }) {
         e.stopPropagation();
         if (!user || !firestore) return router.push('/login');
         
+        audioManager.vibrate(30);
         const saveRef = doc(firestore, 'users', user.uid, 'savedItems', post.id);
         
         try {
@@ -91,6 +93,8 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleReaction = async (label: string) => {
         if (!user || !firestore) return router.push('/login');
+        
+        audioManager.vibrate(30);
         const postRef = doc(firestore, 'socialPosts', post.id);
         
         try {
@@ -104,6 +108,7 @@ export function SocialPostCard({ post }: { post: any }) {
     };
 
     const handleShare = () => {
+        audioManager.vibrate(20);
         const url = `${window.location.origin}/post/${post.id}`;
         navigator.clipboard.writeText(url);
         toast({ title: "Link Copied! 🔗", description: "Share this link in your messages." });

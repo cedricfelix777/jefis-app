@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -31,6 +30,8 @@ import { cn } from '@/lib/utils';
 import { RelativeTime } from './relative-time';
 import { CommentQuickReplies } from './CommentQuickReplies';
 import { moderateContent } from '@/ai/flows/moderation-flow';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { audioManager } from '@/lib/audio-manager';
 
 interface CommentsPanelProps {
     postId: string;
@@ -76,6 +77,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         e?.preventDefault();
         if (!user || !firestore || !commentText.trim()) return;
 
+        audioManager.vibrate(30);
         setIsModerating(true);
         try {
             const safety = await moderateContent(commentText, 'comment');

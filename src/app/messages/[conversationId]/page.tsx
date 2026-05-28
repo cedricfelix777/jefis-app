@@ -48,6 +48,7 @@ import { ReportDialog } from '@/components/report-dialog';
 import { useChatStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { QuickReplyChips } from '@/components/QuickReplyChips';
+import { audioManager } from '@/lib/audio-manager';
 
 type Message = {
     id: string;
@@ -143,6 +144,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const handleSend = async (payload: Partial<Message>) => {
         if (!firestore || !currentUser || !conversationId) return;
         
+        audioManager.vibrate(30);
         const msgRef = collection(firestore, 'chats', conversationId, 'messages');
         const text = payload.text || '';
         
@@ -178,6 +180,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
     const handleReaction = async (messageId: string, emoji: string) => {
         if (!firestore || !conversationId) return;
+        audioManager.vibrate(30);
         const msgRef = doc(firestore, 'chats', conversationId, 'messages', messageId);
         await updateDoc(msgRef, {
             [`reactions.${emoji}`]: increment(1)
@@ -321,7 +324,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 
                 <div className="p-4">
                     <form onSubmit={e => { e.preventDefault(); if(messageText.trim()) handleSend({ text: messageText }); }} className="flex items-center gap-2 max-w-3xl mx-auto">
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setIsPlusMenuOpen(!isPlusMenuOpen)} className="rounded-full h-11 w-11 shrink-0 bg-muted/50"><Plus className={currentTheme.textMain} /></Button>
+                        <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-muted/50"><Plus className={currentTheme.textMain} /></Button>
                         <Input value={messageText} onChange={e => setMessageText(e.target.value)} onFocus={() => setShowQuickReplies(true)} placeholder="Say something..." autoComplete="off" className={cn("rounded-full border-none h-11 bg-muted/50", currentTheme.textMain)} />
                         <Button type="submit" size="icon" className={cn("rounded-full h-11 w-11 shrink-0 shadow-lg", currentTheme.button)} disabled={!messageText.trim()}><Send className="h-4 w-4 text-white"/></Button>
                     </form>

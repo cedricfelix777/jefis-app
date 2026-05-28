@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { CURRENCIES } from '@/lib/filterConfig';
 import { cn } from '@/lib/utils';
+import { audioManager } from '@/lib/audio-manager';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -85,6 +86,7 @@ export default function NewTransactionPage() {
         return;
     }
 
+    audioManager.vibrate(40);
     try {
         const newTransaction = {
             ...data,
@@ -141,7 +143,7 @@ export default function NewTransactionPage() {
                         </Label>
                         <Controller control={form.control} name="currency" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg focus:ring-1 focus:ring-primary/20">
+                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold focus:ring-1 focus:ring-primary/20">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-2xl">
