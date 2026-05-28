@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy, serverTimestamp, Timestamp, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -18,7 +18,9 @@ import {
     Zap,
     Image as ImageIcon,
     AlertCircle,
-    ArrowRight
+    ArrowRight,
+    Filter,
+    Flame
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -30,8 +32,22 @@ import Image from 'next/image';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
-const TOPICS = [
+/**
+ * @fileOverview Strategic Chatroom Hub.
+ * Categorized into 4 major ecosystem nodes + an activity-first "All" view.
+ */
+
+const CATEGORIES = [
+    { id: 'all', label: 'All Hotspots', icon: <Flame className="h-3 w-3" />, topics: [] },
+    { id: 'arena', label: 'Arena & Civic', icon: <Zap className="h-3 w-3" />, topics: ["Politics", "Football", "Other Sports"] },
+    { id: 'vibe', label: 'Vibe & Style', icon: <Sparkles className="h-3 w-3" />, topics: ["Gossips", "Fashion", "Movies", "Songs", "Other Entertainment"] },
+    { id: 'trade', label: 'Logic & Trade', icon: <TrendingUp className="h-3 w-3" />, topics: ["Technology & Innovation", "Business", "International Affairs"] },
+    { id: 'life', label: 'Life & Path', icon: <Users className="h-3 w-3" />, topics: ["Relationships", "Aspirational", "Travel & Nature"] }
+];
+
+const ALL_TOPICS = [
     "Politics", "Football", "Other Sports", "Gossips", "Fashion", "Movies", 
     "Songs", "Other Entertainment", "Technology & Innovation", "Relationships", 
     "Business", "International Affairs", "Aspirational", "Travel & Nature"
@@ -44,7 +60,8 @@ export default function ChatroomsHub() {
     const searchParams = useSearchParams();
     const actionParam = searchParams.get('action');
 
-    const [selectedTopic, setSelectedTopic] = useState(TOPICS[0]);
+    const [selectedCatId, setSelectedCatId] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
     const [isCreateOpen, setIsCreateOpen] = useState(actionParam === 'create');
     const [isUploading, setIsUploading] = useState(false);
     const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
@@ -56,15 +73,34 @@ export default function ChatroomsHub() {
 
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!roomsRef) return null;
-        return query(
+        
+        let q = query(
             roomsRef,
-            where('topic', '==', selectedTopic),
             where('status', '==', 'active'),
-            orderBy('createdAt', 'desc')
+            orderBy('participantCount', 'desc'), // Surface the most active rooms first
+            limit(40)
         );
-    }, [roomsRef, selectedTopic]);
+
+        const currentCat = CATEGORIES.find(c => c.id === selectedCatId);
+        if (currentCat && currentCat.id !== 'all') {
+            q = query(q, where('topic', 'in', currentCat.topics));
+        }
+
+        return q;
+    }, [roomsRef, selectedCatId]);
 
     const { data: rooms, isLoading } = useCollection<any>(activeRoomsQuery);
+
+    const filteredRooms = useMemo(() => {
+        if (!rooms) return [];
+        if (!searchQuery.trim()) return rooms;
+        const term = searchQuery.toLowerCase();
+        return rooms.filter(r => 
+            r.heading?.toLowerCase().includes(term) || 
+            r.topic?.toLowerCase().includes(term) ||
+            r.description?.toLowerCase().includes(term)
+        );
+    }, [rooms, searchQuery]);
 
     const handleCreateRoom = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -73,6 +109,7 @@ export default function ChatroomsHub() {
         const formData = new FormData(e.currentTarget);
         const heading = formData.get('heading') as string;
         const description = formData.get('description') as string;
+        const topic = formData.get('topic') as string;
         const caption = formData.get('caption') as string;
 
         setIsUploading(true);
@@ -91,7 +128,7 @@ export default function ChatroomsHub() {
             const newRoom = {
                 heading,
                 description,
-                topic: selectedTopic,
+                topic,
                 imageUrl,
                 imageCaption: caption,
                 creatorId: user.uid,
@@ -127,7 +164,7 @@ export default function ChatroomsHub() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-green-600 leading-none">Chatrooms</h1>
-                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Global topics. 72-hour discussions. Real-time community.</p>
+                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Global topics. 72-hour discussions. Most active nodes first.</p>
                     </div>
                 </div>
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -142,10 +179,17 @@ export default function ChatroomsHub() {
                         </DialogHeader>
                         <form onSubmit={handleCreateRoom} className="space-y-6 py-4">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Current Topic</Label>
-                                <div className="h-12 flex items-center px-4 bg-muted rounded-xl font-bold text-green-600">
-                                    {selectedTopic}
-                                </div>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Select Topic Node</Label>
+                                <Select name="topic" required>
+                                    <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold text-green-600">
+                                        <SelectValue placeholder="Choose a topic..." />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-2xl">
+                                        {ALL_TOPICS.map(topic => (
+                                            <SelectItem key={topic} value={topic} className="rounded-xl font-bold">{topic}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Heading</Label>
@@ -194,43 +238,56 @@ export default function ChatroomsHub() {
                 </Dialog>
             </header>
 
-            <Tabs value={selectedTopic} onValueChange={setSelectedTopic} className="w-full">
-                <TabsList className="flex flex-wrap h-auto p-2 bg-muted/20 rounded-[2.5rem] border-none shadow-inner mb-6 w-full gap-2">
-                    {TOPICS.map(topic => (
-                        <TabsTrigger 
-                            key={topic} 
-                            value={topic} 
-                            className="rounded-full data-[state=active]:bg-background data-[state=active]:text-green-600 font-black uppercase text-[10px] tracking-widest px-5 py-2 whitespace-nowrap shadow-sm border-2 border-transparent data-[state=active]:border-green-500/10 transition-all"
-                        >
-                            {topic}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-
-                <div className="pt-8">
-                    {isLoading ? (
-                        <div className="py-24 flex flex-col items-center justify-center gap-4">
-                            <Loader2 className="h-10 w-10 animate-spin text-green-600" />
-                            <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Scanning Airwaves</p>
-                        </div>
-                    ) : rooms && rooms.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {rooms.map(room => (
-                                <RoomCard key={room.id} room={room} />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="py-32 text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
-                            <Zap className="h-16 w-16 text-muted-foreground mx-auto opacity-10 animate-pulse" />
-                            <div className="space-y-2">
-                                <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Frequency Silent</h3>
-                                <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">No active discussions in {selectedTopic} yet. Be the pioneer.</p>
-                                <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Start First Room <ArrowRight className="ml-1 h-3 w-3"/></Button>
-                            </div>
-                        </div>
-                    )}
+            <div className="space-y-6">
+                <div className="relative group">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-green-600 transition-colors" />
+                    <Input 
+                        placeholder="Search specific topics or room headings..." 
+                        value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        className="h-14 pl-12 rounded-[1.8rem] border-none bg-muted/40 shadow-inner font-bold placeholder:italic"
+                    />
                 </div>
-            </Tabs>
+
+                <Tabs value={selectedCatId} onValueChange={setSelectedCatId} className="w-full">
+                    <TabsList className="flex flex-wrap h-auto p-2 bg-muted/20 rounded-[2.5rem] border-none shadow-inner w-full gap-2 justify-center">
+                        {CATEGORIES.map(cat => (
+                            <TabsTrigger 
+                                key={cat.id} 
+                                value={cat.id} 
+                                className="rounded-full data-[state=active]:bg-background data-[state=active]:text-green-600 font-black uppercase text-[10px] tracking-widest px-6 py-2.5 whitespace-nowrap shadow-sm border-2 border-transparent data-[state=active]:border-green-500/10 transition-all flex items-center gap-2"
+                            >
+                                {cat.icon}
+                                {cat.label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+
+                    <div className="pt-8">
+                        {isLoading ? (
+                            <div className="py-24 flex flex-col items-center justify-center gap-4">
+                                <Loader2 className="h-10 w-10 animate-spin text-green-600" />
+                                <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Hotspots</p>
+                            </div>
+                        ) : filteredRooms.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {filteredRooms.map(room => (
+                                    <RoomCard key={room.id} room={room} />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-32 text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                                <Zap className="h-16 w-16 text-muted-foreground mx-auto opacity-10 animate-pulse" />
+                                <div className="space-y-2">
+                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Coordinate Silent</h3>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">No rooms detected matching your search or selected category. Start one now!</p>
+                                    <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Initialize First Hub <ArrowRight className="ml-1 h-3 w-3"/></Button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </Tabs>
+            </div>
         </div>
     );
 }
@@ -252,6 +309,9 @@ function RoomCard({ room }: { room: any }) {
                     <div className="bg-green-600/90 backdrop-blur-md text-white text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-lg">
                         {room.topic}
                     </div>
+                    {room.participantCount > 10 && (
+                        <div className="bg-red-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded animate-pulse">Hot Node</div>
+                    )}
                 </div>
                 <CardTitle className={cn("text-2xl font-black italic uppercase tracking-tighter leading-tight line-clamp-2", room.imageUrl ? "text-white drop-shadow-md" : "text-foreground")}>
                     {room.heading}
@@ -264,11 +324,11 @@ function RoomCard({ room }: { room: any }) {
                     <div className="flex items-center justify-between">
                          <div className="flex items-center gap-2">
                             <Users className="h-4 w-4 text-green-600" />
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{room.participantCount} in room</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{room.participantCount} Active</span>
                          </div>
                          <div className="flex items-center gap-2 text-red-500">
                             <Clock className="h-4 w-4 animate-pulse" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Expires in {timeRemaining}</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest">{timeRemaining} left</span>
                          </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -276,7 +336,7 @@ function RoomCard({ room }: { room: any }) {
                             {room.creatorName[0]}
                         </div>
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase opacity-30 leading-none">Curated By</span>
+                            <span className="text-[10px] font-black uppercase opacity-30 leading-none">Established By</span>
                             <span className="text-xs font-bold flex items-center gap-1">{room.creatorName} <ShieldCheck className="h-3 w-3 text-blue-500"/></span>
                         </div>
                     </div>
