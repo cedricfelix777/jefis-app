@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { 
-  Camera, 
   ImageIcon, 
   Loader2, 
   Video, 
@@ -26,8 +26,9 @@ import {
   ShieldCheck,
   HelpCircle,
   BookOpen,
-  Edit,
-  ArrowLeft
+  ArrowLeft,
+  CheckCircle2,
+  Send
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -44,8 +45,12 @@ import { AudienceSelector, type AudienceType } from "@/components/audience-selec
 import { ImageEditor } from "@/components/image-editor";
 import { VideoEditor } from "@/components/video-editor";
 import { MediaCapture } from "@/components/media-capture";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+/**
+ * @fileOverview Refined Publish Post Page.
+ * Implements a high-fidelity "Media Stage" for editing similar to WhatsApp/Instagram.
+ */
 
 export default function PublishPostPage() {
   const [isUploading, setIsUploading] = useState(false);
@@ -72,6 +77,7 @@ export default function PublishPostPage() {
   const handleUpload = (url: string, metadata?: any) => {
     setMediaUrl(url);
     if (metadata) setMediaMetadata(metadata);
+    toast({ title: "Media Anchored ⚓", description: "Node established on the stage." });
   };
 
   const handlePublish = async (e: React.FormEvent) => {
@@ -79,11 +85,11 @@ export default function PublishPostPage() {
     if (!user || !firestore) return router.push('/login');
     
     if (activeTab === 'framez' && !postContent.trim()) {
-        toast({ variant: 'destructive', title: "Archive Empty", description: "Please record your strategy for this Framez." });
+        toast({ variant: 'destructive', title: "Archive Empty" });
         return;
     }
     if (activeTab !== 'framez' && !mediaUrl) {
-        toast({ variant: 'destructive', title: "Signal Missing", description: `Please capture or select a ${activeTab} node.` });
+        toast({ variant: 'destructive', title: "Signal Missing" });
         return;
     }
 
@@ -97,7 +103,7 @@ export default function PublishPostPage() {
             type: activeTab,
             content: postContent,
             contentStyle: activeTab === 'framez' ? textStyle : null,
-            caption,
+            caption: caption.trim(),
             mediaUrl,
             mediaType: activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : 'file',
             mediaMetadata: mediaMetadata,
@@ -105,7 +111,7 @@ export default function PublishPostPage() {
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
-            isEdited: false,
+            status: 'active',
             audience
         };
 
@@ -142,101 +148,91 @@ export default function PublishPostPage() {
   };
 
   return (
-    <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
-      <div className="flex items-center justify-between">
+    <div className="container max-w-2xl mx-auto py-8 px-4 pb-32 space-y-8 animate-in fade-in duration-500">
+      <header className="flex items-center justify-between">
         <Button variant="ghost" onClick={() => router.back()} className="rounded-full gap-2">
             <ArrowLeft className="h-4 w-4" /> Back
         </Button>
         <div className="text-center">
-            <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Creative Studio</h1>
-            <p className="text-muted-foreground font-medium text-[10px] uppercase tracking-widest">Share your vibes or business news.</p>
+            <h1 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Creative Studio</h1>
+            <p className="text-muted-foreground font-medium text-[9px] uppercase tracking-widest opacity-60">Broadcast your ecosystem vibe</p>
         </div>
         <Button variant="ghost" size="icon" className="h-10 w-10 text-primary/40" onClick={() => setIsExplainModalOpen(true)}>
             <HelpCircle className="h-6 w-6" />
         </Button>
-      </div>
+      </header>
 
       <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setMediaUrl(null); }} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-8">
+        <TabsList className="grid w-full grid-cols-4 h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-6">
             <TabsTrigger value="framez" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                <Type className="h-3 w-3" /> Framez
+                <Type className="h-3.5 w-3.5" /> Framez
             </TabsTrigger>
             <TabsTrigger value="photo" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                <ImageIcon className="h-3 w-3" /> Photo
+                <ImageIcon className="h-3.5 w-3.5" /> Photo
             </TabsTrigger>
             <TabsTrigger value="video" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                <Video className="h-3 w-3" /> Video
+                <Video className="h-3.5 w-3.5" /> Video
             </TabsTrigger>
             <TabsTrigger value="document" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                <FileText className="h-3 w-3" /> Doc
+                <FileText className="h-3.5 w-3.5" /> Doc
             </TabsTrigger>
         </TabsList>
 
         <form onSubmit={handlePublish} className="space-y-8">
-          <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
-            <CardHeader className="bg-primary text-white p-10 text-center relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Sparkles className="h-32 w-32" /></div>
-              <CardTitle className="text-3xl font-black italic uppercase tracking-tighter relative z-10">
-                {activeTab === 'framez' && 'High-Focus Write'}
-                {activeTab === 'photo' && 'Visual Identity'}
-                {activeTab === 'video' && 'Immersive Loop'}
-                {activeTab === 'document' && 'Resource Vault'}
-              </CardTitle>
-            </CardHeader>
-            
-            <CardContent className="p-8 space-y-10">
-              <TabsContent value="framez" className="space-y-6 m-0">
-                  <div className="flex items-center gap-2 bg-muted/30 p-2 rounded-2xl border-2 border-dashed border-primary/20">
-                      <Button type="button" variant="ghost" size="icon" className={cn("rounded-xl", textStyle.fontWeight === 'bold' && "bg-primary text-white")} onClick={() => setTextStyle(s => ({...s, fontWeight: s.fontWeight === 'bold' ? 'normal' : 'bold'}))}>
-                          <Bold className="h-4 w-4" />
-                      </Button>
-                      <Button type="button" variant="ghost" size="icon" className={cn("rounded-xl", textStyle.fontStyle === 'italic' && "bg-primary text-white")} onClick={() => setTextStyle(s => ({...s, fontStyle: s.fontStyle === 'italic' ? 'normal' : 'italic'}))}>
-                          <Italic className="h-4 w-4" />
-                      </Button>
-                  </div>
-                  <Textarea 
-                      placeholder="Establish your vision here... 🌿" 
-                      value={postContent}
-                      onChange={e => setPostContent(e.target.value)}
-                      className={cn(
-                          "min-h-[250px] rounded-[2rem] bg-muted/20 border-none p-10 text-2xl placeholder:italic focus-visible:ring-2 focus-visible:ring-primary/20 transition-all",
-                          textStyle.fontWeight === 'bold' && "font-bold",
-                          textStyle.fontStyle === 'italic' && "italic",
-                          textStyle.fontFamily
-                      )}
-                  />
-              </TabsContent>
+          <div className="space-y-6">
+            <TabsContent value="framez" className="m-0 animate-in zoom-in-95">
+                <Card className="rounded-[2.5rem] shadow-xl border-none bg-card overflow-hidden">
+                    <CardHeader className="bg-primary/5 p-4 flex flex-row items-center gap-2">
+                        <Button type="button" variant="ghost" size="sm" className={cn("rounded-lg h-9 px-4 font-black uppercase italic text-[10px]", textStyle.fontWeight === 'bold' && "bg-primary text-white")} onClick={() => setTextStyle(s => ({...s, fontWeight: s.fontWeight === 'bold' ? 'normal' : 'bold'}))}>Bold</Button>
+                        <Button type="button" variant="ghost" size="sm" className={cn("rounded-lg h-9 px-4 font-black uppercase italic text-[10px]", textStyle.fontStyle === 'italic' && "bg-primary text-white")} onClick={() => setTextStyle(s => ({...s, fontStyle: s.fontStyle === 'italic' ? 'normal' : 'italic'}))}>Italic</Button>
+                    </CardHeader>
+                    <CardContent className="p-8">
+                        <Textarea 
+                            placeholder="Type your strategic vision... 🌿" 
+                            value={postContent}
+                            onChange={e => setPostContent(e.target.value)}
+                            className={cn(
+                                "min-h-[300px] rounded-[1.8rem] bg-muted/10 border-none p-10 text-2xl placeholder:italic focus-visible:ring-1 focus-visible:ring-primary/10 transition-all",
+                                textStyle.fontWeight === 'bold' && "font-bold",
+                                textStyle.fontStyle === 'italic' && "italic"
+                            )}
+                        />
+                    </CardContent>
+                </Card>
+            </TabsContent>
 
-              <TabsContent value="photo" className="space-y-8 m-0">
-                  {!mediaUrl ? (
+            <TabsContent value="photo" className="m-0 space-y-6">
+                {!mediaUrl ? (
                     <div className="animate-in zoom-in-95">
-                        <MediaCapture onUpload={handleUpload} type="image" />
+                        <MediaCapture onUpload={handleUpload} type="image" className="w-full" />
                     </div>
-                  ) : (
-                    <div className="space-y-6 animate-in slide-in-from-bottom-4">
-                        <div className="relative aspect-video w-full rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-muted/20 group">
-                            <Image src={mediaUrl} alt="Preview" fill className="object-cover" />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                ) : (
+                    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+                        <div className="relative aspect-square w-full rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 group bg-black">
+                            <Image src={mediaUrl} alt="Preview" fill className="object-contain" />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-4">
                                 <ImageEditor 
                                     imageUrl={mediaUrl} 
                                     userId={user?.uid || ''} 
                                     onSave={(url) => setMediaUrl(url)} 
-                                    className="h-12 px-8 rounded-full bg-white text-black font-black uppercase italic shadow-xl"
+                                    className="h-12 px-8 rounded-full bg-white text-black font-black uppercase italic shadow-xl hover:scale-105 transition-transform"
                                 />
-                                <Button type="button" variant="destructive" onClick={() => setMediaUrl(null)} className="h-12 w-12 rounded-full shadow-xl">
-                                    <Trash2 className="h-5 w-5" />
+                                <Button type="button" variant="destructive" onClick={() => setMediaUrl(null)} className="h-12 px-8 rounded-full shadow-xl font-black uppercase italic">
+                                    <Trash2 className="h-4 w-4 mr-2" /> Discard
                                 </Button>
                             </div>
                         </div>
                     </div>
-                  )}
-              </TabsContent>
+                )}
+            </TabsContent>
 
-              <TabsContent value="video" className="space-y-8 m-0">
-                  {!mediaUrl ? (
-                    <MediaCapture onUpload={handleUpload} type="video" />
-                  ) : (
-                    <div className="space-y-8 animate-in slide-in-from-bottom-4">
+            <TabsContent value="video" className="m-0 space-y-6">
+                {!mediaUrl ? (
+                    <div className="animate-in zoom-in-95">
+                        <MediaCapture onUpload={handleUpload} type="video" className="w-full" />
+                    </div>
+                ) : (
+                    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
                         <VideoEditor 
                             userId={user?.uid || ''}
                             onSave={(url, filter) => {
@@ -244,65 +240,78 @@ export default function PublishPostPage() {
                                 setActiveFilter(filter);
                             }} 
                         />
-                        <Button type="button" variant="outline" onClick={() => setMediaUrl(null)} className="w-full h-12 rounded-xl border-dashed border-2">
-                           <Trash2 className="h-4 w-4 mr-2" /> Discard & Re-record
+                        <div className="flex justify-center">
+                            <Button type="button" variant="ghost" onClick={() => setMediaUrl(null)} className="rounded-full gap-2 text-destructive font-black uppercase italic text-[10px]">
+                                <Trash2 className="h-3 w-3" /> Reshoot Transmission
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </TabsContent>
+
+            <TabsContent value="document" className="m-0 space-y-6">
+                {!mediaUrl ? (
+                    <div className="animate-in zoom-in-95">
+                        <MediaCapture onUpload={handleUpload} type="both" className="w-full" />
+                        <div className="mt-8 p-10 rounded-[3rem] border-4 border-dashed border-primary/10 bg-muted/20 text-center space-y-4">
+                            <div className="h-16 w-16 bg-background rounded-2xl flex items-center justify-center mx-auto shadow-xl text-primary/40"><FileText className="h-8 w-8" /></div>
+                            <div>
+                                <h4 className="font-black italic uppercase tracking-tighter text-xl opacity-30">Archive Proposal</h4>
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground opacity-40">Share price lists, PDFs or professional assets</p>
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="p-10 rounded-[3rem] bg-indigo-950 text-white border-none flex flex-col items-center justify-center text-center space-y-6 shadow-2xl animate-in zoom-in-95">
+                        <div className="h-20 w-20 rounded-[2rem] bg-white/10 flex items-center justify-center shadow-inner">
+                            <FileText className="h-10 w-10 text-indigo-400" />
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-2xl font-black italic uppercase tracking-tighter">Transmission Node Ready</p>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-40">Document ID: {mediaMetadata?.originalName || 'Archived'}</p>
+                        </div>
+                        <Button type="button" variant="ghost" className="text-indigo-300 hover:bg-white/5 rounded-full" onClick={() => setMediaUrl(null)}>
+                            <X className="h-5 w-5 mr-2" /> Discard Resource
                         </Button>
                     </div>
-                  )}
-              </TabsContent>
+                )}
+            </TabsContent>
 
-              <TabsContent value="document" className="space-y-8 m-0">
-                  <div className="bg-primary/5 p-6 rounded-[2rem] border-2 border-dashed border-primary/20 text-center">
-                      <p className="text-sm font-black italic uppercase tracking-tighter text-primary leading-relaxed">"Share PDF price lists, professional proposals, or catalogs (Max 20MB)."</p>
-                  </div>
-                  <MediaCapture onUpload={handleUpload} type="both" />
-                  {mediaUrl && (
-                      <div className="p-8 rounded-[2rem] bg-muted/30 border flex items-center justify-between shadow-inner">
-                          <div className="flex items-center gap-4">
-                              <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-sm"><FileText className="h-7 w-7" /></div>
-                              <div>
-                                  <p className="font-black italic uppercase tracking-tighter text-lg leading-none">Transmission Node Ready</p>
-                                  <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mt-1">Resource Archive v1.0</p>
-                              </div>
-                          </div>
-                          <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full" onClick={() => setMediaUrl(null)}><X /></Button>
-                      </div>
-                  )}
-              </TabsContent>
+            {/* Global Settings for the staged media */}
+            <div className="grid sm:grid-cols-2 gap-8 pt-8 border-t border-dashed">
+                <div className="space-y-3">
+                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Archive Caption</Label>
+                    <Input 
+                        placeholder="Establish the context for this vibe..." 
+                        value={caption} 
+                        onChange={e => setCaption(e.target.value.substring(0, 280))} 
+                        className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold px-6 focus-visible:ring-1 focus-visible:ring-primary/20" 
+                    />
+                </div>
+                <div className="space-y-4">
+                    <AudienceSelector value={audience} onChange={setAudience} />
+                    <div className="flex items-center gap-2 px-1 opacity-40">
+                        <ShieldCheck className="h-4 w-4 text-primary" />
+                        <span className="text-[9px] font-black uppercase tracking-widest">Protocol Verified Deployment</span>
+                    </div>
+                </div>
+            </div>
 
-              <div className="grid sm:grid-cols-2 gap-10 pt-8 border-t border-dashed">
-                  <div className="space-y-3">
-                      <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Archive Caption</Label>
-                      <Input 
-                          placeholder="Tell the ecosystem about this moment..." 
-                          value={caption} 
-                          onChange={e => setCaption(e.target.value.substring(0, 280))} 
-                          className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold px-6 focus-visible:ring-1 focus-visible:ring-primary/20" 
-                      />
-                  </div>
-                  <div className="space-y-4">
-                      <AudienceSelector value={audience} onChange={setAudience} />
-                      <div className="flex items-center gap-2 px-1 opacity-40">
-                          <ShieldCheck className="h-4 w-4 text-primary" />
-                          <span className="text-[9px] font-black uppercase tracking-widest">Protocol Verified Deployment</span>
-                      </div>
-                  </div>
-              </div>
-            </CardContent>
-
-            <CardFooter className="p-10 bg-muted/10 border-t">
-              <Button className="w-full h-18 py-8 rounded-[2rem] text-2xl font-black italic uppercase tracking-widest shadow-2xl shadow-primary/20 group relative overflow-hidden transition-all active:scale-[0.98]" type="submit" disabled={isUploading}>
+            <Button 
+                onClick={handlePublish}
+                disabled={isUploading || (activeTab === 'framez' ? !postContent.trim() : !mediaUrl)}
+                className="w-full h-18 py-8 rounded-[2.5rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 transition-all active:scale-[0.98] group"
+            >
                 {isUploading ? (
-                    <div className="flex items-center gap-3"><Loader2 className="h-6 w-6 animate-spin" /> ARCHIVING...</div>
+                    <div className="flex items-center gap-3"><Loader2 className="h-6 w-6 animate-spin" /> ARCHIVING SIGNAL...</div>
                 ) : (
                     <div className="flex items-center gap-3">
                         <Zap className="h-6 w-6 fill-current group-hover:animate-pulse" />
-                        BROADCAST SIGNAL
+                        BROADCAST TO ECOSYSTEM
                     </div>
                 )}
-              </Button>
-            </CardFooter>
-          </Card>
+            </Button>
+          </div>
         </form>
       </Tabs>
 
@@ -319,11 +328,11 @@ export default function PublishPostPage() {
                   <ul className="space-y-4">
                       <li className="flex gap-4">
                           <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><Type className="h-5 w-5"/></div>
-                          <div><p className="font-bold">Framez</p><p className="text-[10px] opacity-60">High-focus textual strategy and news.</p></div>
+                          <div><p className="font-bold text-sm">Framez</p><p className="text-[10px] opacity-60">High-focus textual strategy and business news.</p></div>
                       </li>
                       <li className="flex gap-4">
                           <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><ImageIcon className="h-5 w-5"/></div>
-                          <div><p className="font-bold">Visuals</p><p className="text-[10px] opacity-60">Lifestyle photography and immersive clips.</p></div>
+                          <div><p className="font-bold text-sm">Visuals</p><p className="text-[10px] opacity-60">Lifestyle photography and immersive vertical loops.</p></div>
                       </li>
                   </ul>
               </div>

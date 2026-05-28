@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -21,6 +22,7 @@ interface MediaCaptureProps {
 /**
  * @fileOverview High-fidelity cross-platform media capture component.
  * Features 1080p "Neural" clarity, browser-side compression, and shutter SFX.
+ * Standardized for use across all Jefis publishing nodes.
  */
 export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptureProps) {
   const { user } = useFirebase();
@@ -29,7 +31,6 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
   const [isProcessing, setIsProcessing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [stats, setStats] = useState<CompressionResult | null>(null);
   const [showFlash, setShowFlash] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -85,7 +86,6 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
       
       if (file.type.startsWith('image/')) {
         const result = await compressImage(file);
-        setStats(result);
         finalBlob = result.blob;
         metadata.compressedSize = result.compressedSize;
       }
@@ -101,14 +101,12 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
       );
 
       onUpload(url, metadata);
-      toast.success('Media node established! ✨');
-      setStats(null);
+      setUploadProgress(0);
     } catch (error: any) {
       toast.error('Transmission failed. Ecosystem signal interrupted.');
     } finally {
       setIsProcessing(false);
       setIsUploading(false);
-      setUploadProgress(0);
     }
   };
 
@@ -134,42 +132,44 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
         stopCamera();
         await processAndUpload(file);
       }
-    }, 'image/jpeg', 0.95); // High quality JPEG
+    }, 'image/jpeg', 0.95); 
   };
 
   return (
     <div className={cn("space-y-4", className)}>
       {!isCapturing ? (
         <div className="space-y-4">
-            <div className="grid grid-cols-2 xs:flex xs:flex-wrap gap-3">
+            <div className="grid grid-cols-2 gap-3">
                 {(type === 'image' || type === 'both') && (
                     <Button 
                         type="button"
                         onClick={() => startCamera('image')} 
-                        className="rounded-2xl gap-2 font-black uppercase tracking-tighter italic h-14 px-6 shadow-xl bg-primary text-white"
+                        className="rounded-2xl h-24 flex-col gap-2 font-black uppercase tracking-widest italic bg-primary text-white shadow-xl hover:scale-[1.02] transition-all"
                         disabled={isUploading || isProcessing}
                     >
-                        <Camera className="h-5 w-5" /> Take Photo
+                        <Camera className="h-8 w-8" />
+                        <span className="text-[10px]">Take Photo</span>
                     </Button>
                 )}
                 {(type === 'video' || type === 'both') && (
                     <Button 
                         type="button"
                         onClick={() => startCamera('video')} 
-                        className="rounded-2xl gap-2 font-black uppercase tracking-tighter italic h-14 px-6 shadow-xl bg-zinc-900 text-white"
+                        className="rounded-2xl h-24 flex-col gap-2 font-black uppercase tracking-widest italic bg-zinc-900 text-white shadow-xl hover:scale-[1.02] transition-all"
                         disabled={isUploading || isProcessing}
                     >
-                        <Video className="h-5 w-5" /> Record
+                        <Video className="h-8 w-8" />
+                        <span className="text-[10px]">Record Clip</span>
                     </Button>
                 )}
                 <Button 
                     type="button"
                     variant="outline"
                     onClick={() => fileInputRef.current?.click()} 
-                    className="rounded-2xl gap-2 border-primary/20 text-primary font-black uppercase tracking-tighter italic h-14 px-6"
+                    className="rounded-2xl h-14 col-span-full gap-2 border-primary/20 text-primary font-black uppercase tracking-widest italic"
                     disabled={isUploading || isProcessing}
                 >
-                    <ImageIcon className="h-5 w-5" /> Gallery
+                    <ImageIcon className="h-5 w-5" /> Import from Gallery
                 </Button>
                 <input
                     ref={fileInputRef}
@@ -185,48 +185,47 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
                             <Loader2 className="h-5 w-5 text-primary animate-spin" />
-                            <span className="text-xs font-black uppercase tracking-widest text-primary">
-                                {isProcessing ? 'Enhancing Node' : 'Syncing to Cloud'}
+                            <span className="text-xs font-black uppercase tracking-widest text-primary italic">
+                                {isProcessing ? 'Enhancing Node' : 'Syncing Archive'}
                             </span>
                         </div>
-                        <span className="text-[10px] font-mono font-black">{uploadProgress}%</span>
+                        <span className="text-[10px] font-mono font-black">{Math.round(uploadProgress)}%</span>
                     </div>
                     <Progress value={uploadProgress || 30} className="h-2" />
                 </div>
             )}
         </div>
       ) : (
-        <div className="space-y-4 animate-in zoom-in-95 duration-300 relative z-50">
-          <div className="relative rounded-[2.5rem] overflow-hidden bg-black aspect-[3/4] sm:aspect-video border-4 border-primary/20 shadow-2xl">
-            <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
+        <div className="fixed inset-0 z-[1000] bg-black flex flex-col p-4 animate-in fade-in duration-300">
+          <div className="relative flex-1 rounded-[3rem] overflow-hidden bg-black border-4 border-white/10 shadow-2xl">
+            <video ref={videoRef} autoPlay playsInline className="h-full w-full object-cover" />
             
-            {/* Camera Overlay */}
-            <div className="absolute inset-0 pointer-events-none border-[20px] border-black/10 flex items-center justify-center">
-                <div className="w-full h-full border border-white/20 rounded-2xl relative">
-                    <div className="absolute top-4 left-4 text-white/40"><Zap className="h-4 w-4" /></div>
-                    <div className="absolute top-4 right-4 text-white/40 font-mono text-[8px] uppercase tracking-widest">1080p • 30fps</div>
+            <div className="absolute inset-0 pointer-events-none border-[30px] border-black/10 flex items-center justify-center">
+                <div className="w-full h-full border border-white/20 rounded-[2rem] relative">
+                    <div className="absolute top-6 left-6 text-white/40"><Zap className="h-5 w-5" /></div>
+                    <div className="absolute top-6 right-6 text-white/40 font-mono text-[9px] font-black uppercase tracking-[0.3em]">Neural 1080p</div>
                 </div>
             </div>
 
             {showFlash && <div className="absolute inset-0 bg-white z-50 animate-out fade-out duration-100" />}
 
-            <div className="absolute bottom-8 left-0 right-0 z-20 flex items-center justify-center gap-8">
-              <Button type="button" variant="ghost" onClick={stopCamera} className="h-14 w-14 rounded-full bg-black/40 text-white backdrop-blur-md">
-                <X className="h-6 w-6" />
+            <div className="absolute bottom-12 left-0 right-0 z-20 flex items-center justify-center gap-12">
+              <Button type="button" variant="ghost" onClick={stopCamera} className="h-16 w-16 rounded-full bg-black/40 text-white backdrop-blur-md border border-white/10">
+                <X className="h-8 w-8" />
               </Button>
               <button 
                 type="button" 
                 onClick={handleCapture} 
-                className="h-24 w-24 rounded-full border-8 border-white/20 bg-white shadow-2xl flex items-center justify-center active:scale-90 transition-transform"
+                className="h-28 w-28 rounded-full border-[10px] border-white/20 bg-white shadow-2xl flex items-center justify-center active:scale-90 transition-transform"
               >
-                  <div className="h-16 w-16 rounded-full border-4 border-black/5 bg-primary/10" />
+                  <div className="h-20 w-20 rounded-full border-4 border-black/5 bg-primary/10" />
               </button>
-              <div className="w-14" />
+              <div className="w-16" />
             </div>
 
-            <div className="absolute top-10 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
-                <Sparkles className="h-3 w-3 text-primary animate-pulse" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-white">Neural Engine Active</span>
+            <div className="absolute top-12 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/40 backdrop-blur-md px-5 py-2 rounded-full border border-white/10 shadow-xl">
+                <Sparkles className="h-4 w-4 text-primary animate-pulse" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-white italic">Neural Precision Active</span>
             </div>
           </div>
           <canvas ref={canvasRef} className="hidden" />
@@ -235,3 +234,4 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     </div>
   );
 }
+
