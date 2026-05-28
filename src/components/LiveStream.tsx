@@ -12,6 +12,7 @@ import { Radio, Loader2, Users, X, Maximize2, Zap, ShieldCheck } from 'lucide-re
 import { useFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { audioManager } from '@/lib/audio-manager';
 
 interface LiveStreamProps {
     roomId: string;
@@ -42,7 +43,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
             toast({ 
                 variant: 'destructive', 
                 title: "Ecosystem Error", 
-                description: "Agora App ID not configured. Please define NEXT_PUBLIC_AGORA_APP_ID." 
+                description: "Agora App ID not configured. Please define NEXT_PUBLIC_AGORA_APP_ID in your environment." 
             });
             onClose();
             return;
@@ -56,9 +57,10 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
             if (isHost) {
                 await client.setClientRole('host');
                 
-                // Join and Publish
+                // Join the channel
                 await client.join(AGORA_APP_ID, roomId, null, user?.uid || null);
                 
+                // Create local tracks
                 const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
                 const videoTrack = await AgoraRTC.createCameraVideoTrack();
                 
@@ -69,8 +71,10 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     videoTrack.play(videoContainerRef.current);
                 }
 
+                // Publish local tracks
                 await client.publish([audioTrack, videoTrack]);
                 setIsLive(true);
+                audioManager.playSFX('click');
                 toast({ title: "Signal Live! 🔴", description: "You are broadcasting to the ecosystem." });
             } else {
                 await client.setClientRole('audience');
@@ -84,6 +88,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     if (mediaType === 'audio') {
                         remoteUser.audioTrack?.play();
                     }
+                    setIsLive(true);
                 });
 
                 client.on('user-left', () => {
@@ -92,7 +97,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                 });
             }
 
-            // Monitor Viewers (Approximate based on peers)
+            // Monitor Viewers
             client.on('peer-online', () => setViewerCount(prev => prev + 1));
             client.on('peer-offline', () => setViewerCount(prev => Math.max(0, prev - 1)));
 
@@ -128,10 +133,17 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
         <div className="fixed inset-0 z-[2000] bg-black flex flex-col items-center justify-center animate-in fade-in duration-300">
             {/* Video Stage */}
             <div ref={videoContainerRef} className="relative h-full w-full bg-zinc-900 overflow-hidden md:rounded-[3rem] md:h-[95vh] md:w-[500px]">
-                {!isLive && (
+                {!isLive && !isLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-6">
                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
                         <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Syncing Live Node</p>
+                    </div>
+                )}
+
+                {isLoading && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-6 z-50 bg-black/40 backdrop-blur-sm">
+                        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">Connecting to Agora Network</p>
                     </div>
                 )}
 
@@ -149,7 +161,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     </div>
                     <div className="bg-primary/20 backdrop-blur-md border border-primary/40 px-3 py-1 rounded-full flex items-center gap-2 self-start">
                         <ShieldCheck className="h-3 w-3 text-primary" />
-                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Agora Free Tier Node</span>
+                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Secure Jefis Broadcast</span>
                     </div>
                 </div>
 
@@ -162,9 +174,9 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     <X className="h-6 w-6" />
                 </Button>
 
-                <div className="absolute bottom-12 left-0 right-0 z-50 flex flex-col items-center gap-6 px-8 pointer-events-none">
-                    <div className="w-full space-y-2 pointer-events-auto">
-                        <p className="text-white text-lg font-black italic uppercase tracking-tighter drop-shadow-lg">
+                <div className="absolute bottom-12 left-0 right-0 z-50 flex flex-col items-center gap-6 px-8 pointer-events-auto">
+                    <div className="w-full space-y-2 text-center sm:text-left">
+                        <p className="text-white text-xl font-black italic uppercase tracking-tighter drop-shadow-lg">
                             {isHost ? `Broadcasting: ${user?.displayName || 'Jefis Member'}` : `Watching Transmission`}
                         </p>
                         <p className="text-white/60 text-xs font-medium italic leading-relaxed">
@@ -172,7 +184,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                         </p>
                     </div>
                     
-                    <div className="flex items-center gap-4 pointer-events-auto">
+                    <div className="flex items-center gap-4">
                         <Button variant="outline" size="icon" className="h-14 w-14 rounded-full border-white/20 bg-black/40 text-white backdrop-blur-md">
                             <Zap className="h-6 w-6" />
                         </Button>
