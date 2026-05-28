@@ -3,14 +3,14 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Video, PlusCircle, Users, MessagesSquare, Gamepad2 } from 'lucide-react';
+import { Home, Video, Users, MessagesSquare, Gamepad2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * Removed the central Publish button (relocated to TopBar).
+ * RELOCATED: Publish button moved to TopBar for streamlined creation.
  * Distributes navigation nodes for optimal mobile touch ergonomics.
  */
 

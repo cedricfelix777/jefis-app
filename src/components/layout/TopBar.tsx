@@ -99,7 +99,7 @@ export function TopBar() {
   if (isBackArrowMode) {
       return (
         <header className="fixed top-0 z-[120] w-full border-b bg-background/95 backdrop-blur-sm shadow-sm animate-in fade-in duration-300">
-            <div className="container flex h-16 items-center justify-between">
+            <div className="container flex h-16 items-center justify-between px-4">
                 <BackButton className="shrink-0" />
                 <h1 className="font-black italic uppercase tracking-tighter text-primary text-lg truncate px-4 flex-1 text-center">
                     {pageTitle}
@@ -115,7 +115,7 @@ export function TopBar() {
 
   return (
     <header className="fixed top-0 z-[120] w-full border-b bg-background/95 backdrop-blur-sm shadow-sm transition-all duration-500">
-      <div className="container flex h-16 items-center space-x-4">
+      <div className="container flex h-16 items-center px-4">
         <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
            <Link href="/" className="flex items-center gap-2 shrink-0 group">
               <div className="relative h-12 w-12 rounded-[10px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
@@ -143,8 +143,8 @@ export function TopBar() {
         </div>
 
         <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
-          <nav className="flex items-center gap-0.5 md:gap-1">
-            <Button variant="ghost" size="icon" className="rounded-full text-primary/60 hover:text-primary hidden xs:inline-flex" asChild title="Security Protocol">
+          <nav className="flex items-center gap-1 md:gap-2">
+            <Button variant="ghost" size="icon" className="rounded-full text-primary/60 hover:text-primary hidden sm:inline-flex" asChild title="Security Protocol">
                 <Link href="/security">
                     <ShieldCheck className="h-5 w-5" />
                 </Link>
@@ -154,7 +154,7 @@ export function TopBar() {
                 "transition-all duration-500 overflow-hidden flex items-center gap-1",
                 config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
             )}>
-                <Button variant="ghost" size="icon" className="rounded-full text-primary" asChild title="Publish Node">
+                <Button variant="ghost" size="icon" className="rounded-full text-primary hover:bg-primary/5 h-10 w-10" asChild title="Publish Node">
                     <Link href="/publish">
                         <CirclePlus className="h-6 w-6" />
                     </Link>

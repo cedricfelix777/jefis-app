@@ -103,8 +103,12 @@
         }
     }
 
-    /* Fixed syntax for reported build error at line 695 */
+    /* Fixed syntax for reported build errors */
     .hide-me {
+        display: none !important;
+    }
+
+    .nav-label {
         display: none !important;
     }
 

@@ -44,7 +44,7 @@ interface MainNavProps {
 /**
  * @fileOverview Universal Ecosystem Menu.
  * Features a restricted Tactical Protocol mode for active gaming sessions.
- * Now includes integrated Appearance (Theme) controls.
+ * Integrated Appearance (Theme) controls directly into the primary menu.
  */
 export function MainNav({ gameMode }: MainNavProps) {
   const router = useRouter();
@@ -59,7 +59,7 @@ export function MainNav({ gameMode }: MainNavProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full">
+        <Button variant="ghost" size="icon" className="rounded-full h-10 w-10">
           <EllipsisVertical className="h-6 w-6" />
           <span className="sr-only">Open main menu</span>
         </Button>
