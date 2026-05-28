@@ -20,9 +20,17 @@ import {
     AlertCircle,
     ArrowRight,
     Filter,
-    Flame
+    Flame,
+    Sparkles
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { 
+    Select, 
+    SelectContent, 
+    SelectItem, 
+    SelectTrigger, 
+    SelectValue 
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,11 +48,11 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
  */
 
 const CATEGORIES = [
-    { id: 'all', label: 'All Hotspots', icon: <Flame className="h-3 w-3" />, topics: [] },
-    { id: 'arena', label: 'Arena & Civic', icon: <Zap className="h-3 w-3" />, topics: ["Politics", "Football", "Other Sports"] },
-    { id: 'vibe', label: 'Vibe & Style', icon: <Sparkles className="h-3 w-3" />, topics: ["Gossips", "Fashion", "Movies", "Songs", "Other Entertainment"] },
-    { id: 'trade', label: 'Logic & Trade', icon: <TrendingUp className="h-3 w-3" />, topics: ["Technology & Innovation", "Business", "International Affairs"] },
-    { id: 'life', label: 'Life & Path', icon: <Users className="h-3 w-3" />, topics: ["Relationships", "Aspirational", "Travel & Nature"] }
+    { id: 'all', label: 'All Hotspots', icon: <Flame className="h-3.5 w-3.5" />, topics: [] },
+    { id: 'arena', label: 'Arena & Civic', icon: <Zap className="h-3.5 w-3.5" />, topics: ["Politics", "Football", "Other Sports"] },
+    { id: 'vibe', label: 'Vibe & Style', icon: <Sparkles className="h-3.5 w-3.5" />, topics: ["Gossips", "Fashion", "Movies", "Songs", "Other Entertainment"] },
+    { id: 'trade', label: 'Logic & Trade', icon: <TrendingUp className="h-3.5 w-3.5" />, topics: ["Technology & Innovation", "Business", "International Affairs"] },
+    { id: 'life', label: 'Life & Path', icon: <Users className="h-3.5 w-3.5" />, topics: ["Relationships", "Aspirational", "Travel & Nature"] }
 ];
 
 const ALL_TOPICS = [
@@ -93,8 +101,8 @@ export default function ChatroomsHub() {
 
     const filteredRooms = useMemo(() => {
         if (!rooms) return [];
-        if (!searchQuery.trim()) return rooms;
-        const term = searchQuery.toLowerCase();
+        const term = searchQuery.toLowerCase().trim();
+        if (!term) return rooms;
         return rooms.filter(r => 
             r.heading?.toLowerCase().includes(term) || 
             r.topic?.toLowerCase().includes(term) ||
@@ -313,7 +321,7 @@ function RoomCard({ room }: { room: any }) {
                         <div className="bg-red-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded animate-pulse">Hot Node</div>
                     )}
                 </div>
-                <CardTitle className={cn("text-2xl font-black italic uppercase tracking-tighter leading-tight line-clamp-2", room.imageUrl ? "text-white drop-shadow-md" : "text-foreground")}>
+                <CardTitle className={cn("text-2xl font-black italic uppercase tracking-tighter leading-none line-clamp-2", room.imageUrl ? "text-white drop-shadow-md" : "text-foreground")}>
                     {room.heading}
                 </CardTitle>
             </CardHeader>
