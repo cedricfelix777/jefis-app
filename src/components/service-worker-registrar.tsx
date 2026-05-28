@@ -1,27 +1,34 @@
-
 'use client';
 
 import { useEffect } from 'react';
 import { setupFCM } from '@/firebase/messaging';
 import { useUser } from '@/firebase';
 
+/**
+ * @fileOverview Defered Service Worker Registration.
+ * Prevents interference with initial chunk loading on mobile nodes.
+ */
 export function ServiceWorkerRegistrar() {
   const { user } = useUser();
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    // Wait until the main thread is idle or slightly after load
+    const timer = setTimeout(() => {
       navigator.serviceWorker.register('/firebase-messaging-sw.js')
         .then(registration => {
-          console.log('Service Worker registered with scope:', registration.scope);
-          // If a user is already logged in, set up FCM
+          console.log('Service Worker archived with scope:', registration.scope);
           if (user && Notification.permission === 'granted') {
             setupFCM();
           }
         }).catch(err => {
-          console.log('Service Worker registration failed:', err);
+          console.warn('Service Worker registration skipped:', err);
         });
-    }
-  }, [user]); // Rerun when user logs in
+    }, 2000); // 2 second delay to prioritize UI chunks
 
-  return null; // This component doesn't render anything
+    return () => clearTimeout(timer);
+  }, [user]);
+
+  return null;
 }

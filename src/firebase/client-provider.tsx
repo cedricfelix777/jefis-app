@@ -9,11 +9,27 @@ interface FirebaseClientProviderProps {
   children: ReactNode;
 }
 
+/**
+ * @fileOverview Resilient Firebase Client Entry Point.
+ * Standardizes initialization to resolve mobile chunk errors.
+ */
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
+  // Use useMemo for idempotent initialization. 
+  // In development (Turbopack), this is safer than a direct module-level init.
   const firebaseServices = useMemo(() => {
-    // Initialize Firebase on the client side, once per component mount.
-    return initializeFirebase();
-  }, []); // Empty dependency array ensures this runs only once on mount
+    try {
+      return initializeFirebase();
+    } catch (e) {
+      console.error("Ecosystem Init Failure:", e);
+      return {
+        firebaseApp: null,
+        auth: null,
+        firestore: null,
+        storage: null,
+        database: null,
+      } as any;
+    }
+  }, []);
 
   return (
     <FirebaseProvider

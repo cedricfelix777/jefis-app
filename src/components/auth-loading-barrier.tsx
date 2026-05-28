@@ -1,8 +1,14 @@
 'use client';
 
-import React from 'react';
-import { useFirebase } from '@/firebase';
+import React, { useContext } from 'react';
+import { FirebaseContext } from '@/firebase/provider';
 import Image from 'next/image';
+
+/**
+ * @fileOverview Hardened Auth Barrier.
+ * Uses direct context access to prevent "Failed to load chunk" errors
+ * caused by early use of dependent hooks.
+ */
 
 function GlobalLoadingFallback() {
   return (
@@ -18,15 +24,25 @@ function GlobalLoadingFallback() {
             </div>
           </div>
       </div>
+      <style jsx global>{`
+        @keyframes progress-indefinite {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        .animate-progress-indefinite {
+          animation: progress-indefinite 1.5s infinite linear;
+          width: 100%;
+        }
+      `}</style>
     </div>
   );
 }
 
 export function AuthLoadingBarrier({ children }: { children: React.ReactNode }) {
-    const services = useFirebase();
+    const context = useContext(FirebaseContext);
     
-    // If services are not initialized or user state is still resolving
-    if (!services || services.isUserLoading) {
+    // If context is missing or auth state is resolving, show global loader
+    if (!context || context.isUserLoading || !context.areServicesAvailable) {
         return <GlobalLoadingFallback />;
     }
     
