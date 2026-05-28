@@ -23,9 +23,10 @@ function GlobalLoadingFallback() {
 }
 
 export function AuthLoadingBarrier({ children }: { children: React.ReactNode }) {
-    const { isUserLoading } = useFirebase();
+    const services = useFirebase();
     
-    if (isUserLoading) {
+    // If services are not initialized or user state is still resolving
+    if (!services || services.isUserLoading) {
         return <GlobalLoadingFallback />;
     }
     

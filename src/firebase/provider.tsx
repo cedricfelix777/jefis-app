@@ -6,7 +6,6 @@ import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseStorage } from 'firebase/storage';
 import { Database } from 'firebase/database';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -109,20 +108,21 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
   return (
     <FirebaseContext.Provider value={contextValue}>
-      <FirebaseErrorListener />
       {children}
     </FirebaseContext.Provider>
   );
 };
 
-export const useFirebase = (): FirebaseServicesAndUser => {
+export const useFirebase = (): FirebaseServicesAndUser | null => {
   const context = useContext(FirebaseContext);
   if (context === undefined) {
     throw new Error('useFirebase must be used within a FirebaseProvider.');
   }
+  
   if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.storage || !context.database) {
-    throw new Error('Ecosystem core services not synchronized.');
+    return null;
   }
+
   return {
     firebaseApp: context.firebaseApp,
     firestore: context.firestore,
@@ -135,11 +135,11 @@ export const useFirebase = (): FirebaseServicesAndUser => {
   };
 };
 
-export const useAuth = (): Auth => useFirebase().auth;
-export const useFirestore = (): Firestore => useFirebase().firestore;
-export const useFirebaseApp = (): FirebaseApp => useFirebase().firebaseApp;
-export const useStorage = (): FirebaseStorage => useFirebase().storage;
-export const useDatabase = (): Database => useFirebase().database;
+export const useAuth = (): Auth => useFirebase()?.auth!;
+export const useFirestore = (): Firestore => useFirebase()?.firestore!;
+export const useFirebaseApp = (): FirebaseApp => useFirebase()?.firebaseApp!;
+export const useStorage = (): FirebaseStorage => useFirebase()?.storage!;
+export const useDatabase = (): Database => useFirebase()?.database!;
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   const memoized = useMemo(factory, deps);
@@ -150,6 +150,10 @@ export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
 }
 
 export const useUser = (): UserHookResult => {
-  const { user, isUserLoading, userError } = useFirebase();
-  return { user, isUserLoading, userError };
+  const services = useFirebase();
+  return { 
+    user: services?.user ?? null, 
+    isUserLoading: services?.isUserLoading ?? true, 
+    userError: services?.userError ?? null 
+  };
 };

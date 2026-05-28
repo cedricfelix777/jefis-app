@@ -22,9 +22,7 @@ import { FeatureTour } from '@/components/onboarding/FeatureTour';
 import { PersonalisationFlow } from '@/components/onboarding/PersonalisationFlow';
 import { FloatingButtons } from '@/components/ui/floating-buttons';
 import { InteractionListener } from '@/components/interaction-listener';
-import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
-import { Suspense } from 'react';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -147,9 +145,7 @@ export default function RootLayout({
                       </div>
                       <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
                         <SwipeWrapper>
-                          <Suspense fallback={<SkeletonLoader count={4} />}>
-                            {children}
-                          </Suspense>
+                          {children}
                         </SwipeWrapper>
                       </main>
                       <FloatingButtons />
