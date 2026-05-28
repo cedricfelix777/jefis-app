@@ -103,12 +103,12 @@
         }
     }
 
-    /* Fixed syntax for reported error at line 620/695 */
+    /* Fixed syntax for reported build error at line 695 */
     .hide-me {
         display: none !important;
     }
 
-    /* Landscape Navigation Flip Protocol */
+    /* Landscape Navigation Flip Protocol - Escaped selector for build safety */
     @media (max-height: 500px) {
         .fixed.top-0.z-\[120\] {
             display: none !important;

@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { ShieldCheck, Search, Bell, EllipsisVertical, Zap, Briefcase, PlusCircle } from 'lucide-react';
+import { ShieldCheck, Search, Bell, EllipsisVertical, Zap, Briefcase, PlusCircle, CirclePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { SearchForm } from '@/components/search-form';
@@ -14,20 +14,17 @@ import { BackButton } from './BackButton';
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Manages visibility of utility nodes based on ecosystem coordinates.
+ * Relocated Publish button next to NotificationBell for streamlined UX.
  */
 
-const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean }> = {
-  '/': { search: true, notifications: true, menu: true },
-  '/reels': { search: false, notifications: true, menu: true },
-  '/socialize': { search: true, notifications: true, menu: true },
-  '/publish': { search: false, notifications: true, menu: true },
-  '/publish/item': { search: false, notifications: false, menu: true },
-  '/publish/reel': { search: false, notifications: false, menu: false },
-  '/publish/post': { search: false, notifications: false, menu: true },
-  '/messages': { search: true, notifications: true, menu: true },
-  '/gaming': { search: true, notifications: true, menu: true },
-  '/profile': { search: true, notifications: true, menu: true },
+const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
+  '/': { search: true, notifications: true, menu: true, publish: true },
+  '/reels': { search: false, notifications: true, menu: true, publish: true },
+  '/socialize': { search: true, notifications: true, menu: true, publish: true },
+  '/publish': { search: false, notifications: true, menu: true, publish: false },
+  '/messages': { search: true, notifications: true, menu: true, publish: true },
+  '/gaming': { search: true, notifications: true, menu: true, publish: true },
+  '/profile': { search: true, notifications: true, menu: true, publish: true },
 };
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -74,21 +71,19 @@ export function TopBar() {
 
   // 3. Resolve Visibility Configuration
   const config = useMemo(() => {
-    let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true };
+    let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true, publish: true };
     
-    // Table Overrides for Dynamic Contexts
     if (isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing) {
-        cfg = { search: false, notifications: false, menu: true };
+        cfg = { ...cfg, search: false, notifications: false, menu: true, publish: false };
     }
 
     return cfg;
   }, [pathname, baseRoute, isDynamicMessages, isDynamicGaming, isDynamicProfile, isDynamicListing]);
 
-  // 4. Back Arrow Detection (< 2 Visible Utilities)
+  // 4. Back Arrow Detection
   const visibleCount = [config.search, config.notifications, config.menu].filter(Boolean).length;
   const isBackArrowMode = visibleCount < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
 
-  // 5. Title Mapping
   const pageTitle = useMemo(() => {
       if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
       if (isDynamicMessages) return "Conversation";
@@ -130,7 +125,6 @@ export function TopBar() {
                   width={48}
                   height={48}
                   priority={true}
-                  style={{ borderRadius: '10px' }}
                   className="object-cover" 
                 />
               </div>
@@ -150,13 +144,19 @@ export function TopBar() {
 
         <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
           <nav className="flex items-center gap-0.5 md:gap-1">
+            <Button variant="ghost" size="icon" className="rounded-full text-primary/60 hover:text-primary hidden xs:inline-flex" asChild title="Security Protocol">
+                <Link href="/security">
+                    <ShieldCheck className="h-5 w-5" />
+                </Link>
+            </Button>
+
             <div className={cn(
                 "transition-all duration-500 overflow-hidden flex items-center gap-1",
-                "opacity-100 w-auto"
+                config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
             )}>
-                <Button variant="ghost" size="icon" className="relative hidden xs:inline-flex rounded-full text-primary/60 hover:text-primary" asChild title="Security Protocol">
-                    <Link href="/security">
-                        <ShieldCheck className="h-5 w-5" />
+                <Button variant="ghost" size="icon" className="rounded-full text-primary" asChild title="Publish Node">
+                    <Link href="/publish">
+                        <CirclePlus className="h-6 w-6" />
                     </Link>
                 </Button>
             </div>
