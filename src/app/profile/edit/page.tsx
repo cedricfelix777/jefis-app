@@ -17,12 +17,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { suggestBio } from '@/ai/flows/bio-suggest-flow';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
-import { compressImage } from '@/lib/compression';
+import { compressImage } from '@/lib/compressMedia';
 
 /**
  * @fileOverview Optimized Profile Editor.
  * Implements write consolidation: collects all UI changes and performs a single
- * batched update to Firestore when the user saves, rather than on every field change.
+ * batched update to Firestore when the user saves.
  */
 
 export default function FriendlyProfileEditor() {
@@ -86,7 +86,6 @@ export default function FriendlyProfileEditor() {
         setIsSaving(true);
 
         try {
-            // Consolidate all updates into a single Firestore write
             await updateDoc(userDocRef, {
                 ...formData,
                 privacy_settings: privacySettings,
@@ -110,9 +109,10 @@ export default function FriendlyProfileEditor() {
         toast({ title: "Uploading Photo... 🌿" });
 
         try {
-            const compressed = await compressImage(file);
-            const avatarRef = ref(storage, `avatars/${user.uid}_${Date.now()}.webp`);
-            const result = await uploadBytes(avatarRef, compressed.blob);
+            // Compress avatar for ecosystem storage efficiency
+            const compressedFile = await compressImage(file);
+            const avatarRef = ref(storage, `avatars/${user.uid}_${Date.now()}.jpg`);
+            const result = await uploadBytes(avatarRef, compressedFile);
             const url = await getDownloadURL(result.ref);
 
             await updateProfile(user, { photoURL: url });

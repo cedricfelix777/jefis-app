@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -128,7 +129,7 @@ export default function GamingZoneHub() {
             bg: 'bg-teal-500/5', 
             border: 'border-teal-500/20',
             meta: { mode: 'Single', difficulty: 'Medium', time: '5 min' },
-            rules: "Rotate pipe segments to connect the power source to all terminals. 100 levels, increasing complexity."
+            rules: "Rotate pipe segments to connect the power source to all terminals. 20 levels, increasing complexity."
         },
         { 
             id: 'memory', 
@@ -139,7 +140,7 @@ export default function GamingZoneHub() {
             color: 'text-pink-500', 
             bg: 'bg-pink-500/5', 
             border: 'border-pink-500/20',
-            meta: { mode: 'Single', difficulty: 'Hard', time: '3 min' },
+            meta: { mode: 'Single / Multi', difficulty: 'Hard', time: '3 min' },
             rules: "Watch the grid light up in a pattern. Repeat it exactly. Speed increases every round."
         },
         { 

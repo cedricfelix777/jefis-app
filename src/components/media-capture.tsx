@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -8,7 +7,8 @@ import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Camera, Upload, X, Check, Loader2, Image as ImageIcon, Video, Zap, RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { compressImage, checkFileConstraints, type CompressionResult } from '@/lib/compression';
+import { checkFileConstraints } from '@/lib/compression';
+import { compressImage } from '@/lib/compressMedia';
 import { Progress } from './ui/progress';
 import { audioManager } from '@/lib/audio-manager';
 
@@ -21,8 +21,7 @@ interface MediaCaptureProps {
 
 /**
  * @fileOverview High-fidelity cross-platform media capture component.
- * Features 1080p "Neural" clarity, browser-side compression, and shutter SFX.
- * Standardized for use across all Jefis publishing nodes.
+ * Features 1080p "Neural" clarity, ecosystem-standard compression, and shutter SFX.
  */
 export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptureProps) {
   const { user } = useFirebase();
@@ -40,7 +39,6 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
   const startCamera = async (mode: 'image' | 'video') => {
     setActiveMode(mode);
     try {
-      // High-Fidelity Camera Constraints for 1080p clarity
       const constraints = {
         video: { 
             facingMode: 'environment',
@@ -81,20 +79,20 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     setIsProcessing(true);
     
     try {
-      let finalBlob: Blob = file;
+      let finalFile: File = file;
       let metadata: any = { originalName: file.name, size: file.size, type: file.type };
       
       if (file.type.startsWith('image/')) {
-        const result = await compressImage(file);
-        finalBlob = result.blob;
-        metadata.compressedSize = result.compressedSize;
+        // High-performance ecosystem compression
+        finalFile = await compressImage(file);
+        metadata.compressedSize = finalFile.size;
       }
 
       setIsProcessing(false);
       setIsUploading(true);
       
       const url = await uploadMedia(
-        finalBlob, 
+        finalFile, 
         user.uid, 
         file.type.startsWith('video/') ? 'video' : 'image',
         (p) => setUploadProgress(p)
@@ -116,7 +114,6 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     const ctx = canvasRef.current.getContext('2d');
     if (!ctx) return;
 
-    // Trigger Visual Flash & Shutter SFX
     setShowFlash(true);
     audioManager.playSFX('pop');
     audioManager.vibrate(50);
@@ -186,7 +183,7 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
                         <div className="flex items-center gap-3">
                             <Loader2 className="h-5 w-5 text-primary animate-spin" />
                             <span className="text-xs font-black uppercase tracking-widest text-primary italic">
-                                {isProcessing ? 'Enhancing Node' : 'Syncing Archive'}
+                                {isProcessing ? 'Optimizing Node' : 'Syncing Archive'}
                             </span>
                         </div>
                         <span className="text-[10px] font-mono font-black">{Math.round(uploadProgress)}%</span>
@@ -234,4 +231,3 @@ export function MediaCapture({ onUpload, type = 'image', className }: MediaCaptu
     </div>
   );
 }
-
