@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -24,6 +23,7 @@ import {
     Hash,
     ChevronDown,
     User,
+    Users,
     Award,
     Clock
 } from 'lucide-react';
