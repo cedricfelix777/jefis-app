@@ -52,8 +52,8 @@ export default function CircuitLobbyPage() {
                     <p className="text-white/60 font-bold uppercase tracking-widest text-xs">Restore Grid Efficiency</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    <Card className="md:col-span-2 border-white/20 bg-white/10 backdrop-blur-md text-white rounded-[2rem]">
+                <div className="max-w-2xl mx-auto">
+                    <Card className="border-white/20 bg-white/10 backdrop-blur-md text-white rounded-[2rem]">
                         <CardHeader>
                             <CardTitle className="font-black italic uppercase tracking-tighter">Solo Journey</CardTitle>
                             <CardDescription className="text-white/60">20 levels of increasing engineering challenges.</CardDescription>
@@ -88,26 +88,6 @@ export default function CircuitLobbyPage() {
                             </div>
                         </CardContent>
                     </Card>
-
-                    <div className="space-y-6">
-                        <Card className="bg-blue-600 text-white border-none rounded-[2rem] shadow-xl overflow-hidden relative group">
-                            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform">
-                                <Users className="h-24 w-24" />
-                            </div>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-white font-black italic uppercase tracking-tighter">
-                                    <Users className="h-5 w-5" />
-                                    Power Race
-                                </CardTitle>
-                                <CardDescription className="text-blue-100 font-medium">Race a friend to complete circuits.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4 relative z-10">
-                                <Button variant="secondary" className="w-full bg-white text-blue-600 font-black uppercase italic tracking-tighter" onClick={() => router.push('/gaming/circuit/multiplayer')}>
-                                    Enter Arena
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    </div>
                 </div>
             </div>
         </div>
