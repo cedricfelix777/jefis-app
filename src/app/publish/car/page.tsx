@@ -46,21 +46,26 @@ export default function PublishCarPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const brand = formData.get("brand");
+      const model = formData.get("model");
+
       const newListing = {
         userId: user.uid,
         category: "car",
-        brand: formData.get("brand"),
-        model: formData.get("model"),
+        title: `${brand} ${model}`,
+        brand,
+        model,
         year: formData.get("year"),
         mileage: Number(formData.get("mileage")),
         transmission: formData.get("transmission"),
         condition: formData.get("condition"),
         price: Number(formData.get("price")),
         description: formData.get("description"),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         features: selectedFeatures,
-        imageUrls,
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -72,7 +77,7 @@ export default function PublishCarPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Car Listed! 🚗", description: "Your vehicle is now visible to buyers." });
       router.push("/");
     } catch (error) {
@@ -99,7 +104,6 @@ export default function PublishCarPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <div className="flex items-center justify-between">
                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Vehicle Gallery (Min 3)</Label>
@@ -112,7 +116,7 @@ export default function PublishCarPage() {
                 />
 
                 {imageUrls.length > 0 && (
-                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 animate-in fade-in">
+                    <div className="grid grid-cols-3 gap-3">
                         {imageUrls.map((url, idx) => (
                             <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
                                 <img src={url} alt="Preview" className="w-full h-full object-cover" />
@@ -125,12 +129,12 @@ export default function PublishCarPage() {
                                             updated[idx] = edited;
                                             setImageUrls(updated);
                                         }}
-                                        className="h-7 text-[8px] font-black uppercase tracking-tighter bg-white text-black"
+                                        className="h-7 text-[8px] font-black uppercase bg-white text-black"
                                     />
                                     <button 
                                         type="button"
                                         onClick={() => setImageUrls(prev => prev.filter((_, i) => i !== idx))}
-                                        className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black uppercase tracking-tighter flex items-center justify-center gap-1"
+                                        className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black uppercase flex items-center justify-center gap-1"
                                     >
                                         <Trash2 className="h-2.5 w-2.5" /> Remove
                                     </button>

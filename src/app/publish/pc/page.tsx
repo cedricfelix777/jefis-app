@@ -39,6 +39,9 @@ export default function PublishPCPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const brand = formData.get("brand");
+      const model = formData.get("model") || "Laptop";
+
       const extras = {
         keyboard: formData.get("keyboard") === "on",
         mouse: formData.get("mouse") === "on",
@@ -48,17 +51,19 @@ export default function PublishPCPage() {
       const newListing = {
         userId: user.uid,
         category: "pc",
-        brand: formData.get("brand"),
+        title: `${brand} ${model}`,
+        brand: brand,
         processor: formData.get("processor"),
         ram: formData.get("ram"),
         storage: formData.get("storage"),
         condition: formData.get("condition"),
         price: Number(formData.get("price")),
         description: formData.get("description"),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         extras,
-        imageUrls,
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -70,7 +75,7 @@ export default function PublishPCPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "PC Listed!", description: "High-performance tech is now on sale." });
       router.push("/");
     } catch (error) {
@@ -97,7 +102,6 @@ export default function PublishPCPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Hardware Gallery</Label>
                 <MediaCapture onUpload={(url) => setImageUrls(p => [...p, url])} className="w-full" />

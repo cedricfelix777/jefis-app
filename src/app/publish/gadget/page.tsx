@@ -38,22 +38,27 @@ export default function PublishGadgetPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const brand = formData.get("brand");
+      const model = formData.get("model");
+
       const newListing = {
         userId: user.uid,
         category: "gadget",
+        title: `${brand} ${model}`,
         gadgetType: formData.get("gadgetType"),
-        brand: formData.get("brand"),
-        model: formData.get("model"),
+        brand: brand,
+        model: model,
         condition: formData.get("condition"),
         price: Number(formData.get("price")),
         description: formData.get("description"),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         warranty: {
           available: hasWarranty === "yes",
           period: formData.get("warrantyPeriod") || "None",
         },
-        imageUrls,
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -65,7 +70,7 @@ export default function PublishGadgetPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Gadget Listed! ✨", description: "Your item is now available for purchase." });
       router.push("/");
     } catch (error) {
@@ -84,7 +89,7 @@ export default function PublishGadgetPage() {
       <form onSubmit={handlePublish}>
         <Card className="rounded-[2.5rem] shadow-xl overflow-hidden">
           <CardHeader className="bg-primary/5 border-b pb-8">
-            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center gap-3">
+            <CardTitle className="text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3">
               <Headphones className="h-8 w-8 text-primary" />
               List a Gadget
             </CardTitle>
@@ -92,7 +97,6 @@ export default function PublishGadgetPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Visual Media</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

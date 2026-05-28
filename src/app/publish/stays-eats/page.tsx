@@ -44,19 +44,23 @@ export default function PublishStaysEatsPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const name = formData.get("name");
+
       const newListing = {
         userId: user.uid,
         category: "stays-eats",
+        title: name as string,
         type: formData.get("type"),
-        name: formData.get("name"),
+        name: name,
         price: Number(formData.get("price")),
         capacity: Number(formData.get("capacity")),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         amenities: selectedAmenities,
         contactLink: formData.get("contact"),
         description: formData.get("description"),
-        imageUrls,
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -68,7 +72,7 @@ export default function PublishStaysEatsPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Destination Listed! 🏨", description: "Your place is now visible." });
       router.push("/");
     } catch (error) {
@@ -95,7 +99,6 @@ export default function PublishStaysEatsPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Venue Gallery (Min 3)</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

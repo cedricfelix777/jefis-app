@@ -1,14 +1,8 @@
-
 'use client';
 
-import AgoraRTC, { 
-  IAgoraRTCClient, 
-  ICameraVideoTrack, 
-  IMicrophoneAudioTrack 
-} from 'agora-rtc-sdk-ng';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
-import { Radio, Loader2, Users, X, Maximize2, Zap, ShieldCheck } from 'lucide-react';
+import { Radio, Loader2, Users, X, Zap, ShieldCheck } from 'lucide-react';
 import { useFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -22,7 +16,7 @@ interface LiveStreamProps {
 
 /**
  * @fileOverview High-Fidelity Live Streaming Node via Agora.
- * Implements real-time broadcasting and viewer counting for Jefis Reels.
+ * Refactored with dynamic SDK loading to resolve build-time resolution errors.
  */
 export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps) {
     const { toast } = useToast();
@@ -31,9 +25,9 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
     const [viewerCount, setViewerCount] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
     
-    const clientRef = useRef<IAgoraRTCClient | null>(null);
-    const localVideoTrackRef = useRef<ICameraVideoTrack | null>(null);
-    const localAudioTrackRef = useRef<IMicrophoneAudioTrack | null>(null);
+    const clientRef = useRef<any>(null);
+    const localVideoTrackRef = useRef<any>(null);
+    const localAudioTrackRef = useRef<any>(null);
     const videoContainerRef = useRef<HTMLDivElement>(null);
 
     const AGORA_APP_ID = process.env.NEXT_PUBLIC_AGORA_APP_ID;
@@ -51,16 +45,17 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
 
         setIsLoading(true);
         try {
+            // Dynamic import to resolve build error "Module not found"
+            const AgoraRTC = (await import('agora-rtc-sdk-ng')).default;
+            
             const client = AgoraRTC.createClient({ mode: 'live', codec: 'h264' });
             clientRef.current = client;
 
             if (isHost) {
                 await client.setClientRole('host');
                 
-                // Join the channel
                 await client.join(AGORA_APP_ID, roomId, null, user?.uid || null);
                 
-                // Create local tracks
                 const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
                 const videoTrack = await AgoraRTC.createCameraVideoTrack();
                 
@@ -71,7 +66,6 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     videoTrack.play(videoContainerRef.current);
                 }
 
-                // Publish local tracks
                 await client.publish([audioTrack, videoTrack]);
                 setIsLive(true);
                 audioManager.playSFX('click');
@@ -80,7 +74,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                 await client.setClientRole('audience');
                 await client.join(AGORA_APP_ID, roomId, null, user?.uid || null);
                 
-                client.on('user-published', async (remoteUser, mediaType) => {
+                client.on('user-published', async (remoteUser: any, mediaType: string) => {
                     await client.subscribe(remoteUser, mediaType);
                     if (mediaType === 'video') {
                         remoteUser.videoTrack?.play(videoContainerRef.current!);
@@ -97,7 +91,6 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                 });
             }
 
-            // Monitor Viewers
             client.on('peer-online', () => setViewerCount(prev => prev + 1));
             client.on('peer-offline', () => setViewerCount(prev => Math.max(0, prev - 1)));
 
@@ -116,7 +109,11 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
         localVideoTrackRef.current?.stop();
         localVideoTrackRef.current?.close();
         if (clientRef.current) {
-            await clientRef.current.leave();
+            try {
+                await clientRef.current.leave();
+            } catch (e) {
+                console.warn("Agora Leave Warning:", e);
+            }
         }
         setIsLive(false);
         onClose();
@@ -131,7 +128,6 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
 
     return (
         <div className="fixed inset-0 z-[2000] bg-black flex flex-col items-center justify-center animate-in fade-in duration-300">
-            {/* Video Stage */}
             <div ref={videoContainerRef} className="relative h-full w-full bg-zinc-900 overflow-hidden md:rounded-[3rem] md:h-[95vh] md:w-[500px]">
                 {!isLive && !isLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-6">
@@ -147,7 +143,6 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     </div>
                 )}
 
-                {/* Overlays */}
                 <div className="absolute top-8 left-6 z-50 flex flex-col gap-3 pointer-events-none">
                     <div className="flex items-center gap-2">
                         <div className="bg-red-600 px-3 py-1 rounded-full flex items-center gap-2 shadow-xl animate-pulse">

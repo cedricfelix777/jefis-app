@@ -47,15 +47,14 @@ import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
 
-const POSTS_PER_PAGE = 20; // Standardized high-performance limit
+const POSTS_PER_PAGE = 20;
 
 export default function SocializePage() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
-    const [showInfoStrip, setShowInfoStrip] = useLocalStorage("jefis_social_tabs_seen", true);
-
+    
     // Pagination State
     const [posts, setPosts] = useState<any[]>([]);
     const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
@@ -63,8 +62,6 @@ export default function SocializePage() {
     const [isFetchingMore, setIsFetchingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const [activeTab, setActiveTab] = useState('global');
-
-    const userCity = user?.city || "your city";
 
     const fetchPosts = useCallback(async (isInitial = false) => {
         if (!firestore) return;
@@ -114,13 +111,25 @@ export default function SocializePage() {
 
     const followingIds = useMemo(() => followingList?.map(f => f.id) || [], [followingList]);
 
+    // Enhanced Suggestions Logic: Fetch 8 random users who are NOT followed
+    const suggestionsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'users'), limit(15));
+    }, [firestore]);
+    const { data: suggestedNodes } = useCollection(suggestionsQuery);
+
     const suggestedUsers = useMemo(() => {
-        const sellers = products.map(p => p.seller);
-        const uniqueSellers = Array.from(new Map(sellers.map(s => [s.id, s])).values());
-        return uniqueSellers
-            .filter(s => s.id !== user?.uid && !followingIds.includes(s.id))
-            .slice(0, 8);
-    }, [user?.uid, followingIds]);
+        if (!suggestedNodes) return [];
+        return suggestedNodes
+            .filter(n => n.id !== user?.uid && !followingIds.includes(n.id))
+            .slice(0, 8)
+            .map(n => ({
+                id: n.id,
+                displayName: n.displayName || 'Member',
+                avatarUrl: n.profilePictureUrl || n.photoURL || '',
+                location: n.city || 'Ecosystem'
+            }));
+    }, [suggestedNodes, user?.uid, followingIds]);
 
     return (
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32">
@@ -191,9 +200,9 @@ export default function SocializePage() {
                     <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Transmissions from people you follow will appear here.</p>
                 </div>
                 <div className="space-y-4 pt-8 border-t">
-                    <h2 className="text-sm font-black uppercase italic tracking-tighter ml-2">Suggested Connections</h2>
+                    <h2 className="text-sm font-black italic uppercase tracking-tighter ml-2">Suggested Connections</h2>
                     <div className="flex overflow-x-auto gap-4 pb-4">
-                        {suggestedUsers.map(s => <UserCard key={s.id} user={{id: s.id, displayName: s.displayName, avatarUrl: s.avatarUrl, location: s.location}} initialIsFollowing={false} />)}
+                        {suggestedUsers.map(s => <UserCard key={s.id} user={s} initialIsFollowing={false} />)}
                     </div>
                 </div>
             </TabsContent>

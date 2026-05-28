@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
+import Image from 'next/image';
 
 interface RFQItem {
   id: string;
@@ -38,6 +39,8 @@ interface RFQRequestModalProps {
   children: React.ReactNode;
 }
 
+const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
+
 export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
   const { user, firestore } = useFirebase();
   const { toast } = useToast();
@@ -45,7 +48,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [items, setItems] = useState<RFQItem[]>([
-    { id: Math.random().toString(36).substring(7), name: `${product.brand} ${product.model}`, quantity: 1, unit: 'piece', description: '' }
+    { id: Math.random().toString(36).substring(7), name: `${product.brand || ''} ${product.model || ''}`, quantity: 1, unit: 'piece', description: '' }
   ]);
 
   const [contactInfo, setContactInfo] = useState({
@@ -65,7 +68,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
   // Fetch user's own listings to attach
   const myListingsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, 'phoneListings'), where('userId', '==', user.uid));
+    return query(collection(firestore, 'listings'), where('userId', '==', user.uid));
   }, [user, firestore]);
 
   const { data: myListings } = useCollection(myListingsQuery);
@@ -117,11 +120,6 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
 
       await addDocumentNonBlocking(collection(firestore, 'quotationRequests'), rfqData);
 
-      // System Message to Seller
-      const chatCol = collection(firestore, 'chats');
-      // Simplified: Just add a notification document or logic here
-      // Real implementation would find or create a chat thread
-
       toast({ title: "Request Sent! 🚀", description: "The seller will reply with a quotation soon." });
       setIsOpen(false);
     } catch (e) {
@@ -153,7 +151,6 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
 
         <ScrollArea className="flex-1 overflow-y-auto">
           <div className="p-8 space-y-10">
-            {/* Items Section */}
             <section className="space-y-6">
               <div className="flex justify-between items-center px-1">
                 <h3 className="text-sm font-black uppercase tracking-widest text-primary">Requested Items & Services</h3>
@@ -202,7 +199,6 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
               </div>
             </section>
 
-            {/* Contact & Meta Section */}
             <div className="grid md:grid-cols-2 gap-8 border-t pt-8">
               <section className="space-y-6">
                  <h3 className="text-sm font-black uppercase tracking-widest text-primary">Your Identity</h3>
@@ -244,12 +240,6 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
               </section>
             </div>
 
-            <section className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Additional Message</Label>
-                <Textarea value={details.message} onChange={e => setDetails({...details, message: e.target.value})} placeholder="Describe your full vision or complex requirements..." className="min-h-[100px] rounded-2xl" />
-            </section>
-
-            {/* Related Listings Section */}
             {myListings && myListings.length > 0 && (
               <section className="space-y-4 pt-8 border-t">
                 <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -266,7 +256,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
                         selectedListingIds.includes(l.id) ? "border-primary shadow-lg scale-105" : "border-transparent opacity-60"
                       )}
                     >
-                      <Image src={l.imageUrls?.[0] || PLACEHOLDER_IMAGE} alt={l.model} fill className="object-cover" />
+                      <Image src={l.images?.[0] || PLACEHOLDER_IMAGE} alt={l.title} fill className="object-cover" />
                       {selectedListingIds.includes(l.id) && (
                         <div className="absolute top-1 right-1 bg-primary text-white rounded-full p-0.5">
                           <CheckCircle2 className="h-4 w-4" />

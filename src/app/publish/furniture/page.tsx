@@ -38,10 +38,14 @@ export default function PublishFurniturePage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const brand = formData.get("brand") || "Custom";
+      const furnitureType = formData.get("furnitureType");
+
       const newListing = {
         userId: user.uid,
         category: "furniture",
-        furnitureType: formData.get("furnitureType"),
+        title: `${brand} ${furnitureType}`,
+        furnitureType: furnitureType,
         material: formData.get("material"),
         dimensions: formData.get("dimensions"),
         color: formData.get("color"),
@@ -49,9 +53,10 @@ export default function PublishFurniturePage() {
         price: Number(formData.get("price")),
         deliveryAvailable: delivery === "yes",
         description: formData.get("description"),
-        location: formData.get("location"),
-        imageUrls,
+        location: { city: formData.get("location") as string, area: "General" },
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -63,7 +68,7 @@ export default function PublishFurniturePage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Furniture Listed! 🛋️", description: "Listing is now visible." });
       router.push("/");
     } catch (error) {
@@ -90,7 +95,6 @@ export default function PublishFurniturePage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Furniture Gallery (Min 2)</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

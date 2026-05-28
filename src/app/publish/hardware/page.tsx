@@ -47,20 +47,25 @@ export default function PublishHardwarePage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const itemType = formData.get("itemType");
+      const brand = formData.get("brand");
+
       const newListing = {
         userId: user.uid,
         category: "hardware",
-        itemType: formData.get("itemType"),
+        title: `${brand} ${itemType}`,
+        itemType: itemType,
         quantity: Number(quantity),
         unit: formData.get("unit"),
-        brand: formData.get("brand"),
+        brand: brand,
         pricePerUnit: Number(pricePerUnit),
         price: totalPrice,
         bulkDiscount: bulkDiscount === "yes",
         description: formData.get("description"),
-        location: formData.get("location"),
-        imageUrls,
+        location: { city: formData.get("location") as string, area: "General" },
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -72,7 +77,7 @@ export default function PublishHardwarePage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Hardware Listed! ⚒️", description: "Product is now in the catalog." });
       router.push("/");
     } catch (error) {
@@ -99,7 +104,6 @@ export default function PublishHardwarePage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Hardware Photos</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

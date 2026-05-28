@@ -39,6 +39,7 @@ export default function PublishAppliancePage() {
       const newListing = {
         userId: user.uid,
         category: "appliance",
+        title: `${formData.get("brand")} ${formData.get("applianceType")}`,
         applianceType: formData.get("applianceType"),
         brand: formData.get("brand"),
         capacity: formData.get("capacity"),
@@ -47,9 +48,10 @@ export default function PublishAppliancePage() {
         energyRating: formData.get("energyRating"),
         warranty: formData.get("warranty"),
         description: formData.get("description"),
-        location: formData.get("location"),
-        imageUrls,
+        location: { city: formData.get("location") as string, area: "General" },
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -61,7 +63,7 @@ export default function PublishAppliancePage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Appliance Listed! 🏠", description: "Your item is now live." });
       router.push("/");
     } catch (error) {
@@ -88,7 +90,6 @@ export default function PublishAppliancePage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Appliance Photos</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

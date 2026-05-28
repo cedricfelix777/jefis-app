@@ -37,20 +37,25 @@ export default function PublishShoesPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const brand = formData.get("brand");
+      const shoeType = formData.get("shoeType");
+
       const newListing = {
         userId: user.uid,
         category: "shoes",
-        shoeType: formData.get("shoeType"),
-        brand: formData.get("brand"),
+        title: `${brand} ${shoeType}`,
+        shoeType: shoeType,
+        brand: brand,
         size: formData.get("size"),
         color: formData.get("color"),
         material: formData.get("material"),
         condition: formData.get("condition"),
         price: Number(formData.get("price")),
         description: formData.get("description"),
-        location: formData.get("location"),
-        imageUrls,
+        location: { city: formData.get("location") as string, area: "General" },
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -62,7 +67,7 @@ export default function PublishShoesPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Shoes Listed! 👟", description: "Your pair is now available." });
       router.push("/");
     } catch (error) {
@@ -89,7 +94,6 @@ export default function PublishShoesPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Gallery</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

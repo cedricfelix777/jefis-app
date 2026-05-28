@@ -38,10 +38,13 @@ export default function PublishDecorativePage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const itemType = formData.get("itemType");
+
       const newListing = {
         userId: user.uid,
         category: "decorative",
-        itemType: formData.get("itemType"),
+        title: itemType as string,
+        itemType: itemType,
         material: formData.get("material"),
         dimensions: formData.get("dimensions"),
         color: formData.get("color"),
@@ -49,9 +52,10 @@ export default function PublishDecorativePage() {
         price: Number(formData.get("price")),
         handmade: isHandmade,
         description: formData.get("description"),
-        location: formData.get("location"),
-        imageUrls,
+        location: { city: formData.get("location") as string, area: "General" },
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -63,7 +67,7 @@ export default function PublishDecorativePage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Decorative Listed! ✨", description: "Your art is now live." });
       router.push("/");
     } catch (error) {
@@ -90,7 +94,6 @@ export default function PublishDecorativePage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Gallery (Min 2)</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

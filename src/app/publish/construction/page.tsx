@@ -46,10 +46,13 @@ export default function PublishConstructionPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const itemType = formData.get("itemType");
+
       const newListing = {
         userId: user.uid,
         category: "construction",
-        itemType: formData.get("itemType"),
+        title: `${itemType} Supply`,
+        itemType: itemType,
         quantity: Number(quantity),
         unit: formData.get("unit"),
         unitPrice: Number(unitPrice),
@@ -57,9 +60,10 @@ export default function PublishConstructionPage() {
         qualityGrade: formData.get("qualityGrade"),
         bulkOrders: formData.get("bulkOrders") === "yes",
         description: formData.get("description"),
-        location: formData.get("location"),
-        imageUrls,
+        location: { city: formData.get("location") as string, area: "General" },
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -71,7 +75,7 @@ export default function PublishConstructionPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Material Listed! 🏗️", description: "Supply is now live." });
       router.push("/");
     } catch (error) {
@@ -98,7 +102,6 @@ export default function PublishConstructionPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Material Media</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />
@@ -191,7 +194,7 @@ export default function PublishConstructionPage() {
               </div>
               <div className="space-y-2">
                 <Label>Location / Depot</Label>
-                <Input name="location" placeholder="City or Site" required className="rounded-2xl h-12" />
+                <Input name="location" placeholder="City or Region" required className="rounded-2xl h-12" />
               </div>
             </div>
 

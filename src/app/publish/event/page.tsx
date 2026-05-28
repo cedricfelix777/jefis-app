@@ -36,22 +36,26 @@ export default function PublishEventPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const eventName = formData.get("eventName");
+
       const newListing = {
         userId: user.uid,
         category: "event",
-        eventName: formData.get("eventName"),
+        title: eventName as string,
+        eventName: eventName,
         eventType: formData.get("eventType"),
         dateTime: formData.get("dateTime"),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         venueName: formData.get("venue"),
         price: Number(formData.get("price")),
         capacity: Number(formData.get("capacity")),
         organizer: formData.get("organizer"),
         contact: formData.get("contact"),
         description: formData.get("description"),
-        imageUrls,
+        images: imageUrls,
         ticketsRemaining: Number(formData.get("capacity")),
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -63,7 +67,7 @@ export default function PublishEventPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Event Live! 🎟️", description: "Tickets are now on sale." });
       router.push("/");
     } catch (error) {
@@ -90,7 +94,6 @@ export default function PublishEventPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1 text-center block">Event Posters & Media</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

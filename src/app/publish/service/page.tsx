@@ -42,19 +42,23 @@ export default function PublishServicePage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const serviceType = formData.get("serviceType");
+
       const newListing = {
         userId: user.uid,
         category: "service",
-        serviceType: formData.get("serviceType"),
+        title: `${serviceType} Specialist`,
+        serviceType: serviceType,
         price: Number(formData.get("price")),
         experienceYears: Number(formData.get("experience")),
         availabilityDays: availability,
         timeRange: formData.get("timeRange"),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         certifications: formData.get("certifications"),
         description: formData.get("description"),
-        imageUrls,
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -66,7 +70,7 @@ export default function PublishServicePage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Service Listed! 🛠️", description: "You are now visible to clients." });
       router.push("/");
     } catch (error) {
@@ -93,7 +97,6 @@ export default function PublishServicePage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Professional Portfolio</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />

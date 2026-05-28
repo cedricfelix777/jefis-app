@@ -42,20 +42,24 @@ export default function PublishConsultingPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
+      const expertise = formData.get("expertise");
+
       const newListing = {
         userId: user.uid,
         category: "consulting",
+        title: `${expertise} Expert`,
         consultantType: formData.get("consultantType"),
-        expertise: formData.get("expertise"),
+        expertise: expertise,
         qualifications: formData.get("qualifications"),
         price: Number(formData.get("price")),
         experienceYears: Number(formData.get("experience")),
-        location: formData.get("location"),
+        location: { city: formData.get("location") as string, area: "General" },
         meetingType: formData.get("meetingType"),
         languages: selectedLanguages,
         description: formData.get("description"),
-        imageUrls,
+        images: imageUrls,
         postedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
         seller: {
@@ -67,7 +71,7 @@ export default function PublishConsultingPage() {
         }
       };
 
-      await addDocumentNonBlocking(collection(firestore, "phoneListings"), newListing);
+      await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
       toast({ title: "Profile Published! 💼", description: "You are now visible to businesses." });
       router.push("/");
     } catch (error) {
@@ -94,7 +98,6 @@ export default function PublishConsultingPage() {
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
-            {/* Standardized Media Section */}
             <section className="space-y-6">
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1">Professional Photo</Label>
                 <MediaCapture onUpload={(u) => setImageUrls(p => [...p, u])} className="w-full" />
