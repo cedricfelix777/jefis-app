@@ -13,23 +13,18 @@ import {
     Sparkles, 
     MessageSquare,
     PlusCircle,
-    ChevronDown,
-    Info,
-    X,
     Globe,
     UserPlus,
     Calendar,
-    Zap,
-    Building
+    Zap
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, setDoc, getDocs, startAfter, DocumentData, QueryDocumentSnapshot, where } from "firebase/firestore";
+import { collection, query, orderBy, limit, doc, serverTimestamp, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { products } from "@/lib/data";
 import { RelativeTime } from "@/components/relative-time";
 import { cn } from "@/lib/utils";
 import {
@@ -37,14 +32,10 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-    DropdownMenuSeparator,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { UserCard } from "@/components/UserCard";
 import { StoriesBar } from "@/components/stories-bar";
-import { useLocalStorage } from "@/hooks/use-local-storage";
-import { events } from "@/lib/events-data";
-import { EventCard } from "@/components/event-card";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
 
 const POSTS_PER_PAGE = 20;
@@ -55,7 +46,6 @@ export default function SocializePage() {
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
     
-    // Pagination State
     const [posts, setPosts] = useState<any[]>([]);
     const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -111,7 +101,6 @@ export default function SocializePage() {
 
     const followingIds = useMemo(() => followingList?.map(f => f.id) || [], [followingList]);
 
-    // Enhanced Suggestions Logic: Fetch 8 random users who are NOT followed
     const suggestionsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(collection(firestore, 'users'), limit(15));
@@ -135,11 +124,11 @@ export default function SocializePage() {
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32">
         <div className="flex justify-between items-start mb-8">
             <div className="flex flex-col gap-1">
-                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3">
+                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">
                     Socialize
                     <Handshake className="h-8 w-8 text-primary/40" />
                 </h1>
-                <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Community Hub</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Community Hub</p>
             </div>
 
             <DropdownMenu>
@@ -166,10 +155,9 @@ export default function SocializePage() {
         {user && <StoriesBar currentUserId={user.uid} followingIds={followingIds} />}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8">
-                <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Globe className="h-3 w-3" /> Global</TabsTrigger>
-                <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Users className="h-3 w-3" /> Circle</TabsTrigger>
-                <TabsTrigger value="events" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Calendar className="h-3 w-3" /> Events</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8">
+                <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Globe className="h-3.5 w-3.5" /> Global Feed</TabsTrigger>
+                <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Users className="h-3.5 w-3.5" /> My Circle</TabsTrigger>
             </TabsList>
 
             <TabsContent value="global" className="space-y-8 m-0">
@@ -181,7 +169,7 @@ export default function SocializePage() {
                         {hasMore && (
                             <Button 
                                 variant="ghost" 
-                                className="w-full h-14 rounded-full font-black uppercase italic tracking-widest" 
+                                className="w-full h-14 rounded-full font-black uppercase italic tracking-widest opacity-40 hover:opacity-100" 
                                 onClick={() => fetchPosts(false)}
                                 disabled={isFetchingMore}
                             >
@@ -194,33 +182,19 @@ export default function SocializePage() {
             </TabsContent>
 
             <TabsContent value="community" className="space-y-8 m-0">
-                <div className="py-12 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                <div className="py-16 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
                     <UserPlus className="h-16 w-16 mx-auto opacity-10 mb-4" />
                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Feed</h3>
                     <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Transmissions from people you follow will appear here.</p>
                 </div>
-                <div className="space-y-4 pt-8 border-t">
-                    <h2 className="text-sm font-black italic uppercase tracking-tighter ml-2">Suggested Connections</h2>
-                    <div className="flex overflow-x-auto gap-4 pb-4">
+                <div className="space-y-6 pt-10 border-t border-dashed">
+                    <h2 className="text-sm font-black italic uppercase tracking-widest ml-2 text-primary flex items-center gap-2">
+                        <Sparkles className="h-4 w-4" /> Suggested Nodes
+                    </h2>
+                    <div className="flex overflow-x-auto gap-4 pb-6 scrollbar-hide px-1">
                         {suggestedUsers.map(s => <UserCard key={s.id} user={s} initialIsFollowing={false} />)}
                     </div>
                 </div>
-            </TabsContent>
-
-            <TabsContent value="events" className="space-y-6 m-0">
-                <div className="grid gap-6">
-                    {events.map(event => <EventCard key={event.id} event={event} />)}
-                </div>
-                <Card className="rounded-[2.5rem] bg-primary text-white p-8 border-none relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Calendar className="h-32 w-32" /></div>
-                    <CardHeader className="p-0 mb-4">
-                        <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none mb-2">Host an Event</CardTitle>
-                        <CardDescription className="text-white/80 font-medium leading-relaxed italic">"List your workshop, festival, or business meetup. Reach the entire ecosystem node."</CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        <Button variant="secondary" className="rounded-full px-8 font-black uppercase italic h-12">Submit Proposal</Button>
-                    </CardContent>
-                </Card>
             </TabsContent>
         </Tabs>
       </div>

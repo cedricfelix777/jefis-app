@@ -43,7 +43,6 @@ interface MainNavProps {
 
 /**
  * @fileOverview Universal Ecosystem Menu.
- * Features a restricted Tactical Protocol mode for active gaming sessions.
  * Integrated Appearance (Theme) controls directly into the primary menu.
  */
 export function MainNav({ gameMode }: MainNavProps) {

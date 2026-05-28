@@ -10,8 +10,7 @@ import { collection, query, where } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * RELOCATED: Publish button moved to TopBar for streamlined creation.
- * Distributes navigation nodes for optimal mobile touch ergonomics.
+ * Streamlined to 5 nodes for optimal mobile touch ergonomics.
  */
 
 const navItems = [

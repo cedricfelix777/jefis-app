@@ -96,14 +96,12 @@
 }
 
 @layer utilities {
-    /* Responsive High-Fidelity Classes */
     @media (max-width: 640px) {
         .mobile-grid-fix {
             grid-template-columns: 1fr !important;
         }
     }
 
-    /* Fixed syntax for reported build errors */
     .hide-me {
         display: none !important;
     }
@@ -112,7 +110,7 @@
         display: none !important;
     }
 
-    /* Landscape Navigation Flip Protocol - Escaped selector for build safety */
+    /* Landscape Navigation Flip Protocol */
     @media (max-height: 500px) {
         .fixed.top-0.z-\[120\] {
             display: none !important;

@@ -5,23 +5,22 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
 import { collection, query, orderBy, limit, startAfter, getDocs, doc, where } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
-import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck, MapPin } from "lucide-react";
+import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck, MapPin, Calendar } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
 import { RentalCard } from "@/components/rental-card";
+import { EventCard } from "@/components/event-card";
+import { events } from "@/lib/events-data";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { SkeletonLoader } from "@/components/SkeletonLoader";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const PAGE_SIZE = 20; // High-performance limit for sub-second latency
+const PAGE_SIZE = 20;
 
-/**
- * @fileOverview Market Hub.
- * The primary commerce destination for the Jefis Ecosystem.
- */
 export default function MarketHub() {
   const { firestore, user } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
@@ -110,15 +109,6 @@ export default function MarketHub() {
     }
   }, [firestore, fetchListings]); 
 
-  const toggleNearYou = () => {
-    if (!userCity) {
-        // Fallback or message if city is not set
-        return;
-    }
-    setIsNearYouMode(!isNearYouMode);
-    setLastDoc(null);
-  };
-
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.02] pointer-events-none -z-50 select-none">
@@ -150,17 +140,16 @@ export default function MarketHub() {
                         "rounded-full gap-2 font-black uppercase italic text-[10px] tracking-widest flex-1 sm:flex-none h-10 border-primary/20",
                         isNearYouMode ? "bg-primary text-white border-primary" : "text-primary"
                     )}
-                    onClick={toggleNearYou}
+                    onClick={() => setIsNearYouMode(!isNearYouMode)}
                 >
                     <MapPin className="h-4 w-4" /> 
-                    {isNearYouMode ? `In ${userCity}` : "Near You"}
+                    {isNearYouMode ? `In ${userCity || 'Region'}` : "Near You"}
                 </Button>
 
                 {isAdmin && (
                 <button 
                     onClick={() => fetchListings(true)} 
-                    disabled={isLoading}
-                    className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center disabled:opacity-20 bg-primary/5 px-4 py-2.5 border border-primary/10 shadow-sm"
+                    className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center bg-primary/5 px-4 py-2.5 border border-primary/10 shadow-sm"
                 >
                     <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Admin Flush
                 </button>
@@ -178,12 +167,6 @@ export default function MarketHub() {
               ))}
           </div>
 
-          {!isLoading && listings.length === 0 && (
-            <div className="py-32 text-center opacity-30 italic font-bold uppercase text-sm tracking-widest bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
-              {isNearYouMode ? `No nodes detected in ${userCity}.` : "Market registry silent."}
-            </div>
-          )}
-
           {hasMore && !isLoading && !error && (
               <div className="flex justify-center pt-8">
                   <Button 
@@ -196,6 +179,29 @@ export default function MarketHub() {
                   </Button>
               </div>
           )}
+      </section>
+
+      <section className="space-y-6 pt-12 border-t border-dashed">
+          <div className="flex items-center justify-between px-2">
+              <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary leading-none">
+                <Calendar className="h-6 w-6" />
+                Live Events
+              </h2>
+              <Link href="/publish/event" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">Host Event</Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {events.map(event => <EventCard key={event.id} event={event} />)}
+          </div>
+          <Card className="rounded-[2.5rem] bg-primary text-white p-10 border-none relative overflow-hidden shadow-2xl">
+              <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Calendar className="h-48 w-48" /></div>
+              <div className="relative z-10 max-w-xl space-y-6">
+                  <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Community Hub</h3>
+                  <p className="text-white/80 font-medium italic">"List your workshop, festival, or business meetup. Reach the entire ecosystem node instantly."</p>
+                  <Button variant="secondary" className="rounded-full px-8 h-12 font-black uppercase italic tracking-widest" asChild>
+                      <Link href="/publish/event">Submit Proposal</Link>
+                  </Button>
+              </div>
+          </Card>
       </section>
 
       <div className="py-8 border-y border-dashed border-primary/10">

@@ -14,7 +14,8 @@ import { BackButton } from './BackButton';
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Relocated Publish button next to NotificationBell for streamlined UX.
+ * RELOCATED: Publish button positioned next to NotificationBell.
+ * Removed "Digital Ecosystem" label for horizontal bandwidth.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -55,12 +56,10 @@ export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  // 1. Strict Onboarding Hide
   if (pathname.startsWith('/onboarding')) {
     return null;
   }
 
-  // 2. Base Route Logic for Desktop/Dynamic Paths
   const segments = pathname.split('/');
   const baseRoute = '/' + segments[1];
   const isDynamicRoute = segments.length > 2;
@@ -69,7 +68,6 @@ export function TopBar() {
   const isDynamicProfile = baseRoute === '/profile' && isDynamicRoute;
   const isDynamicListing = (baseRoute === '/phones' || baseRoute === '/rental') && isDynamicRoute;
 
-  // 3. Resolve Visibility Configuration
   const config = useMemo(() => {
     let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true, publish: true };
     
@@ -80,9 +78,7 @@ export function TopBar() {
     return cfg;
   }, [pathname, baseRoute, isDynamicMessages, isDynamicGaming, isDynamicProfile, isDynamicListing]);
 
-  // 4. Back Arrow Detection
-  const visibleCount = [config.search, config.notifications, config.menu].filter(Boolean).length;
-  const isBackArrowMode = visibleCount < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
+  const isBackArrowMode = [config.search, config.notifications, config.menu].filter(Boolean).length < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
 
   const pageTitle = useMemo(() => {
       if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
@@ -106,7 +102,6 @@ export function TopBar() {
                 </h1>
                 <div className="flex items-center gap-1 shrink-0">
                     {config.menu && <MainNav gameMode={isDynamicGaming} />}
-                    {!config.menu && <div className="w-10" />}
                 </div>
             </div>
         </header>
@@ -118,7 +113,7 @@ export function TopBar() {
       <div className="container flex h-16 items-center px-4">
         <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
            <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <div className="relative h-12 w-12 rounded-[10px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
+              <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
                 <Image 
                   src="/logo.png" 
                   alt="Jefis" 
