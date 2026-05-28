@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useRef } from 'react';
@@ -7,8 +6,9 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Video as VideoIcon, Upload, Loader2, Trash2 } from 'lucide-react';
+import { Video as VideoIcon, Upload, Loader2, Trash2, Zap, Smartphone, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MediaCapture } from './media-capture';
 
 interface VideoEditorProps {
   onSave: (url: string, filter: string) => void;
@@ -18,132 +18,117 @@ interface VideoEditorProps {
 
 const FILTER_STYLES: Record<string, string> = {
   none: "",
-  grayscale: "grayscale",
-  sepia: "sepia",
+  grayscale: "grayscale contrast-125",
+  sepia: "sepia brightness-90 contrast-110",
   blur: "blur-sm",
-  brightness: "brightness-125"
+  vibrant: "saturate-150 brightness-110 contrast-110",
+  warm: "sepia-25 saturate-125 brightness-105",
+  cool: "hue-rotate-15 saturate-110 brightness-95"
 };
 
 /**
- * @fileOverview Lightweight Native Video Editor for the Jefis Ecosystem.
- * Replaces FFmpeg with a simple native upload flow and CSS-based filter previews.
+ * @fileOverview High-Fidelity Video Studio Node.
+ * Replaces complex SDKs with native CSS filters for instant browser performance.
+ * Mimics Instagram/TikTok creative logic.
  */
 export function VideoEditor({ onSave, userId, className }: VideoEditorProps) {
-  const [video, setVideo] = useState<File | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [filter, setFilter] = useState('none');
   const [isUploading, setIsUploading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleVideoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 100 * 1024 * 1024) {
-      toast({ variant: 'destructive', title: "File too large", description: "Videos are capped at 100MB for optimal ecosystem playback." });
-      return;
-    }
-
-    setVideo(file);
+  const handleCaptured = (url: string) => {
+    setVideoUrl(url);
+    audioManager.playSFX('pop');
   };
 
-  const handleUpload = async () => {
-    if (!video) return;
-
-    setIsUploading(true);
-    toast({ title: "Broadcasting Video... 📡", description: "Uploading to the Jefis cloud network." });
-
-    try {
-      const url = await uploadMedia(video, userId, 'video', () => {});
-      onSave(url, filter);
-      toast({ title: "Video Uploaded! ✨" });
-    } catch (error) {
-      toast({ variant: 'destructive', title: "Upload Failed", description: "We couldn't reach the cloud. Check your connection." });
-    } finally {
-      setIsUploading(false);
-    }
+  const handleApply = () => {
+    if (!videoUrl) return;
+    onSave(videoUrl, filter);
+    toast({ title: "Visual Node Applied ✨", description: "Studio edits successfully archived." });
   };
 
   return (
-    <div className={cn("space-y-6", className)}>
+    <div className={cn("space-y-8", className)}>
       <div className="flex flex-col items-center justify-center">
-        {!video ? (
-          <button 
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full aspect-[9/16] max-w-[280px] rounded-[2.5rem] border-4 border-dashed border-primary/20 bg-primary/5 flex flex-col items-center justify-center gap-4 hover:bg-primary/10 transition-all group"
-          >
-            <div className="h-16 w-16 rounded-2xl bg-primary text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-              <VideoIcon className="h-8 w-8" />
-            </div>
-            <div className="text-center">
-              <p className="font-black uppercase italic tracking-tighter text-primary">Choose Reel Video</p>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase mt-1">MP4, MOV (Max 100MB)</p>
-            </div>
-          </button>
+        {!videoUrl ? (
+          <div className="w-full animate-in zoom-in-95 duration-500">
+             <MediaCapture onUpload={handleCaptured} type="video" className="w-full" />
+             <div className="mt-8 p-10 rounded-[3rem] border-4 border-dashed border-primary/10 bg-muted/20 text-center space-y-4">
+                <div className="h-16 w-16 bg-background rounded-2xl flex items-center justify-center mx-auto shadow-xl text-primary/40"><Smartphone className="h-8 w-8" /></div>
+                <div>
+                    <h4 className="font-black italic uppercase tracking-tighter text-xl opacity-30">Awaiting Signal</h4>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground opacity-40">Capture or upload a vertical loop</p>
+                </div>
+             </div>
+          </div>
         ) : (
-          <div className="relative w-full aspect-[9/16] max-w-[280px] rounded-[2.5rem] overflow-hidden border-4 border-muted shadow-2xl bg-black animate-in zoom-in-95">
-            <video
-              ref={videoRef}
-              src={URL.createObjectURL(video)}
-              controls
-              className={cn("w-full h-full object-cover transition-all duration-500", FILTER_STYLES[filter])}
-            />
-            <Button 
-              type="button"
-              variant="destructive" 
-              size="icon" 
-              className="absolute top-4 right-4 rounded-full h-8 w-8 shadow-lg"
-              onClick={() => setVideo(null)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+          <div className="w-full space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+            <div className="relative w-full aspect-[9/16] max-w-[320px] mx-auto rounded-[3rem] overflow-hidden border-8 border-white shadow-2xl bg-black">
+                <video
+                    ref={videoRef}
+                    src={videoUrl}
+                    controls
+                    autoPlay
+                    loop
+                    className={cn("w-full h-full object-cover transition-all duration-700 ease-out", FILTER_STYLES[filter])}
+                />
+                
+                {/* Visual Feedback Overlays */}
+                <div className="absolute top-6 left-6 flex flex-col gap-2">
+                    <div className="bg-primary/20 backdrop-blur-md px-3 py-1 rounded-full border border-primary/40 flex items-center gap-2">
+                        <Sparkles className="h-3 w-3 text-primary animate-pulse" />
+                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Studios v1.0</span>
+                    </div>
+                </div>
+
+                <Button 
+                    type="button"
+                    variant="destructive" 
+                    size="icon" 
+                    className="absolute top-6 right-6 rounded-full h-10 w-10 shadow-2xl border-2 border-white/20"
+                    onClick={() => setVideoUrl(null)}
+                >
+                    <Trash2 className="h-5 w-5" />
+                </Button>
+            </div>
+
+            <div className="space-y-6 max-w-sm mx-auto">
+                <div className="bg-card p-6 rounded-[2.5rem] border shadow-xl space-y-6">
+                    <div className="space-y-3">
+                        <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary ml-1">Ecosystem Filter</Label>
+                        <Select value={filter} onValueChange={setFilter}>
+                            <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-black uppercase italic tracking-tighter">
+                                <SelectValue placeholder="Standard" />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-2xl p-2">
+                                <SelectItem value="none" className="rounded-xl font-bold">Standard Studio</SelectItem>
+                                <SelectItem value="vibrant" className="rounded-xl font-bold">✨ High-Vibe</SelectItem>
+                                <SelectItem value="warm" className="rounded-xl font-bold">🌅 Golden Hour</SelectItem>
+                                <SelectItem value="cool" className="rounded-xl font-bold">❄️ Deep Frost</SelectItem>
+                                <SelectItem value="grayscale" className="rounded-xl font-bold">⬛ Noir Archive</SelectItem>
+                                <SelectItem value="sepia" className="rounded-xl font-bold">📜 Vintage Node</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <Button
+                        onClick={handleApply}
+                        disabled={isUploading}
+                        className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest gap-2 shadow-xl shadow-primary/20 transition-all active:scale-95"
+                    >
+                        {isUploading ? <Loader2 className="animate-spin h-5 w-5" /> : <><Zap className="h-5 w-5 fill-current" /> Apply Studio Edits</>}
+                    </Button>
+                </div>
+
+                <div className="flex items-center justify-center gap-2 opacity-30 text-[8px] font-black uppercase tracking-[0.3em]">
+                    <Zap className="h-3 w-3" /> Filters Rendered in Real-time Signal
+                </div>
+            </div>
           </div>
         )}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="video/*"
-          onChange={handleVideoSelect}
-          className="hidden"
-        />
       </div>
-
-      {video && (
-        <div className="space-y-4 animate-in slide-in-from-bottom-2">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="flex-1">
-              <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Visual Filter (Preview)</Label>
-              <Select value={filter} onValueChange={setFilter}>
-                <SelectTrigger className="rounded-xl h-11 bg-muted/40 border-none shadow-inner font-bold mt-1">
-                  <SelectValue placeholder="No Filter" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Standard Style</SelectItem>
-                  <SelectItem value="grayscale">⬜ Grayscale</SelectItem>
-                  <SelectItem value="sepia">🟤 Sepia</SelectItem>
-                  <SelectItem value="blur">💨 Blur Focus</SelectItem>
-                  <SelectItem value="brightness">☀️ High Contrast</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col justify-end">
-              <Button
-                onClick={handleUpload}
-                disabled={isUploading}
-                className="h-11 rounded-xl px-8 font-black uppercase italic tracking-tighter gap-2"
-              >
-                {isUploading ? <Loader2 className="animate-spin h-4 w-4" /> : <Upload className="h-4 w-4" />}
-                Sync to Cloud
-              </Button>
-            </div>
-          </div>
-          <p className="text-[9px] text-center text-muted-foreground italic font-medium">
-            Note: Filters are saved as playback instructions for high efficiency. 🌿
-          </p>
-        </div>
-      )}
     </div>
   );
 }
