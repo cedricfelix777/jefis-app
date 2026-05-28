@@ -130,7 +130,7 @@ export function TopBar() {
               </div>
               <div className="hidden lg:flex flex-col">
                 <span className="font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-                <span className="text-[8px] font-bold uppercase tracking-widest opacity-40">Digital Ecosystem</span>
+                <span className="text-[8px] font-bold uppercase tracking-widest opacity-40"></span>
               </div>
            </Link>
            
