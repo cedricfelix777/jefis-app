@@ -1,4 +1,3 @@
-
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";
@@ -28,6 +27,7 @@ import { collection, query, orderBy, limit, doc, serverTimestamp, deleteDoc, set
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { products } from "@/lib/data";
 import { RelativeTime } from "@/components/relative-time";
@@ -213,9 +213,13 @@ export default function SocializePage() {
                 </div>
                 <Card className="rounded-[2.5rem] bg-primary text-white p-8 border-none relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Calendar className="h-32 w-32" /></div>
-                    <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none mb-2">Host an Event</h4>
-                    <p className="text-sm text-white/80 font-medium leading-relaxed italic mb-6">"List your workshop, festival, or business meetup. Reach the entire ecosystem node."</p>
-                    <Button variant="secondary" className="rounded-full px-8 font-black uppercase italic h-12">Submit Proposal</Button>
+                    <CardHeader className="p-0 mb-4">
+                        <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none mb-2">Host an Event</CardTitle>
+                        <CardDescription className="text-white/80 font-medium leading-relaxed italic">"List your workshop, festival, or business meetup. Reach the entire ecosystem node."</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <Button variant="secondary" className="rounded-full px-8 font-black uppercase italic h-12">Submit Proposal</Button>
+                    </CardContent>
                 </Card>
             </TabsContent>
         </Tabs>

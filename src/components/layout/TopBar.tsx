@@ -60,7 +60,7 @@ export function TopBar() {
     return null;
   }
 
-  // 2. Base Route Logic for Dynamic Paths
+  // 2. Base Route Logic for Desktop/Dynamic Paths
   const segments = pathname.split('/');
   const baseRoute = '/' + segments[1];
   const isDynamicRoute = segments.length > 2;
@@ -130,7 +130,6 @@ export function TopBar() {
               </div>
               <div className="hidden lg:flex flex-col">
                 <span className="font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-                <span className="text-[8px] font-bold uppercase tracking-widest opacity-40"></span>
               </div>
            </Link>
            
