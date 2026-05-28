@@ -13,7 +13,11 @@ import {
     XCircle,
     Home,
     MessagesSquare,
-    LogOut
+    LogOut,
+    Sun,
+    Moon,
+    Palette,
+    Monitor
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -22,11 +26,16 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
   DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
+  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/firebase";
+import { useTheme } from "next-themes";
 
 interface MainNavProps {
     gameMode?: boolean;
@@ -35,10 +44,12 @@ interface MainNavProps {
 /**
  * @fileOverview Universal Ecosystem Menu.
  * Features a restricted Tactical Protocol mode for active gaming sessions.
+ * Now includes integrated Appearance (Theme) controls.
  */
 export function MainNav({ gameMode }: MainNavProps) {
   const router = useRouter();
   const auth = useAuth();
+  const { setTheme } = useTheme();
 
   const handleLogout = () => {
       auth.signOut();
@@ -84,7 +95,30 @@ export function MainNav({ gameMode }: MainNavProps) {
                 
                 <DropdownMenuSeparator className="my-2" />
                 
-                <DropdownMenuItem asChild className="rounded-xl py-3 bg-red-50/50 text-red-600">
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><Palette className="h-4 w-4"/></div>
+                        <span className="font-bold">Appearance</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[160px]">
+                            <DropdownMenuItem onClick={() => setTheme("light")} className="rounded-xl gap-3">
+                                <Sun className="h-4 w-4" /> Light Mode
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setTheme("dark")} className="rounded-xl gap-3">
+                                <Moon className="h-4 w-4" /> Dark Mode
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setTheme("blue")} className="rounded-xl gap-3">
+                                <div className="h-4 w-4 rounded-full bg-blue-600" /> Deep Blue
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setTheme("system")} className="rounded-xl gap-3">
+                                <Monitor className="h-4 w-4" /> System
+                            </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
+
+                <DropdownMenuItem asChild className="rounded-xl py-3 bg-red-50/50 text-red-600 mt-1">
                     <Link href="/admin" className="gap-3">
                         <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center"><ShieldAlert className="h-4 w-4"/></div>
                         <span className="font-black italic uppercase tracking-tighter">Admin Center</span>

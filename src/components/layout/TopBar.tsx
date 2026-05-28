@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { SearchForm } from '@/components/search-form';
 import { NotificationBell } from '@/components/notification-bell';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { MainNav } from '@/components/main-nav';
 import { BackButton } from './BackButton';
 
@@ -168,8 +167,6 @@ export function TopBar() {
             )}>
                 <NotificationBell />
             </div>
-
-            <ThemeToggle />
 
             <div className={cn(
                 "transition-all duration-500 overflow-hidden",

@@ -94,3 +94,24 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+    /* Responsive High-Fidelity Classes */
+    @media (max-width: 640px) {
+        .mobile-grid-fix {
+            grid-template-columns: 1fr !important;
+        }
+    }
+
+    /* Fixed syntax for reported error at line 620/695 */
+    .hide-me {
+        display: none !important;
+    }
+
+    /* Landscape Navigation Flip Protocol */
+    @media (max-height: 500px) {
+        .fixed.top-0.z-\[120\] {
+            display: none !important;
+        }
+    }
+}
