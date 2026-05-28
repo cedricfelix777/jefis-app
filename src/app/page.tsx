@@ -12,11 +12,12 @@ import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
 import { RentalCard } from "@/components/rental-card";
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20; // High-performance limit for sub-second latency
 
 export default function HomeHub() {
   const { firestore, user } = useFirebase();
@@ -166,9 +167,7 @@ export default function HomeHub() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {isLoading && listings.length === 0 ? (
-                  [...Array(6)].map((_, i) => (
-                    <div key={i} className="aspect-square rounded-[3rem] bg-muted animate-pulse" />
-                  ))
+                  <SkeletonLoader count={6} variant="card" className="p-0" />
               ) : listings.map((item) => (
                   <div key={item.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                       {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}

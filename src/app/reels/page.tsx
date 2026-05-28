@@ -1,3 +1,4 @@
+
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -7,17 +8,14 @@ import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "l
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { SkeletonLoader } from "@/components/SkeletonLoader";
 
 const REELS_PER_PAGE = 3;
 
 // Dynamic import for ReelCard to lazy-load hls.js
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
-  loading: () => (
-    <div className="h-full w-full flex flex-col items-center justify-center bg-black gap-6">
-        <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
-    </div>
-  )
+  loading: () => <SkeletonLoader count={1} variant="reel" className="h-full w-full p-0" />
 });
 
 /**

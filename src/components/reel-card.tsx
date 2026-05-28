@@ -14,7 +14,8 @@ import {
     Zap, 
     MoreVertical,
     Clock,
-    Gauge
+    Gauge,
+    Radio
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
@@ -27,6 +28,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { useInteractionStore } from "@/lib/store";
 import Hls from 'hls.js';
 import { CommentsPanel } from "./CommentsPanel";
+import { LiveStream } from "./LiveStream";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -53,12 +55,13 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity Reel Node.
- * Hardened to only load video source when active, preventing bandwidth exhaustion.
+ * Hardened to load HLS adaptive bitrate streams when active.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+    const [isLiveOpen, setIsLiveOpen] = useState(false);
     const [playbackSpeed, setPlaybackSpeed] = useState(1);
     const [isSaved, setIsSaved] = useState(false);
     
@@ -91,8 +94,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!video || !isActive) return;
         const videoSrc = reel.hlsUrl || reel.videoUrl;
         
-        if (Hls.isSupported() && videoSrc?.includes('.m3u8')) {
-            const hls = new Hls({ autoStartLoad: true, capLevelToPlayerSize: true });
+        if (Hls.isSupported() && (videoSrc?.includes('.m3u8') || reel.hlsUrl)) {
+            const hls = new Hls({ 
+                autoStartLoad: true, 
+                capLevelToPlayerSize: true,
+                lowLatencyMode: true 
+            });
             hlsRef.current = hls;
             hls.loadSource(videoSrc);
             hls.attachMedia(video);
@@ -147,7 +154,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 operation: 'update'
             }));
         });
-        toast({ title: `Reacted with ${label}!` });
     };
 
     const handleSave = async () => {
@@ -197,7 +203,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             <AvatarFallback>{reel.userName?.[0]}</AvatarFallback>
                         </Avatar>
                     </Link>
-                    <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md">{reel.userName}</p>
+                    <div className="flex flex-col">
+                        <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md leading-none">{reel.userName}</p>
+                        {reel.isLive && (
+                            <span className="text-[7px] font-black uppercase bg-red-600 text-white px-1 py-0.5 rounded mt-0.5 animate-pulse">Streaming Now</span>
+                        )}
+                    </div>
                 </motion.div>
                 <motion.p 
                     initial={{ opacity: 0 }}
@@ -209,6 +220,18 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             </div>
 
             <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
+                {/* Live Entry Node */}
+                <motion.div whileTap={{ scale: 0.8 }}>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-12 w-12 rounded-full bg-red-600/20 text-red-500 border border-red-500/30"
+                        onClick={() => setIsLiveOpen(true)}
+                    >
+                        <Radio className="h-6 w-6 animate-pulse" />
+                    </Button>
+                </motion.div>
+
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <motion.div whileTap={{ scale: 0.8 }} className="flex flex-col items-center gap-1 cursor-pointer">
@@ -282,6 +305,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 onClose={() => setIsCommentsOpen(false)}
                 commentCount={reel.commentsCount}
             />
+
+            {isLiveOpen && (
+                <LiveStream roomId={reel.id} onClose={() => setIsLiveOpen(false)} isHost={user?.uid === reel.userId} />
+            )}
         </div>
     );
 }

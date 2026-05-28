@@ -1,3 +1,4 @@
+
 'use client';
 
 import { SocialPostCard } from "@/components/social-post-card";
@@ -44,8 +45,9 @@ import { StoriesBar } from "@/components/stories-bar";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
+import { SkeletonLoader } from "@/components/SkeletonLoader";
 
-const POSTS_PER_PAGE = 10;
+const POSTS_PER_PAGE = 20; // Standardized high-performance limit
 
 export default function SocializePage() {
     const searchParams = useSearchParams();
@@ -162,8 +164,24 @@ export default function SocializePage() {
             </TabsList>
 
             <TabsContent value="global" className="space-y-8 m-0">
-                {isLoading ? <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary opacity-20" /></div> : posts.map(post => <SocialPostCard key={post.id} post={post} />)}
-                {hasMore && <Button variant="ghost" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest" onClick={() => fetchPosts(false)}>Load More Archives</Button>}
+                {isLoading ? (
+                    <SkeletonLoader count={3} variant="card" className="p-0" />
+                ) : (
+                    <>
+                        {posts.map(post => <SocialPostCard key={post.id} post={post} />)}
+                        {hasMore && (
+                            <Button 
+                                variant="ghost" 
+                                className="w-full h-14 rounded-full font-black uppercase italic tracking-widest" 
+                                onClick={() => fetchPosts(false)}
+                                disabled={isFetchingMore}
+                            >
+                                {isFetchingMore ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                                Load More Archives
+                            </Button>
+                        )}
+                    </>
+                )}
             </TabsContent>
 
             <TabsContent value="community" className="space-y-8 m-0">
