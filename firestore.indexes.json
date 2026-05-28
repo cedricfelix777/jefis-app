@@ -1,3 +1,4 @@
+
 {
   "indexes": [
     {
@@ -48,6 +49,14 @@
       ]
     },
     {
+      "collectionGroup": "listings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "location.city", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "phoneListings",
       "queryScope": "COLLECTION",
       "fields": [
@@ -68,6 +77,7 @@
       "collectionGroup": "reels",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     }
