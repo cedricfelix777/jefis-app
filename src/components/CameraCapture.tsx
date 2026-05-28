@@ -46,7 +46,14 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
   useEffect(() => {
     // Artificial warm-up to ensure library has loaded its internal nodes
     const timer = setTimeout(() => setIsInitializing(false), 800);
-    return () => clearTimeout(timer);
+    return () => {
+        clearTimeout(timer);
+        // Safety: Explicitly release camera hardware on unmount
+        if (cameraRef.current?.video?.srcObject) {
+            const stream = cameraRef.current.video.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    };
   }, []);
 
   // Photo Countdown Node
@@ -100,6 +107,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     }
 
     try {
+      // Use standard MP4 mimeType for broad ecosystem compatibility
       const mimeType = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
@@ -149,7 +157,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     }
   };
 
-  // Pinch-to-zoom logic
+  // Pinch-to-zoom logic for mobile precision
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
       touchStartDist.current = Math.hypot(
@@ -255,6 +263,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 2, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
                 >
                     <div className="h-40 w-40 rounded-full bg-black/40 border-8 border-primary flex items-center justify-center text-8xl font-black text-white italic drop-shadow-2xl backdrop-blur-sm">
