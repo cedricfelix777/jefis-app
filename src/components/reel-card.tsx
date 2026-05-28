@@ -33,6 +33,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { motion } from 'framer-motion';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -89,7 +90,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!video || !isActive) return;
         const videoSrc = reel.hlsUrl || reel.videoUrl;
         
-        // Use standard video loading if HLS isn't explicitly provided or supported
         if (Hls.isSupported() && videoSrc?.includes('.m3u8')) {
             const hls = new Hls({ autoStartLoad: true, capLevelToPlayerSize: true });
             hlsRef.current = hls;
@@ -102,7 +102,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 }).catch(() => {});
             });
         } else {
-            // Lazy set src only when active
             video.src = videoSrc;
             video.play().then(() => { 
                 setIsPlaying(true); 
@@ -117,7 +116,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         } else {
             if (videoRef.current) {
                 videoRef.current.pause();
-                videoRef.current.src = ""; // Flush source to free memory
+                videoRef.current.src = ""; 
             }
             setIsPlaying(false);
         }
@@ -126,7 +125,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         };
     }, [isActive, reel.hlsUrl, reel.videoUrl]);
 
-    // Speed Control Effect
     useEffect(() => {
         if (videoRef.current) {
             videoRef.current.playbackRate = playbackSpeed;
@@ -182,9 +180,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 onClick={() => setIsPlaying(!isPlaying)} 
             />
             
-            {/* Reel Info */}
             <div className="absolute bottom-24 left-4 right-16 z-20 space-y-4 pointer-events-none">
-                <div className="flex items-center gap-3">
+                <motion.div 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: isActive ? 1 : 0, x: isActive ? 0 : -20 }}
+                    className="flex items-center gap-3"
+                >
                     <Link href={`/profile/${reel.userId}`} className="pointer-events-auto">
                         <Avatar className="h-10 w-10 border-2 border-white shadow-lg">
                             <AvatarImage src={reel.userAvatar} />
@@ -192,67 +193,81 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         </Avatar>
                     </Link>
                     <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md">{reel.userName}</p>
-                </div>
-                <p className="text-white text-sm font-medium drop-shadow-md line-clamp-2">"{reel.title || 'Broadcast moment'}"</p>
-                
-                {reel.description?.includes(':') && (
-                    <div className="flex gap-2 pointer-events-auto">
-                         <Badge variant="secondary" className="bg-white/20 text-white border-none text-[8px] font-black uppercase">
-                            <Clock className="h-2 w-2 mr-1" /> Chapters Available
-                         </Badge>
-                    </div>
-                )}
+                </motion.div>
+                <motion.p 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: isActive ? 1 : 0 }}
+                    className="text-white text-sm font-medium drop-shadow-md line-clamp-2"
+                >
+                    "{reel.title || 'Broadcast moment'}"
+                </motion.p>
             </div>
 
-            {/* Sidebar Actions */}
             <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <div className="flex flex-col items-center gap-1 cursor-pointer">
+                        <motion.div whileTap={{ scale: 0.8 }} className="flex flex-col items-center gap-1 cursor-pointer">
                             <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", liked && "text-red-500")}>
-                                <Heart className={cn("h-6 w-6", liked && "fill-current")} />
+                                <motion.div
+                                    animate={{ scale: liked ? [1, 1.4, 1] : 1 }}
+                                    transition={{ type: "spring", stiffness: 500 }}
+                                >
+                                    <Heart className={cn("h-6 w-6", liked && "fill-current")} />
+                                </motion.div>
                             </Button>
                             <span className="text-[10px] font-black text-white drop-shadow-md">{reel.likes || 0}</span>
-                        </div>
+                        </motion.div>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="left" className="flex gap-2 p-2 rounded-full bg-black/80 backdrop-blur-md border-white/10">
                         {REACTION_EMOJIS.map(r => (
-                            <button key={r.label} onClick={() => handleReaction(r.label)} className="text-xl hover:scale-125 transition-transform active:scale-90">
+                            <motion.button 
+                                key={r.label} 
+                                onClick={() => handleReaction(r.label)} 
+                                className="text-xl p-1"
+                                whileHover={{ scale: 1.3 }}
+                                whileTap={{ scale: 0.8 }}
+                            >
                                 {r.emoji}
-                            </button>
+                            </motion.button>
                         ))}
                     </DropdownMenuContent>
                 </DropdownMenu>
 
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">
-                            <Gauge className="h-6 w-6" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="left" className="rounded-2xl bg-black/80 backdrop-blur-md text-white border-white/10">
-                        {SPEEDS.map(s => (
-                            <DropdownMenuItem key={s} onClick={() => setPlaybackSpeed(s)} className="text-xs font-black uppercase justify-center hover:bg-white/10">
-                                {s}x
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <motion.div whileTap={{ scale: 0.8 }}>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">
+                                <Gauge className="h-6 w-6" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent side="left" className="rounded-2xl bg-black/80 backdrop-blur-md text-white border-white/10">
+                            {SPEEDS.map(s => (
+                                <DropdownMenuItem key={s} onClick={() => setPlaybackSpeed(s)} className="text-xs font-black uppercase justify-center hover:bg-white/10">
+                                    {s}x
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </motion.div>
 
-                <div className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => setIsCommentsOpen(true)}>
+                <motion.div whileTap={{ scale: 0.8 }} className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => setIsCommentsOpen(true)}>
                     <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">
                         <MessageCircle className="h-6 w-6" />
                     </Button>
                     <span className="text-[10px] font-black text-white drop-shadow-md">{reel.commentsCount || 0}</span>
-                </div>
+                </motion.div>
 
-                <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", isSaved && "text-yellow-500")} onClick={handleSave}>
-                    <Bookmark className={cn("h-6 w-6", isSaved && "fill-current")} />
-                </Button>
+                <motion.div whileTap={{ scale: 0.8 }}>
+                    <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", isSaved && "text-yellow-500")} onClick={handleSave}>
+                        <Bookmark className={cn("h-6 w-6", isSaved && "fill-current")} />
+                    </Button>
+                </motion.div>
 
-                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10" onClick={() => setIsMuted(!isMuted)}>
-                    {isMuted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
-                </Button>
+                <motion.div whileTap={{ scale: 0.8 }}>
+                    <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10" onClick={() => setIsMuted(!isMuted)}>
+                        {isMuted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
+                    </Button>
+                </motion.div>
             </div>
 
             <CommentsPanel 

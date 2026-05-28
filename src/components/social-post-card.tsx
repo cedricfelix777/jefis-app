@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -38,6 +37,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { motion, AnimatePresence } from 'framer-motion';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -58,24 +58,6 @@ const REACTION_EMOJIS = [
     { emoji: "😢", label: "sad" },
     { emoji: "🔥", label: "fire" }
 ];
-
-const getFileIcon = (fileName?: string) => {
-    if (!fileName) return <FileIcon className="h-10 w-10 text-muted-foreground" />;
-    const extension = fileName.split('.').pop()?.toLowerCase();
-    switch (extension) {
-        case 'pdf': return <FileText className="h-10 w-10 text-destructive" />;
-        case 'zip':
-        case 'rar': return <FileArchive className="h-10 w-10 text-primary" />;
-        case 'docx':
-        case 'doc': return <FileText className="h-10 w-10 text-blue-500" />;
-        case 'xlsx':
-        case 'xls':
-        case 'csv': return <FileSpreadsheet className="h-10 w-10 text-green-500" />;
-        case 'pptx':
-        case 'ppt': return <Presentation className="h-10 w-10 text-orange-500" />;
-        default: return <FileIcon className="h-10 w-10 text-muted-foreground" />;
-    }
-}
 
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, user } = useFirebase();
@@ -137,73 +119,106 @@ export function SocialPostCard({ post }: { post: any }) {
 
     return (
         <>
-            <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
-                <CardHeader className="flex-row items-center gap-4 p-6">
-                    <Link href={`/profile/${post.userId}`}>
-                        <Avatar className="h-12 w-12 border-2 border-primary/10 shadow-sm">
-                            <AvatarImage src={post.userAvatar} />
-                            <AvatarFallback>{post.userName?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                    </Link>
-                    <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                            <Link href={`/profile/${post.userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors">{post.userName}</Link>
-                            <VerificationBadge status={post.userVerificationStatus === 'verified'} />
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+            >
+                <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
+                    <CardHeader className="flex-row items-center gap-4 p-6">
+                        <Link href={`/profile/${post.userId}`}>
+                            <Avatar className="h-12 w-12 border-2 border-primary/10 shadow-sm">
+                                <AvatarImage src={post.userAvatar} />
+                                <AvatarFallback>{post.userName?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </Link>
+                        <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                                <Link href={`/profile/${post.userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors">{post.userName}</Link>
+                                <VerificationBadge status={post.userVerificationStatus === 'verified'} />
+                            </div>
+                            <p className="text-[10px] font-black uppercase tracking-widest opacity-30">
+                                <RelativeTime date={post.createdAt} />
+                            </p>
                         </div>
-                        <p className="text-[10px] font-black uppercase tracking-widest opacity-30">
-                            <RelativeTime date={post.createdAt} />
-                        </p>
-                    </div>
-                    <UserActionsMenu reportedUserId={post.userId} reportedContentId={post.id} reportedContentType="post" />
-                </CardHeader>
-                <CardContent className="px-6 pb-6">
-                    {post.content && (
-                        <div className={cn("p-6 rounded-[2rem] mb-4 min-h-[120px] flex items-center justify-center relative overflow-hidden", post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-muted/30")} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
-                            {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />}
-                            <p className="whitespace-pre-wrap relative z-10 w-full" style={contentStyle}>{post.content}</p>
-                        </div>
-                    )}
-                    {post.mediaType === 'image' && post.mediaUrl && (
-                        <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border bg-muted">
-                            <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" sizes="(max-width: 640px) 100vw, 600px" />
-                        </div>
-                    )}
-                    {post.mediaType === 'video' && post.mediaUrl && (
-                        <LazyVideo src={post.mediaUrl} className="aspect-video w-full rounded-[2rem] shadow-md border" controls playsInline />
-                    )}
-                    {post.caption && <p className="mt-4 text-sm font-medium italic opacity-80">"{post.caption}"</p>}
-                </CardContent>
-                <CardFooter className="flex justify-between items-center px-6 py-4 bg-muted/10">
-                    <div className="flex items-center gap-4">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" className={cn("rounded-full gap-2", isLiked && "text-red-500 bg-red-50")}>
-                                    <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
-                                    <span className="font-black text-[10px]">{post.likes || 0}</span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background shadow-2xl border-none">
-                                {REACTION_EMOJIS.map(r => (
-                                    <button key={r.label} onClick={() => handleReaction(r.label)} className="text-xl hover:scale-125 transition-transform active:scale-90 p-1">
-                                        {r.emoji}
-                                    </button>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <UserActionsMenu reportedUserId={post.userId} reportedContentId={post.id} reportedContentType="post" />
+                    </CardHeader>
+                    <CardContent className="px-6 pb-6">
+                        {post.content && (
+                            <div className={cn("p-6 rounded-[2rem] mb-4 min-h-[120px] flex items-center justify-center relative overflow-hidden", post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-muted/30")} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
+                                {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />}
+                                <p className="whitespace-pre-wrap relative z-10 w-full" style={contentStyle}>{post.content}</p>
+                            </div>
+                        )}
+                        {post.mediaType === 'image' && post.mediaUrl && (
+                            <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border bg-muted">
+                                <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" sizes="(max-width: 640px) 100vw, 600px" />
+                            </div>
+                        )}
+                        {post.mediaType === 'video' && post.mediaUrl && (
+                            <LazyVideo src={post.mediaUrl} className="aspect-video w-full rounded-[2rem] shadow-md border" controls playsInline />
+                        )}
+                        {post.caption && <p className="mt-4 text-sm font-medium italic opacity-80">"{post.caption}"</p>}
+                    </CardContent>
+                    <CardFooter className="flex justify-between items-center px-6 py-4 bg-muted/10">
+                        <div className="flex items-center gap-4">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <motion.div whileTap={{ scale: 0.9 }}>
+                                        <Button variant="ghost" size="sm" className={cn("rounded-full gap-2 transition-colors", isLiked && "text-red-500 bg-red-50")}>
+                                            <motion.div
+                                                animate={{ scale: isLiked ? [1, 1.3, 1] : 1 }}
+                                                transition={{ type: "spring", stiffness: 400, damping: 10 }}
+                                            >
+                                                <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
+                                            </motion.div>
+                                            <span className="font-black text-[10px]">{post.likes || 0}</span>
+                                        </Button>
+                                    </motion.div>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background shadow-2xl border-none">
+                                    {REACTION_EMOJIS.map(r => (
+                                        <motion.button 
+                                            key={r.label} 
+                                            onClick={() => handleReaction(r.label)} 
+                                            className="text-xl p-1"
+                                            whileHover={{ scale: 1.3 }}
+                                            whileTap={{ scale: 0.8 }}
+                                        >
+                                            {r.emoji}
+                                        </motion.button>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
 
-                        <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => setIsCommentsOpen(true)}>
-                            <MessageCircle className="h-5 w-5" />
-                            <span className="font-black text-[10px]">{post.commentsCount || 0}</span>
-                        </Button>
-                        <Button variant="ghost" size="sm" className="rounded-full h-10 w-10" onClick={handleShare}>
-                            <Share2 className="h-5 w-5" />
-                        </Button>
-                    </div>
-                    <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
-                        <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
-                    </Button>
-                </CardFooter>
-            </Card>
+                            <motion.div whileTap={{ scale: 0.9 }}>
+                                <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => setIsCommentsOpen(true)}>
+                                    <MessageCircle className="h-5 w-5" />
+                                    <span className="font-black text-[10px]">{post.commentsCount || 0}</span>
+                                </Button>
+                            </motion.div>
+                            
+                            <motion.div whileTap={{ scale: 0.9 }}>
+                                <Button variant="ghost" size="sm" className="rounded-full h-10 w-10" onClick={handleShare}>
+                                    <Share2 className="h-5 w-5" />
+                                </Button>
+                            </motion.div>
+                        </div>
+                        
+                        <motion.div whileTap={{ scale: 0.9 }}>
+                            <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10 transition-colors", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
+                                <motion.div
+                                    animate={{ scale: isSaved ? [1, 1.2, 1] : 1 }}
+                                    transition={{ type: "spring", stiffness: 300 }}
+                                >
+                                    <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
+                                </motion.div>
+                            </Button>
+                        </motion.div>
+                    </CardFooter>
+                </Card>
+            </motion.div>
 
             <CommentsPanel 
                 postId={post.id} 
