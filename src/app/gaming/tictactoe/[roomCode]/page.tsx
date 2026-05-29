@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { ref, onValue, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
-import { Loader2, ArrowLeft, Trophy, X, Circle, RefreshCcw, Zap } from 'lucide-react';
+import { Trophy, X, Circle, RefreshCcw, Zap, ArrowLeft, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
+import { GameLoading } from '@/components/game-loading';
 
 type Symbol = 'X' | 'O' | null;
 
@@ -43,7 +44,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
     const handleWinResult = useCallback((res: Symbol | 'draw') => {
         setWinner(res);
         if (res === 'draw') {
-            audioManager.playSFX('draw');
+            audioManager.playSFX('pop'); // Reusing pop for draw
         } else if (multiplayerState?.players[user?.uid || '']?.symbol === res) {
             audioManager.playSFX('victory');
         } else {
@@ -63,10 +64,11 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
                 
                 const win = calculateWinner(data.board || Array(9).fill(null));
                 if (win && !winner) handleWinResult(win);
+                
+                setIsLoading(false);
             } else {
                 router.push('/gaming/tictactoe');
             }
-            setIsLoading(false);
         });
         
         audioManager.playBGM('electronic');
@@ -107,12 +109,7 @@ export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCo
     };
 
     if (isLoading || isUserLoading) {
-        return (
-            <div className="h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
-                <Loader2 className="animate-spin h-10 w-10 text-primary" />
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/40">Synchronizing Arena</p>
-            </div>
-        );
+        return <GameLoading title="Establishing Neural Duel" />;
     }
 
     const isMyTurn = multiplayerState?.turn === user?.uid;

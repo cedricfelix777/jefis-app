@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Crown, RefreshCcw, Info, Bot, Copy, Check, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Trophy, Crown, RefreshCcw, Bot, Copy, Check, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -23,6 +23,7 @@ import {
 import { GameChat } from '@/components/game-chat';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
+import { GameLoading } from '@/components/game-loading';
 import Link from 'next/link';
 
 export default function CheckersRoomPage({ params: paramsPromise }: { params: Promise<{ roomCode: string }> }) {
@@ -57,7 +58,8 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                     'ai': { id: 'ai', name: `Estel Engine`, playerNum: 2, isBot: true }
                 }
             });
-            setIsLoading(false);
+            // Simulate neural sync delay
+            setTimeout(() => setIsLoading(false), 1200);
             audioManager.playBGM();
         } else if (firestore) {
             unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
@@ -204,12 +206,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
     };
 
     if (isUserLoading || isLoading) {
-        return (
-            <div className="h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
-                <Loader2 className="animate-spin h-10 w-10 text-primary" />
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/40">Synchronizing Session</p>
-            </div>
-        );
+        return <GameLoading title={isSolo ? "Synchronizing AI Engine" : "Connecting to Multiplayer Arena"} />;
     }
 
     if (!user) {

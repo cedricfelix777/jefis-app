@@ -5,29 +5,20 @@ import { ReelsRow } from "@/components/reels-row";
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { 
-    MapPin, 
     Users, 
     Handshake, 
-    Check, 
     Loader2, 
     Sparkles, 
     MessageSquare,
     PlusCircle,
     Globe,
-    UserPlus,
-    Zap,
-    Flame
+    UserPlus
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, doc, serverTimestamp, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
-import { RelativeTime } from "@/components/relative-time";
-import { cn } from "@/lib/utils";
-import {
+import { 
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -41,9 +32,7 @@ import { SkeletonLoader } from "@/components/SkeletonLoader";
 const POSTS_PER_PAGE = 20;
 
 export default function SocializePage() {
-    const searchParams = useSearchParams();
     const router = useRouter();
-    const { toast } = useToast();
     const { user, firestore } = useFirebase();
     
     const [posts, setPosts] = useState<any[]>([]);
@@ -82,12 +71,11 @@ export default function SocializePage() {
             }
         } catch (err) {
             console.error("Social Sync Error:", err);
-            toast({ variant: 'destructive', title: "Archive Sync Failed" });
         } finally {
             setIsLoading(false);
             setIsFetchingMore(false);
         }
-    }, [firestore, lastVisible, toast]);
+    }, [firestore, lastVisible]);
 
     useEffect(() => {
         fetchPosts(true);

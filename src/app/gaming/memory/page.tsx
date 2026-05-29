@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Lock, ArrowLeft, RefreshCcw, AlertTriangle, Check, Settings2 } from 'lucide-react';
+import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Lock, ArrowLeft, Settings2, Check } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -12,6 +12,7 @@ import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { GameLoading } from '@/components/game-loading';
 
 type GamePhase = 'lobby' | 'reveal' | 'recall' | 'success' | 'failure';
 
@@ -32,6 +33,7 @@ export default function PatternRecallPage() {
     }, [completedLevelIds]);
 
     const [phase, setPhase] = useState<GamePhase>('lobby');
+    const [isLoading, setIsLoading] = useState(false);
     const [currentLevel, setCurrentLevel] = useState<number>(1);
     const [pattern, setPattern] = useState<number[]>([]);
     const [activeTile, setActiveTile] = useState<number | null>(null);
@@ -44,20 +46,25 @@ export default function PatternRecallPage() {
 
     const startLevel = (lvlId: number) => {
         audioManager.playSFX('click');
-        let pLength = 5;
-        if (lvlId <= 10) pLength = 5 + Math.floor((lvlId - 1) / 5); 
-        else if (lvlId <= 20) pLength = 8 + Math.floor((lvlId - 11) / 2);
-        else pLength = 13 + (lvlId - 21);
-        
-        const newPattern = Array.from({ length: pLength }, () => Math.floor(Math.random() * 16) + 1);
-        
-        setCurrentLevel(lvlId);
-        setPattern(newPattern);
-        setUserSequence([]);
-        setRevealCountdown(3);
-        setPhase('reveal');
-        setIsError(false);
-        audioManager.playBGM('energetic');
+        setIsLoading(true);
+
+        setTimeout(() => {
+            let pLength = 5;
+            if (lvlId <= 10) pLength = 5 + Math.floor((lvlId - 1) / 5); 
+            else if (lvlId <= 20) pLength = 8 + Math.floor((lvlId - 11) / 2);
+            else pLength = 13 + (lvlId - 21);
+            
+            const newPattern = Array.from({ length: pLength }, () => Math.floor(Math.random() * 16) + 1);
+            
+            setCurrentLevel(lvlId);
+            setPattern(newPattern);
+            setUserSequence([]);
+            setRevealCountdown(3);
+            setPhase('reveal');
+            setIsError(false);
+            setIsLoading(false);
+            audioManager.playBGM('energetic');
+        }, 800);
     };
 
     useEffect(() => {
@@ -133,6 +140,10 @@ export default function PatternRecallPage() {
             }, 300);
         }
     };
+
+    if (isLoading) {
+        return <GameLoading title="Tuning Pattern Grid" />;
+    }
 
     if (phase === 'lobby') {
         return (
@@ -338,7 +349,6 @@ function InstructionsModal() {
                             </li>
                         </ul>
                     </div>
-
                     <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3">
                         <Zap className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
                         <p className="text-xs font-bold text-blue-900 italic">Goal: Clear all 30 levels of increasing speed and length! 🧠✨</p>

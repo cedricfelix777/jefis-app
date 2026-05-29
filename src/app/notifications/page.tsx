@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit, updateDoc, doc, writeBatch, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc, writeBatch } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
@@ -13,11 +13,10 @@ import {
     ShoppingBag, 
     Video, 
     Sparkles,
-    Trash2,
-    CheckCircle2,
-    Loader2,
-    ArrowRight,
-    ShieldCheck
+    CheckCircle2, 
+    Loader2, 
+    ArrowRight, 
+    ShieldCheck 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RelativeTime } from '@/components/relative-time';
@@ -105,7 +104,7 @@ export default function NotificationsPage() {
                                         {n.content}
                                     </p>
                                     <p className="text-[10px] font-black uppercase opacity-30 tracking-widest mt-1">
-                                        <RelativeTime date={n.timestamp?.toDate ? n.timestamp.toDate() : new Date()} />
+                                        <RelativeTime date={n.timestamp} />
                                     </p>
                                 </div>
                                 {!n.read && (

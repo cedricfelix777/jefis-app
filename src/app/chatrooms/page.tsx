@@ -44,7 +44,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 /**
  * @fileOverview Strategic Chatroom Hub.
- * Categorized into 4 major ecosystem nodes + an activity-first "All" view.
+ * Refined categorization into 4 nodes + search and activity-based sorting.
  */
 
 const CATEGORIES = [
@@ -82,10 +82,11 @@ export default function ChatroomsHub() {
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!roomsRef) return null;
         
+        // Sorting strategy: High participant count first, then recency
         let q = query(
             roomsRef,
             where('status', '==', 'active'),
-            orderBy('participantCount', 'desc'), // Surface the most active rooms first
+            orderBy('participantCount', 'desc'),
             limit(40)
         );
 
@@ -151,7 +152,7 @@ export default function ChatroomsHub() {
 
             const docRef = await addDocumentNonBlocking(roomsRef!, newRoom);
             if (docRef) {
-                toast({ title: "Room Created! 💬", description: "You have 72 hours of discussion time." });
+                toast({ title: "Room Created! 💬", description: "Session active for 72 hours." });
                 setIsCreateOpen(false);
                 setImageFile(null);
                 router.push(`/chatrooms/${docRef.id}`);
@@ -172,20 +173,20 @@ export default function ChatroomsHub() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-green-600 leading-none">Chatrooms</h1>
-                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Global topics. 72-hour discussions. Most active nodes first.</p>
+                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Popular ecosystem hotspots. 72h discussions.</p>
                     </div>
                 </div>
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                     <DialogTrigger asChild>
                         <Button size="lg" className="rounded-2xl h-14 px-8 font-black uppercase italic shadow-xl bg-green-600 gap-2">
-                            <Plus className="h-5 w-5" /> Create Room
+                            <Plus className="h-5 w-5" /> Start Topic
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-md rounded-[2.5rem]">
                         <DialogHeader>
                             <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Draft Discussion</DialogTitle>
                         </DialogHeader>
-                        <form handleCreateRoom} className="space-y-6 py-4">
+                        <form onSubmit={handleCreateRoom} className="space-y-6 py-4">
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Select Topic Node</Label>
                                 <Select name="topic" required>
@@ -288,8 +289,8 @@ export default function ChatroomsHub() {
                                 <Zap className="h-16 w-16 text-muted-foreground mx-auto opacity-10 animate-pulse" />
                                 <div className="space-y-2">
                                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Coordinate Silent</h3>
-                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">No rooms detected matching your search or selected category. Start one now!</p>
-                                    <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Initialize First Hub <ArrowRight className="ml-1 h-3 w-3"/></Button>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">No rooms detected matching your criteria. Start one now!</p>
+                                    <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Initialize Hub <ArrowRight className="ml-1.5 h-3 w-3"/></Button>
                                 </div>
                             </div>
                         )}

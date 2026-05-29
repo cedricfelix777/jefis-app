@@ -6,13 +6,14 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Zap, Timer, RotateCcw, AlertTriangle, ChevronRight, Trophy, Sparkles, HelpCircle, Bot } from 'lucide-react';
+import { ArrowLeft, Zap, Timer, ChevronRight, Trophy, HelpCircle, Bot } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Grid, Tile, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
+import { GameLoading } from '@/components/game-loading';
 import Link from 'next/link';
 
 export default function CircuitLevelPage({ params }: { params: Promise<{ levelId: string }> }) {
@@ -31,25 +32,21 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
     const [hintsRemaining, setHintsRemaining] = useState(3);
     const [highlightedTile, setHighlightedTile] = useState<{r: number, c: number} | null>(null);
     const [totalXP, setTotalXP] = useLocalStorage<number>('tictactoe-xp', 0);
-
-    const statsRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
-        return doc(firestore, 'users', user.uid, 'gameStats', 'circuit');
-    }, [user, firestore]);
-
-    const { data: stats } = useDoc<any>(statsRef);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const initialGrid = generateLevel(levelId);
         setGrid(checkConnectivity(initialGrid));
         setHintsRemaining(3);
         setHighlightedTile(null);
+        // Simulate grid generation sync
+        setTimeout(() => setIsLoading(false), 1300);
         audioManager.playBGM();
         return () => audioManager.stopBGM();
     }, [levelId]);
 
     useEffect(() => {
-        if (isComplete || timeLeft <= 0) return;
+        if (isComplete || timeLeft <= 0 || isLoading) return;
         const timer = setInterval(() => {
             setTimeLeft(prev => {
                 if (prev === 1) {
@@ -60,7 +57,7 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
             });
         }, 1000);
         return () => clearInterval(timer);
-    }, [timeLeft, isComplete]);
+    }, [timeLeft, isComplete, isLoading]);
 
     const handleRotate = (r: number, c: number) => {
         if (!user || isUserLoading) return;
@@ -109,12 +106,9 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         setTotalXP(prev => prev + finalPoints);
 
         if (user && firestore) {
-            const nextMaxLevel = Math.max(stats?.maxLevel || 1, levelId + 1);
-            const totalPoints = (stats?.totalPoints || 0) + finalPoints;
-            
-            await setDoc(doc(firestore, 'users', user.uid, 'gameStats', 'circuit'), {
-                maxLevel: nextMaxLevel,
-                totalPoints: totalPoints,
+            const statsRef = doc(firestore, 'users', user.uid, 'gameStats', 'circuit');
+            await setDoc(statsRef, {
+                maxLevel: levelId + 1,
                 lastUpdated: serverTimestamp()
             }, { merge: true });
         }
@@ -155,13 +149,8 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
         }, 2000);
     };
 
-    if (isUserLoading || !grid) {
-        return (
-            <div className="h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
-                <Loader2 className="animate-spin text-primary h-10 w-10" />
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary/40">Analyzing Terminals</p>
-            </div>
-        );
+    if (isUserLoading || isLoading) {
+        return <GameLoading title="Restoring Neural Terminals" />;
     }
 
     if (!user) {

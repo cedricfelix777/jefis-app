@@ -6,12 +6,13 @@ import { useFirebase } from '@/firebase';
 import { doc, onSnapshot, updateDoc, serverTimestamp, setDoc, Unsubscribe } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card as CardContainer, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Zap, RotateCcw, Layers, Hand, Settings2, UserPlus, Check, Copy, Bot, ShieldCheck } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Zap, Hand, Bot, ShieldCheck, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card as CardType, Suit, isPlayable, SUIT_LABELS, createDeck, shuffle, SUIT_SYMBOLS } from '@/lib/last-card-logic';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { GameChat } from '@/components/game-chat';
+import { GameLoading } from '@/components/game-loading';
 import Link from 'next/link';
 import { audioManager } from '@/lib/audio-manager';
 
@@ -45,7 +46,9 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     setGame(null);
                     if (!isSolo) router.push('/gaming/last-card');
                 }
-                setIsLoading(false);
+                // Simulate neural sync delay for solo mode
+                if (isSolo) setTimeout(() => setIsLoading(false), 1500);
+                else setIsLoading(false);
             },
             (error) => {
                 console.warn("Last Card listener error:", error);
@@ -171,12 +174,7 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
     };
 
     if (isUserLoading || isLoading) {
-        return (
-            <div className="h-screen flex flex-col items-center justify-center bg-green-950 gap-4">
-                <Loader2 className="animate-spin text-white h-10 w-10" />
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white opacity-40">Syncing Table</p>
-            </div>
-        );
+        return <GameLoading title={isSolo ? "Synchronizing Card Engine" : "Syncing Multi-Seat Table"} />;
     }
 
     if (!user) {
