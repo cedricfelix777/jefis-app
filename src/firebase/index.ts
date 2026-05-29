@@ -30,7 +30,7 @@ export function initializeFirebase() {
       })
     });
 
-    // Set Log Level to 'error' to silence connectivity warnings that bubble up in dev overlays
+    // Set Log Level to 'error' to silence connectivity warnings that bubble up in unhandled error overlays
     setLogLevel('error');
 
     return getSdks(firebaseApp);
