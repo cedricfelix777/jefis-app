@@ -1,15 +1,17 @@
+
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, setLogLevel } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage';
 import { getDatabase } from 'firebase/database';
 
 /**
  * @fileOverview Optimized Firebase Initialization.
  * Enables persistence and multi-tab sync for high-performance offline support.
+ * Configures log level to prevent connectivity warnings from triggering error overlays.
  */
 
 export function initializeFirebase() {
@@ -22,11 +24,14 @@ export function initializeFirebase() {
     }
 
     // High-Fidelity Performance: Enable persistent local cache
-    initializeFirestore(firebaseApp, {
+    const firestore = initializeFirestore(firebaseApp, {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager()
       })
     });
+
+    // Set Log Level to 'error' to silence connectivity warnings that bubble up in dev overlays
+    setLogLevel('error');
 
     return getSdks(firebaseApp);
   }

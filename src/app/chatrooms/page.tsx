@@ -1,8 +1,9 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, serverTimestamp, Timestamp, limit } from 'firebase/firestore';
+import { useFirebase, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, query, where, orderBy, serverTimestamp, Timestamp, limit, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -21,7 +22,8 @@ import {
     ArrowRight,
     Filter,
     Flame,
-    Sparkles
+    Sparkles,
+    X
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { 
@@ -43,8 +45,8 @@ import { cn } from '@/lib/utils';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 /**
- * @fileOverview Strategic Chatroom Hub.
- * Refined categorization into 4 nodes + search and activity-based sorting.
+ * @fileOverview Strategic Chatrooms Hub.
+ * Optimized with 4 categories + Overall tab and near-user popularity sorting.
  */
 
 const CATEGORIES = [
@@ -74,6 +76,10 @@ export default function ChatroomsHub() {
     const [isUploading, setIsUploading] = useState(false);
     const [imageFile, setImageFile] = useState<{ file: File; preview: string } | null>(null);
 
+    const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
+    const { data: userData } = useDoc<any>(userRef);
+    const userCity = userData?.workCity || userData?.city;
+
     const roomsRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return collection(firestore, 'chatrooms');
@@ -82,17 +88,23 @@ export default function ChatroomsHub() {
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!roomsRef) return null;
         
-        // Sorting strategy: High participant count first, then recency
+        // Sorting strategy: High participant count first
         let q = query(
             roomsRef,
             where('status', '==', 'active'),
             orderBy('participantCount', 'desc'),
-            limit(40)
+            limit(50)
         );
 
         const currentCat = CATEGORIES.find(c => c.id === selectedCatId);
         if (currentCat && currentCat.id !== 'all') {
-            q = query(q, where('topic', 'in', currentCat.topics));
+            q = query(
+                roomsRef,
+                where('status', '==', 'active'),
+                where('topic', 'in', currentCat.topics),
+                orderBy('participantCount', 'desc'),
+                limit(50)
+            );
         }
 
         return q;
@@ -102,14 +114,29 @@ export default function ChatroomsHub() {
 
     const filteredRooms = useMemo(() => {
         if (!rooms) return [];
+        let list = [...rooms];
+
+        // "All" tab enhancement: Prioritize user's area if city is known
+        if (selectedCatId === 'all' && userCity) {
+            list.sort((a, b) => {
+                const aNear = a.location?.city === userCity;
+                const bNear = b.location?.city === userCity;
+                if (aNear && !bNear) return -1;
+                if (!aNear && bNear) return 1;
+                return b.participantCount - a.participantCount;
+            });
+        }
+
         const term = searchQuery.toLowerCase().trim();
-        if (!term) return rooms;
-        return rooms.filter(r => 
-            r.heading?.toLowerCase().includes(term) || 
-            r.topic?.toLowerCase().includes(term) ||
-            r.description?.toLowerCase().includes(term)
-        );
-    }, [rooms, searchQuery]);
+        if (term) {
+            list = list.filter(r => 
+                r.heading?.toLowerCase().includes(term) || 
+                r.topic?.toLowerCase().includes(term) ||
+                r.description?.toLowerCase().includes(term)
+            );
+        }
+        return list;
+    }, [rooms, searchQuery, selectedCatId, userCity]);
 
     const handleCreateRoom = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -147,7 +174,10 @@ export default function ChatroomsHub() {
                 expiresAt: Timestamp.fromDate(expiresAt),
                 participantCount: 1,
                 lastMessageAt: serverTimestamp(),
-                status: "active"
+                status: "active",
+                location: {
+                    city: userCity || "Global",
+                }
             };
 
             const docRef = await addDocumentNonBlocking(roomsRef!, newRoom);
