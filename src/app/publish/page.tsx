@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { 
   Smartphone, 
   Car, 
@@ -22,7 +22,10 @@ import {
   Video,
   MessageSquare,
   BookOpen,
-  Zap
+  Zap,
+  ShoppingBag,
+  ShieldCheck,
+  Building
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -67,91 +70,99 @@ const categories = [
 
 export default function PublishPage() {
   return (
-    <div className="container max-w-5xl mx-auto py-12 px-4 pb-24 space-y-12">
+    <div className="container max-w-5xl mx-auto py-12 px-4 pb-24 space-y-16 animate-in fade-in duration-700">
       <div className="text-center space-y-4">
         <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-primary/10 text-primary mb-2">
           <PlusCircle className="h-8 w-8" />
         </div>
-        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Publish Channel</h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          Share products, services, or immersive moments with the community.
+        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Creation Portal</h1>
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto font-medium">
+          Deploy immersive moments or established business nodes to the ecosystem.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-         <Link href="/publish/story" className="group">
-            <Card className="h-full border-2 border-primary/20 bg-primary/5 hover:bg-primary/10 transition-all rounded-[2rem] overflow-hidden shadow-lg">
-                <CardHeader className="p-8">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-primary text-white shadow-xl group-hover:scale-110 transition-transform">
-                        <BookOpen className="h-7 w-7" />
-                    </div>
-                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Post a Story 📖</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Ephemeral 24-hour visual moments.</CardDescription>
-                </CardHeader>
-            </Card>
-         </Link>
-         <Link href="/publish/reel" className="group">
-            <Card className="h-full border-2 border-dashed border-muted hover:bg-muted/50 transition-all rounded-[2rem] overflow-hidden">
-                <CardHeader className="p-8">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-zinc-800 text-white shadow-xl group-hover:scale-110 transition-transform">
-                        <Video className="h-7 w-7" />
-                    </div>
-                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Share a Reel 🎬</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Upload short vertical videos for engagement.</CardDescription>
-                </CardHeader>
-            </Card>
-         </Link>
-         <Link href="/publish/post" className="group">
-            <Card className="h-full border-2 border-dashed border-indigo-200 hover:bg-indigo-50/50 transition-all rounded-[2rem] overflow-hidden">
-                <CardHeader className="p-8">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-indigo-600 text-white shadow-xl group-hover:scale-110 transition-transform">
-                        <Zap className="h-7 w-7" />
-                    </div>
-                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Social Post</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Share text updates or single photos.</CardDescription>
-                </CardHeader>
-            </Card>
-         </Link>
-         <Link href="/chatrooms?action=create" className="group">
-            <Card className="h-full border-2 border-dashed border-green-200 hover:bg-green-50/50 transition-all rounded-[2rem] overflow-hidden">
-                <CardHeader className="p-8">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-green-600 text-white shadow-xl group-hover:scale-110 transition-transform">
-                        <MessageSquare className="h-7 w-7" />
-                    </div>
-                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Discussion 💬</CardTitle>
-                    <CardDescription className="text-sm font-medium mt-2 leading-relaxed">Join or create 72-hour community topics.</CardDescription>
-                </CardHeader>
-            </Card>
-         </Link>
-      </div>
+      {/* Ephemeral & Social Section */}
+      <section className="space-y-8">
+        <div className="flex items-center gap-3 px-2">
+            <Zap className="h-5 w-5 text-primary animate-pulse" />
+            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Broadcast & Vibe Nodes</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <QuickPublishCard href="/publish/story" icon={<BookOpen />} title="Story" desc="24h Ephemeral Moment" color="bg-primary" />
+            <QuickPublishCard href="/publish/reel" icon={<Video />} title="Reel" desc="Vertical Video Loop" color="bg-zinc-800" />
+            <QuickPublishCard href="/publish/post" icon={<Zap />} title="Post" desc="Social Transmission" color="bg-indigo-600" />
+            <QuickPublishCard href="/chatrooms?action=create" icon={<MessageSquare />} title="Topic" desc="72h Discussion Hub" color="bg-green-600" />
+        </div>
+      </section>
 
-      <div className="grid gap-12 pt-8">
-        {categories.map((group, idx) => (
-          <div key={idx} className="space-y-6">
-            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground ml-2 border-l-4 border-primary pl-3">
-              {group.group}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {group.items.map((item) => (
-                <Link href={item.href} key={item.name} className="group">
-                  <Card className="h-full border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-card overflow-hidden">
-                    <CardHeader className="p-6">
-                      <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110", item.bg, item.color)}>
-                        <item.icon className="h-6 w-6" />
-                      </div>
-                      <CardTitle className="text-xl font-bold flex items-center justify-between">
-                        {item.name}
-                        <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
-                      </CardTitle>
-                      <CardDescription className="text-xs mt-1">Marketplace listing for {item.name.toLowerCase()}.</CardDescription>
-                    </CardHeader>
-                  </Card>
-                </Link>
-              ))}
+      {/* Marketplace Boundary Node */}
+      <section className="space-y-8 relative">
+        <div className="absolute -inset-4 bg-primary/5 rounded-[4rem] border-4 border-dashed border-primary/10 -z-10" />
+        
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 px-4 pt-4">
+            <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg">
+                    <ShoppingBag className="h-5 w-5" />
+                </div>
+                <div>
+                    <h2 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Marketplace Hub</h2>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1 opacity-60">High-Fidelity Business Deployment</p>
+                </div>
             </div>
-          </div>
-        ))}
-      </div>
+            <div className="flex items-center gap-2 bg-background/80 backdrop-blur-md px-4 py-2 rounded-full border border-primary/20 shadow-sm">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                <span className="text-[9px] font-black uppercase tracking-widest text-primary">Protocol Verified</span>
+            </div>
+        </div>
+
+        <div className="grid gap-12 p-4">
+            {categories.map((group, idx) => (
+            <div key={idx} className="space-y-6">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-muted-foreground/60 ml-2">
+                {group.group}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {group.items.map((item) => (
+                    <Link href={item.href} key={item.name} className="group">
+                    <Card className="h-full border-none shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 bg-card overflow-hidden active:scale-95">
+                        <CardHeader className="p-6">
+                        <div className={cn("w-12 h-12 rounded-[1.2rem] flex items-center justify-center mb-4 transition-transform group-hover:rotate-12", item.bg, item.color)}>
+                            <item.icon className="h-6 w-6" />
+                        </div>
+                        <CardTitle className="text-xl font-bold flex items-center justify-between italic uppercase tracking-tighter">
+                            {item.name}
+                            <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-1 text-primary" />
+                        </CardTitle>
+                        <CardDescription className="text-[10px] mt-1 font-medium opacity-60">Deploy {item.name.toLowerCase()} listing.</CardDescription>
+                        </CardHeader>
+                    </Card>
+                    </Link>
+                ))}
+                </div>
+            </div>
+            ))}
+        </div>
+
+        <footer className="px-6 pb-6 text-center">
+            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground opacity-20">Secure Trading Network Node</p>
+        </footer>
+      </section>
     </div>
   );
+}
+
+function QuickPublishCard({ href, icon, title, desc, color }: any) {
+    return (
+        <Link href={href} className="group">
+            <Card className="h-full border-2 border-transparent hover:border-primary/20 transition-all rounded-[2.2rem] overflow-hidden shadow-lg bg-card">
+                <CardHeader className="p-8">
+                    <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-white shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-transform", color)}>
+                        {React.cloneElement(icon, { className: "h-7 w-7" })}
+                    </div>
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{title}</CardTitle>
+                    <CardDescription className="text-[10px] font-bold mt-2 leading-relaxed uppercase tracking-widest opacity-60 group-hover:opacity-100 transition-opacity">{desc}</CardDescription>
+                </CardHeader>
+            </Card>
+        </Link>
+    );
 }

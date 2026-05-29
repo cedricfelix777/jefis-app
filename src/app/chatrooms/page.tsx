@@ -185,7 +185,7 @@ export default function ChatroomsHub() {
                         <DialogHeader>
                             <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Draft Discussion</DialogTitle>
                         </DialogHeader>
-                        <form onSubmit={handleCreateRoom} className="space-y-6 py-4">
+                        <form handleCreateRoom} className="space-y-6 py-4">
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Select Topic Node</Label>
                                 <Select name="topic" required>

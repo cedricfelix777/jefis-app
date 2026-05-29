@@ -5,7 +5,7 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
 import { collection, query, orderBy, limit, startAfter, getDocs, doc, where } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
-import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck, MapPin, Calendar } from "lucide-react";
+import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck, MapPin, Calendar, Ticket } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
 import { Button } from "@/components/ui/button";
 import { SafetyBanner } from "@/components/safety-banner";
@@ -181,24 +181,40 @@ export default function MarketHub() {
           )}
       </section>
 
-      <section className="space-y-6 pt-12 border-t border-dashed">
-          <div className="flex items-center justify-between px-2">
-              <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary leading-none">
-                <Calendar className="h-6 w-6" />
-                Live Events
-              </h2>
-              <Link href="/publish/event" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">Host Event</Link>
+      {/* Integrated Events Section */}
+      <section className="space-y-8 pt-12 border-t border-dashed">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
+            <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                    <Calendar className="h-5 w-5" />
+                </div>
+                <div>
+                    <h2 className="text-2xl font-headline font-bold italic uppercase tracking-tighter text-primary leading-none">Live Events</h2>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Ecosystem Ticket Exchange</p>
+                </div>
+            </div>
+            <Button variant="ghost" className="rounded-full font-black uppercase italic text-[10px] text-primary" asChild>
+                <Link href="/publish/event">Host Node <Zap className="ml-1.5 h-3 w-3 fill-current" /></Link>
+            </Button>
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {events.map(event => <EventCard key={event.id} event={event} />)}
           </div>
-          <Card className="rounded-[2.5rem] bg-primary text-white p-10 border-none relative overflow-hidden shadow-2xl">
-              <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Calendar className="h-48 w-48" /></div>
+
+          <Card className="rounded-[3rem] bg-indigo-950 text-white p-12 border-none relative overflow-hidden shadow-2xl group">
+              <div className="absolute top-0 right-0 p-12 opacity-10 rotate-12 transition-transform group-hover:scale-110"><Ticket className="h-48 w-48" /></div>
               <div className="relative z-10 max-w-xl space-y-6">
-                  <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Community Hub</h3>
-                  <p className="text-white/80 font-medium italic">"List your workshop, festival, or business meetup. Reach the entire ecosystem node instantly."</p>
-                  <Button variant="secondary" className="rounded-full px-8 h-12 font-black uppercase italic tracking-widest" asChild>
-                      <Link href="/publish/event">Submit Proposal</Link>
+                  <div className="bg-primary/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-primary/40 inline-flex items-center gap-2">
+                      <Sparkles className="h-3.5 w-3.5 text-primary animate-pulse" />
+                      <span className="text-[9px] font-black uppercase tracking-widest">Community Hub</span>
+                  </div>
+                  <h3 className="text-4xl font-black italic uppercase tracking-tighter leading-none">Amplify Your Occasion</h3>
+                  <p className="text-indigo-100/70 font-medium leading-relaxed italic">
+                    "From high-performance business workshops to community festivals, Jefis Events connects your node with the entire ecosystem instantly."
+                  </p>
+                  <Button className="rounded-2xl h-14 px-10 font-black uppercase italic tracking-widest shadow-xl shadow-primary/20 bg-primary hover:bg-primary/90" asChild>
+                      <Link href="/publish/event">Initialize Event Node</Link>
                   </Button>
               </div>
           </Card>
