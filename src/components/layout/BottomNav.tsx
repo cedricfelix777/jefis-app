@@ -3,20 +3,20 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Video, Users, MessagesSquare, Gamepad2 } from 'lucide-react';
+import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * Streamlined to 5 nodes for optimal mobile touch ergonomics.
+ * Streamlined to 4 nodes for optimal mobile touch ergonomics.
+ * Games Arena has been relocated to the Top Bar suite.
  */
 
 const navItems = [
   { href: '/', icon: Home, label: 'Market' },
   { href: '/reels', icon: Video, label: 'Reels' },
-  { href: '/gaming', icon: Gamepad2, label: 'Games' },
   { href: '/socialize', icon: Users, label: 'Socialize' },
   { href: '/messages', icon: MessagesSquare, label: 'Messages', badge: true },
 ];

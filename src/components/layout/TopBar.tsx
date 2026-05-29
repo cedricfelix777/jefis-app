@@ -6,17 +6,16 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
     ShieldCheck, 
-    Search, 
-    Bell, 
     Zap, 
-    PlusCircle, 
     CirclePlus, 
     LayoutGrid, 
     Gamepad2, 
     CalendarCheck2, 
     Wallet, 
     Briefcase, 
-    TrendingUp 
+    TrendingUp,
+    FileText,
+    LayoutList
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -168,7 +167,7 @@ export function TopBar() {
                 <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl">
                     <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Hub</DropdownMenuLabel>
                     <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/gaming')}>
-                        <div className="h-8 w-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600"><Gamepad2 className="h-4 w-4"/></div>
+                        <div className="h-8 w-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-4 w-4"/></div>
                         <span className="font-bold">Games Arena</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -188,6 +187,14 @@ export function TopBar() {
                     <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/investment-appraisal')}>
                         <div className="h-7 w-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600"><TrendingUp className="h-4 w-4"/></div>
                         <span className="text-xs font-bold">Appraisal Engine</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/notes')}>
+                        <div className="h-7 w-7 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600"><FileText className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Smart Notes</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/plans')}>
+                        <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><LayoutList className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Strategic Plans</span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
