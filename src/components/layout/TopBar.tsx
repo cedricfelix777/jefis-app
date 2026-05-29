@@ -4,19 +4,34 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { ShieldCheck, Search, Bell, EllipsisVertical, Zap, Briefcase, PlusCircle, CirclePlus } from 'lucide-react';
+import { 
+    ShieldCheck, 
+    Search, 
+    Bell, 
+    Zap, 
+    PlusCircle, 
+    CirclePlus, 
+    LayoutGrid, 
+    Gamepad2, 
+    CalendarCheck2, 
+    Wallet, 
+    Briefcase, 
+    TrendingUp 
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { SearchForm } from '@/components/search-form';
 import { NotificationBell } from '@/components/notification-bell';
 import { MainNav } from '@/components/main-nav';
 import { BackButton } from './BackButton';
-
-/**
- * @fileOverview High-Fidelity Top Bar Controller.
- * RELOCATED: Publish button positioned next to NotificationBell.
- * Removed "Digital Ecosystem" label for horizontal bandwidth.
- */
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    DropdownMenuSeparator,
+    DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
   '/': { search: true, notifications: true, menu: true, publish: true },
@@ -143,6 +158,39 @@ export function TopBar() {
                     <ShieldCheck className="h-5 w-5" />
                 </Link>
             </Button>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-full text-primary hover:bg-primary/5 h-10 w-10" title="Ecosystem Suite">
+                        <LayoutGrid className="h-5 w-5" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl">
+                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Hub</DropdownMenuLabel>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/gaming')}>
+                        <div className="h-8 w-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600"><Gamepad2 className="h-4 w-4"/></div>
+                        <span className="font-bold">Games Arena</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifestyle Tools</DropdownMenuLabel>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/scheduler')}>
+                        <div className="h-7 w-7 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600"><CalendarCheck2 className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Scheduler</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/budgeting')}>
+                        <div className="h-7 w-7 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600"><Wallet className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Budgeting</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/business-progress')}>
+                        <div className="h-7 w-7 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600"><Briefcase className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Business Node</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/investment-appraisal')}>
+                        <div className="h-7 w-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600"><TrendingUp className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Appraisal Engine</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
 
             <div className={cn(
                 "transition-all duration-500 overflow-hidden flex items-center gap-1",

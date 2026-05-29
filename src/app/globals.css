@@ -110,7 +110,7 @@
         display: none !important;
     }
 
-    /* Landscape Navigation Flip Protocol */
+    /* Landscape Navigation Flip Protocol - Corrected Escaping */
     @media (max-height: 500px) {
         .fixed.top-0.z-\[120\] {
             display: none !important;

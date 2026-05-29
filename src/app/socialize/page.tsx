@@ -15,8 +15,8 @@ import {
     PlusCircle,
     Globe,
     UserPlus,
-    Calendar,
-    Zap
+    Zap,
+    Flame
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, doc, serverTimestamp, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
