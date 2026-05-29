@@ -16,7 +16,8 @@ import {
     Trash2,
     CheckCircle2,
     Loader2,
-    ArrowRight
+    ArrowRight,
+    ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RelativeTime } from '@/components/relative-time';
