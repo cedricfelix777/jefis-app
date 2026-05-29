@@ -36,7 +36,7 @@ export default function NotificationsPage() {
     const notifRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'notifications');
-    }, [user, firestore]);
+    }, [firestore, user]);
 
     const notifQuery = useMemoFirebase(() => {
         if (!notifRef) return null;
