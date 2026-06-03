@@ -88,11 +88,12 @@ export default function ChatroomsHub() {
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!roomsRef) return null;
         
-        // Sorting strategy: High participant count first
+        // High-Fidelity Sorting: Multi-order for real-time activity
         let q = query(
             roomsRef,
             where('status', '==', 'active'),
             orderBy('participantCount', 'desc'),
+            orderBy('lastMessageAt', 'desc'),
             limit(50)
         );
 
@@ -103,6 +104,7 @@ export default function ChatroomsHub() {
                 where('status', '==', 'active'),
                 where('topic', 'in', currentCat.topics),
                 orderBy('participantCount', 'desc'),
+                orderBy('lastMessageAt', 'desc'),
                 limit(50)
             );
         }
