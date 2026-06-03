@@ -21,6 +21,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
  * Optimized for high-performance with dynamic code splitting and visibility thresholds.
+ * Matches the required composite index: status (ASC), createdAt (DESC).
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -44,6 +45,8 @@ export default function ReelsPage() {
             else setIsFetchingMore(true);
 
             const reelsRef = collection(firestore, 'reels');
+            
+            // Refined Query: Matches EXACT composite index order
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
