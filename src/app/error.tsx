@@ -36,7 +36,7 @@ export default function Error({ error, reset }: { error: Error, reset: () => voi
           letterSpacing: '-0.05em',
           margin: 0
         }}>
-          System Node Failure
+          Something went wrong
         </h2>
       </div>
       <p style={{ 
@@ -47,7 +47,7 @@ export default function Error({ error, reset }: { error: Error, reset: () => voi
         fontStyle: 'italic',
         margin: '0 0 32px 0'
       }}>
-        "{error.message || 'An unexpected strategic mismatch occurred in the ecosystem archives.'}"
+        "{error.message}"
       </p>
       <button 
         onClick={reset} 
@@ -65,7 +65,7 @@ export default function Error({ error, reset }: { error: Error, reset: () => voi
           transition: 'all 0.2s ease-in-out'
         }}
       >
-        Re-Sync Node
+        Try Again
       </button>
     </div>
   );

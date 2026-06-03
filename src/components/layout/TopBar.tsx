@@ -133,8 +133,8 @@ export function TopBar() {
                   alt="Jefis" 
                   width={48}
                   height={48}
-                  priority={true}
-                  className="object-cover" 
+                  priority
+                  style={{ borderRadius: '10px', objectFit: 'cover' }}
                 />
               </div>
               <div className="hidden lg:flex flex-col">
