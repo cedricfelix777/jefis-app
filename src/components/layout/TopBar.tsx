@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -15,7 +16,8 @@ import {
     Briefcase, 
     TrendingUp,
     FileText,
-    LayoutList
+    LayoutList,
+    ShoppingBag
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -62,6 +64,7 @@ const ROUTE_TITLES: Record<string, string> = {
     '/publish/stays-eats': 'Stays & Eats',
     '/publish/event': 'List Event',
     '/publish/story': 'Share Story',
+    '/lifestyle/shopping-list': 'Shopping List',
     '/settings': 'App Settings',
     '/security': 'Security Vault',
 };
@@ -175,6 +178,10 @@ export function TopBar() {
                     <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/scheduler')}>
                         <div className="h-7 w-7 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600"><CalendarCheck2 className="h-4 w-4"/></div>
                         <span className="text-xs font-bold">Scheduler</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/shopping-list')}>
+                        <div className="h-7 w-7 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-600"><ShoppingBag className="h-4 w-4"/></div>
+                        <span className="text-xs font-bold">Shopping List</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/budgeting')}>
                         <div className="h-7 w-7 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600"><Wallet className="h-4 w-4"/></div>
