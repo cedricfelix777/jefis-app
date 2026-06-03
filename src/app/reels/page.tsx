@@ -1,4 +1,3 @@
-
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -10,9 +9,9 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
 
-const REELS_PER_PAGE = 3;
+const REELS_PER_PAGE = 5;
 
-// Dynamic import for ReelCard to lazy-load hls.js
+// Dynamic import for ReelCard to lazy-load hls.js and heavy UI nodes
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
   loading: () => <SkeletonLoader count={1} variant="reel" className="h-full w-full p-0" />
@@ -21,7 +20,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
  * Optimized for high-performance with dynamic code splitting and visibility thresholds.
- * Matches the required composite index: status (ASC), createdAt (DESC).
+ * Matches EXACT composite index order: status (ASC), createdAt (DESC).
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -46,7 +45,7 @@ export default function ReelsPage() {
 
             const reelsRef = collection(firestore, 'reels');
             
-            // Refined Query: Matches EXACT composite index order
+            // Hardened Query: Matches composite index requirements
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
@@ -73,7 +72,7 @@ export default function ReelsPage() {
             }
             setError(false);
         } catch (err) {
-            console.error("Reels Sync Error:", err);
+            console.error("Reels Sync Error (Check Indexes):", err);
             setError(true);
         } finally {
             setIsLoading(false);
@@ -98,7 +97,7 @@ export default function ReelsPage() {
                     }
                 });
             },
-            { threshold: 0.8 }
+            { threshold: 0.8, rootMargin: '0px' }
         );
 
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
@@ -111,8 +110,8 @@ export default function ReelsPage() {
         return (
             <div className="h-[calc(100dvh-4rem)] flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
                 <AlertCircle className="h-16 w-16 text-red-500" />
-                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Connection Interrupted</h2>
-                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost. Please check your internet node.</p>
+                <h2 className="text-2xl font-black italic uppercase tracking-tighter">Sync Interrupted</h2>
+                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost or index deployment pending. Please verify your connection.</p>
                 <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
             </div>
         );

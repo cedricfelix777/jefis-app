@@ -1,4 +1,3 @@
-
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
@@ -31,6 +30,7 @@ export function initializeFirebase() {
     });
 
     // Set Log Level to 'error' to silence connectivity warnings that bubble up in unhandled error overlays
+    // This allows Firestore to operate in offline mode silently during network gaps.
     setLogLevel('error');
 
     return getSdks(firebaseApp);
