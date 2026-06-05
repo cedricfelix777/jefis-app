@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -21,7 +22,8 @@ import {
   Briefcase,
   TrendingUp,
   LayoutDashboard,
-  Timer
+  Timer,
+  Package
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -31,6 +33,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+
+/**
+ * @fileOverview Refined Lifestyle Widget.
+ * Highlights the expanded Business Node capabilities.
+ */
 
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
@@ -51,7 +58,7 @@ export function LifestyleWidget() {
           )}
         >
           <Sparkles className="h-7 w-7" />
-          <span className="sr-only">Open Lifestyle Tools</span>
+          <span className="sr-only">Open Lifestyle Suite</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card" align="end" sideOffset={12}>
@@ -63,21 +70,21 @@ export function LifestyleWidget() {
             </div>
           </div>
           <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Suite</h4>
-          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Private Productivity Engine</p>
+          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Private Productivity Hub</p>
         </div>
 
         <div className="p-4 space-y-2">
           <div className="grid gap-2">
-            {/* 1. Dashboard (Integrated with Home but linked for suite context) */}
+            {/* Business Node - Priority Position with Advanced Label */}
             <ToolLink 
-              href="/" 
-              icon={<LayoutDashboard className="h-5 w-5 text-slate-600" />} 
-              label="Hub Dashboard" 
-              desc="Ecosystem Overview"
-              color="bg-slate-50"
+              href="/lifestyle/business-progress" 
+              icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
+              label="Business Node" 
+              desc="Inventory, Ledger & Logic"
+              color="bg-indigo-50"
+              badge="Advanced"
             />
 
-            {/* 2. Scheduler Module */}
             <ToolLink 
               href="/lifestyle/scheduler" 
               icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
@@ -86,7 +93,6 @@ export function LifestyleWidget() {
               color="bg-blue-50"
             />
 
-            {/* 3. Budgeting Module */}
             <ToolLink 
               href="/lifestyle/budgeting" 
               icon={<Wallet className="h-5 w-5 text-green-600" />} 
@@ -95,25 +101,14 @@ export function LifestyleWidget() {
               color="bg-green-50"
             />
 
-            {/* 4. Business Progress Module */}
-            <ToolLink 
-              href="/lifestyle/business-progress" 
-              icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
-              label="Business Node" 
-              desc="Collaboration & History"
-              color="bg-indigo-50"
-            />
-
-            {/* 5. Investment Appraisal Module */}
             <ToolLink 
               href="/lifestyle/investment-appraisal" 
               icon={<TrendingUp className="h-5 w-5 text-emerald-600" />} 
               label="Appraisal Tool" 
-              desc="NPV, IRR & Phone Sync"
+              desc="NPV, IRR & Assets"
               color="bg-emerald-50"
             />
 
-            {/* Support Tools */}
             <ToolLink 
               href="/lifestyle/notes" 
               icon={<FileText className="h-5 w-5 text-purple-600" />} 
@@ -121,6 +116,7 @@ export function LifestyleWidget() {
               desc="Ideas & Archives"
               color="bg-purple-50"
             />
+            
             <ToolLink 
               href="/lifestyle/plans" 
               icon={<LayoutList className="h-5 w-5 text-primary" />} 
@@ -140,9 +136,9 @@ export function LifestyleWidget() {
                         </div>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-2">
-                        <HelpSnippet icon={<TrendingUp />} title="Appraisal" text="NPV/IRR engine for verified investment decisions." />
-                        <HelpSnippet icon={<Briefcase />} title="Business" text="Multi-seat team progress and historical audit." />
-                        <HelpSnippet icon={<Timer />} title="Redundancy" text="Export all data to local phone storage for safety." />
+                        <HelpSnippet icon={<Package />} title="Inventory" text="Track stock levels and reorder alerts locally." />
+                        <HelpSnippet icon={<TrendingUp />} title="Math Logic" text="NPV/IRR engine for verified decisions." />
+                        <HelpSnippet icon={<Briefcase />} title="Reporting" text="Generate printable professional statements." />
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
@@ -170,7 +166,7 @@ export function LifestyleWidget() {
   );
 }
 
-function ToolLink({ href, icon, label, desc, color }: { href: string, icon: React.ReactNode, label: string, desc: string, color: string }) {
+function ToolLink({ href, icon, label, desc, color, badge }: { href: string, icon: React.ReactNode, label: string, desc: string, color: string, badge?: string }) {
   return (
     <Link href={href} className="block group">
       <div className={cn(
@@ -181,7 +177,10 @@ function ToolLink({ href, icon, label, desc, color }: { href: string, icon: Reac
           {icon}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-black italic uppercase tracking-tighter leading-none mb-0.5">{label}</p>
+          <div className="flex items-center justify-between mb-0.5">
+             <p className="text-sm font-black italic uppercase tracking-tighter leading-none">{label}</p>
+             {badge && <span className="bg-primary/10 text-primary text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full">{badge}</span>}
+          </div>
           <p className="text-[9px] font-bold text-muted-foreground uppercase truncate opacity-60 tracking-wider">{desc}</p>
         </div>
       </div>
