@@ -1,17 +1,17 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import * as admin from 'firebase-admin';
 
 /**
  * @fileOverview Backend endpoint for handling email verification logic.
- * Uses Firebase Admin SDK to update user status in Firestore.
+ * Hardened with lazy admin initialization.
  */
 
-if (!admin.apps.length) {
-  admin.initializeApp();
+function getDb() {
+  if (!admin.apps.length) {
+    admin.initializeApp();
+  }
+  return admin.firestore();
 }
-
-const db = admin.firestore();
 
 export async function GET(
   request: NextRequest,
@@ -20,6 +20,7 @@ export async function GET(
   const { userId } = await params;
 
   try {
+    const db = getDb();
     const userRef = db.collection('users').doc(userId);
     const userDoc = await userRef.get();
 

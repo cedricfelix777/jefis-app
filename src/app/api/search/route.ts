@@ -4,14 +4,15 @@ import * as admin from 'firebase-admin';
 
 /**
  * @fileOverview Intelligent Search Endpoint.
- * Combines Intent Detection with Firestore Vector Search.
+ * Hardened with lazy admin initialization to prevent server-side startup crashes.
  */
 
-if (!admin.apps.length) {
-  admin.initializeApp();
+function getDb() {
+  if (!admin.apps.length) {
+    admin.initializeApp();
+  }
+  return admin.firestore();
 }
-
-const db = admin.firestore();
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,10 +34,10 @@ export async function POST(request: NextRequest) {
     // 2. Perform Vector Search for Marketplace Items
     const embedding = await generateQueryEmbedding(userQuery);
     
+    const db = getDb();
     const listingsRef = db.collection('listings');
     
     // Firestore findNearest vector search (Requires Vector Index in Google Cloud Console)
-    // Field: 'embedding', Dimensions: 768, Distance: COSINE
     const vectorQuery = listingsRef.findNearest({
       vectorField: 'embedding',
       queryVector: embedding,
@@ -56,7 +57,6 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error("Advanced Search Engine Error:", error);
-    // Graceful fallback to keyword matching if vector index is not yet built
     return NextResponse.json({ 
         type: 'error', 
         error: "Search synchronization pending. Try keywords." 

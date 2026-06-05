@@ -1,26 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as admin from 'firebase-admin';
 
-// Initialize Firebase Admin SDK
-if (!admin.apps.length) {
-  try {
+/**
+ * @fileOverview FCM Distribution Node.
+ * Hardened with lazy admin initialization.
+ */
+
+function getMessaging() {
+  if (!admin.apps.length) {
     admin.initializeApp();
-  } catch (error) {
-    console.error('Firebase Admin initialization error', error);
   }
+  return { 
+    messaging: admin.messaging(), 
+    firestore: admin.firestore() 
+  };
 }
 
-const firestore = admin.firestore();
-const messaging = admin.messaging();
-
 export async function POST(request: NextRequest) {
-  const { receiverId, title, body, icon, data } = await request.json();
-
-  if (!receiverId || !title || !body) {
-    return NextResponse.json({ success: false, error: 'Missing parameters' }, { status: 400 });
-  }
-
   try {
+    const { receiverId, title, body, icon, data } = await request.json();
+
+    if (!receiverId || !title || !body) {
+      return NextResponse.json({ success: false, error: 'Missing parameters' }, { status: 400 });
+    }
+
+    const { messaging, firestore } = getMessaging();
+
     // Get receiver's FCM token from Firestore
     const userDoc = await firestore.collection('users').doc(receiverId).get();
     if (!userDoc.exists) {
@@ -31,7 +36,6 @@ export async function POST(request: NextRequest) {
     const fcmToken = userData?.fcmToken;
 
     if (!fcmToken) {
-        console.log(`User ${receiverId} does not have an FCM token.`);
         return NextResponse.json({ success: true, message: 'User has no FCM token' });
     }
 
