@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -167,41 +166,41 @@ export function TopBar() {
                         <LayoutGrid className="h-5 w-5" />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl">
+                <DropdownMenuContent align="end" className="w-72 rounded-[1.5rem] p-2 shadow-2xl">
                     <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Hub</DropdownMenuLabel>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/gaming')}>
-                        <div className="h-8 w-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-4 w-4"/></div>
-                        <span className="font-bold">Games Arena</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-4" onClick={() => router.push('/gaming')}>
+                        <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-5 w-5"/></div>
+                        <span className="font-bold text-sm">Games Arena</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifestyle Tools</DropdownMenuLabel>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/scheduler')}>
-                        <div className="h-7 w-7 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600"><CalendarCheck2 className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Scheduler</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/scheduler')}>
+                        <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shadow-inner"><CalendarCheck2 className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Scheduler</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/shopping-list')}>
-                        <div className="h-7 w-7 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-600"><ShoppingBag className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Shopping List</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/shopping-list')}>
+                        <div className="h-8 w-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-600 shadow-inner"><ShoppingBag className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Shopping List</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/budgeting')}>
-                        <div className="h-7 w-7 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600"><Wallet className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Budgeting</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/budgeting')}>
+                        <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><Wallet className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Budgeting</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/business-progress')}>
-                        <div className="h-7 w-7 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600"><Briefcase className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Business Node</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/business-progress')}>
+                        <div className="h-8 w-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 shadow-inner"><Briefcase className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Business Node</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/investment-appraisal')}>
-                        <div className="h-7 w-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600"><TrendingUp className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Appraisal Engine</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/investment-appraisal')}>
+                        <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 shadow-inner"><TrendingUp className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Appraisal Engine</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/notes')}>
-                        <div className="h-7 w-7 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600"><FileText className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Smart Notes</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/notes')}>
+                        <div className="h-8 w-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600 shadow-inner"><FileText className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Smart Notes</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-2" onClick={() => router.push('/lifestyle/plans')}>
-                        <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><LayoutList className="h-4 w-4"/></div>
-                        <span className="text-xs font-bold">Strategic Plans</span>
+                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/plans')}>
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shadow-inner"><LayoutList className="h-4 w-4"/></div>
+                        <span className="font-bold text-sm">Strategic Plans</span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
