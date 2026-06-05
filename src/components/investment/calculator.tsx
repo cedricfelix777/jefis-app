@@ -21,7 +21,9 @@ import {
     Target,
     BarChart3,
     ChevronRight,
-    Loader2
+    Loader2,
+    Sparkles,
+    ArrowUpRight
 } from 'lucide-react';
 import { calculateNPV, calculateIRR, calculatePI, calculatePaybackPeriod, getManualSuggestions } from '@/lib/investment-logic';
 import { cn } from '@/lib/utils';
@@ -29,6 +31,7 @@ import { useFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { audioManager } from '@/lib/audio-manager';
 
 type MetricType = 'npv' | 'irr' | 'pi' | 'payback';
 
@@ -43,6 +46,10 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const [years, setYears] = useState('5');
     const [cashFlows, setCashFlows] = useState<string[]>(['250000', '300000', '350000', '400000', '450000']);
     const [results, setResults] = useState<any>(null);
+
+    // Projection Tools State
+    const [projBase, setProjBase] = useState('200000');
+    const [projGrowth, setProjGrowth] = useState('10');
 
     useEffect(() => {
         const numYears = parseInt(years) || 0;
@@ -102,6 +109,27 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
         } catch (e) {
             toast({ variant: 'destructive', title: "Save Failed" });
         }
+    };
+
+    // Projection Formulas
+    const applyFlatFlow = () => {
+        audioManager.vibrate(20);
+        const val = projBase || '0';
+        setCashFlows(cashFlows.map(() => val));
+        toast({ title: "Flat Flow Applied", description: `All years set to TZS ${parseInt(val).toLocaleString()}` });
+    };
+
+    const applyGrowthFlow = () => {
+        audioManager.vibrate(40);
+        let current = parseFloat(projBase) || 0;
+        const rate = 1 + (parseFloat(projGrowth) / 100);
+        const newFlows = cashFlows.map((_, i) => {
+            if (i === 0) return Math.round(current).toString();
+            current = current * rate;
+            return Math.round(current).toString();
+        });
+        setCashFlows(newFlows);
+        toast({ title: "Growth Sequence Applied", description: `Inflows compounded by ${projGrowth}% annually.` });
     };
 
     const metricGuides = {
@@ -185,14 +213,47 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                             </div>
                         </div>
 
+                        {/* Projection Formulas UI */}
+                        <div className="space-y-6 pt-6 border-t border-dashed">
+                             <div className="flex items-center justify-between px-1">
+                                <div className="space-y-1">
+                                    <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                                        <Sparkles className="h-4 w-4" /> Quick Projections
+                                    </h3>
+                                    <p className="text-[9px] text-muted-foreground font-medium italic">Auto-generate timeline using deterministic logic.</p>
+                                </div>
+                             </div>
+
+                             <div className="bg-muted/20 p-6 rounded-[2rem] border-2 border-dashed border-primary/10 grid sm:grid-cols-2 gap-8">
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label className="text-[10px] font-black uppercase opacity-60">Base Yearly Profit</Label>
+                                        <Input type="number" value={projBase} onChange={e => setProjBase(e.target.value)} className="h-10 rounded-xl" />
+                                    </div>
+                                    <Button variant="outline" className="w-full h-11 rounded-xl font-bold gap-2 text-xs" onClick={applyFlatFlow}>
+                                        Apply Flat Rate
+                                    </Button>
+                                </div>
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label className="text-[10px] font-black uppercase opacity-60">Annual Growth (%)</Label>
+                                        <Input type="number" value={projGrowth} onChange={e => setProjGrowth(e.target.value)} className="h-10 rounded-xl" />
+                                    </div>
+                                    <Button variant="default" className="w-full h-11 rounded-xl font-black uppercase italic tracking-tighter gap-2 text-xs shadow-lg" onClick={applyGrowthFlow}>
+                                        <ArrowUpRight className="h-4 w-4" /> Growth Sequence
+                                    </Button>
+                                </div>
+                             </div>
+                        </div>
+
                         <div className="pt-6 border-t border-dashed">
                              <div className="mb-6">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Inflow Timeline</Label>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Inflow Timeline (Manual Edit)</Label>
                                 <p className="text-[9px] text-muted-foreground font-medium italic mt-1">Expected profit (Revenue minus Expenses) per year.</p>
                              </div>
                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                 {cashFlows.map((flow, i) => (
-                                    <div key={i} className="bg-muted/20 p-3 rounded-2xl border border-dashed space-y-2">
+                                    <div key={i} className="bg-muted/20 p-3 rounded-2xl border border-dashed space-y-2 transition-all hover:bg-muted/30">
                                         <p className="text-[9px] font-black uppercase opacity-40 ml-1">Year {i+1}</p>
                                         <Input 
                                             type="number" 
