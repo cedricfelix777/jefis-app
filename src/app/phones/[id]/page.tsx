@@ -107,7 +107,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-7">
             <div className="relative aspect-square sm:aspect-video rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 bg-muted">
-                <Image src={product.images?.[0] || PLACEHOLDER_IMAGE} alt={title} fill className="object-cover" />
+                <Image src={product.images?.[0] || PLACEHOLDER_IMAGE} alt={title} fill unoptimized className="object-cover" />
             </div>
         </div>
         <div className="lg:col-span-5 space-y-8">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -109,7 +108,7 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                 <div className="lg:col-span-8 space-y-12">
                     <div className="space-y-4">
                         <div className="relative aspect-video rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 bg-muted">
-                            <Image src={gallery[activeImage]} alt={title} fill className="object-cover" />
+                            <Image src={gallery[activeImage]} alt={title} fill unoptimized className="object-cover" />
                             <div className="absolute top-6 left-6">
                                 <Badge className="bg-primary px-4 py-2 font-black italic uppercase tracking-tighter shadow-xl">
                                     {rental.subCategory?.replace('-', ' ')}
@@ -127,7 +126,7 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                                             activeImage === i ? "border-primary scale-105 shadow-lg" : "border-transparent opacity-60 hover:opacity-100"
                                         )}
                                     >
-                                        <Image src={url} alt="" fill className="object-cover" />
+                                        <Image src={url} alt="" fill unoptimized className="object-cover" />
                                     </button>
                                 ))}
                             </div>

@@ -23,6 +23,7 @@ export function SiteHeader() {
                   alt="Jefis" 
                   fill 
                   priority={true}
+                  unoptimized
                   sizes="40px"
                   className="object-cover" 
                 />

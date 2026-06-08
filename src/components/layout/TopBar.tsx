@@ -136,6 +136,7 @@ export function TopBar() {
                   width={48}
                   height={48}
                   priority
+                  unoptimized
                   style={{ borderRadius: '10px', objectFit: 'cover' }}
                 />
               </div>
