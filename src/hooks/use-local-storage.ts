@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react';
  * Ensures the initial render matches the server to prevent console errors,
  * then synchronizes with local storage after the component mounts.
  */
-export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T) => void] {
+export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
     // 1. Initialize with the initialValue (Safe for SSR and Hydration)
     const [storedValue, setStoredValue] = useState<T>(initialValue);
 
@@ -23,23 +23,23 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T)
         }
     }, [key]);
 
-    // 3. Wrap the setter to persist values
-    const setValue = (value: T) => {
+    // 3. Wrap the setter to persist values and ensure stability with useCallback
+    const setValue = useCallback((value: T | ((val: T) => T)) => {
         try {
-            // Allow value to be a function so we have same API as useState
-            const valueToStore = value instanceof Function ? value(storedValue) : value;
-            
-            // Update state
-            setStoredValue(valueToStore);
-            
-            // Persist to local storage
-            if (typeof window !== 'undefined') {
-                window.localStorage.setItem(key, JSON.stringify(valueToStore));
-            }
+            setStoredValue((prev) => {
+                // Allow value to be a function so we have same API as useState
+                const valueToStore = value instanceof Function ? value(prev) : value;
+                
+                // Persist to local storage
+                if (typeof window !== 'undefined') {
+                    window.localStorage.setItem(key, JSON.stringify(valueToStore));
+                }
+                return valueToStore;
+            });
         } catch (error) {
             console.error(`Error setting localStorage key “${key}”:`, error);
         }
-    };
+    }, [key]);
 
     // 4. Synchronize state across multiple tabs
     useEffect(() => {

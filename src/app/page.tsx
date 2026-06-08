@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
 import { collection, query, orderBy, limit, startAfter, getDocs, doc, where } from "firebase/firestore";
@@ -24,7 +24,6 @@ const PAGE_SIZE = 20;
 export default function MarketHub() {
   const { firestore, user } = useFirebase();
   const [listings, setListings] = useState<any[]>([]);
-  const [lastDoc, setLastDoc] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -32,6 +31,8 @@ export default function MarketHub() {
   const [isNearYouMode, setIsNearYouMode] = useState(false);
 
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v3', []);
+
+  const lastDocRef = useRef<any>(null); // Use ref for pagination cursor to break re-render loops
 
   const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
   const { data: userData } = useDoc<any>(userRef);
@@ -53,6 +54,7 @@ export default function MarketHub() {
       if (isInitial) {
         setIsLoading(true);
         setError(null);
+        lastDocRef.current = null; // Reset cursor for initial load
       } else {
         setIsFetchingMore(true);
       }
@@ -64,8 +66,8 @@ export default function MarketHub() {
           q = query(q, where('location.city', '==', userCity));
       }
 
-      if (!isInitial && lastDoc) {
-        q = query(q, startAfter(lastDoc));
+      if (!isInitial && lastDocRef.current) {
+        q = query(q, startAfter(lastDocRef.current));
       }
 
       const snapshot = await getDocs(q);
@@ -89,7 +91,7 @@ export default function MarketHub() {
       }
 
       const lastVisible = snapshot.docs[snapshot.docs.length - 1];
-      setLastDoc(lastVisible);
+      lastDocRef.current = lastVisible;
       setHasMore(snapshot.docs.length === PAGE_SIZE);
       setError(null);
 
@@ -101,7 +103,7 @@ export default function MarketHub() {
       setIsLoading(false);
       setIsFetchingMore(false);
     }
-  }, [firestore, lastDoc, setCachedFeed, isNearYouMode, userCity]);
+  }, [firestore, setCachedFeed, isNearYouMode, userCity]);
 
   useEffect(() => {
     if (firestore) {
