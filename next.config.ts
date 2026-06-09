@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     minimumCacheTTL: 3600, // Cache external images for at least 1 hour
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',
@@ -28,6 +29,11 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.googleapis.com',
         pathname: '/**',
       }
     ],
