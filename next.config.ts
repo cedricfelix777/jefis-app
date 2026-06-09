@@ -48,6 +48,19 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/manifest.json',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/manifest+json',
+          },
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+        ],
+      },
+      {
         source: '/logo.png',
         headers: [
           {
