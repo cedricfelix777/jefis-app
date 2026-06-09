@@ -177,6 +177,7 @@ export default function StoriesPage() {
                             src={currentStory.mediaUrl} 
                             alt="Story" 
                             fill 
+                            sizes="100vw"
                             className="object-cover" 
                         />
                     )}

@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { MediaPicker } from '@/components/MediaPicker';
 import { uploadMedia } from '@/lib/media-upload';
+import Image from 'next/image';
 
 export default function FriendlyProfileEditor() {
     const { user, firestore, storage } = useFirebase();
@@ -133,10 +134,9 @@ export default function FriendlyProfileEditor() {
             <div className="space-y-8">
                 <div className="flex flex-col items-center gap-6">
                     <div className="relative group">
-                        <Avatar className="h-32 w-32 border-4 border-primary/10 shadow-xl transition-all">
-                            <AvatarImage src={profile?.profilePictureUrl || user?.photoURL} />
-                            <AvatarFallback className="text-3xl font-black italic bg-muted">{user?.displayName?.[0]}</AvatarFallback>
-                        </Avatar>
+                        <div className="h-28 w-28 relative rounded-full border-4 border-primary/10 shadow-xl transition-all overflow-hidden bg-muted">
+                            <Image src={profile?.profilePictureUrl || user?.photoURL} alt="Profile" fill sizes="112px" className="object-cover" />
+                        </div>
                         <button 
                             type="button"
                             onClick={() => setIsPickerOpen(true)}

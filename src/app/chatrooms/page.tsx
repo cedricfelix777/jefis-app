@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -247,7 +246,7 @@ export default function ChatroomsHub() {
                                     onClick={() => document.getElementById('room-image-input')?.click()}
                                 >
                                     {imageFile ? (
-                                        <Image src={imageFile.preview} alt="Preview" fill className="object-cover" />
+                                        <Image src={imageFile.preview} alt="Preview" fill sizes="400px" className="object-cover" />
                                     ) : (
                                         <>
                                             <ImageIcon className="h-8 w-8 text-muted-foreground mb-1" />
@@ -341,7 +340,7 @@ function RoomCard({ room }: { room: any }) {
         <Card className="h-full rounded-[2.5rem] border-2 border-muted/30 transition-all hover:shadow-2xl hover:-translate-y-1 group relative overflow-hidden flex flex-col bg-card">
             {room.imageUrl && (
                 <div className="relative aspect-video w-full">
-                    <Image src={room.imageUrl} alt={room.heading} fill className="object-cover transition-transform group-hover:scale-105" />
+                    <Image src={room.imageUrl} alt={room.heading} fill sizes="(max-width: 768px) 100vw, 400px" className="object-cover transition-transform group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 </div>
             )}

@@ -158,7 +158,7 @@ export function StoryViewer({ story, onClose, currentUserId }: StoryViewerProps)
                     {story.mediaType === 'video' ? (
                         <video src={story.mediaUrl} autoPlay playsInline loop className="h-full w-full object-cover" />
                     ) : (
-                        <Image src={story.mediaUrl} alt="Story content" fill className="object-cover" />
+                        <Image src={story.mediaUrl} alt="Story content" fill sizes="100vw" className="object-cover" />
                     )}
                 </div>
 

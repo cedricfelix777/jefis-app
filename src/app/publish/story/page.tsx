@@ -65,7 +65,7 @@ export default function PublishStoryPage() {
 
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 animate-in fade-in duration-500">
-            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full"><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
+            <Button variant="ghost" onClick={() => router.back()} className="mb-6 rounded-full"><ArrowLeft className="h-4 w-4 mr-2" /> Back</Button>
             <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
                 <CardHeader className="bg-primary text-white p-10 text-center">
                     <BookOpen className="mx-auto h-12 w-12 mb-2" />
@@ -82,7 +82,7 @@ export default function PublishStoryPage() {
                             </Button>
                         ) : (
                             <div className="relative aspect-[9/16] max-w-[280px] mx-auto rounded-[2rem] overflow-hidden shadow-2xl border-4 group">
-                                {mediaFile?.type.startsWith('video') ? <video src={mediaUrl} className="w-full h-full object-cover" /> : <Image src={mediaUrl} alt="Preview" fill className="object-cover" />}
+                                {mediaFile?.type.startsWith('video') ? <video src={mediaUrl} className="w-full h-full object-cover" /> : <Image src={mediaUrl} alt="Preview" fill sizes="280px" className="object-cover" />}
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3">
                                     <Button variant="destructive" className="rounded-full font-black uppercase italic" onClick={() => { setMediaUrl(null); setMediaFile(null); }}><Trash2 className="h-4 w-4 mr-2" /> Discard</Button>
                                     <Button variant="secondary" className="rounded-full font-black uppercase italic" onClick={() => setIsPickerOpen(true)}>Replace</Button>
@@ -93,7 +93,7 @@ export default function PublishStoryPage() {
                     <div className="space-y-6 pt-6 border-t border-dashed">
                         <Textarea placeholder="Archive caption (optional)..." value={caption} onChange={e => setCaption(e.target.value)} className="rounded-2xl min-h-[80px]" />
                         <Select value={visibleTo} onValueChange={setVisibleTo}>
-                            <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none font-bold"><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none font-bold"><SelectValue /></SelectValue></SelectTrigger>
                             <SelectContent><SelectItem value="both">Followers & Following</SelectItem><SelectItem value="followers">Followers Only</SelectItem></SelectContent>
                         </Select>
                     </div>

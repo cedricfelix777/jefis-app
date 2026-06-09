@@ -54,7 +54,7 @@ export function RentalCard({ rental }: { rental: Product }) {
         <Link href={`/rental/${rental.id}`} className="flex-1 flex flex-col">
             <CardHeader className="p-0 relative">
                 <div className="relative aspect-[4/3] w-full">
-                    <Image src={mainImage} alt={rental.model} fill unoptimized className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <Image src={mainImage} alt={rental.model} fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
                     <div className="absolute top-4 right-4 flex flex-col gap-2">
                         <Button variant="secondary" size="icon" className="h-9 w-9 rounded-full bg-black/40 text-white backdrop-blur-md border-none" onClick={handleSaveToggle}>
                             <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-yellow-400")} />

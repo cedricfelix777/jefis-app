@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -134,7 +133,7 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
              <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
                 <Card className="overflow-hidden relative">
                     <div className="relative aspect-square">
-                         <Image src={auction.product_image} alt={auction.title} fill className="object-cover" />
+                         <Image src={auction.product_image} alt={auction.title} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
                          
                          {/* Synchronized Overlay Animation */}
                          {showSyncAlert && (

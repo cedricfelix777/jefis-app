@@ -255,7 +255,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
                         selectedListingIds.includes(l.id) ? "border-primary shadow-lg scale-105" : "border-transparent opacity-60"
                       )}
                     >
-                      <Image src={l.images?.[0] || PLACEHOLDER_IMAGE} alt={l.title} fill unoptimized className="object-cover" />
+                      <Image src={l.images?.[0] || PLACEHOLDER_IMAGE} alt={l.title} fill unoptimized sizes="120px" className="object-cover" />
                       {selectedListingIds.includes(l.id) && (
                         <div className="absolute top-1 right-1 bg-primary text-white rounded-full p-0.5">
                           <CheckCircle2 className="h-4 w-4" />

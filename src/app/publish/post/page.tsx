@@ -219,7 +219,7 @@ export default function PublishPostPage() {
                     ) : (
                         <motion.div key="preview" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
                             <div className="relative aspect-square w-full rounded-[3rem] overflow-hidden shadow-2xl border-4 border-muted/20 group bg-black">
-                                <Image src={mediaUrl} alt="Preview" fill className="object-contain" />
+                                <Image src={mediaUrl} alt="Preview" fill sizes="100vw" className="object-contain" />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-4">
                                     <ImageEditor 
                                         imageUrl={mediaUrl} 

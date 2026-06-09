@@ -193,7 +193,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                 </div>
                 {room.imageUrl && (
                     <div className="h-32 w-full relative rounded-2xl overflow-hidden shadow-inner border">
-                        <Image src={room.imageUrl} alt="" fill className="object-cover" />
+                        <Image src={room.imageUrl} alt="" fill sizes="100vw" className="object-cover" />
                         <div className="absolute inset-0 bg-black/30 flex items-end p-3">
                              <p className="text-white text-[10px] font-bold italic truncate">"{room.imageCaption || 'Topic visual'}"</p>
                         </div>
@@ -255,7 +255,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                         <div className="mb-3 relative rounded-2xl overflow-hidden border-2 border-green-600 animate-in zoom-in">
                             <Image src={imagePreview.preview} alt="" width={400} height={200} className="w-full h-32 object-cover" />
                             <div className="absolute inset-0 bg-black/40 p-4 flex flex-col justify-between">
-                                <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full ml-auto" onClick={() => setImagePreview(null)}><X className="h-4 w-4"/></Button>
+                                <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full ml-auto" onClick={() => { URL.revokeObjectURL(imagePreview.preview); setImagePreview(null); }}><X className="h-4 w-4"/></Button>
                                 <Input 
                                     placeholder="Add caption (max 150)..." 
                                     className="h-10 bg-white/90 border-none rounded-xl text-black" 
@@ -266,7 +266,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                         </div>
                     )}
 
-                    <form onSubmit={handleSend} className="flex items-center gap-2 max-w-3xl mx-auto">
+                    <form handleSend={handleSend} className="flex items-center gap-2 max-w-3xl mx-auto">
                         <Button 
                             type="button" 
                             variant="ghost" 
@@ -300,6 +300,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                             size="icon" 
                             className="rounded-full h-11 w-11 shrink-0 shadow-lg bg-green-600 hover:bg-green-700"
                             disabled={(!msgText.trim() && !imagePreview) || isUploading}
+                            onClick={handleSend}
                         >
                             {isUploading ? <Loader2 className="h-4 w-4 animate-spin text-white"/> : <Send className="h-4 w-4 text-white"/>}
                         </Button>
@@ -346,7 +347,7 @@ function MessageItem({ msg, isMe, onReply, onReact, roomId }: any) {
                         isMe ? "bg-green-600 text-white rounded-tr-none" : "bg-white text-foreground rounded-tl-none border"
                     )}>
                         {msg.replyTo && (
-                            <div className={cn("mb-2 p-2 rounded-xl text-[10px] font-bold border-l-4", isMe ? "bg-black/10 border-white/40" : "bg-muted border-green-500")}>
+                            <div className={cn("mb-2 p-2 rounded-xl text-[10px] font-bold border-l-4", isMe ? "bg-black/10 border-white/40" : "bg-muted border-green-50")}>
                                 <p className="opacity-60 uppercase mb-0.5">Replied to {msg.replyTo.userName}</p>
                                 <p className="truncate line-clamp-1 italic">"{msg.replyTo.text}"</p>
                             </div>
@@ -355,7 +356,7 @@ function MessageItem({ msg, isMe, onReply, onReact, roomId }: any) {
                         {msg.imageUrl ? (
                             <div className="space-y-2">
                                 <div className="relative aspect-video w-[240px] rounded-xl overflow-hidden shadow-inner">
-                                    <Image src={msg.imageUrl} alt="" fill className="object-cover" />
+                                    <Image src={msg.imageUrl} alt="" fill sizes="240px" className="object-cover" />
                                 </div>
                                 {msg.caption && <p className="text-xs font-medium italic">"{msg.caption}"</p>}
                             </div>
