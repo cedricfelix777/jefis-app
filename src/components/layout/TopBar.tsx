@@ -33,6 +33,11 @@ import {
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 
+/**
+ * @fileOverview High-Fidelity Top Bar Controller.
+ * Features the Ecosystem Suite with high-visibility typography and streamlined navigation.
+ */
+
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
   '/': { search: true, notifications: true, menu: true, publish: true },
   '/reels': { search: false, notifications: true, menu: true, publish: true },
@@ -64,6 +69,12 @@ const ROUTE_TITLES: Record<string, string> = {
     '/publish/event': 'List Event',
     '/publish/story': 'Share Story',
     '/lifestyle/shopping-list': 'Shopping List',
+    '/lifestyle/business-progress': 'Operations Node',
+    '/lifestyle/budgeting': 'Budgeting Hub',
+    '/lifestyle/scheduler': 'Precision Scheduler',
+    '/lifestyle/investment-appraisal': 'Appraisal Engine',
+    '/lifestyle/notes': 'Smart Notes',
+    '/lifestyle/plans': 'Strategic Plans',
     '/settings': 'App Settings',
     '/security': 'Security Vault',
 };
