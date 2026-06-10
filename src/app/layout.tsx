@@ -46,6 +46,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://jefis-ecosystem.web.app'),
   title: 'Jefis | Digital Lifestyle Ecosystem',
   description: 'The high-performance Digital Lifestyle Ecosystem for commerce, social interaction, and tactical gaming across East Africa.',
+  manifest: '/manifest.json',
   icons: {
     icon: [
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
