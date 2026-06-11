@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { memo, useMemo } from 'react';
@@ -23,8 +24,9 @@ import { RelativeTime } from "./relative-time";
 import { ReportButton } from "./report-button";
 import { motion } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
+import { getPlaceholderImage } from "@/lib/placeholder-images";
 
-const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
+const PLACEHOLDER_IMAGE = getPlaceholderImage('market-placeholder');
 
 /**
  * @fileOverview Optimized Product Card with robust data validation and safe formatting.

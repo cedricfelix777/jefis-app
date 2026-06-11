@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from "next/image";
@@ -19,8 +20,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { RelativeTime } from "./relative-time";
 import { format } from "date-fns";
+import { getPlaceholderImage } from "@/lib/placeholder-images";
 
-const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
+const PLACEHOLDER_IMAGE = getPlaceholderImage('market-placeholder');
 
 const AMENITY_ICONS: Record<string, any> = {
     'WiFi': Wifi,

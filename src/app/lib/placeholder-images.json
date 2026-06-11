@@ -112,7 +112,7 @@
     {
       "id": "market-placeholder",
       "description": "Default marketplace fallback visual",
-      "imageUrl": "/images/placeholder-listing.png",
+      "imageUrl": "https://picsum.photos/seed/jefismarket/800/600",
       "imageHint": "listing placeholder"
     },
     {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -15,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, Send, Loader2, FileText, CheckCircle2, User, Phone, Mail, Clock } from 'lucide-react';
+import { Plus, Trash2, Send, Loader2, FileText, CheckCircle2, User, Phone, Mail, Clock, X } from 'lucide-react';
 import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, query, where, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +24,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import Image from 'next/image';
+import { getPlaceholderImage } from "@/lib/placeholder-images";
 
 interface RFQItem {
   id: string;
@@ -38,7 +40,7 @@ interface RFQRequestModalProps {
   children: React.ReactNode;
 }
 
-const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
+const PLACEHOLDER_IMAGE = getPlaceholderImage('market-placeholder');
 
 export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
   const { user, firestore } = useFirebase();

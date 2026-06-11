@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -32,8 +33,9 @@ import { CHAT_THEMES } from '@/lib/theme-config';
 import { OfferPublishSection, type OfferData } from '@/components/offer-publish-section';
 import { RFQRequestModal } from '@/components/rfq/request-modal';
 import { CommentQuickReplies } from '@/components/CommentQuickReplies';
+import { getPlaceholderImage } from "@/lib/placeholder-images";
 
-const PLACEHOLDER_IMAGE = "/images/placeholder-listing.png";
+const PLACEHOLDER_IMAGE = getPlaceholderImage('market-placeholder');
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = React.use(params);

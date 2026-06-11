@@ -1,4 +1,3 @@
-
 {
   "name": "nextn",
   "version": "0.1.0",
@@ -80,6 +79,7 @@
     "zustand": "^4.5.4"
   },
   "devDependencies": {
+    "firebase-tools": "^13.30.0",
     "genkit-cli": "^1.0.0",
     "@types/node": "^20",
     "@types/nodemailer": "^6.4.15",
@@ -92,8 +92,8 @@
   },
   "overrides": {
     "genkit": "^1.0.0",
-    "react": "$react",
-    "react-dom": "$react-dom",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "caniuse-lite": "^1.0.30000000"
   }
 }
