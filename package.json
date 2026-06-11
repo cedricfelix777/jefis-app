@@ -14,7 +14,7 @@
     "dev:firebase": "firebase emulators:start",
     "deploy:preview": "firebase hosting:channel:deploy preview-jefis-test",
     "deploy:temp": "firebase hosting:channel:deploy temporary-preview",
-    "verify:public": "ls -la public/logo.png public/manifest.json public/images/placeholder-listing.png public/favicon.ico"
+    "verify:public": "ls -la public/logo.png public/manifest.json public/favicon.ico"
   },
   "dependencies": {
     "fabric": "^5.3.0",

@@ -24,13 +24,13 @@ import { RelativeTime } from "./relative-time";
 import { ReportButton } from "./report-button";
 import { motion } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
-import { getPlaceholderImage } from "@/lib/placeholder-images";
+import { getPlaceholderImage, resolveSafeImageUrl } from "@/lib/placeholder-images";
 
-const PLACEHOLDER_IMAGE = getPlaceholderImage('market-placeholder');
+const FALLBACK_IMAGE = getPlaceholderImage('market-placeholder');
 
 /**
  * @fileOverview Optimized Product Card with robust data validation and safe formatting.
- * Implements high-fidelity type checking to prevent runtime errors from malformed data.
+ * Hardened with resolveSafeImageUrl to eliminate rogue local path 404s.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -57,7 +57,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
   const imageToDisplay = useMemo(() => {
     const primary = product.images?.[0] || product.imageUrls?.[0];
-    return typeof primary === 'string' ? primary : PLACEHOLDER_IMAGE;
+    return resolveSafeImageUrl(primary);
   }, [product.images, product.imageUrls]);
 
   const listingTitle = useMemo(() => {

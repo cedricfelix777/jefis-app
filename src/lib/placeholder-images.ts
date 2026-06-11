@@ -11,10 +11,40 @@ export type ImagePlaceholder = {
 export const PlaceHolderImages: ImagePlaceholder[] = data.placeholderImages;
 
 /**
+ * @fileOverview Hardened Placeholder Registry for Jefis.
+ * Ensures that visual nodes always resolve to a verified external source.
+ */
+
+/**
  * Retrieves a placeholder image URL by ID from the centralized registry.
+ * Includes a safety filter to prevent rogue local paths from triggering 404s.
  * @param id The unique identifier for the placeholder.
- * @returns The imageUrl or a generic fallback.
+ * @returns A resilient external imageUrl.
  */
 export const getPlaceholderImage = (id: string) => {
-  return PlaceHolderImages.find(img => img.id === id)?.imageUrl || "https://picsum.photos/seed/jefis/800/600";
+  const found = PlaceHolderImages.find(img => img.id === id);
+  
+  // High-Fidelity Guard: Ensure we return a valid external URL
+  if (found && found.imageUrl && found.imageUrl.startsWith('http')) {
+    return found.imageUrl;
+  }
+  
+  // Default resilient node
+  return "https://picsum.photos/seed/jefis/800/600";
+};
+
+/**
+ * Validates an image URL and returns a safe alternative if the path is rogue or local.
+ */
+export const resolveSafeImageUrl = (url: any): string => {
+  if (typeof url !== 'string' || url.trim() === '') {
+    return getPlaceholderImage('market-placeholder');
+  }
+
+  // Reject rogue local paths that cause 404s in cloud environments
+  if (url.startsWith('/images/placeholder') || url.includes('placeholder-listing.png')) {
+    return getPlaceholderImage('market-placeholder');
+  }
+
+  return url;
 };

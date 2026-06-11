@@ -1,15 +1,17 @@
+
 "use client";
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Input } from "./ui/input";
 import { Search, Loader2, Zap } from "lucide-react";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent, useTransition } from "react";
 import { LocationFilter } from "./location-filter";
 import { useToast } from "@/hooks/use-toast";
 
 /**
  * @fileOverview Debounced Global Search.
- * Prevents expensive Firestore lookups by delaying the query 500ms after user input.
+ * Optimized with useTransition to prevent UI thread blocks during complex filtering.
+ * Adjusted debounce to 600ms for high-performance node processing.
  */
 
 export function SearchForm() {
@@ -18,22 +20,26 @@ export function SearchForm() {
   const pathname = usePathname();
   const { toast } = useToast();
 
-  const [isSearching, setIsSearching] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [searchTerm, setSearchQuery] = useState(searchParams.get("query")?.toString() || "");
+  const [localLoading, setLocalLoading] = useState(false);
 
   // High-Fidelity Debounce Logic
   useEffect(() => {
-    if (!searchTerm.trim() || searchTerm === searchParams.get("query")) return;
+    if (!searchTerm.trim() || searchTerm === searchParams.get("query")) {
+        setLocalLoading(false);
+        return;
+    }
 
+    setLocalLoading(true);
     const handler = setTimeout(() => {
       executeSearch(searchTerm);
-    }, 500); // 500ms Debounce
+    }, 600); // Ttuned for ecosystem archival sync
 
     return () => clearTimeout(handler);
   }, [searchTerm]);
 
   const executeSearch = async (queryStr: string) => {
-    setIsSearching(true);
     try {
       const response = await fetch('/api/search', {
         method: 'POST',
@@ -43,22 +49,24 @@ export function SearchForm() {
 
       const result = await response.json();
 
-      if (result.type === 'redirect') {
-        toast({ 
-          title: "Intelligent Match ✨", 
-          description: result.message,
-          icon: <Zap className="h-4 w-4 text-primary" />
-        });
-        router.push(result.path);
-      } else {
-        const params = new URLSearchParams(searchParams.toString());
-        params.set("query", queryStr);
-        router.push(`${pathname}?${params.toString()}`);
-      }
+      startTransition(() => {
+          if (result.type === 'redirect') {
+            toast({ 
+              title: "Intelligent Match ✨", 
+              description: result.message,
+              icon: <Zap className="h-4 w-4 text-primary" />
+            });
+            router.push(result.path);
+          } else {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("query", queryStr);
+            router.push(`${pathname}?${params.toString()}`, { scroll: false });
+          }
+          setLocalLoading(false);
+      });
     } catch (err) {
       console.error("Search failed:", err);
-    } finally {
-      setIsSearching(false);
+      setLocalLoading(false);
     }
   };
 
@@ -71,7 +79,7 @@ export function SearchForm() {
     <div className="flex items-center gap-2 w-full">
       <form onSubmit={handleSubmit} className="relative flex-1 group">
         <div className="absolute left-3 top-1/2 -translate-y-1/2">
-          {isSearching ? (
+          {(localLoading || isPending) ? (
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
           ) : (
             <Search className="h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -84,7 +92,8 @@ export function SearchForm() {
           className="pl-10 rounded-full bg-muted/50 border-none h-11 focus-visible:ring-1"
           value={searchTerm}
           onChange={(e) => setSearchQuery(e.target.value)}
-          disabled={isSearching}
+          disabled={localLoading}
+          autoComplete="off"
         />
       </form>
       <LocationFilter />
