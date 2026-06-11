@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -48,6 +47,7 @@ export const metadata: Metadata = {
   title: 'Jefis | Digital Lifestyle Ecosystem',
   description: 'The high-performance Digital Lifestyle Ecosystem for commerce, social interaction, and tactical gaming across East Africa.',
   manifest: '/manifest.json',
+  crossOrigin: 'use-credentials',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -105,7 +105,7 @@ export default function RootLayout({
         <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-iphone14.png" />
         <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-iphoneX.png" />
         <link rel="apple-touch-startup-image" href="/apple-touch-icon.png" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Jefis" />
       </head>
