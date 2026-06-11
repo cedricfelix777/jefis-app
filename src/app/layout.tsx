@@ -48,6 +48,11 @@ export const metadata: Metadata = {
   description: 'The high-performance Digital Lifestyle Ecosystem for commerce, social interaction, and tactical gaming across East Africa.',
   manifest: '/manifest.json',
   crossOrigin: 'use-credentials',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Jefis',
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
