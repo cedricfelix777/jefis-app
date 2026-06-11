@@ -1,10 +1,10 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Applies to all routes to bypass Cloud Workstation proxy blocks
         source: "/:path*",
         headers: [
           {
