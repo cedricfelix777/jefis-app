@@ -114,6 +114,12 @@
       "description": "Default marketplace fallback visual",
       "imageUrl": "/images/placeholder-listing.png",
       "imageHint": "listing placeholder"
+    },
+    {
+      "id": "favicon",
+      "description": "Ecosystem identity icon",
+      "imageUrl": "/favicon.ico",
+      "imageHint": "favicon"
     }
   ]
 }
