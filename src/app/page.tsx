@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
-import { collection, query, orderBy, limit, startAfter, getDocs, doc, where } from "firebase/firestore";
+import { collection, query, orderBy, limit, startAfter, getDocs, doc, where, onSnapshot } from "firebase/firestore";
 import { ReelsRow } from "@/components/reels-row";
 import { Sparkles, RefreshCw, Loader2, AlertCircle, Zap, ShieldCheck, MapPin, Calendar, Ticket } from "lucide-react";
 import { TickerTape } from "@/components/ticker-tape";
@@ -32,7 +33,7 @@ export default function MarketHub() {
 
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v3', []);
 
-  const lastDocRef = useRef<any>(null); // Use ref for pagination cursor to break re-render loops
+  const lastDocRef = useRef<any>(null);
 
   const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
   const { data: userData } = useDoc<any>(userRef);
@@ -47,69 +48,84 @@ export default function MarketHub() {
     "Reels: Adaptive bitrate streaming deployed for 720p/1080p. 🎬",
   ];
 
-  const fetchListings = useCallback(async (isInitial = false) => {
+  // 1. Snapshot Listener for Initial Feed (Requirement 1, 2, 3)
+  useEffect(() => {
     if (!firestore) return;
-    
-    try {
-      if (isInitial) {
-        setIsLoading(true);
-        setError(null);
-        lastDocRef.current = null; // Reset cursor for initial load
-      } else {
-        setIsFetchingMore(true);
-      }
+    // Condition check to prevent unnecessary requests before user metadata is ready
+    if (isNearYouMode && !userCity) return;
 
+    setIsLoading(true);
+    setError(null);
+
+    const establishMarketConnection = () => {
       const listingsRef = collection(firestore, 'listings');
       let q = query(listingsRef, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
+
+      if (isNearYouMode && userCity) {
+        q = query(q, where('location.city', '==', userCity));
+      }
+
+      // Requirement 2: Return unsubscribe cleanup
+      return onSnapshot(q, 
+        (snapshot) => {
+          const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          setListings(newItems);
+          setCachedFeed(newItems);
+          
+          if (!snapshot.empty) {
+            lastDocRef.current = snapshot.docs[snapshot.docs.length - 1];
+          }
+          
+          setHasMore(snapshot.docs.length === PAGE_SIZE);
+          setIsLoading(false);
+          setError(null);
+        },
+        (err) => {
+          console.error("Market Hub Observer Failure:", err);
+          setError("Market sync interrupted. Re-establishing link...");
+          setIsLoading(false);
+        }
+      );
+    };
+
+    const unsubscribe = establishMarketConnection();
+    return () => unsubscribe();
+  }, [firestore, isNearYouMode, userCity, setCachedFeed]);
+
+  // 2. Paginated fetch for "Load More" (One-time async wrapper)
+  const fetchMoreListings = useCallback(async () => {
+    if (!firestore || !lastDocRef.current || isFetchingMore) return;
+    
+    setIsFetchingMore(true);
+    try {
+      const listingsRef = collection(firestore, 'listings');
+      let q = query(
+        listingsRef, 
+        orderBy('createdAt', 'desc'), 
+        startAfter(lastDocRef.current),
+        limit(PAGE_SIZE)
+      );
 
       if (isNearYouMode && userCity) {
           q = query(q, where('location.city', '==', userCity));
       }
 
-      if (!isInitial && lastDocRef.current) {
-        q = query(q, startAfter(lastDocRef.current));
-      }
-
       const snapshot = await getDocs(q);
       
-      if (!snapshot || snapshot.empty) {
-        if (isInitial) {
-          setListings([]);
-          setCachedFeed([]);
-        }
-        setHasMore(false);
-        return;
-      }
-
-      const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-
-      if (isInitial) {
-        setListings(newItems);
-        setCachedFeed(newItems);
-      } else {
+      if (!snapshot.empty) {
+        const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setListings(prev => [...prev, ...newItems]);
+        lastDocRef.current = snapshot.docs[snapshot.docs.length - 1];
+        setHasMore(snapshot.docs.length === PAGE_SIZE);
+      } else {
+        setHasMore(false);
       }
-
-      const lastVisible = snapshot.docs[snapshot.docs.length - 1];
-      lastDocRef.current = lastVisible;
-      setHasMore(snapshot.docs.length === PAGE_SIZE);
-      setError(null);
-
     } catch (err: any) {
-      console.error("Market Hub Sync Error:", err); 
-      setError("Market sync interrupted. Re-establishing link...");
-      if (isInitial) setHasMore(false);
+      console.error("Market Pagination Error:", err);
     } finally {
-      setIsLoading(false);
       setIsFetchingMore(false);
     }
-  }, [firestore, setCachedFeed, isNearYouMode, userCity]);
-
-  useEffect(() => {
-    if (firestore) {
-      fetchListings(true);
-    }
-  }, [firestore, fetchListings]); 
+  }, [firestore, isNearYouMode, userCity, isFetchingMore]);
 
   return (
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
@@ -150,7 +166,7 @@ export default function MarketHub() {
 
                 {isAdmin && (
                 <button 
-                    onClick={() => fetchListings(true)} 
+                    onClick={() => window.location.reload()} 
                     className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center bg-primary/5 px-4 py-2.5 border border-primary/10 shadow-sm"
                 >
                     <RefreshCw className={cn("h-3 w-3", isLoading && "animate-spin")} /> Admin Flush
@@ -173,7 +189,7 @@ export default function MarketHub() {
               <div className="flex justify-center pt-8">
                   <Button 
                     variant="outline" 
-                    onClick={() => fetchListings(false)} 
+                    onClick={fetchMoreListings} 
                     disabled={isFetchingMore}
                     className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg"
                   >
@@ -183,7 +199,6 @@ export default function MarketHub() {
           )}
       </section>
 
-      {/* Integrated Events Section */}
       <section className="space-y-8 pt-12 border-t border-dashed">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
             <div className="flex items-center gap-3">
