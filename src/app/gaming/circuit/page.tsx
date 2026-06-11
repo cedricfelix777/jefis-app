@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -10,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Zap, Trophy, Lock, ArrowLeft, Users, Loader2, RotateCw, CheckCircle2, Settings2, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 
 export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
@@ -106,6 +105,10 @@ function InstructionsModal() {
                     <Zap className="h-10 w-10 mx-auto mb-2" />
                     <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
+                <DialogHeader className="sr-only">
+                    <DialogTitle>Circuit Connect Instructions</DialogTitle>
+                    <DialogDescription>Guide to restoring grid efficiency and power flow.</DialogDescription>
+                </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
                         <p className="text-sm font-bold uppercase tracking-widest text-teal-600">Simple Instructions:</p>

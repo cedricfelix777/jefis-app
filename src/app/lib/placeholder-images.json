@@ -1,0 +1,119 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "bg-1",
+      "description": "Vibrant gradient background",
+      "imageUrl": "https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=80",
+      "imageHint": "vibrant gradient"
+    },
+    {
+      "id": "bg-2",
+      "description": "Abstract geometric pattern",
+      "imageUrl": "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=800&q=80",
+      "imageHint": "geometric pattern"
+    },
+    {
+      "id": "bg-3",
+      "description": "Dark textured background",
+      "imageUrl": "https://images.unsplash.com/photo-1533134486753-c833f0ed4866?w=800&q=80",
+      "imageHint": "dark texture"
+    },
+    {
+      "id": "bg-4",
+      "description": "Pastel color texture",
+      "imageUrl": "https://images.unsplash.com/photo-1565306395919-22853d6a4a2f?w=800&q=80",
+      "imageHint": "pastel texture"
+    },
+    {
+      "id": "bg-12",
+      "description": "Snowy mountain peak",
+      "imageUrl": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=800&q=80",
+      "imageHint": "snowy mountain"
+    },
+    {
+      "id": "bg-15",
+      "description": "Sunlight through a lush green forest",
+      "imageUrl": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=800&q=80",
+      "imageHint": "forest path"
+    },
+    {
+      "id": "bg-17",
+      "description": "A colorful nebula in outer space",
+      "imageUrl": "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=800&q=80",
+      "imageHint": "galaxy nebula"
+    },
+    {
+      "id": "bg-23",
+      "description": "Aurora borealis in the night sky",
+      "imageUrl": "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=800&q=80",
+      "imageHint": "aurora borealis"
+    },
+    {
+      "id": "bg-24",
+      "description": "Sunset over a tropical beach",
+      "imageUrl": "https://images.unsplash.com/photo-1507525428034-b723a996f329?w=800&q=80",
+      "imageHint": "beach sunset"
+    },
+    {
+      "id": "bg-26",
+      "description": "A modern, minimalist interior",
+      "imageUrl": "https://images.unsplash.com/photo-1618221195710-dd6b41fa2047?w=800&q=80",
+      "imageHint": "minimalist interior"
+    },
+    {
+      "id": "bg-27",
+      "description": "A cozy coffee shop setting",
+      "imageUrl": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=800&q=80",
+      "imageHint": "coffee shop"
+    },
+    {
+      "id": "bg-28",
+      "description": "A large, classic library",
+      "imageUrl": "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=800&q=80",
+      "imageHint": "library books"
+    },
+    {
+      "id": "listing-placeholder",
+      "description": "Generic marketplace item placeholder",
+      "imageUrl": "https://picsum.photos/seed/jefisplaceholder/800/600",
+      "imageHint": "product placeholder"
+    },
+    {
+      "id": "user-1",
+      "description": "Avatar for a user.",
+      "imageUrl": "https://images.unsplash.com/photo-1600180758890-6b94519a8ba6?w=400&q=80",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "user-2",
+      "description": "Avatar for another user.",
+      "imageUrl": "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&q=80",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "user-3",
+      "description": "Avatar for a seller.",
+      "imageUrl": "https://images.unsplash.com/photo-1522556189639-b150ed9c4330?w=400&q=80",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "user-4",
+      "description": "Avatar for a user.",
+      "imageUrl": "https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?w=400&q=80",
+      "imageHint": "person smiling"
+    },
+    {
+      "id": "system-logo",
+      "description": "Official Jefis branding node",
+      "imageUrl": "/logo.png",
+      "imageHint": "app logo"
+    },
+    {
+      "id": "market-placeholder",
+      "description": "Default marketplace fallback visual",
+      "imageUrl": "/images/placeholder-listing.png",
+      "imageHint": "listing placeholder"
+    }
+  ]
+}

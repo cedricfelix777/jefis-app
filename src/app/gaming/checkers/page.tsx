@@ -20,7 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { audioManager } from '@/lib/audio-manager';
@@ -208,6 +208,10 @@ function InstructionsModal() {
                     <Grid3X3 className="h-10 w-10 mx-auto mb-2" />
                     <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
                 </div>
+                <DialogHeader className="sr-only">
+                    <DialogTitle>Checkers Instructions</DialogTitle>
+                    <DialogDescription>Learn the tactical rules for conquering the checkers arena.</DialogDescription>
+                </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
                         <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>

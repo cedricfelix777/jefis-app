@@ -24,7 +24,7 @@ import {
     Sparkles,
     X
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { 
     Select, 
     SelectContent, 
@@ -216,6 +216,7 @@ export default function ChatroomsHub() {
                     <DialogContent className="max-w-md rounded-[2.5rem]">
                         <DialogHeader>
                             <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Draft Discussion</DialogTitle>
+                            <DialogDescription>Initialize a new 72-hour community topic node in the Jefis Ecosystem.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={handleCreateRoom} className="space-y-6 py-4">
                             <div className="space-y-2">

@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -8,7 +9,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
-    minimumCacheTTL: 3600, // Cache external images for at least 1 hour
+    minimumCacheTTL: 3600,
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
@@ -48,7 +49,6 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            // S-maxage for CDN, stale-while-revalidate for background updates
             value: 's-maxage=1, stale-while-revalidate=59',
           },
           {
@@ -75,10 +75,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Access-Control-Allow-Origin',
             value: '*',
-          },
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=0, must-revalidate',
           }
         ],
       },
@@ -88,8 +84,38 @@ const nextConfig: NextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=31536000, immutable',
+          },
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
           }
         ],
+      },
+      {
+        source: '/favicon.ico',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          }
+        ],
+      },
+      {
+        source: '/images/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400',
+          }
+        ]
       }
     ];
   },

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
@@ -37,6 +36,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { RelativeTime } from "@/components/relative-time";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 type Conversation = {
     id: string;
@@ -266,7 +266,7 @@ export default function MessagesPage() {
                     <div className="bg-primary p-8 text-white text-center space-y-2">
                         <Shield className="mx-auto h-12 w-12 mb-2" />
                         <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Draft Group</DialogTitle>
-                        <DialogDescription className="text-white/80 font-medium">Establish a community or professional node.</DialogDescription>
+                        <DialogDescription className="text-white/80 font-medium">Establish a community or professional node within the ecosystem.</DialogDescription>
                     </div>
                     <div className="p-8 space-y-8">
                         <div className="space-y-3">

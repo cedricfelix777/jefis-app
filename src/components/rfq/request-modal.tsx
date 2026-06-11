@@ -142,7 +142,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
                </div>
                <div>
                   <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Send Quotation Request</DialogTitle>
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Target: {product.seller?.displayName}</p>
+                  <DialogDescription className="text-white/80 font-medium">Establish a professional B2B inquiry node for specialized services or bulk items.</DialogDescription>
                </div>
             </div>
           </DialogHeader>
