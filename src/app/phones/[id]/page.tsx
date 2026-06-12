@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -11,7 +10,7 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { products, type Comment as CommentType, type JefisTag, type JefisTagType } from "@/lib/data";
 import { collection, serverTimestamp, query, orderBy, doc, updateDoc, Timestamp } from "firebase/firestore";
 import { MapPin, Phone as PhoneIcon, Send, MessageSquare, ArrowLeft, ShieldCheck, Star, ShoppingBag, Calendar, Tag, Plus, X, Loader2, Zap, FileText } from "lucide-react";
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import { notFound, useRouter } from "next/navigation";
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState, useRef } from 'react';
@@ -42,6 +41,7 @@ import { Badge } from '@/components/ui/badge';
 import { RelativeTime } from '@/components/relative-time';
 import { useToast } from '@/hooks/use-toast';
 import { StoryViewer } from '@/components/story-viewer';
+import { SafeImage as Image } from "@/components/SafeImage";
 
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
@@ -210,7 +210,6 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                 </CardHeader>
             </Card>
 
-            {/* Rest of the profile page... */}
             <Tabs defaultValue="listings" className="w-full">
                 <TabsList className="flex h-14 bg-muted/50 p-1 rounded-full w-full max-w-2xl mx-auto mb-12">
                     <TabsTrigger value="listings" className="flex-1 rounded-full font-black uppercase tracking-tighter gap-2"><ShoppingBag className="h-4 w-4" /> Listings ({listings?.length || 0})</TabsTrigger>

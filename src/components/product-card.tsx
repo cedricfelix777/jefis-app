@@ -1,8 +1,7 @@
-
 'use client';
 
 import React, { memo, useMemo } from 'react';
-import Image from "next/image";
+import { SafeImage as Image } from "@/components/SafeImage";
 import Link from "next/link";
 import type { Product } from "@/lib/data";
 import {
