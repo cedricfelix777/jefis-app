@@ -96,15 +96,15 @@ Before going live:
 **Problem: Persistent local data corruption / Cache issues**
 
 - **Solution 1: Clear IndexedDB (FASTEST FIX)**:
-  - Paste in Browser Console (F12):
+  1. **Close ALL** browser tabs with your app.
+  2. Open a **NEW** tab and open Browser Console (F12).
+  3. Paste and run:
     ```javascript
-    // Clear all Firestore IndexedDB data
+    // Clear everything
     indexedDB.databases().then(dbs => {
       dbs.forEach(db => {
-        if(db.name.includes('firestore')) {
-          indexedDB.deleteDatabase(db.name);
-          console.log('Deleted:', db.name);
-        }
+        indexedDB.deleteDatabase(db.name);
+        console.log('✓ Deleted', db.name);
       });
     });
     ```
