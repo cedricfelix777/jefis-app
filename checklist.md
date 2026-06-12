@@ -72,4 +72,35 @@
     - Step 5: Status bar should match theme color (#9C27B0)
 
 ---
+
+### 🛠️ TROUBLESHOOTING
+
+**Problem: Manifest.json returns 404**
+- **Solution**: 
+  - Verify file existence: `ls -la public/manifest.json`
+  - Ensure `next.config.ts` contains the correct headers for `/manifest.json`.
+
+**Problem: Favicon shows old cached version**
+- **Solution**:
+  - Force a hard refresh: `Ctrl+Shift+R` (Windows/Linux) or `Cmd+Shift+R` (macOS).
+  - Clear browser storage in DevTools: `F12` → `Application` → `Clear storage`.
+
+**Problem: iOS app doesn't show proper icon**
+- **Solution**:
+  - Verify `public/apple-touch-icon.png` exists and is `180x180`.
+  - Remove the app from home screen and re-add via Safari Share menu.
+
+**Problem: Android icon looks pixelated**
+- **Solution**:
+  - Ensure high-resolution icons (192x192 and 512x512) are present in `/public`.
+  - Use a tool like [realfavicongenerator.net](https://realfavicongenerator.net) to verify asset quality.
+
+**Problem: CORS error on manifest.json**
+- **Solution**:
+  - Confirm `next.config.ts` includes the following header for the manifest source:
+    ```json
+    { key: 'Access-Control-Allow-Origin', value: '*' }
+    ```
+
+---
 *Note: This checklist is dynamic. Items marked [x] have been implemented in the current codebase.*
