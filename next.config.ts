@@ -73,6 +73,10 @@ const nextConfig: NextConfig = {
     ],
     minimumCacheTTL: 3600,
   },
+  onDemandEntries: {
+    maxInactiveAge: 60 * 1000,
+    pagesBufferLength: 5,
+  }
 };
 
 export default nextConfig;
