@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<browserconfig>
+  <msapplication>
+    <tile>
+      <square150x150logo src="/icon-192x192.png"/>
+      <TileColor>#9C27B0</TileColor>
+    </tile>
+    <notification>
+      <polling-uri src="/browserconfig.xml" />
+      <polling-uri2 src="/browserconfig.xml" />
+      <polling-uri3 src="/browserconfig.xml" />
+      <polling-uri4 src="/browserconfig.xml" />
+      <polling-uri5 src="/browserconfig.xml" />
+      <frequency>30</frequency>
+      <lastchecked>2024-01-01T00:00:00Z</lastchecked>
+    </notification>
+  </msapplication>
+</browserconfig>
