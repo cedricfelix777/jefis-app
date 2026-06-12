@@ -44,6 +44,8 @@
 - [ ] Verify custom domain in Firebase Console
 - [ ] Conduct full cross-browser testing (Safari/Chrome/Firefox)
 
+---
+
 ### ✅ BROWSER TESTING (DESKTOP)
 - [ ] Google Chrome
     - Go to https://your-app.com
@@ -88,7 +90,7 @@
   - Clear browser storage in DevTools: `F12` → `Application` → `Clear storage`.
 
 **Problem: Persistent local data corruption / Cache issues**
-- **Solution: Clear IndexedDB (FASTEST FIX)**:
+- **Solution 1: Clear IndexedDB (FASTEST FIX)**:
   - Paste in Browser Console (F12):
     ```javascript
     // Clear all Firestore IndexedDB data
@@ -98,6 +100,17 @@
           indexedDB.deleteDatabase(db.name);
           console.log('Deleted:', db.name);
         }
+      });
+    });
+    ```
+- **Solution 2: Terminate All Firestore Instances**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Terminate all Firestore instances
+    firebase.firestore().terminate().then(() => {
+      console.log('Firestore terminated');
+      firebase.firestore().clearPersistence().then(() => {
+        console.log('Persistence cleared');
       });
     });
     ```
