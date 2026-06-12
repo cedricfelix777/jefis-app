@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -131,7 +130,7 @@ export default function MarketHub() {
     <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.02] pointer-events-none -z-50 select-none">
           <div className="relative h-[800px] w-[800px]">
-            <Image src="/logo.png" alt="" fill sizes="800px" className="grayscale rounded-full object-contain" unoptimized />
+            <Image src="/logo.png" alt="Jefis Logo" fill sizes="800px" className="grayscale rounded-full object-contain" unoptimized />
           </div>
       </div>
 

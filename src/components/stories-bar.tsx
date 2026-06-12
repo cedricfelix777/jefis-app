@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Sparkles, Loader2, BookOpen } from 'lucide-react';
+import Image from 'next/image';
 
 interface StoriesBarProps {
     currentUserId: string;
@@ -78,9 +79,11 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                             >
                                 <div className="relative p-1 rounded-2xl border-2 border-primary group-hover:scale-105 transition-transform duration-300">
                                     <div className="w-14 h-16 relative rounded-xl overflow-hidden shadow-md">
-                                        <img 
+                                        <Image 
                                             src={story.mediaUrl} 
                                             alt={story.userName} 
+                                            fill
+                                            sizes="64px"
                                             className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 transition-all"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />

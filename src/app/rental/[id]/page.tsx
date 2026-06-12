@@ -126,7 +126,7 @@ export default function RentalDetailPage({ params }: { params: Promise<{ id: str
                                             activeImage === i ? "border-primary scale-105 shadow-lg" : "border-transparent opacity-60 hover:opacity-100"
                                         )}
                                     >
-                                        <Image src={url} alt="" fill sizes="120px" unoptimized className="object-cover" />
+                                        <Image src={url} alt="Property thumbnail" fill sizes="120px" unoptimized className="object-cover" />
                                     </button>
                                 ))}
                             </div>

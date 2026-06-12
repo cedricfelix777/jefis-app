@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { MediaCapture } from "@/components/media-capture";
 import { ImageEditor } from "@/components/image-editor";
 import { cn } from "@/lib/utils";
+import Image from 'next/image';
 
 export default function PublishItemPage() {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -97,7 +98,7 @@ export default function PublishItemPage() {
                 <div className="grid grid-cols-4 gap-3">
                     {imageUrls.map((url, i) => (
                         <div key={i} className="aspect-square relative rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
-                            <img src={url} alt="" className="w-full h-full object-cover" />
+                            <Image src={url} alt="Item preview" fill sizes="150px" className="w-full h-full object-cover" />
                             <button type="button" onClick={() => setImageUrls(p => p.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 p-1 bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"><X className="h-3 w-3"/></button>
                         </div>
                     ))}

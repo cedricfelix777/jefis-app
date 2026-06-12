@@ -193,7 +193,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                 </div>
                 {room.imageUrl && (
                     <div className="h-32 w-full relative rounded-2xl overflow-hidden shadow-inner border">
-                        <Image src={room.imageUrl} alt="" fill sizes="100vw" className="object-cover" />
+                        <Image src={room.imageUrl} alt={room.heading} fill sizes="100vw" className="object-cover" />
                         <div className="absolute inset-0 bg-black/30 flex items-end p-3">
                              <p className="text-white text-[10px] font-bold italic truncate">"{room.imageCaption || 'Topic visual'}"</p>
                         </div>
@@ -253,7 +253,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                     
                     {imagePreview && (
                         <div className="mb-3 relative rounded-2xl overflow-hidden border-2 border-green-600 animate-in zoom-in">
-                            <Image src={imagePreview.preview} alt="" width={400} height={200} className="w-full h-32 object-cover" />
+                            <Image src={imagePreview.preview} alt="Image preview" width={400} height={200} className="w-full h-32 object-cover" />
                             <div className="absolute inset-0 bg-black/40 p-4 flex flex-col justify-between">
                                 <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full ml-auto" onClick={() => { URL.revokeObjectURL(imagePreview.preview); setImagePreview(null); }}><X className="h-4 w-4"/></Button>
                                 <Input 
@@ -356,7 +356,7 @@ function MessageItem({ msg, isMe, onReply, onReact, roomId }: any) {
                         {msg.imageUrl ? (
                             <div className="space-y-2">
                                 <div className="relative aspect-video w-[240px] rounded-xl overflow-hidden shadow-inner">
-                                    <Image src={msg.imageUrl} alt="" fill sizes="240px" className="object-cover" />
+                                    <Image src={msg.imageUrl} alt="Shared content" fill sizes="240px" className="object-cover" />
                                 </div>
                                 {msg.caption && <p className="text-xs font-medium italic">"{msg.caption}"</p>}
                             </div>
