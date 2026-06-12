@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
+import { logFirebaseInfo } from './version';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
@@ -60,6 +61,9 @@ try {
 const auth: Auth = getAuth(app);
 const storage: FirebaseStorage = getStorage(app);
 const database: Database = getDatabase(app);
+
+// Log ecosystem metadata
+logFirebaseInfo();
 
 /**
  * High-fidelity initialization wrapper for the Jefis Client Provider.
