@@ -159,7 +159,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm", msg.senderId === myId ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
                                 {msg.mediaUrl && (
                                     <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-48 border bg-muted">
-                                        {msg.mediaType === 'video' ? <video src={msg.mediaUrl} className="w-full h-full object-cover" controls /> : <img src={msg.mediaUrl} className="w-full h-full object-cover" />}
+                                        {msg.mediaType === 'video' ? (
+                                            <video src={msg.mediaUrl} className="w-full h-full object-cover" controls />
+                                        ) : (
+                                            <img src={msg.mediaUrl} alt="Shared media" className="w-full h-full object-cover" />
+                                        )}
                                     </div>
                                 )}
                                 {msg.text && <p className="font-medium whitespace-pre-wrap">{msg.text}</p>}
