@@ -55,5 +55,21 @@
 - [ ] Edge
     - Same verification as Chrome
 
+### ✅ MOBILE TESTING (IOS)
+- [ ] iPhone Safari
+    - Step 1: Open https://your-app.com in Safari
+    - Step 2: Tap Share button → Add to Home Screen
+    - Step 3: App should appear with JEFIS icon and text
+    - Step 4: Open app → Should work offline with cached data
+    - Step 5: Status bar should be black (black-translucent)
+
+### ✅ MOBILE TESTING (ANDROID)
+- [ ] Chrome
+    - Step 1: Open https://your-app.com in Chrome
+    - Step 2: Look for install prompt or tap menu → Install app
+    - Step 3: App should appear on home screen with icon
+    - Step 4: Tap home screen icon → Opens app
+    - Step 5: Status bar should match theme color (#9C27B0)
+
 ---
 *Note: This checklist is dynamic. Items marked [x] have been implemented in the current codebase.*
