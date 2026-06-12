@@ -106,7 +106,7 @@ Before going live:
   - Clear browser storage in DevTools: `F12` → `Application` → `Clear storage`.
 
 **Problem: Persistent local data corruption / Cache issues**
-- **Solution: Clear IndexedDB (FASTEST FIX)**:
+- **Solution 1: Clear IndexedDB (FASTEST FIX)**:
   - Paste in Browser Console (F12):
     ```javascript
     // Clear all Firestore IndexedDB data
@@ -129,6 +129,23 @@ Before going live:
         console.log('Persistence cleared');
       });
     });
+    ```
+- **Solution 3: Force Clear Browser Storage (The Nuclear Option)**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Clear all storage
+    localStorage.clear();
+    sessionStorage.clear();
+    console.log('Local storage cleared');
+
+    // Delete all IndexedDB
+    const deleteAllDatabases = async () => {
+      const dbs = await indexedDB.databases();
+      dbs.forEach(db => indexedDB.deleteDatabase(db.name));
+      console.log('All databases deleted');
+    };
+
+    deleteAllDatabases();
     ```
 
 **Problem: iOS app doesn't show proper icon**
