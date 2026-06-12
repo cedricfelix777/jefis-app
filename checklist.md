@@ -176,6 +176,28 @@ Before going live:
     window.alert('Close other tabs with the same app open!');
     ```
 
+**Problem: Network Connectivity or Latency Issues**
+
+- **Solution: Check Network Signal path**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Check Firestore network status
+    firebase.firestore().enableNetwork().then(() => {
+      console.log('✓ Firestore network enabled');
+    }).catch(err => {
+      console.error('✗ Network error:', err.message);
+    });
+
+    // Wait 5 seconds then cycle network
+    firebase.firestore().disableNetwork().then(() => {
+      console.log('✓ Network disabled');
+      setTimeout(() => {
+        firebase.firestore().enableNetwork();
+        console.log('✓ Network re-enabled');
+      }, 5000);
+    });
+    ```
+
 **Problem: iOS app doesn't show proper icon**
 - **Solution**:
   - Verify `public/apple-touch-icon.png` exists and is `180x180`.
