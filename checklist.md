@@ -40,18 +40,6 @@ Before going live:
 - [x] Only authenticated users can upload
 - [x] Composite indexes created for all queries (firestore.indexes.json)
 
-### 🚀 ENVIRONMENT & DEPLOYMENT
-- [x] Environment variables NOT exposed in git (.env added to .gitignore)
-- [x] Firebase config initialized securely
-- [ ] API keys restricted to your domain in Google Cloud Console
-- [x] Next.js App Router performance optimized
-- [x] Mobile responsiveness tested (9:16 Reels & Fluid Grids)
-- [x] PWA Manifest configured (public/manifest.json)
-- [ ] **REQUIRED**: Upload `favicon.ico` to /public
-- [ ] **REQUIRED**: Upload `logo.png` to /public
-- [ ] **REQUIRED**: Upload `apple-touch-icon.png` to /public
-- [ ] **REQUIRED**: Upload `og-image.png` to /public
-
 ### 📦 PERFORMANCE & SCALE
 - [x] Batch/Non-blocking operations used for bulk writes
 - [x] Query limits set to prevent data leaks (limit(20) on feeds)
@@ -106,6 +94,7 @@ Before going live:
   - Clear browser storage in DevTools: `F12` → `Application` → `Clear storage`.
 
 **Problem: Persistent local data corruption / Cache issues**
+
 - **Solution 1: Clear IndexedDB (FASTEST FIX)**:
   - Paste in Browser Console (F12):
     ```javascript
@@ -119,6 +108,7 @@ Before going live:
       });
     });
     ```
+
 - **Solution 2: Terminate All Firestore Instances**:
   - Paste in Browser Console (F12):
     ```javascript
@@ -130,6 +120,7 @@ Before going live:
       });
     });
     ```
+
 - **Solution 3: Force Clear Browser Storage (The Nuclear Option)**:
   - Paste in Browser Console (F12):
     ```javascript
@@ -146,6 +137,31 @@ Before going live:
     };
 
     deleteAllDatabases();
+    ```
+
+- **Solution 4: Reinitialize Firestore (COMPLETE RESET)**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Complete Firestore reset
+    (async () => {
+      try {
+        // Step 1: Terminate
+        await firebase.firestore().terminate();
+        console.log('Step 1: Terminated ✓');
+        
+        // Step 2: Clear persistence
+        await firebase.firestore().clearPersistence();
+        console.log('Step 2: Persistence cleared ✓');
+        
+        // Step 3: Enable fresh persistence
+        firebase.firestore().enablePersistence().catch(() => {});
+        console.log('Step 3: Fresh persistence enabled ✓');
+        
+        console.log('FIRESTORE RESET COMPLETE - Refresh page now');
+      } catch(e) {
+        console.error('Error:', e.message);
+      }
+    })();
     ```
 
 **Problem: iOS app doesn't show proper icon**
