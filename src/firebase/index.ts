@@ -5,9 +5,8 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { 
   getFirestore, 
-  initializeFirestore, 
-  persistentLocalCache, 
-  persistentMultipleTabManager, 
+  initializeFirestore,
+  memoryLocalCache,
   setLogLevel,
   Firestore
 } from 'firebase/firestore';
@@ -15,45 +14,26 @@ import { getStorage } from 'firebase/storage';
 import { getDatabase } from 'firebase/database';
 
 /**
- * @fileOverview Optimized Firebase Initialization.
- * Enables persistence and multi-tab sync for high-performance offline support.
- * Hardened with silence protocols for connectivity noise.
+ * @fileOverview Hardened Firebase Initialization.
+ * Uses memoryLocalCache to resolve connectivity and state-sync errors.
+ * This effectively disables IndexedDB persistence which often fails in restricted environments.
  */
 
 export function initializeFirebase() {
   const isBrowser = typeof window !== 'undefined';
   
-  // Set Log Level globally at the earliest possible point.
-  // We use 'silent' to prevent internal connectivity warnings from triggering Next.js error overlays.
+  // Set Log Level globally to prevent internal warnings from triggering Next.js error overlays.
   if (isBrowser) {
     setLogLevel('silent');
   }
 
   if (!getApps().length) {
-    let firebaseApp;
-    try {
-      firebaseApp = initializeApp(firebaseConfig);
-    } catch (e) {
-      firebaseApp = initializeApp(firebaseConfig);
-    }
+    const firebaseApp = initializeApp(firebaseConfig);
 
-    let firestore: Firestore;
-    
-    if (isBrowser) {
-      try {
-        // Attempt high-fidelity persistence with multi-tab support
-        firestore = initializeFirestore(firebaseApp, {
-          localCache: persistentLocalCache({
-            tabManager: persistentMultipleTabManager()
-          })
-        });
-      } catch (err) {
-        console.warn("Firestore Persistence Node failed, falling back to memory:", err);
-        firestore = getFirestore(firebaseApp);
-      }
-    } else {
-      firestore = getFirestore(firebaseApp);
-    }
+    // Initialize Firestore with explicit memory-only cache for high stability
+    const firestore = initializeFirestore(firebaseApp, {
+      localCache: memoryLocalCache()
+    });
 
     return getSdks(firebaseApp, firestore);
   }

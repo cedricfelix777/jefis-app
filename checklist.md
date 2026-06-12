@@ -11,7 +11,7 @@ Before going live:
 - [ ] Tested on Safari (iOS)
 - [ ] Tested on Chrome (Android)
 - [ ] Installed as PWA on mobile
-- [x] Tested offline functionality (via Persistence Node)
+- [x] Tested offline functionality (via Memory Cache Node)
 - [x] No console errors (Interceptors active in `FirebaseErrorListener`)
 - [ ] All icons load without 404 (Verify manual upload to `/public`)
 - [x] Manifest loads without CORS errors
