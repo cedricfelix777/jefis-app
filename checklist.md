@@ -50,34 +50,12 @@ Before going live:
 
 ---
 
-### ✅ BROWSER TESTING (DESKTOP)
-- [ ] Google Chrome
-    - Go to https://your-app.com
-    - Check DevTools (F12) → Application → Manifest (Should show: Name "JEFIS", icons list, display "standalone")
-    - Check browser tab: Purple JEFIS icon visible
-- [ ] Firefox
-    - Same verification as Chrome
-    - Icon appears in bookmark bar
-- [ ] Safari (macOS)
-    - Check favicon appears in bookmarks
-- [ ] Edge
-    - Same verification as Chrome
+### 🛠️ MAINTENANCE & BEST PRACTICES
 
-### ✅ MOBILE TESTING (IOS)
-- [ ] iPhone Safari
-    - Step 1: Open https://your-app.com in Safari
-    - Step 2: Tap Share button → Add to Home Screen
-    - Step 3: App should appear with JEFIS icon and text
-    - Step 4: Open app → Should work offline with cached data
-    - Step 5: Status bar should be black (black-translucent)
-
-### ✅ MOBILE TESTING (ANDROID)
-- [ ] Chrome
-    - Step 1: Open https://your-app.com in Chrome
-    - Step 2: Look for install prompt or tap menu → Install app
-    - Step 3: App should appear on home screen with icon
-    - Step 4: Tap home screen icon → Opens app
-    - Step 5: Status bar should match theme color (#9C27B0)
+**High-Performance Operation:**
+1. **Singleton Pattern**: Ensure `getDB()` is used for all Firestore references to avoid multiple instance initializations.
+2. **Tab Management**: Avoid opening multiple tabs with Development Tools or the same app session to prevent persistence locking.
+3. **Cache Maintenance**: Clear browser cache weekly (DevTools > Application > Clear site data) to ensure node synchronization.
 
 ---
 
@@ -95,7 +73,7 @@ Before going live:
 
 **Problem: Persistent local data corruption / Cache issues**
 
-- **Solution 1: Clear IndexedDB (FASTEST FIX)**:
+- **Solution 1: Close all tabs & Clear IndexedDB (RECOMMENDED)**:
   1. **Close ALL** browser tabs with your app.
   2. Open a **NEW** tab and open Browser Console (F12).
   3. Paste and run:
@@ -109,37 +87,7 @@ Before going live:
     });
     ```
 
-- **Solution 2: Terminate All Firestore Instances**:
-  - Paste in Browser Console (F12):
-    ```javascript
-    // Terminate all Firestore instances
-    firebase.firestore().terminate().then(() => {
-      console.log('Firestore terminated');
-      firebase.firestore().clearPersistence().then(() => {
-        console.log('Persistence cleared');
-      });
-    });
-    ```
-
-- **Solution 3: Force Clear Browser Storage (The Nuclear Option)**:
-  - Paste in Browser Console (F12):
-    ```javascript
-    // Clear all storage
-    localStorage.clear();
-    sessionStorage.clear();
-    console.log('Local storage cleared');
-
-    // Delete all IndexedDB
-    const deleteAllDatabases = async () => {
-      const dbs = await indexedDB.databases();
-      dbs.forEach(db => indexedDB.deleteDatabase(db.name));
-      console.log('All databases deleted');
-    };
-
-    deleteAllDatabases();
-    ```
-
-- **Solution 4: Reinitialize Firestore (COMPLETE RESET)**:
+- **Solution 2: Reinitialize Firestore (COMPLETE RESET)**:
   - Paste in Browser Console (F12):
     ```javascript
     (async () => {
@@ -161,6 +109,24 @@ Before going live:
         console.error('Error:', e.message);
       }
     })();
+    ```
+
+- **Solution 3: Force Clear Browser Storage (The Nuclear Option)**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Clear all storage
+    localStorage.clear();
+    sessionStorage.clear();
+    console.log('Local storage cleared');
+
+    // Delete all IndexedDB
+    const deleteAllDatabases = async () => {
+      const dbs = await indexedDB.databases();
+      dbs.forEach(db => indexedDB.deleteDatabase(db.name));
+      console.log('All databases deleted');
+    };
+
+    deleteAllDatabases();
     ```
 
 **Problem: Sync delays or "code=unavailable" due to multiple tabs**

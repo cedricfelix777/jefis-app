@@ -7,21 +7,23 @@ import {
   getFirestore, 
   enableIndexedDbPersistence,
   setLogLevel,
-  Firestore
+  Firestore,
+  doc,
+  onSnapshot
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getDatabase } from 'firebase/database';
 
 /**
  * @fileOverview Hardened Firebase Initialization.
- * Implements offline persistence properly with resilient error handling.
- * Operates in memory-only mode if IndexedDB is restricted or multiple tabs are active.
+ * Implements a singleton pattern for services and connection health monitoring.
  */
+
+let dbInstance: Firestore | null = null;
 
 export function initializeFirebase() {
   const isBrowser = typeof window !== 'undefined';
   
-  // Set Log Level globally to prevent internal warnings from triggering Next.js error overlays.
   if (isBrowser) {
     setLogLevel('silent');
   }
@@ -30,25 +32,47 @@ export function initializeFirebase() {
     const firebaseApp = initializeApp(firebaseConfig);
     const firestore = getFirestore(firebaseApp);
 
-    // Enable persistence safely on the browser
     if (isBrowser) {
+      // 1. Enable Persistence
       enableIndexedDbPersistence(firestore).catch((err) => {
         if (err.code === 'failed-precondition') {
-          // Multiple tabs open, persistence can only be enabled in one tab at a time.
           console.warn('Multiple tabs open - persistence disabled for this node.');
         } else if (err.code === 'unimplemented') {
-          // The current browser doesn't support all of the features required to enable persistence.
           console.warn('Browser does not support persistence node.');
         }
       });
+
+      // 2. Connection Health Listener
+      // We use modular syntax to monitor the ecosystem signal status
+      try {
+        onSnapshot(doc(firestore, '_system_', 'health'), 
+          () => console.log('✓ Jefis Signal: Firestore Connected'),
+          (err) => console.error('✗ Jefis Signal: Firestore Error', err.code)
+        );
+      } catch (e) {
+        // Fail silently to prevent init-blocking
+      }
     }
 
+    dbInstance = firestore;
     return getSdks(firebaseApp, firestore);
   }
 
   const app = getApp();
   const firestore = getFirestore(app);
+  dbInstance = firestore;
   return getSdks(app, firestore);
+}
+
+/**
+ * Singleton getter for the Firestore instance.
+ */
+export function getDB(): Firestore {
+  if (!dbInstance) {
+    const { firestore } = initializeFirebase();
+    dbInstance = firestore;
+  }
+  return dbInstance;
 }
 
 export function getSdks(firebaseApp: FirebaseApp, firestore: Firestore) {
