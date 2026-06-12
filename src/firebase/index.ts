@@ -5,8 +5,7 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { 
   getFirestore, 
-  initializeFirestore,
-  memoryLocalCache,
+  enableIndexedDbPersistence,
   setLogLevel,
   Firestore
 } from 'firebase/firestore';
@@ -15,8 +14,8 @@ import { getDatabase } from 'firebase/database';
 
 /**
  * @fileOverview Hardened Firebase Initialization.
- * Uses memoryLocalCache to resolve connectivity and state-sync errors.
- * This effectively disables IndexedDB persistence which often fails in restricted environments.
+ * Implements offline persistence properly with resilient error handling.
+ * Operates in memory-only mode if IndexedDB is restricted or multiple tabs are active.
  */
 
 export function initializeFirebase() {
@@ -29,11 +28,20 @@ export function initializeFirebase() {
 
   if (!getApps().length) {
     const firebaseApp = initializeApp(firebaseConfig);
+    const firestore = getFirestore(firebaseApp);
 
-    // Initialize Firestore with explicit memory-only cache for high stability
-    const firestore = initializeFirestore(firebaseApp, {
-      localCache: memoryLocalCache()
-    });
+    // Enable persistence safely on the browser
+    if (isBrowser) {
+      enableIndexedDbPersistence(firestore).catch((err) => {
+        if (err.code === 'failed-precondition') {
+          // Multiple tabs open, persistence can only be enabled in one tab at a time.
+          console.warn('Multiple tabs open - persistence disabled for this node.');
+        } else if (err.code === 'unimplemented') {
+          // The current browser doesn't support all of the features required to enable persistence.
+          console.warn('Browser does not support persistence node.');
+        }
+      });
+    }
 
     return getSdks(firebaseApp, firestore);
   }
