@@ -1,95 +1,97 @@
 'use client';
 
-import { firebaseConfig } from '@/firebase/config';
-import { initializeApp, getApps, getApp, FirebaseApp, SDK_VERSION } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import { getAuth, type Auth } from 'firebase/auth';
 import { 
   getFirestore, 
-  enableIndexedDbPersistence,
+  initializeFirestore,
+  memoryLocalCache,
   setLogLevel,
-  Firestore,
-  doc,
-  onSnapshot
+  type Firestore
 } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
-import { getDatabase } from 'firebase/database';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { getDatabase, type Database } from 'firebase/database';
 
 /**
- * @fileOverview Hardened Firebase Initialization.
- * Implements a singleton pattern for services and connection health monitoring.
+ * @fileOverview Jefis Core Firebase Node.
+ * Initialized with environment variables and memoryLocalCache for high-performance sync.
  */
 
-let dbInstance: Firestore | null = null;
+// Firebase Config derived from Environment Nodes
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
+};
 
-export function initializeFirebase() {
-  const isBrowser = typeof window !== 'undefined';
+// Initialize Firebase Node
+let app: FirebaseApp;
+if (getApps().length === 0) {
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
+}
+
+// Initialize Firestore with Memory Caching Protocol
+let db: Firestore;
+try {
+  db = getFirestore(app);
   
-  if (isBrowser) {
-    setLogLevel('silent');
-    console.log('✓ Jefis Core: Initializing SDK Node v' + SDK_VERSION);
-  }
-
-  if (!getApps().length) {
-    const firebaseApp = initializeApp(firebaseConfig);
-    const firestore = getFirestore(firebaseApp);
-
-    if (isBrowser) {
-      // 1. Enable Persistence
-      enableIndexedDbPersistence(firestore).catch((err) => {
-        if (err.code === 'failed-precondition') {
-          console.warn('Multiple tabs open - persistence disabled for this node.');
-        } else if (err.code === 'unimplemented') {
-          console.warn('Browser does not support persistence node.');
-        }
-      });
-
-      // 2. Connection Health Listener
-      try {
-        onSnapshot(doc(firestore, '_system_', 'health'), 
-          () => console.log('✓ Jefis Signal: Firestore Connected'),
-          (err) => console.error('✗ Jefis Signal: Firestore Error', err.code)
-        );
-      } catch (e) {
-        // Fail silently
-      }
-    }
-
-    dbInstance = firestore;
-    return getSdks(firebaseApp, firestore);
-  }
-
-  const app = getApp();
-  const firestore = getFirestore(app);
-  dbInstance = firestore;
-  return getSdks(app, firestore);
+  // Enable memory caching (lighter than IndexedDB for high-speed retrieval)
+  initializeFirestore(app, {
+    localCache: memoryLocalCache()
+  }).catch(() => {
+    // Fallback if cache already initialized by another node
+    db = getFirestore(app);
+  });
+  
+  // Set log level to error for production-grade stability
+  setLogLevel('error'); 
+} catch (error) {
+  console.warn('Firestore initialization fallback triggered:', error);
+  db = getFirestore(app);
 }
+
+// Get Ecosystem Services
+const auth: Auth = getAuth(app);
+const storage: FirebaseStorage = getStorage(app);
+const database: Database = getDatabase(app);
 
 /**
- * Singleton getter for the Firestore instance.
+ * High-fidelity initialization wrapper for the Jefis Client Provider.
  */
-export function getDB(): Firestore {
-  if (!dbInstance) {
-    const { firestore } = initializeFirebase();
-    dbInstance = firestore;
-  }
-  return dbInstance;
-}
-
-export function getSdks(firebaseApp: FirebaseApp, firestore: Firestore) {
-  const config = firebaseApp.options;
-  if (!config.databaseURL) {
-    config.databaseURL = `https://${config.projectId}-default-rtdb.firebaseio.com`;
-  }
-
+export function initializeFirebase() {
   return {
-    firebaseApp,
-    auth: getAuth(firebaseApp),
-    firestore: firestore,
-    storage: getStorage(firebaseApp),
-    database: getDatabase(firebaseApp),
+    firebaseApp: app,
+    auth,
+    firestore: db,
+    storage,
+    database
   };
 }
 
+export {
+  app,
+  auth,
+  db,
+  db as firestore, // Alias for architectural compatibility
+  storage,
+  database,
+};
+
+export type {
+  FirebaseApp,
+  Firestore,
+  Auth,
+  FirebaseStorage,
+  Database
+};
+
+// Re-export Jefis Ecosystem hooks and utilities
 export * from './provider';
 export * from './client-provider';
 export * from './firestore/use-collection';
