@@ -82,7 +82,7 @@ export function LazyVideo({
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
-            {poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40 blur-sm" />}
+            {poster && <img src={poster} alt="Video poster preview" className="absolute inset-0 h-full w-full object-cover opacity-40 blur-sm" />}
             <Play className="h-10 w-10 text-white/20" />
         </div>
       )}
