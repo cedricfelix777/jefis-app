@@ -87,6 +87,21 @@
   - Force a hard refresh: `Ctrl+Shift+R` (Windows/Linux) or `Cmd+Shift+R` (macOS).
   - Clear browser storage in DevTools: `F12` → `Application` → `Clear storage`.
 
+**Problem: Persistent local data corruption / Cache issues**
+- **Solution: Clear IndexedDB (FASTEST FIX)**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Clear all Firestore IndexedDB data
+    indexedDB.databases().then(dbs => {
+      dbs.forEach(db => {
+        if(db.name.includes('firestore')) {
+          indexedDB.deleteDatabase(db.name);
+          console.log('Deleted:', db.name);
+        }
+      });
+    });
+    ```
+
 **Problem: iOS app doesn't show proper icon**
 - **Solution**:
   - Verify `public/apple-touch-icon.png` exists and is `180x180`.
