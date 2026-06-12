@@ -1,7 +1,7 @@
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
-import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { initializeApp, getApps, getApp, FirebaseApp, SDK_VERSION } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { 
   getFirestore, 
@@ -26,6 +26,7 @@ export function initializeFirebase() {
   
   if (isBrowser) {
     setLogLevel('silent');
+    console.log('✓ Jefis Core: Initializing SDK Node v' + SDK_VERSION);
   }
 
   if (!getApps().length) {
@@ -43,14 +44,13 @@ export function initializeFirebase() {
       });
 
       // 2. Connection Health Listener
-      // We use modular syntax to monitor the ecosystem signal status
       try {
         onSnapshot(doc(firestore, '_system_', 'health'), 
           () => console.log('✓ Jefis Signal: Firestore Connected'),
           (err) => console.error('✗ Jefis Signal: Firestore Error', err.code)
         );
       } catch (e) {
-        // Fail silently to prevent init-blocking
+        // Fail silently
       }
     }
 
