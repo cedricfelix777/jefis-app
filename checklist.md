@@ -25,7 +25,11 @@
 - [ ] API keys restricted to your domain in Google Cloud Console
 - [x] Next.js App Router performance optimized
 - [x] Mobile responsiveness tested (9:16 Reels & Fluid Grids)
-- [x] PWA Manifest and Icons configured
+- [x] PWA Manifest configured (public/manifest.json)
+- [ ] **REQUIRED**: Upload `favicon.ico` to /public
+- [ ] **REQUIRED**: Upload `logo.png` to /public
+- [ ] **REQUIRED**: Upload `apple-touch-icon.png` to /public
+- [ ] **REQUIRED**: Upload `og-image.png` to /public
 
 ### 📦 PERFORMANCE & SCALE
 - [x] Batch/Non-blocking operations used for bulk writes
