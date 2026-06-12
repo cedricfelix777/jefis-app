@@ -1,4 +1,3 @@
-
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -25,6 +24,26 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: '/manifest.json',
+        headers: [
+          { key: 'Content-Type', value: 'application/manifest+json' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Cache-Control', value: 'public, max-age=3600' }
+        ]
+      },
+      {
+        source: '/favicon.ico',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400' }
+        ]
+      },
+      {
+        source: '/(.*).png',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800' }
+        ]
+      }
     ];
   },
   images: {
@@ -45,6 +64,11 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'picsum.photos',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.firebaseapp.com',
+        pathname: '/**'
       }
     ],
     minimumCacheTTL: 3600,
