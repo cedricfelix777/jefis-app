@@ -23,9 +23,10 @@ import { getDatabase } from 'firebase/database';
 export function initializeFirebase() {
   const isBrowser = typeof window !== 'undefined';
   
-  // Set Log Level globally at the earliest possible point
+  // Set Log Level globally at the earliest possible point.
+  // We use 'silent' to prevent internal connectivity warnings from triggering Next.js error overlays.
   if (isBrowser) {
-    setLogLevel('error');
+    setLogLevel('silent');
   }
 
   if (!getApps().length) {
@@ -40,7 +41,7 @@ export function initializeFirebase() {
     
     if (isBrowser) {
       try {
-        // Attempt high-fidelity persistence
+        // Attempt high-fidelity persistence with multi-tab support
         firestore = initializeFirestore(firebaseApp, {
           localCache: persistentLocalCache({
             tabManager: persistentMultipleTabManager()
