@@ -17,16 +17,21 @@ import { getDatabase } from 'firebase/database';
 /**
  * @fileOverview Optimized Firebase Initialization.
  * Enables persistence and multi-tab sync for high-performance offline support.
- * Hardened to prevent server-side execution of browser-only persistence APIs.
+ * Hardened with silence protocols for connectivity noise.
  */
 
 export function initializeFirebase() {
   const isBrowser = typeof window !== 'undefined';
   
+  // Set Log Level globally at the earliest possible point
+  if (isBrowser) {
+    setLogLevel('error');
+  }
+
   if (!getApps().length) {
     let firebaseApp;
     try {
-      firebaseApp = initializeApp();
+      firebaseApp = initializeApp(firebaseConfig);
     } catch (e) {
       firebaseApp = initializeApp(firebaseConfig);
     }
@@ -34,25 +39,27 @@ export function initializeFirebase() {
     let firestore: Firestore;
     
     if (isBrowser) {
-      // High-Fidelity Performance: Enable persistent local cache ONLY on client
-      firestore = initializeFirestore(firebaseApp, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager()
-        })
-      });
+      try {
+        // Attempt high-fidelity persistence
+        firestore = initializeFirestore(firebaseApp, {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager()
+          })
+        });
+      } catch (err) {
+        console.warn("Firestore Persistence Node failed, falling back to memory:", err);
+        firestore = getFirestore(firebaseApp);
+      }
     } else {
-      // Standard initialization for server-side execution (SSR)
       firestore = getFirestore(firebaseApp);
     }
-
-    // Set Log Level to 'error' to silence connectivity warnings that bubble up in unhandled error overlays
-    setLogLevel('error');
 
     return getSdks(firebaseApp, firestore);
   }
 
   const app = getApp();
-  return getSdks(app, getFirestore(app));
+  const firestore = getFirestore(app);
+  return getSdks(app, firestore);
 }
 
 export function getSdks(firebaseApp: FirebaseApp, firestore: Firestore) {
