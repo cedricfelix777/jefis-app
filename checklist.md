@@ -142,7 +142,6 @@ Before going live:
 - **Solution 4: Reinitialize Firestore (COMPLETE RESET)**:
   - Paste in Browser Console (F12):
     ```javascript
-    // Complete Firestore reset
     (async () => {
       try {
         // Step 1: Terminate
@@ -162,6 +161,19 @@ Before going live:
         console.error('Error:', e.message);
       }
     })();
+    ```
+
+**Problem: Sync delays or "code=unavailable" due to multiple tabs**
+
+- **Solution: Check for Multiple Tabs (COMMON CAUSE)**:
+  - Paste in Browser Console (F12):
+    ```javascript
+    // Check if multiple instances are running
+    console.log('Active Firestore instances:', firebase.firestore()._getCollectionCache().size);
+    console.log('Checking for competing operations...');
+
+    // If you see a large number, close other tabs/windows
+    window.alert('Close other tabs with the same app open!');
     ```
 
 **Problem: iOS app doesn't show proper icon**
