@@ -46,10 +46,12 @@
 
 ### ✅ BROWSER TESTING (DESKTOP)
 - [ ] Google Chrome
+    - Go to https://your-app.com
     - Check DevTools (F12) → Application → Manifest (Should show: Name "JEFIS", icons list, display "standalone")
     - Check browser tab: Purple JEFIS icon visible
 - [ ] Firefox
-    - Verify icon appears in bookmark bar
+    - Same verification as Chrome
+    - Icon appears in bookmark bar
 - [ ] Safari (macOS)
     - Check favicon appears in bookmarks
 - [ ] Edge
@@ -101,6 +103,26 @@
     ```json
     { key: 'Access-Control-Allow-Origin', value: '*' }
     ```
+
+---
+
+### 📲 INSTALLATION INSTRUCTIONS FOR USERS
+
+**For iPhone Users:**
+1. Open **Safari**
+2. Visit `https://your-app.com`
+3. Tap **Share** (bottom center/right)
+4. Scroll and tap **"Add to Home Screen"**
+5. Edit name if desired
+6. Tap **"Add"**
+7. JEFIS is now on your home screen!
+
+**For Android Users:**
+1. Open **Chrome**
+2. Visit `https://your-app.com`
+3. Look for the **"Install"** prompt at the bottom (or tap menu ⋮ → Install App)
+4. Tap **"Install"**
+5. JEFIS is now on your home screen!
 
 ---
 *Note: This checklist is dynamic. Items marked [x] have been implemented in the current codebase.*
