@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -44,58 +43,69 @@ const courierPrime = Courier_Prime({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://jefis-ecosystem.web.app'),
-  title: 'Jefis | Digital Lifestyle Ecosystem',
-  description: 'The high-performance Digital Lifestyle Ecosystem for commerce, social interaction, and tactical gaming across East Africa.',
+  title: 'JEFIS | Digital Lifestyle Ecosystem',
+  description: 'All-in-one platform for commerce, social, gaming, and lifestyle in East Africa',
+  
+  // Manifest link
   manifest: '/manifest.json',
-  crossOrigin: 'use-credentials',
+  
+  // Apple Web App
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
-    title: 'Jefis',
+    statusBarStyle: 'black-translucent',
+    title: 'JEFIS'
   },
+  
+  // Format detection
+  formatDetection: {
+    telephone: false
+  },
+  
+  // Icons
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' }
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' }
     ],
-    apple: '/apple-touch-icon.png',
-    shortcut: '/favicon.ico',
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180' }
+    ],
+    shortcut: ['/favicon.ico']
   },
+  
+  // OpenGraph for social media
   openGraph: {
-    title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Unified commerce, social, and gaming.',
-    url: 'https://jefis-ecosystem.web.app',
-    siteName: 'Jefis',
+    type: 'website',
+    url: 'https://jefis.app',
+    title: 'JEFIS - Digital Lifestyle Ecosystem',
+    description: 'Commerce, social, gaming, and lifestyle tools for East Africa',
     images: [
       {
-        url: 'https://jefis-ecosystem.web.app/og-image.png',
+        url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Jefis Branding',
-      },
-    ],
-    locale: 'en_TZ',
-    type: 'website',
+        alt: 'JEFIS App Preview'
+      }
+    ]
   },
+  
+  // Twitter Card
   twitter: {
     card: 'summary_large_image',
-    title: 'Jefis | Digital Lifestyle Ecosystem',
-    description: 'Unified commerce, social, and gaming.',
-    images: ['https://jefis-ecosystem.web.app/og-image.png'],
-  },
+    title: 'JEFIS - Digital Lifestyle Ecosystem',
+    description: 'All-in-one platform for East Africa',
+    images: ['/og-image.png']
+  }
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#d9480f' },
-    { media: '(prefers-color-scheme: dark)', color: '#1a0a2e' },
-  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  viewportFit: 'cover',
+  themeColor: '#9C27B0'
 };
 
 export default function RootLayout({
@@ -108,14 +118,35 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="apple-touch-startup-image" media="(device-width: 390px)" href="/splash-iphone14.png" />
-        <link rel="apple-touch-startup-image" media="(device-width: 414px)" href="/splash-iphoneX.png" />
-        <link rel="apple-touch-startup-image" href="/apple-touch-icon.png" />
+        {/* Meta tags for PWA */}
         <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Jefis" />
+        <meta name="apple-mobile-web-app-title" content="JEFIS" />
+        
+        {/* Status bar color on Android */}
+        <meta name="theme-color" content="#9C27B0" />
+        <meta name="msapplication-TileColor" content="#9C27B0" />
+        
+        {/* App icon for Windows 10+ */}
+        <meta name="msapplication-config" content="/browserconfig.xml" />
+        
+        {/* Favicon references */}
+        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+        <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
+        
+        {/* Apple Touch Icon */}
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        
+        {/* Manifest */}
+        <link rel="manifest" href="/manifest.json" />
+        
+        {/* Preconnect to Firebase (optimization) */}
+        <link rel="preconnect" href="https://firebaseapp.com" />
+        <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" />
       </head>
       <body
         className={cn(
