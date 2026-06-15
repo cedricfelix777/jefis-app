@@ -2,11 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Enhanced configuration for Next.js 15
-  experimental: {
-    turbopack: {
-      resolveAlias: {
-        '@': './src',
-      },
+  // Note: turbopack config is now top-level in Next.js 15
+  turbopack: {
+    resolveAlias: {
+      '@': './src',
     },
   },
 
