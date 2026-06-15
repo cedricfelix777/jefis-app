@@ -5,7 +5,7 @@ import { askEstel } from "@/ai/flows/assistant-flow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCircle, ChevronLeft, AlertCircle } from "lucide-react";
-import { ScrollArea } from "./ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
 import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
