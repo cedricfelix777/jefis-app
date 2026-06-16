@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, type FormEvent } from "react";
 import { askEstel } from "@/ai/flows/assistant-flow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCircle, ChevronLeft, AlertCircle } from "lucide-react";
+import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCircle, ChevronLeft, AlertCircle, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
@@ -256,8 +256,4 @@ export function Chatbot() {
       </div>
     </div>
   );
-}
-
-function X(props: any) {
-    return <ChevronLeft {...props} />
 }
