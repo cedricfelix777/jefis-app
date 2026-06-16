@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { Card, CardDescription, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { 
   Smartphone, 
