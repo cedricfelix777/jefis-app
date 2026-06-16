@@ -82,13 +82,13 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
         // Simple emoji check regex
         const emojiRegex = /\p{Extended_Pictographic}/u;
         if (emojiRegex.test(text)) {
-            toast({ variant: 'destructive', title: "Text Only", description: "Emojis are for reactions only! 🌿" });
+            toast({ variant: 'destructive', title: "No emojis allowed", description: "Please type your message. Emojis are only for reactions! 🌿" });
             return false;
         }
         // No links check
         const urlRegex = /(https?:\/\/[^\s]+)/g;
         if (urlRegex.test(text)) {
-            toast({ variant: 'destructive', title: "No Links Allowed", description: "Links are restricted in this room." });
+            toast({ variant: 'destructive', title: "No links allowed", description: "Links are not allowed in this chat." });
             return false;
         }
         return true;
@@ -117,7 +117,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
 
             const msgData = {
                 userId: user.uid,
-                userName: user.displayName || "Anonymous",
+                userName: user.displayName || "Member",
                 userAvatar: user.photoURL || "",
                 text: text,
                 imageUrl: mediaUrl,
@@ -151,7 +151,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
             setImagePreview(null);
             setImageCaption("");
         } catch (e) {
-            toast({ variant: 'destructive', title: "Message failed" });
+            toast({ variant: 'destructive', title: "Failed to send message" });
         } finally {
             setIsUploading(false);
         }
@@ -168,11 +168,11 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
         audioManager.vibrate(20);
         const url = window.location.origin + `/chatrooms/${roomId}`;
         navigator.clipboard.writeText(url);
-        toast({ title: "Link Copied! 🔗", description: "Only the room heading is shareable." });
+        toast({ title: "Link Copied! 🔗", description: "Send this to friends to join the talk." });
     };
 
     if (roomLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-green-600 h-10 w-10"/></div>;
-    if (!room) return <div className="h-screen flex flex-col items-center justify-center gap-4"><AlertCircle className="h-10 w-10 text-destructive"/><p>Room vanished into the digital void.</p><Button onClick={() => router.push('/chatrooms')}>Back to Hub</Button></div>;
+    if (!room) return <div className="h-screen flex flex-col items-center justify-center gap-4"><AlertCircle className="h-10 w-10 text-destructive"/><p>This chat room is gone.</p><Button onClick={() => router.push('/chatrooms')}>Go Back</Button></div>;
 
     const expiryTime = room.expiresAt?.toDate ? room.expiresAt.toDate() : new Date(room.expiresAt);
 
@@ -185,8 +185,8 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                     <div className="flex-1 min-w-0">
                         <h1 className="text-xl font-black italic uppercase tracking-tighter truncate leading-tight">{room.heading}</h1>
                         <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest opacity-60">
-                            <span className="flex items-center gap-1"><Users className="h-3 w-3"/> {room.participantCount} Participants</span>
-                            <span className="flex items-center gap-1 text-red-500"><Clock className="h-3 w-3"/> Expires in {formatDistanceToNow(expiryTime)}</span>
+                            <span className="flex items-center gap-1"><Users className="h-3 w-3"/> {room.participantCount} People</span>
+                            <span className="flex items-center gap-1 text-red-500"><Clock className="h-3 w-3"/> Ends in {formatDistanceToNow(expiryTime)}</span>
                         </div>
                     </div>
                     <Button variant="ghost" size="icon" className="rounded-full h-10 w-10" onClick={handleShare}><Share2 className="h-5 w-5"/></Button>
@@ -195,7 +195,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                     <div className="h-32 w-full relative rounded-2xl overflow-hidden shadow-inner border">
                         <Image src={room.imageUrl} alt={room.heading} fill sizes="100vw" className="object-cover" />
                         <div className="absolute inset-0 bg-black/30 flex items-end p-3">
-                             <p className="text-white text-[10px] font-bold italic truncate">"{room.imageCaption || 'Topic visual'}"</p>
+                             <p className="text-white text-[10px] font-bold italic truncate">"{room.imageCaption || 'Chat Photo'}"</p>
                         </div>
                     </div>
                 )}
@@ -206,10 +206,10 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                 <div className="bg-red-600 text-white p-4 text-center space-y-4 z-40 animate-in slide-in-from-top duration-500">
                     <AlertCircle className="h-8 w-8 mx-auto" />
                     <div className="space-y-1">
-                        <h2 className="text-2xl font-black italic uppercase tracking-tighter">Transmission Cut</h2>
-                        <p className="text-xs font-bold uppercase opacity-80">This 72-hour session has concluded.</p>
+                        <h2 className="text-2xl font-black italic uppercase tracking-tighter">Chat Closed</h2>
+                        <p className="text-xs font-bold uppercase opacity-80">This 3-day talk has finished.</p>
                     </div>
-                    <Button variant="secondary" className="rounded-full px-8 h-12 font-black uppercase" onClick={() => router.push('/chatrooms')}>Exit to Hub</Button>
+                    <Button variant="secondary" className="rounded-full px-8 h-12 font-black uppercase" onClick={() => router.push('/chatrooms')}>Go to Hub</Button>
                 </div>
             )}
 
@@ -218,7 +218,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                 <div className="space-y-8 pb-20">
                     <div className="text-center py-10 opacity-30 flex flex-col items-center gap-2">
                         <ShieldCheck className="h-10 w-10" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">End-to-End Encrypted Session</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">Safe & Private Chat</p>
                     </div>
                     
                     {messages?.map(m => (
@@ -253,11 +253,11 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                     
                     {imagePreview && (
                         <div className="mb-3 relative rounded-2xl overflow-hidden border-2 border-green-600 animate-in zoom-in">
-                            <Image src={imagePreview.preview} alt="Image preview" width={400} height={200} className="w-full h-32 object-cover" />
+                            <Image src={imagePreview.preview} alt="Preview" width={400} height={200} className="w-full h-32 object-cover" />
                             <div className="absolute inset-0 bg-black/40 p-4 flex flex-col justify-between">
                                 <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full ml-auto" onClick={() => { URL.revokeObjectURL(imagePreview.preview); setImagePreview(null); }}><X className="h-4 w-4"/></Button>
                                 <Input 
-                                    placeholder="Add caption (max 150)..." 
+                                    placeholder="Add a caption..." 
                                     className="h-10 bg-white/90 border-none rounded-xl text-black" 
                                     value={imageCaption}
                                     onChange={e => setImageCaption(e.target.value.substring(0, 150))}
@@ -266,7 +266,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                         </div>
                     )}
 
-                    <form handleSend={handleSend} className="flex items-center gap-2 max-w-3xl mx-auto">
+                    <form onSubmit={handleSend} className="flex items-center gap-2 max-w-3xl mx-auto">
                         <Button 
                             type="button" 
                             variant="ghost" 
@@ -290,7 +290,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                         <Input 
                             value={msgText} 
                             onChange={e => setMsgText(e.target.value)} 
-                            placeholder={imagePreview ? "Press send to post image" : "Say something (no emojis)..."} 
+                            placeholder={imagePreview ? "Press send to share photo" : "Type here (no emojis)..."} 
                             className="rounded-full border-none h-11 focus-visible:ring-1 bg-muted/50 font-medium" 
                             disabled={isUploading || !!imagePreview}
                         />
@@ -300,7 +300,6 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                             size="icon" 
                             className="rounded-full h-11 w-11 shrink-0 shadow-lg bg-green-600 hover:bg-green-700"
                             disabled={(!msgText.trim() && !imagePreview) || isUploading}
-                            onClick={handleSend}
                         >
                             {isUploading ? <Loader2 className="h-4 w-4 animate-spin text-white"/> : <Send className="h-4 w-4 text-white"/>}
                         </Button>

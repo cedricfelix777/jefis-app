@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -57,6 +56,7 @@ interface ReelCardProps {
 /**
  * @fileOverview High-Fidelity Reel Node.
  * Hardened to load HLS adaptive bitrate streams when active.
+ * Enforces playsInline and muted for mobile autoplay compliance.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -65,6 +65,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isLiveOpen, setIsLiveOpen] = useState(false);
     const [playbackSpeed, setPlaybackSpeed] = useState(1);
     const [isSaved, setIsSaved] = useState(false);
+    const [isReady, setIsReady] = useState(false);
     
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
@@ -95,6 +96,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!video || !isActive) return;
         const videoSrc = reel.hlsUrl || reel.videoUrl;
         
+        setIsReady(false);
+
         if (Hls.isSupported() && (videoSrc?.includes('.m3u8') || reel.hlsUrl)) {
             const hls = new Hls({ 
                 autoStartLoad: true, 
@@ -108,14 +111,21 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 video.play().then(() => { 
                     setIsPlaying(true); 
                     setIsReelPlaying(true); 
-                }).catch(() => {});
+                    setIsReady(true);
+                }).catch((e) => {
+                    console.warn("Autoplay failed:", e);
+                });
             });
         } else {
             video.src = videoSrc;
+            video.load();
             video.play().then(() => { 
                 setIsPlaying(true); 
                 setIsReelPlaying(true); 
-            }).catch(() => {});
+                setIsReady(true);
+            }).catch((e) => {
+                console.warn("Autoplay failed:", e);
+            });
         }
     };
 
@@ -128,6 +138,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 videoRef.current.src = ""; 
             }
             setIsPlaying(false);
+            setIsReady(false);
         }
         return () => { 
             if (hlsRef.current) hlsRef.current.destroy(); 
@@ -139,6 +150,16 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             videoRef.current.playbackRate = playbackSpeed;
         }
     }, [playbackSpeed]);
+
+    const togglePlay = () => {
+        if (!videoRef.current) return;
+        if (isPlaying) {
+            videoRef.current.pause();
+        } else {
+            videoRef.current.play();
+        }
+        setIsPlaying(!isPlaying);
+    };
 
     const handleReaction = async (label: string) => {
         if (!user || !firestore) return toast({ title: "Login required" });
@@ -182,15 +203,32 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
+            {!isReady && isActive && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-black">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                </div>
+            )}
+
             <video 
                 ref={videoRef} 
-                className="h-full w-full object-cover cursor-pointer" 
+                className={cn(
+                    "h-full w-full object-cover cursor-pointer transition-opacity duration-500",
+                    isReady ? "opacity-100" : "opacity-0"
+                )} 
                 loop 
                 muted={isMuted} 
                 playsInline 
-                loading="lazy"
-                onClick={() => setIsPlaying(!isPlaying)} 
+                autoPlay={isActive}
+                onClick={togglePlay} 
             />
+
+            {!isPlaying && isReady && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                    <div className="h-20 w-20 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/20">
+                        <Play className="h-10 w-10 fill-current ml-1" />
+                    </div>
+                </div>
+            )}
             
             <div className="absolute bottom-24 left-4 right-16 z-20 space-y-4 pointer-events-none">
                 <motion.div 
@@ -207,7 +245,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <div className="flex flex-col">
                         <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md leading-none">{reel.userName}</p>
                         {reel.isLive && (
-                            <span className="text-[7px] font-black uppercase bg-red-600 text-white px-1 py-0.5 rounded mt-0.5 animate-pulse">Streaming Now</span>
+                            <span className="text-[7px] font-black uppercase bg-red-600 text-white px-1 py-0.5 rounded mt-0.5 animate-pulse">Live</span>
                         )}
                     </div>
                 </motion.div>
@@ -221,7 +259,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             </div>
 
             <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-20">
-                {/* Live Entry Node */}
                 <motion.div whileTap={{ scale: 0.8 }}>
                     <Button 
                         variant="ghost" 

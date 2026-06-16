@@ -14,13 +14,16 @@ const REELS_PER_PAGE = 5;
 // Dynamic import for ReelCard to lazy-load hls.js and heavy UI nodes
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
-  loading: () => <SkeletonLoader count={1} variant="reel" className="h-full w-full p-0" />
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center bg-black">
+        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+    </div>
+  )
 });
 
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
- * Optimized for high-performance with dynamic code splitting and visibility thresholds.
- * Matches EXACT composite index order: status (ASC), createdAt (DESC).
+ * Optimized for high-performance and mobile-first playback.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -45,7 +48,6 @@ export default function ReelsPage() {
 
             const reelsRef = collection(firestore, 'reels');
             
-            // Hardened Query: Matches composite index requirements
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
@@ -72,7 +74,7 @@ export default function ReelsPage() {
             }
             setError(false);
         } catch (err) {
-            console.error("Reels Sync Error (Check Indexes):", err);
+            console.error("Reels Sync Error:", err);
             setError(true);
         } finally {
             setIsLoading(false);
@@ -84,7 +86,6 @@ export default function ReelsPage() {
         fetchReels(true);
     }, [fetchReels]);
 
-    // IntersectionObserver to control playback with 0.8 (80%) threshold
     useEffect(() => {
         if (reels.length === 0) return;
 
@@ -108,23 +109,23 @@ export default function ReelsPage() {
 
     if (error && reels.length === 0) {
         return (
-            <div className="h-[calc(100dvh-4rem)] flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
                 <AlertCircle className="h-16 w-16 text-red-500" />
                 <h2 className="text-2xl font-black italic uppercase tracking-tighter">Sync Interrupted</h2>
-                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost or index deployment pending. Please verify your connection.</p>
+                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost. Reconnecting...</p>
                 <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
             </div>
         );
     }
 
     return (
-        <div className="relative -mt-40 h-[calc(100dvh-4rem)] w-full max-w-lg mx-auto flex flex-col overflow-hidden bg-black shadow-2xl border-x border-white/5 z-0">
-            <div className="absolute top-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
+        <div className="fixed inset-x-0 bottom-0 top-16 bg-black z-0 flex flex-col overflow-hidden shadow-2xl border-x border-white/5">
+            <div className="absolute top-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Direct Stream</span>
             </div>
 
-            <div className="absolute top-24 right-4 z-40">
+            <div className="absolute top-8 right-4 z-40">
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
@@ -133,10 +134,7 @@ export default function ReelsPage() {
             <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full">
                 {isLoading && reels.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-white gap-6">
-                        <div className="relative">
-                            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                            <div className="absolute inset-0 blur-xl bg-primary/20 animate-pulse" />
-                        </div>
+                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
                         <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning Channels</p>
                     </div>
                 ) : reels.length > 0 ? (
@@ -160,7 +158,7 @@ export default function ReelsPage() {
                                     disabled={isFetchingMore}
                                 >
                                     {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                    Sync More Reels
+                                    Load More
                                 </Button>
                             </div>
                         )}

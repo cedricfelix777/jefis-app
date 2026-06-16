@@ -44,16 +44,16 @@ import { cn } from '@/lib/utils';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 /**
- * @fileOverview Strategic Chatrooms Hub.
- * Optimized with 4 categories + Overall tab and near-user popularity sorting.
+ * @fileOverview Simplified Chatrooms Hub.
+ * Uses easy language for the Global Community.
  */
 
 const CATEGORIES = [
-    { id: 'all', label: 'All Hotspots', icon: <Flame className="h-3.5 w-3.5" />, topics: [] },
-    { id: 'arena', label: 'Arena & Civic', icon: <Zap className="h-3.5 w-3.5" />, topics: ["Politics", "Football", "Other Sports"] },
-    { id: 'vibe', label: 'Vibe & Style', icon: <Sparkles className="h-3.5 w-3.5" />, topics: ["Gossips", "Fashion", "Movies", "Songs", "Other Entertainment"] },
-    { id: 'trade', label: 'Logic & Trade', icon: <TrendingUp className="h-3.5 w-3.5" />, topics: ["Technology & Innovation", "Business", "International Affairs"] },
-    { id: 'life', label: 'Life & Path', icon: <Users className="h-3.5 w-3.5" />, topics: ["Relationships", "Aspirational", "Travel & Nature"] }
+    { id: 'all', label: 'All Chats', icon: <Flame className="h-3.5 w-3.5" />, topics: [] },
+    { id: 'arena', label: 'News & Sports', icon: <Zap className="h-3.5 w-3.5" />, topics: ["Politics", "Football", "Other Sports"] },
+    { id: 'vibe', label: 'Fun & Style', icon: <Sparkles className="h-3.5 w-3.5" />, topics: ["Gossips", "Fashion", "Movies", "Songs", "Other Entertainment"] },
+    { id: 'trade', label: 'Business', icon: <TrendingUp className="h-3.5 w-3.5" />, topics: ["Technology & Innovation", "Business", "International Affairs"] },
+    { id: 'life', label: 'Life', icon: <Users className="h-3.5 w-3.5" />, topics: ["Relationships", "Aspirational", "Travel & Nature"] }
 ];
 
 const ALL_TOPICS = [
@@ -87,7 +87,6 @@ export default function ChatroomsHub() {
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!roomsRef) return null;
         
-        // High-Fidelity Sorting: Multi-order for real-time activity
         let q = query(
             roomsRef,
             where('status', '==', 'active'),
@@ -117,7 +116,6 @@ export default function ChatroomsHub() {
         if (!rooms) return [];
         let list = [...rooms];
 
-        // "All" tab enhancement: Prioritize user's area if city is known
         if (selectedCatId === 'all' && userCity) {
             list.sort((a, b) => {
                 const aNear = a.location?.city === userCity;
@@ -169,7 +167,7 @@ export default function ChatroomsHub() {
                 imageUrl,
                 imageCaption: caption,
                 creatorId: user.uid,
-                creatorName: user.displayName || "Anonymous",
+                creatorName: user.displayName || "Member",
                 creatorAvatar: user.photoURL || "",
                 createdAt: serverTimestamp(),
                 expiresAt: Timestamp.fromDate(expiresAt),
@@ -183,7 +181,7 @@ export default function ChatroomsHub() {
 
             const docRef = await addDocumentNonBlocking(roomsRef!, newRoom);
             if (docRef) {
-                toast({ title: "Room Created! 💬", description: "Session active for 72 hours." });
+                toast({ title: "Room Created! 💬", description: "Your chat is ready for 3 days." });
                 setIsCreateOpen(false);
                 setImageFile(null);
                 router.push(`/chatrooms/${docRef.id}`);
@@ -203,27 +201,27 @@ export default function ChatroomsHub() {
                         <MessageSquare className="h-8 w-8" />
                     </div>
                     <div>
-                        <h1 className="text-4xl font-black italic uppercase tracking-tighter text-green-600 leading-none">Chatrooms</h1>
-                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Popular ecosystem hotspots. 72h discussions.</p>
+                        <h1 className="text-4xl font-black italic uppercase tracking-tighter text-green-600 leading-none">Chat Rooms</h1>
+                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Talk with people in the community. Rooms last 3 days.</p>
                     </div>
                 </div>
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                     <DialogTrigger asChild>
                         <Button size="lg" className="rounded-2xl h-14 px-8 font-black uppercase italic shadow-xl bg-green-600 gap-2">
-                            <Plus className="h-5 w-5" /> Start Topic
+                            <Plus className="h-5 w-5" /> Start a Chat
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-md rounded-[2.5rem]">
                         <DialogHeader>
-                            <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Draft Discussion</DialogTitle>
-                            <DialogDescription>Initialize a new 72-hour community topic node in the Jefis Ecosystem.</DialogDescription>
+                            <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">New Chat</DialogTitle>
+                            <DialogDescription>Create a space where people can talk about a topic for 3 days.</DialogDescription>
                         </DialogHeader>
                         <form onSubmit={handleCreateRoom} className="space-y-6 py-4">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Select Topic Node</Label>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Pick a Topic</Label>
                                 <Select name="topic" required>
                                     <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold text-green-600">
-                                        <SelectValue placeholder="Choose a topic..." />
+                                        <SelectValue placeholder="What is it about?" />
                                     </SelectTrigger>
                                     <SelectContent className="rounded-2xl">
                                         {ALL_TOPICS.map(topic => (
@@ -233,15 +231,15 @@ export default function ChatroomsHub() {
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Heading</Label>
-                                <Input name="heading" placeholder="Capture the essence..." required maxLength={100} className="h-12 rounded-xl" />
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Name</Label>
+                                <Input name="heading" placeholder="e.g. Let's talk about football" required maxLength={100} className="h-12 rounded-xl" />
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Description (Optional)</Label>
-                                <Textarea name="description" placeholder="Set the context..." maxLength={300} className="rounded-xl min-h-[100px]" />
+                                <Textarea name="description" placeholder="A bit more about this chat..." maxLength={300} className="rounded-xl min-h-[100px]" />
                             </div>
                             <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Visual (Optional)</Label>
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Photo (Optional)</Label>
                                 <div 
                                     className="aspect-video rounded-2xl border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer"
                                     onClick={() => document.getElementById('room-image-input')?.click()}
@@ -251,7 +249,7 @@ export default function ChatroomsHub() {
                                     ) : (
                                         <>
                                             <ImageIcon className="h-8 w-8 text-muted-foreground mb-1" />
-                                            <span className="text-[10px] font-black uppercase text-muted-foreground">Upload Image</span>
+                                            <span className="text-[10px] font-black uppercase text-muted-foreground">Upload a Photo</span>
                                         </>
                                     )}
                                 </div>
@@ -266,12 +264,12 @@ export default function ChatroomsHub() {
                                     }} 
                                 />
                                 {imageFile && (
-                                    <Input name="caption" placeholder="Image caption..." maxLength={150} className="h-10 rounded-xl" />
+                                    <Input name="caption" placeholder="Say something about the photo..." maxLength={150} className="h-10 rounded-xl" />
                                 )}
                             </div>
                             <DialogFooter className="pt-4 border-t">
                                 <Button type="submit" className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-lg bg-green-600" disabled={isUploading}>
-                                    {isUploading ? <Loader2 className="animate-spin mr-2"/> : "Deploy Room"}
+                                    {isUploading ? <Loader2 className="animate-spin mr-2"/> : "Start Chat Now"}
                                 </Button>
                             </DialogFooter>
                         </form>
@@ -283,7 +281,7 @@ export default function ChatroomsHub() {
                 <div className="relative group">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-green-600 transition-colors" />
                     <Input 
-                        placeholder="Search specific topics or room headings..." 
+                        placeholder="Search for a topic or room name..." 
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
                         className="h-14 pl-12 rounded-[1.8rem] border-none bg-muted/40 shadow-inner font-bold placeholder:italic"
@@ -308,7 +306,7 @@ export default function ChatroomsHub() {
                         {isLoading ? (
                             <div className="py-24 flex flex-col items-center justify-center gap-4">
                                 <Loader2 className="h-10 w-10 animate-spin text-green-600" />
-                                <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Hotspots</p>
+                                <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Loading Chats...</p>
                             </div>
                         ) : filteredRooms.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -320,9 +318,9 @@ export default function ChatroomsHub() {
                             <div className="py-32 text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
                                 <Zap className="h-16 w-16 text-muted-foreground mx-auto opacity-10 animate-pulse" />
                                 <div className="space-y-2">
-                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Coordinate Silent</h3>
-                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">No rooms detected matching your criteria. Start one now!</p>
-                                    <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Initialize Hub <ArrowRight className="ml-1.5 h-3 w-3"/></Button>
+                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Rooms Found</h3>
+                                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">We couldn't find any chats matching your search. Start a new one!</p>
+                                    <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Start a Chat <ArrowRight className="ml-1.5 h-3 w-3"/></Button>
                                 </div>
                             </div>
                         )}
@@ -351,7 +349,7 @@ function RoomCard({ room }: { room: any }) {
                         {room.topic}
                     </div>
                     {room.participantCount > 10 && (
-                        <div className="bg-red-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded animate-pulse">Hot Node</div>
+                        <div className="bg-red-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded animate-pulse">Hot Chat</div>
                     )}
                 </div>
                 <CardTitle className={cn("text-2xl font-black italic uppercase tracking-tighter leading-none line-clamp-2", room.imageUrl ? "text-white drop-shadow-md" : "text-foreground")}>
@@ -359,13 +357,13 @@ function RoomCard({ room }: { room: any }) {
                 </CardTitle>
             </CardHeader>
             <CardContent className={cn("px-8 pb-4 flex-1", room.imageUrl ? "pt-24 mt-4" : "")}>
-                <p className="text-sm text-muted-foreground font-medium line-clamp-3 italic mb-6">"{room.description || 'Global discussion in progress...'}"</p>
+                <p className="text-sm text-muted-foreground font-medium line-clamp-3 italic mb-6">"{room.description || 'Join the talk...'}"</p>
                 
                 <div className="flex flex-col gap-3 pt-4 border-t border-dashed">
                     <div className="flex items-center justify-between">
                          <div className="flex items-center gap-2">
                             <Users className="h-4 w-4 text-green-600" />
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{room.participantCount} Active</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{room.participantCount} People</span>
                          </div>
                          <div className="flex items-center gap-2 text-red-500">
                             <Clock className="h-4 w-4 animate-pulse" />
@@ -377,7 +375,7 @@ function RoomCard({ room }: { room: any }) {
                             {room.creatorName[0]}
                         </div>
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase opacity-30 leading-none">Established By</span>
+                            <span className="text-[10px] font-black uppercase opacity-30 leading-none">Started By</span>
                             <span className="text-xs font-bold flex items-center gap-1">{room.creatorName} <ShieldCheck className="h-3 w-3 text-blue-500"/></span>
                         </div>
                     </div>
@@ -385,7 +383,7 @@ function RoomCard({ room }: { room: any }) {
             </CardContent>
             <CardFooter className="p-8 pt-0">
                 <Button className="w-full h-12 rounded-xl bg-green-600 font-black uppercase italic tracking-widest shadow-lg group-hover:bg-green-700 transition-all" asChild>
-                    <a href={`/chatrooms/${room.id}`}>Enter Discussion</a>
+                    <a href={`/chatrooms/${room.id}`}>Join the Talk</a>
                 </Button>
             </CardFooter>
         </Card>
