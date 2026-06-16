@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -44,7 +45,7 @@ const courierPrime = Courier_Prime({
 
 export const metadata: Metadata = {
   title: 'JEFIS | Digital Lifestyle Ecosystem',
-  description: 'All-in-one platform for commerce, social, gaming, and lifestyle in East Africa',
+  description: 'A high-performance all-in-one platform for commerce, social interaction, tactical gaming, and strategic lifestyle management in East Africa.',
   
   // Manifest link
   manifest: '/manifest.json',
