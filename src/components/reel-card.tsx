@@ -99,6 +99,9 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         setIsReady(false);
 
         if (Hls.isSupported() && (videoSrc?.includes('.m3u8') || reel.hlsUrl)) {
+            // Cleanup previous if exists
+            if (hlsRef.current) hlsRef.current.destroy();
+
             const hls = new Hls({ 
                 autoStartLoad: true, 
                 capLevelToPlayerSize: true,
