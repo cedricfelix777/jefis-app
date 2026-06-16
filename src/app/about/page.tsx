@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ export default function AboutPage() {
         </div>
 
         <p className="text-lg text-foreground/80 mb-6 leading-relaxed">
-          Jefis is your premier Digital Lifestyle Ecosystem. We have evolved beyond a simple marketplace to provide an all-in-one platform for commerce, social interaction, gaming, and daily life management across Africa.
+          Jefis is your premier Digital Lifestyle Ecosystem. We have evolved beyond a simple marketplace to provide an all-in-one platform for commerce, social interaction, gaming, and daily life management for the GLOBAL DIGITAL COMMUNITY.
         </p>
         
         <h2 className="text-3xl font-headline font-bold mt-8 mb-4">Our Mission</h2>

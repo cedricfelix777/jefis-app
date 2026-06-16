@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -174,7 +175,7 @@ export default function HowToUsePage() {
         <div className="bg-muted/30 p-12 rounded-[3.5rem] border-2 border-dashed text-center space-y-8">
             <div className="space-y-2">
                 <h2 className="text-3xl font-black italic uppercase tracking-tighter">Start Exploring</h2>
-                <p className="text-muted-foreground max-w-md mx-auto font-medium">Ready to interact with the East African community or plan your next business move?</p>
+                <p className="text-muted-foreground max-w-md mx-auto font-medium">Ready to interact with the GLOBAL DIGITAL COMMUNITY or plan your next business move?</p>
             </div>
             <div className="flex flex-wrap justify-center gap-4">
                 <Button size="lg" className="rounded-full px-10 h-14 text-lg font-black uppercase italic tracking-tighter" asChild>

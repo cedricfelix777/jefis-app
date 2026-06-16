@@ -45,7 +45,7 @@ const courierPrime = Courier_Prime({
 
 export const metadata: Metadata = {
   title: 'JEFIS | Digital Lifestyle Ecosystem',
-  description: 'A high-performance all-in-one platform for commerce, social interaction, tactical gaming, and strategic lifestyle management in East Africa.',
+  description: 'A high-performance all-in-one platform for commerce, social interaction, tactical gaming, and strategic lifestyle management for the GLOBAL DIGITAL COMMUNITY.',
   
   // Manifest link
   manifest: '/manifest.json',
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
     type: 'website',
     url: 'https://jefis.app',
     title: 'JEFIS - Digital Lifestyle Ecosystem',
-    description: 'Commerce, social, gaming, and lifestyle tools for East Africa',
+    description: 'Commerce, social, gaming, and lifestyle tools for the GLOBAL DIGITAL COMMUNITY',
     images: [
       {
         url: '/og-image.png',
@@ -95,7 +95,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'JEFIS - Digital Lifestyle Ecosystem',
-    description: 'All-in-one platform for East Africa',
+    description: 'All-in-one platform for the GLOBAL DIGITAL COMMUNITY',
     images: ['/og-image.png']
   }
 };
