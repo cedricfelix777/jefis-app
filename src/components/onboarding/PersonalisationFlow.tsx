@@ -6,12 +6,13 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, writeBatch, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   User, 
   Camera, 
@@ -40,11 +41,10 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 /**
  * @fileOverview Personalisation Onboarding Flow for Jefis.
- * Updated to include Professional Identity nodes.
+ * Updated to include Professional Identity nodes and robust error handling.
  */
 
 type Step = 1 | 2 | 3 | 4;
@@ -68,7 +68,7 @@ const PROFESSIONS = [
 ];
 
 export function PersonalisationFlow() {
-  const { user, firestore, storage } = useFirebase();
+  const firebase = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>(1);
@@ -94,36 +94,36 @@ export function PersonalisationFlow() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const personalisationRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return doc(firestore, 'users', user.uid, 'onboarding', 'personalisation');
-  }, [user, firestore]);
+    if (!firebase?.user || !firebase?.firestore) return null;
+    return doc(firebase.firestore, 'users', firebase.user.uid, 'onboarding', 'personalisation');
+  }, [firebase?.user, firebase?.firestore]);
 
   const { data: record, isLoading: isChecking } = useDoc(personalisationRef);
 
   useEffect(() => {
     setIsMounted(true);
-    if (user?.displayName) setDisplayName(user.displayName);
-    if (user?.photoURL) setPhotoURL(user.photoURL);
-  }, [user]);
+    if (firebase?.user?.displayName) setDisplayName(firebase.user.displayName);
+    if (firebase?.user?.photoURL) setPhotoURL(firebase.user.photoURL);
+  }, [firebase?.user]);
 
   if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
     return null;
   }
 
-  if (!isMounted || isChecking || record?.personalisationComplete) {
+  if (!isMounted || isChecking || record?.personalisationComplete || !firebase?.user) {
     return null;
   }
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user || !storage) return;
+    if (!file || !firebase?.user || !firebase?.storage) return;
 
     if (file.size > 5 * 1024 * 1024) {
       toast({ variant: 'destructive', title: "File too large", description: "Avatars are capped at 5MB." });
       return;
     }
 
-    const storageRef = ref(storage, `users/${user.uid}/avatar/profile.jpg`);
+    const storageRef = ref(firebase.storage, `users/${firebase.user.uid}/avatar/profile.jpg`);
     const uploadTask = uploadBytesResumable(storageRef, file);
 
     uploadTask.on('state_changed', 
@@ -156,19 +156,17 @@ export function PersonalisationFlow() {
   };
 
   const handleFinish = async () => {
-    if (!user || !firestore) return;
+    if (!firebase?.user || !firebase?.firestore) return;
     setIsLoading(true);
 
     try {
-      const batch = writeBatch(firestore);
-      const userRef = doc(firestore, 'users', user.uid);
-      const prefsRef = doc(firestore, 'users', user.uid, 'preferences', 'settings');
-      const onboardRef = doc(firestore, 'users', user.uid, 'onboarding', 'personalisation');
+      const batch = writeBatch(firebase.firestore);
+      const userRef = doc(firebase.firestore, 'users', firebase.user.uid);
+      const prefsRef = doc(firebase.firestore, 'users', firebase.user.uid, 'preferences', 'settings');
+      const onboardRef = doc(firebase.firestore, 'users', firebase.user.uid, 'onboarding', 'personalisation');
 
-      // Resolve final profession string
       const finalProfession = profession === 'Other' ? customProfession : profession;
 
-      // 1. Update Main Profile
       batch.update(userRef, {
         displayName,
         photoURL,
@@ -180,7 +178,6 @@ export function PersonalisationFlow() {
         profileSetupAt: serverTimestamp(),
       });
 
-      // 2. Set Preferences Sub-node
       batch.set(prefsRef, {
         interests: selectedInterests,
         notificationMode,
@@ -188,7 +185,6 @@ export function PersonalisationFlow() {
         updatedAt: serverTimestamp(),
       });
 
-      // 3. Mark Personalisation Complete
       batch.set(onboardRef, {
         personalisationComplete: true,
         completedAt: serverTimestamp(),
@@ -204,7 +200,7 @@ export function PersonalisationFlow() {
     }
   };
 
-  const progress = (currentStep / 4) * 100;
+  const progressValue = (currentStep / 4) * 100;
 
   return (
     <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-background p-4 md:p-6 overflow-hidden">
@@ -218,14 +214,14 @@ export function PersonalisationFlow() {
             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Identity Node Configuration</p>
             <p className="text-xs font-bold text-muted-foreground uppercase">Step {currentStep} of 4</p>
           </div>
-          <Progress value={progress} className="h-1.5 bg-muted shadow-inner" />
+          <Progress value={progressValue} className="h-1.5 bg-muted shadow-inner" />
         </div>
 
         <AnimatePresence mode="wait">
           {currentStep === 1 && (
             <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <StepCard title="Identity Setup" description="Configure your public persona in the ecosystem.">
-                <ScrollArea className="max-h-[60vh] pr-4">
+                <ScrollArea className="h-[40vh] pr-4">
                     <div className="space-y-8 py-4">
                         <div className="flex flex-col items-center gap-4">
                             <AvatarSetup url={photoURL} onClick={() => fileInputRef.current?.click()} isUploading={uploadProgress > 0} />
