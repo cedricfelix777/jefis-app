@@ -23,7 +23,7 @@ import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { doc, updateDoc, arrayUnion, increment, setDoc, serverTimestamp } from "firebase/firestore";
-import { useInteractionStore } from "@/lib/store";
+import { useInteractionStore } from "@/interaction-store"; // Corrected store import
 import Hls from 'hls.js';
 import { CommentsPanel } from "./CommentsPanel";
 import { LiveStream } from "./LiveStream";
@@ -52,8 +52,8 @@ interface ReelCardProps {
 }
 
 /**
- * @fileOverview High-Fidelity Reel Node with strict 9:16 container.
- * Implements "Safety First" player and Hydration Guarding.
+ * @fileOverview High-Fidelity Reel Node.
+ * Pillars: Immersive UI (Snap), Resilient Playback (Guards), Hydration Safety.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [mounted, setMounted] = useState(false);
@@ -67,7 +67,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
-    const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
@@ -75,6 +74,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const liked = reel.likedBy?.includes(user?.uid);
 
+    // Pillar 3: Hydration Guarding
     useEffect(() => {
         setMounted(true);
     }, []);
@@ -93,6 +93,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!isActive) viewLoggedRef.current = false;
     }, [isActive, firestore, reel.id]);
 
+    // Pillar 2: Safety First Player (Autoplay Guards)
     const initHls = () => {
         const video = videoRef.current;
         if (!video || !isActive) return;
@@ -102,12 +103,14 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
         const playVideo = async () => {
             try {
+                // Autoplay Guard: try/catch block
                 await video.play();
                 setIsPlaying(true);
-                setIsReelPlaying(true);
                 setIsReady(true);
             } catch (e) {
-                console.warn("Safety First Player: Autoplay blocked.", e);
+                console.warn("Safety First Player: Autoplay blocked by browser policy.", e);
+                setIsPlaying(false);
+                setIsReady(true); // Still ready, just paused
             }
         };
 
@@ -192,7 +195,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
-            {/* Strict 9:16 Aspect Container */}
+            {/* Target Aspect Ratio Pillar: Strict 9:16 aspect-[9/16] */}
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 overflow-hidden">
                 {!isReady && isActive && (
                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-black">
@@ -200,6 +203,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
 
+                {/* Handling Mismatches: object-cover used for 1080x1920 mobile viewing experience */}
                 <video 
                     ref={videoRef} 
                     className={cn(
@@ -221,8 +225,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
                 
-                {/* Engagement Overlay: Bottom Content */}
-                <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+                {/* Engagement Overlay: Bottom Content with Safe Areas */}
+                <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
                     <motion.div 
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: isActive ? 1 : 0, x: isActive ? 0 : -20 }}
@@ -250,7 +254,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </motion.p>
                 </div>
 
-                {/* Engagement Overlay: Right-Hand Action Bar */}
+                {/* Engagement Overlay: Right-Hand Action Bar with Safe Areas */}
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-30 pb-[env(safe-area-inset-bottom)]">
                     <motion.div whileTap={{ scale: 0.8 }}>
                         <Button 
@@ -291,23 +295,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-
-                    <motion.div whileTap={{ scale: 0.8 }}>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">
-                                    <Gauge className="h-6 w-6" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent side="left" className="rounded-2xl bg-black/80 backdrop-blur-md text-white border-white/10">
-                                {SPEEDS.map(s => (
-                                    <DropdownMenuItem key={s} onClick={() => setPlaybackSpeed(s)} className="text-xs font-black uppercase justify-center hover:bg-white/10">
-                                        {s}x
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </motion.div>
 
                     <motion.div whileTap={{ scale: 0.8 }} className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => setIsCommentsOpen(true)}>
                         <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">

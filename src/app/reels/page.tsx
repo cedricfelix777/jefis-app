@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 
 const REELS_PER_PAGE = 5;
 
-// Dynamic import for ReelCard to lazy-load hls.js and heavy UI nodes
+// Dynamic import for ReelCard to lazy-load hls.js and heavy UI nodes, ensuring hydration safety
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
   loading: () => (
@@ -21,8 +21,8 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 });
 
 /**
- * @fileOverview Production-Ready Immersive Reels Feed.
- * Optimized with Vertical Snap-Scrolling (snap-type: y mandatory).
+ * @fileOverview High-Fidelity Immersive Reels Feed.
+ * Implements Pillar 1: Immersive UI via Vertical Snap-Scrolling (snap-type: y mandatory).
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -39,6 +39,7 @@ export default function ReelsPage() {
     
     const containerRef = useRef<HTMLDivElement>(null);
 
+    // Pillar 3: Hydration Guarding
     useEffect(() => {
         setMounted(true);
     }, []);
@@ -90,6 +91,7 @@ export default function ReelsPage() {
         if (mounted) fetchReels(true);
     }, [mounted, fetchReels]);
 
+    // Intersection Observer for Active Reel Tracking (Pillar 2 dependency)
     useEffect(() => {
         if (reels.length === 0) return;
 
@@ -111,7 +113,7 @@ export default function ReelsPage() {
         return () => observer.disconnect();
     }, [reels]);
 
-    if (!mounted) return null; // Hydration Guard
+    if (!mounted) return null; 
 
     if (error && reels.length === 0) {
         return (
