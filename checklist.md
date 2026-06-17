@@ -19,6 +19,32 @@ Before going live:
 
 ---
 
+## 🚨 NUCLEAR RESET (CLEAR CACHE & RELOAD)
+
+If the app shows "ReferenceError" or outdated UI nodes, execute this in the Browser Console (F12):
+
+```javascript
+// Step 1: Nuclear Storage Purge
+localStorage.clear();
+sessionStorage.clear();
+indexedDB.databases().then(dbs => {
+  dbs.forEach(db => {
+    indexedDB.deleteDatabase(db.name);
+    console.log('✓ Deleted', db.name);
+  });
+});
+
+// Step 2: Clear Cookies
+document.cookie.split(";").forEach((c) => {
+  document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+});
+
+// Step 3: Hard Reload
+window.location.reload(true);
+```
+
+---
+
 ## JEFIS PRODUCTION & SECURITY CHECKLIST
 
 ### 🔐 AUTHENTICATION & IDENTITY
@@ -66,68 +92,13 @@ Before going live:
   - Verify file existence: `ls -la public/manifest.json`
   - Ensure `next.config.ts` contains the correct headers for `/manifest.json`.
 
-**Problem: Favicon shows old cached version**
-- **Solution**:
-  - Force a hard refresh: `Ctrl+Shift+R` (Windows/Linux) or `Cmd+Shift+R` (macOS).
-  - Clear browser storage in DevTools: `F12` → `Application` → `Clear storage`.
-
 **Problem: Persistent local data corruption / Cache issues**
 
-- **Solution 1: Close all tabs & Clear IndexedDB (RECOMMENDED)**:
-  1. **Close ALL** browser tabs with your app.
-  2. Open a **NEW** tab and open Browser Console (F12).
-  3. Paste and run:
-    ```javascript
-    // Clear everything
-    indexedDB.databases().then(dbs => {
-      dbs.forEach(db => {
-        indexedDB.deleteDatabase(db.name);
-        console.log('✓ Deleted', db.name);
-      });
-    });
-    ```
+- **Solution 1: Use Admin Maintenance Page**: 
+  - Navigate to `/admin/maintenance` and trigger the **Nuclear Cache Purge**.
 
-- **Solution 2: Reinitialize Firestore (COMPLETE RESET)**:
-  - Paste in Browser Console (F12):
-    ```javascript
-    (async () => {
-      try {
-        // Step 1: Terminate
-        await firebase.firestore().terminate();
-        console.log('Step 1: Terminated ✓');
-        
-        // Step 2: Clear persistence
-        await firebase.firestore().clearPersistence();
-        console.log('Step 2: Persistence cleared ✓');
-        
-        // Step 3: Enable fresh persistence
-        firebase.firestore().enablePersistence().catch(() => {});
-        console.log('Step 3: Fresh persistence enabled ✓');
-        
-        console.log('FIRESTORE RESET COMPLETE - Refresh page now');
-      } catch(e) {
-        console.error('Error:', e.message);
-      }
-    })();
-    ```
-
-- **Solution 3: Force Clear Browser Storage (The Nuclear Option)**:
-  - Paste in Browser Console (F12):
-    ```javascript
-    // Clear all storage
-    localStorage.clear();
-    sessionStorage.clear();
-    console.log('Local storage cleared');
-
-    // Delete all IndexedDB
-    const deleteAllDatabases = async () => {
-      const dbs = await indexedDB.databases();
-      dbs.forEach(db => indexedDB.deleteDatabase(db.name));
-      console.log('All databases deleted');
-    };
-
-    deleteAllDatabases();
-    ```
+- **Solution 2: Force Clear Browser Storage (The Console Method)**:
+  - Paste the code in the **Nuclear Reset** section above into your F12 Console.
 
 **Problem: Sync delays or "code=unavailable" due to multiple tabs**
 
@@ -136,44 +107,7 @@ Before going live:
     ```javascript
     // Check if multiple instances are running
     console.log('Active Firestore instances:', firebase.firestore()._getCollectionCache().size);
-    console.log('Checking for competing operations...');
-
-    // If you see a large number, close other tabs/windows
     window.alert('Close other tabs with the same app open!');
-    ```
-
-**Problem: Network Connectivity or Latency Issues**
-
-- **Solution: Check Network Signal path**:
-  - Paste in Browser Console (F12):
-    ```javascript
-    // Check Firestore network status
-    firebase.firestore().enableNetwork().then(() => {
-      console.log('✓ Firestore network enabled');
-    }).catch(err => {
-      console.error('✗ Network error:', err.message);
-    });
-
-    // Wait 5 seconds then cycle network
-    firebase.firestore().disableNetwork().then(() => {
-      console.log('✓ Network disabled');
-      setTimeout(() => {
-        firebase.firestore().enableNetwork();
-        console.log('✓ Network re-enabled');
-      }, 5000);
-    });
-    ```
-
-**Problem: iOS app doesn't show proper icon**
-- **Solution**:
-  - Verify `public/apple-touch-icon.png` exists and is `180x180`.
-  - Remove the app from home screen and re-add via Safari Share menu.
-
-**Problem: CORS error on manifest.json**
-- **Solution**:
-  - Confirm `next.config.ts` includes the following header for the manifest source:
-    ```json
-    { key: 'Access-Control-Allow-Origin', value: '*' }
     ```
 
 ---
@@ -185,16 +119,13 @@ Before going live:
 2. Visit `https://your-app.com`
 3. Tap **Share** (bottom center/right)
 4. Scroll and tap **"Add to Home Screen"**
-5. Edit name if desired
-6. Tap **"Add"**
-7. JEFIS is now on your home screen!
+5. JEFIS is now on your home screen!
 
 **For Android Users:**
 1. Open **Chrome**
 2. Visit `https://your-app.com`
 3. Look for the **"Install"** prompt at the bottom (or tap menu ⋮ → Install App)
-4. Tap **"Install"**
-5. JEFIS is now on your home screen!
+4. JEFIS is now on your home screen!
 
 ---
 *Note: This checklist is dynamic. Items marked [x] have been implemented in the current codebase.*

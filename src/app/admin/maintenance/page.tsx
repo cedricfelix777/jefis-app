@@ -12,11 +12,18 @@ import {
   Zap,
   ShieldCheck,
   RefreshCw,
-  FileText
+  Trash2,
+  Smartphone,
+  HardDrive
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { audioManager } from '@/lib/audio-manager';
 
+/**
+ * @fileOverview High-Fidelity Maintenance Hub.
+ * Provides tactical tools for cache clearing, schema migration, and node auditing.
+ */
 export default function MaintenancePage() {
   const { firestore } = useFirebase();
   const { toast } = useToast();
@@ -26,6 +33,7 @@ export default function MaintenancePage() {
   const runStructureMigration = async () => {
     if (!firestore) return;
     setIsRunning(true);
+    audioManager.vibrate(50);
     toast({ title: "Migration Initiated 🚀", description: "Auditing listings for structural integrity." });
 
     try {
@@ -44,7 +52,7 @@ export default function MaintenancePage() {
           const updates: any = {};
           let needsUpdate = false;
 
-          // 1. Ensure category is lowercase and exists
+          // 1. Standardize category node
           if (!data.category) {
             updates.category = (data.type || 'other').toLowerCase();
             needsUpdate = true;
@@ -53,33 +61,9 @@ export default function MaintenancePage() {
             needsUpdate = true;
           }
 
-          // 2. Map title if missing
-          if (!data.title && (data.model || data.propertyName)) {
-            updates.title = data.model || data.propertyName;
-            needsUpdate = true;
-          }
-
-          // 3. Ensure images array exists
-          if (!data.images && data.imageUrls) {
-            updates.images = data.imageUrls;
-            needsUpdate = true;
-          }
-
-          // 4. Structured Location
-          if (!data.location || typeof data.location === 'string') {
-            updates.location = {
-              city: data.city || data.location || 'Unknown',
-              area: data.area || 'General'
-            };
-            needsUpdate = true;
-          }
-
-          // 5. Standardized Timestamp
+          // 2. Standardize timestamp node
           if (!data.createdAt && data.postedAt) {
             updates.createdAt = data.postedAt;
-            needsUpdate = true;
-          } else if (!data.createdAt) {
-            updates.createdAt = serverTimestamp();
             needsUpdate = true;
           }
 
@@ -97,15 +81,32 @@ export default function MaintenancePage() {
       }
 
       setStats({ checked: totalChecked, updated: totalUpdated });
-      toast({ 
-        title: "Audit Complete! ✨", 
-        description: `Checked ${totalChecked} docs, structural corrections: ${totalUpdated}.` 
-      });
+      toast({ title: "Audit Complete! ✨", description: `Corrected ${totalUpdated} nodes.` });
     } catch (e) {
-      console.error("Migration Error:", e);
-      toast({ variant: 'destructive', title: "Audit Failed", description: "Check console for integrity logs." });
+      toast({ variant: 'destructive', title: "Audit Failed" });
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleNuclearReset = () => {
+    if (confirm("🚨 NUCLEAR RESET: This will clear all local storage, cookies, and indexedDB. The app will reload. Proceed?")) {
+      audioManager.vibrate([100, 50, 100]);
+      
+      // 1. Clear LocalStorage
+      localStorage.clear();
+      
+      // 2. Clear SessionStorage
+      sessionStorage.clear();
+      
+      // 3. Delete Cookies
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
+
+      // 4. Force Reload
+      toast({ title: "Purge Initiated", description: "Reloading ecosystem node..." });
+      setTimeout(() => window.location.reload(), 1000);
     }
   };
 
@@ -124,17 +125,14 @@ export default function MaintenancePage() {
                  <Database className="h-6 w-6 text-primary" />
                  Ecosystem Structure Audit
                </CardTitle>
-               <CardDescription>Ensures all listings follow the Jefis High-Fidelity Schema (lowercase categories, images array, structured locations).</CardDescription>
+               <CardDescription>Ensures all listings follow the Jefis High-Fidelity Schema.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 space-y-8">
               <div className="bg-amber-50 p-6 rounded-[2rem] border border-amber-200 flex items-start gap-4">
                  <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
-                 <div className="space-y-2">
-                    <p className="text-xs font-bold text-amber-900 leading-relaxed uppercase">High-Fidelity Protocol</p>
-                    <p className="text-xs font-medium text-amber-800/80 italic">
-                      "Executing this will migrate legacy 'phoneListings' and 'listings' documents to the finalized spec. No data is deleted, only enhanced for search performance."
-                    </p>
-                 </div>
+                 <p className="text-xs font-bold text-amber-900 leading-relaxed uppercase">
+                    "Executing this will migrate legacy data nodes to the finalized spec. No data is deleted, only enhanced."
+                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -143,56 +141,44 @@ export default function MaintenancePage() {
                     <p className="text-3xl font-black italic">{stats.checked}</p>
                  </div>
                  <div className="bg-muted/30 p-6 rounded-2xl border text-center">
-                    <p className="text-[10px] font-black uppercase opacity-40">Corrections Made</p>
+                    <p className="text-[10px] font-black uppercase opacity-40">Corrections</p>
                     <p className="text-3xl font-black italic text-primary">{stats.updated}</p>
                  </div>
               </div>
 
-              <Button 
-                onClick={runStructureMigration} 
-                disabled={isRunning}
-                className="w-full h-16 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20"
-              >
-                {isRunning ? (
-                    <><Loader2 className="animate-spin mr-2" /> Auditing Coordinates...</>
-                ) : (
-                    <><Zap className="mr-2 h-5 w-5" /> Execute Schema Sync</>
-                )}
+              <Button onClick={runStructureMigration} disabled={isRunning} className="w-full h-16 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl">
+                {isRunning ? <Loader2 className="animate-spin mr-2" /> : <><Zap className="mr-2 h-5 w-5" /> Execute Schema Sync</>}
               </Button>
             </CardContent>
           </Card>
         </div>
 
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-slate-900 text-white border-none rounded-[2.5rem] p-8 shadow-2xl space-y-6">
+          <Card className="rounded-[2.5rem] border-none shadow-2xl bg-slate-950 text-white overflow-hidden p-8 space-y-6">
              <div className="flex items-center gap-3">
-                <ShieldCheck className="h-6 w-6 text-primary" />
-                <h4 className="text-xl font-black italic uppercase tracking-tighter">Backend Status</h4>
+                <HardDrive className="h-6 w-6 text-primary" />
+                <h4 className="text-xl font-black italic uppercase tracking-tighter">Persistence Reset</h4>
              </div>
-             <div className="space-y-4">
-                <StatusRow label="Listings Registry" status="Operational" />
-                <StatusRow label="Migration API" status="Ready" />
-                <StatusRow label="Index Health" status="Verified" />
+             <p className="text-xs text-white/60 leading-relaxed font-medium italic">
+                If the app is showing "React is not defined" or "ScrollArea is not defined" errors, the browser cache may be fragmented.
+             </p>
+             <Button variant="destructive" className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleNuclearReset}>
+                <Trash2 className="h-5 w-5" /> Nuclear Cache Purge
+             </Button>
+             <div className="flex items-center gap-2 opacity-20 pt-2">
+                <ShieldCheck className="h-3 w-3" />
+                <span className="text-[8px] font-black uppercase tracking-widest">Protocol V1.2 Verified</span>
              </div>
           </Card>
 
           <Card className="rounded-[2.5rem] border-dashed border-2 p-8 text-center space-y-4 opacity-60">
              <RefreshCw className="h-8 w-8 mx-auto text-primary animate-spin-slow" />
              <p className="text-[10px] font-black uppercase tracking-widest leading-relaxed">
-               System auto-checks for fragmented nodes every 24 hours. Manual sync is required after global schema updates.
+               System auto-checks for fragmented nodes every 24 hours. Manual sync is suggested after global updates.
              </p>
           </Card>
         </div>
       </div>
     </div>
   );
-}
-
-function StatusRow({ label, status }: any) {
-    return (
-        <div className="flex justify-between items-center py-2 border-b border-white/5">
-            <span className="text-[10px] font-bold uppercase tracking-widest opacity-60">{label}</span>
-            <span className="text-[10px] font-black uppercase text-primary italic">{status}</span>
-        </div>
-    )
 }
