@@ -45,7 +45,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 /**
  * @fileOverview Simplified Chatrooms Hub.
- * Uses easy language for the Global Community.
+ * Uses very simple language for the Global Community.
  */
 
 const CATEGORIES = [

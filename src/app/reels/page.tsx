@@ -61,6 +61,7 @@ export default function ReelsPage() {
                 reelsRef,
                 where('status', '==', 'ready'),
                 orderBy('createdAt', 'desc'),
+                orderBy('__name__', 'desc'), // Explicit name ordering to match composite index
                 limit(REELS_PER_PAGE)
             );
 
