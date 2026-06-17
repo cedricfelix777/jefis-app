@@ -119,7 +119,26 @@
         display: none;
     }
 
-    /* Landscape Navigation Flip Protocol - Corrected Escaping */
+    /* Vertical Snap Scrolling Node */
+    .snap-y {
+        scroll-snap-type: y mandatory;
+    }
+    .snap-start {
+        scroll-snap-align: start;
+    }
+    .snap-always {
+        scroll-snap-stop: always;
+    }
+
+    /* Safe Area Protocol */
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .pt-safe {
+        padding-top: env(safe-area-inset-top);
+    }
+
+    /* Landscape Navigation Flip Protocol */
     @media (max-height: 500px) {
         .fixed.top-0.z-\[120\] {
             display: none !important;

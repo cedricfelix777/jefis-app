@@ -7,7 +7,6 @@ import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "l
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { SkeletonLoader } from "@/components/SkeletonLoader";
 
 const REELS_PER_PAGE = 5;
 
@@ -23,7 +22,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview Production-Ready Immersive Reels Feed.
- * Optimized for high-performance and mobile-first playback.
+ * Optimized with Vertical Snap-Scrolling (snap-type: y mandatory).
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -36,8 +35,13 @@ export default function ReelsPage() {
     const [hasMore, setHasMore] = useState(true);
     const [activeReelId, setActiveReelId] = useState<string | null>(null);
     const [error, setError] = useState(false);
+    const [mounted, setMounted] = useState(false);
     
     const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
         if (!firestore) return;
@@ -83,8 +87,8 @@ export default function ReelsPage() {
     }, [firestore, lastVisible]);
 
     useEffect(() => {
-        fetchReels(true);
-    }, [fetchReels]);
+        if (mounted) fetchReels(true);
+    }, [mounted, fetchReels]);
 
     useEffect(() => {
         if (reels.length === 0) return;
@@ -107,6 +111,8 @@ export default function ReelsPage() {
         return () => observer.disconnect();
     }, [reels]);
 
+    if (!mounted) return null; // Hydration Guard
+
     if (error && reels.length === 0) {
         return (
             <div className="fixed inset-0 z-50 flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
@@ -119,7 +125,7 @@ export default function ReelsPage() {
     }
 
     return (
-        <div className="fixed inset-x-0 bottom-0 top-16 bg-black z-0 flex flex-col overflow-hidden shadow-2xl border-x border-white/5">
+        <div className="fixed inset-x-0 bottom-0 top-16 bg-black z-0 flex flex-col overflow-hidden">
             <div className="absolute top-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Direct Stream</span>
@@ -171,16 +177,6 @@ export default function ReelsPage() {
                     </div>
                 )}
             </div>
-
-            <style jsx global>{`
-                .scrollbar-hide::-webkit-scrollbar {
-                    display: none;
-                }
-                .scrollbar-hide {
-                    -ms-overflow-style: none;
-                    scrollbar-width: none;
-                }
-            `}</style>
         </div>
     );
 }
