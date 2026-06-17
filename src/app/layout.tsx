@@ -44,6 +44,7 @@ const courierPrime = Courier_Prime({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://jefis.app'),
   title: 'JEFIS | Digital Lifestyle Ecosystem',
   description: 'A high-performance all-in-one platform for commerce, social interaction, tactical gaming, and strategic lifestyle management for the GLOBAL DIGITAL COMMUNITY.',
   

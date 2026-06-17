@@ -19,7 +19,6 @@ import { logFirebaseInfo } from './version';
  * Initialized with environment variables and memoryLocalCache for high-performance sync.
  */
 
-// Firebase Config derived from Environment Nodes
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -30,33 +29,24 @@ const firebaseConfig = {
   databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
 };
 
-// Initialize Firebase Node
-let app: FirebaseApp;
-if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
-}
+// Initialize Firebase App
+const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize Firestore with Memory Caching Protocol
+// Initialize Firestore with High-Fidelity Caching
+// We use a singleton check to prevent "already initialized" errors in Next.js dev mode
 let db: Firestore;
 try {
-  db = getFirestore(app);
-  
-  // Enable memory caching (lighter than IndexedDB for high-speed retrieval)
-  initializeFirestore(app, {
+  // Attempt to initialize with custom cache options
+  db = initializeFirestore(app, {
     localCache: memoryLocalCache()
-  }).catch(() => {
-    // Fallback if cache already initialized by another node
-    db = getFirestore(app);
   });
-  
-  // Set log level to error for production-grade stability
-  setLogLevel('error'); 
-} catch (error) {
-  console.warn('Firestore initialization fallback triggered:', error);
+} catch (e: any) {
+  // If already initialized (common in hot-reloads), retrieve existing instance
   db = getFirestore(app);
 }
+
+// Set global log level
+setLogLevel('error');
 
 // Get Ecosystem Services
 const auth: Auth = getAuth(app);
@@ -66,9 +56,6 @@ const database: Database = getDatabase(app);
 // Log ecosystem metadata
 logFirebaseInfo();
 
-/**
- * High-fidelity initialization wrapper for the Jefis Client Provider.
- */
 export function initializeFirebase() {
   return {
     firebaseApp: app,
@@ -83,7 +70,7 @@ export {
   app,
   auth,
   db,
-  db as firestore, // Alias for architectural compatibility
+  db as firestore,
   storage,
   database,
   SDK_VERSION
@@ -97,7 +84,6 @@ export type {
   Database
 };
 
-// Re-export Jefis Ecosystem hooks and utilities
 export * from './provider';
 export * from './client-provider';
 export * from './firestore/use-collection';
