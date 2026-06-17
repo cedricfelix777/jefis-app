@@ -4,13 +4,10 @@ import { Bell } from 'lucide-react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { Button } from './ui/button';
 import { collection, query, where } from 'firebase/firestore';
-import Link from 'link'; // Note: corrected from 'link' to 'next/link' in thought but actually I should use standard next/link import
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-
-// Standard import for Next.js 15
-import NextLink from 'next/link';
+import Link from 'next/link';
 
 /**
  * @fileOverview Refined Notification Bell.
@@ -34,7 +31,7 @@ export function NotificationBell() {
     const unreadCount = unreadNotifs?.length || 0;
 
     return (
-        <NextLink href="/notifications" className="block group">
+        <Link href="/notifications" className="block group">
             <Button 
                 id="notification-bell-trigger" 
                 variant="ghost" 
@@ -60,6 +57,6 @@ export function NotificationBell() {
                 </AnimatePresence>
                 <span className="sr-only">Ecosystem Activity Center</span>
             </Button>
-        </NextLink>
+        </Link>
     );
 }

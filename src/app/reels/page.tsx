@@ -39,7 +39,6 @@ export default function ReelsPage() {
     
     const containerRef = useRef<HTMLDivElement>(null);
 
-    // Pillar 3: Hydration Guarding
     useEffect(() => {
         setMounted(true);
     }, []);
@@ -91,7 +90,6 @@ export default function ReelsPage() {
         if (mounted) fetchReels(true);
     }, [mounted, fetchReels]);
 
-    // Intersection Observer for Active Reel Tracking (Pillar 2 dependency)
     useEffect(() => {
         if (reels.length === 0) return;
 
@@ -127,7 +125,7 @@ export default function ReelsPage() {
     }
 
     return (
-        <div className="fixed inset-x-0 bottom-0 top-16 bg-black z-0 flex flex-col overflow-hidden">
+        <div className="fixed inset-x-0 bottom-16 top-16 bg-black z-0 flex flex-col overflow-hidden">
             <div className="absolute top-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Direct Stream</span>
@@ -149,7 +147,7 @@ export default function ReelsPage() {
                     <>
                         {reels.map((reel, idx) => (
                             <div 
-                                key={`reel-${reel.id}-${idx}`} 
+                                key={`reel-${reel.id}`} 
                                 data-reel-id={reel.id}
                                 className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black"
                             >

@@ -23,7 +23,6 @@ import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { doc, updateDoc, arrayUnion, increment, setDoc, serverTimestamp } from "firebase/firestore";
-import { useInteractionStore } from "@/interaction-store"; // Corrected store import
 import Hls from 'hls.js';
 import { CommentsPanel } from "./CommentsPanel";
 import { LiveStream } from "./LiveStream";
@@ -43,8 +42,6 @@ const REACTION_EMOJIS = [
     { emoji: "😢", label: "sad" },
     { emoji: "🔥", label: "fire" }
 ];
-
-const SPEEDS = [0.5, 1, 1.5, 2];
 
 interface ReelCardProps {
     reel: any;
@@ -74,12 +71,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const liked = reel.likedBy?.includes(user?.uid);
 
-    // Pillar 3: Hydration Guarding
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    // 1. View Logging Logic (3s Threshold)
     useEffect(() => {
         if (isActive && !viewLoggedRef.current && firestore) {
             const timer = setTimeout(() => {
@@ -93,7 +88,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         if (!isActive) viewLoggedRef.current = false;
     }, [isActive, firestore, reel.id]);
 
-    // Pillar 2: Safety First Player (Autoplay Guards)
     const initHls = () => {
         const video = videoRef.current;
         if (!video || !isActive) return;
@@ -103,14 +97,13 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
         const playVideo = async () => {
             try {
-                // Autoplay Guard: try/catch block
                 await video.play();
                 setIsPlaying(true);
                 setIsReady(true);
             } catch (e) {
-                console.warn("Safety First Player: Autoplay blocked by browser policy.", e);
+                console.warn("Safety First Player: Autoplay blocked.", e);
                 setIsPlaying(false);
-                setIsReady(true); // Still ready, just paused
+                setIsReady(true);
             }
         };
 
@@ -195,7 +188,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
-            {/* Target Aspect Ratio Pillar: Strict 9:16 aspect-[9/16] */}
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 overflow-hidden">
                 {!isReady && isActive && (
                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-black">
@@ -203,7 +195,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
 
-                {/* Handling Mismatches: object-cover used for 1080x1920 mobile viewing experience */}
                 <video 
                     ref={videoRef} 
                     className={cn(
@@ -225,7 +216,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
                 
-                {/* Engagement Overlay: Bottom Content with Safe Areas */}
                 <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
                     <motion.div 
                         initial={{ opacity: 0, x: -20 }}
@@ -254,7 +244,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </motion.p>
                 </div>
 
-                {/* Engagement Overlay: Right-Hand Action Bar with Safe Areas */}
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-30 pb-[env(safe-area-inset-bottom)]">
                     <motion.div whileTap={{ scale: 0.8 }}>
                         <Button 
@@ -272,7 +261,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             <motion.div whileTap={{ scale: 0.8 }} className="flex flex-col items-center gap-1 cursor-pointer">
                                 <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", liked && "text-red-500")}>
                                     <motion.div
-                                        animate={{ scale: liked ? [1, 1.4, 1] : 1 }}
+                                        animate={{ scale: liked ? [1, 1.3, 1] : 1 }}
                                         transition={{ type: "spring", stiffness: 500 }}
                                     >
                                         <Heart className={cn("h-6 w-6", liked && "fill-current")} />
