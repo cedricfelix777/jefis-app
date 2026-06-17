@@ -47,11 +47,16 @@ export default function ReelsPage() {
         if (!firestore) return;
         
         try {
-            if (isInitial) setIsLoading(true);
-            else setIsFetchingMore(true);
+            if (isInitial) {
+                setIsLoading(true);
+                setLastVisible(null);
+            } else {
+                setIsFetchingMore(true);
+            }
 
             const reelsRef = collection(firestore, 'reels');
             
+            // Re-sync query to match exact composite index requirement
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
