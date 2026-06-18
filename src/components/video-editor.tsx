@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Video as VideoIcon, Upload, Loader2, Trash2, Zap, Smartphone, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MediaCapture } from './media-capture';
+import { audioManager } from '@/lib/audio-manager';
 
 interface VideoEditorProps {
   onSave: (url: string, filter: string) => void;
@@ -30,6 +31,7 @@ const FILTER_STYLES: Record<string, string> = {
  * @fileOverview High-Fidelity Video Studio Node.
  * Replaces complex SDKs with native CSS filters for instant browser performance.
  * Mimics Instagram/TikTok creative logic.
+ * Features a subtle software visual boost for the live preview.
  */
 export function VideoEditor({ onSave, userId, className }: VideoEditorProps) {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function VideoEditor({ onSave, userId, className }: VideoEditorProps) {
                     controls
                     autoPlay
                     loop
-                    className={cn("w-full h-full object-cover transition-all duration-700 ease-out", FILTER_STYLES[filter])}
+                    className={cn("w-full h-full object-cover transition-all duration-700 ease-out jefis-camera-preview", FILTER_STYLES[filter])}
                 />
                 
                 {/* Visual Feedback Overlays */}

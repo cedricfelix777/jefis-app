@@ -28,6 +28,7 @@ interface CameraCaptureProps {
  * @fileOverview High-fidelity Camera Node for Jefis Ecosystem.
  * Optimized for mobile with torch control, countdown, and pinch-to-zoom.
  * Hardened with advanced hardware constraints (AF/AE) for the GLOBAL DIGITAL COMMUNITY.
+ * Features a subtle software visual boost for poor camera hardware.
  */
 const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose }) => {
   const [numberOfCameras, setNumberOfCameras] = useState(0);
@@ -231,18 +232,20 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
         onTouchEnd={handleTouchEnd}
     >
       <div className="relative flex-1 bg-black">
-        <Camera
-          ref={cameraRef}
-          numberOfCamerasCallback={setNumberOfCameras}
-          facingMode={facingMode}
-          aspectRatio="cover"
-          errorMessages={{
-            noCameraAccessible: 'No camera hardware detected.',
-            permissionDenied: 'Identity Protocol: Camera access denied.',
-            switchCamera: 'Failed to toggle between camera nodes.',
-            canvas: 'Visual render system failed.',
-          }}
-        />
+        <div className="h-full w-full jefis-camera-preview">
+          <Camera
+            ref={cameraRef}
+            numberOfCamerasCallback={setNumberOfCameras}
+            facingMode={facingMode}
+            aspectRatio="cover"
+            errorMessages={{
+              noCameraAccessible: 'No camera hardware detected.',
+              permissionDenied: 'Identity Protocol: Camera access denied.',
+              switchCamera: 'Failed to toggle between camera nodes.',
+              canvas: 'Visual render system failed.',
+            }}
+          />
+        </div>
 
         {isInitializing && (
              <div className="absolute inset-0 bg-black z-50 flex flex-col items-center justify-center gap-4">

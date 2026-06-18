@@ -17,6 +17,7 @@ interface QRScannerProps {
  * @fileOverview High-fidelity QR Scanner Node for Jefis.
  * Features live detection, gallery fallback, and hardware torch control.
  * Hardened with continuous focus and exposure constraints for the GLOBAL DIGITAL COMMUNITY.
+ * Features a subtle software visual boost for poor camera hardware.
  */
 export function QRScanner({ onResult, onClose }: QRScannerProps) {
     const [isScanning, setIsScanning] = useState(false);
@@ -147,7 +148,7 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                 </header>
 
                 <div className="flex-1 relative flex items-center justify-center bg-black">
-                    <div id="qr-reader-viewport" className="w-full h-full" />
+                    <div id="qr-reader-viewport" className="w-full h-full jefis-camera-preview" />
                     
                     {isLoading && (
                         <div className="absolute inset-0 z-40 bg-black flex flex-col items-center justify-center gap-4">
