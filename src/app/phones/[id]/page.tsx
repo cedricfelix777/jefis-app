@@ -13,6 +13,7 @@ import {
   addDocumentNonBlocking
 } from "@/firebase";
 import { products, type Comment as CommentType } from "@/lib/data";
+import { events } from "@/lib/events-data";
 import { collection, serverTimestamp, query, orderBy, doc, updateDoc, increment, setDoc, deleteDoc } from "firebase/firestore";
 import { 
   MapPin, 
@@ -26,7 +27,9 @@ import {
   Loader2, 
   Zap, 
   UserCheck,
-  CheckCircle2
+  CheckCircle2,
+  Calendar,
+  Ticket
 } from "lucide-react";
 import { SafeImage as Image } from "@/components/SafeImage";
 import { notFound, useRouter } from "next/navigation";
@@ -45,16 +48,54 @@ import { audioManager } from '@/lib/audio-manager';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 
+/**
+ * @fileOverview Unified Listing Detail Page.
+ * Normalizes both physical products and virtual event nodes for high-fidelity rendering.
+ */
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = React.use(params);
   const router = useRouter();
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
 
-  // 1. Fetch Product Node
-  const productDocRef = useMemoFirebase(() => (firestore && id ? doc(firestore, 'listings', id) : null), [firestore, id]);
+  // 1. Fetch Product Node (Firestore or Mocks)
+  const productDocRef = useMemoFirebase(() => (firestore && id && !id.startsWith('evt-') ? doc(firestore, 'listings', id) : null), [firestore, id]);
   const { data: dbProduct, isLoading: isProductLoading } = useDoc<any>(productDocRef);
-  const product = useMemo(() => dbProduct || products.find(p => p.id === id), [dbProduct, id]);
+  
+  const product = useMemo(() => {
+      if (dbProduct) return dbProduct;
+      const mockProduct = products.find(p => p.id === id);
+      if (mockProduct) return mockProduct;
+
+      // Handle virtual event normalization
+      const event = events.find(e => e.id === id);
+      if (event) {
+          return {
+              id: event.id,
+              title: event.title,
+              model: event.title,
+              brand: "Ecosystem Event",
+              category: 'event',
+              price: event.price,
+              currency: event.currency || 'TZS',
+              images: [event.imageUrl],
+              description: `Experience ${event.title} at ${event.venue}. This is a verified community transmission node. Join us for a high-performance cultural or professional session. Organizer: ${event.organizer}. Date/Time: ${event.time}.`,
+              location: { city: event.venue.split(',').pop()?.trim() || 'Dar es Salaam', area: event.venue },
+              condition: 'Upcoming',
+              storage: 'Ticket Node',
+              color: 'Live',
+              seller: {
+                  id: 'organizer-node',
+                  displayName: event.organizer,
+                  avatarUrl: `https://picsum.photos/seed/${event.id}/200`,
+                  verifiedStatus: true,
+                  location: event.venue,
+                  averageRating: 5.0
+              }
+          };
+      }
+      return null;
+  }, [dbProduct, id]);
 
   // 2. State & Status
   const [commentText, setCommentText] = useState("");
@@ -112,7 +153,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const handleShare = () => {
     const url = window.location.href;
     navigator.clipboard.writeText(url);
-    toast({ title: "Link Copied! 🔗", description: "Share with friends across the community." });
+    toast({ title: "Link Copied! 🔗", description: "Share this link in your messages." });
   };
 
   const handlePostComment = async (e: React.FormEvent) => {
@@ -139,7 +180,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     <div className="container max-w-6xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-700">
         <header className="flex items-center justify-between">
             <Button variant="ghost" onClick={() => router.back()} className="rounded-full gap-2 text-muted-foreground hover:text-primary">
-                <ArrowLeft className="h-4 w-4" /> Back to Market
+                <ArrowLeft className="h-4 w-4" /> Back
             </Button>
             <div className="flex gap-2">
                 <Button variant="outline" size="icon" className="rounded-full h-10 w-10 border-primary/20 text-primary" onClick={handleShare}>
@@ -161,7 +202,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                                 <CarouselItem key={index} className="h-full relative flex items-center justify-center">
                                     <Image 
                                         src={url} 
-                                        alt={`${title} - coordinate ${index + 1}`} 
+                                        alt={`${title} - image ${index + 1}`} 
                                         fill 
                                         unoptimized
                                         className="object-contain"
@@ -238,16 +279,16 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
                     <div className="grid grid-cols-2 gap-4 relative z-10">
                         <Button className="h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary gap-2 transition-all active:scale-95" onClick={() => router.push(`/messages/${sellerId}`)}>
-                            <MessageSquare className="h-5 w-5" /> Start Message
+                            <MessageSquare className="h-5 w-5" /> Message
                         </Button>
                         <Button variant="outline" className="h-16 rounded-2xl font-black uppercase italic tracking-widest border-2 border-primary/20 text-primary gap-2 transition-all active:scale-95" onClick={() => seller?.contact && (window.location.href = `tel:${seller.contact}`)}>
-                            <PhoneIcon className="h-5 w-5" /> Direct Call
+                            <PhoneIcon className="h-5 w-5" /> Start Call
                         </Button>
                     </div>
                 </Card>
 
                 <div className="space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground ml-2">Product Insight</h3>
+                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground ml-2">Description</h3>
                     <div className="bg-muted/10 p-8 rounded-[2.5rem] border-2 border-dashed border-primary/10">
                         <p className="text-base font-medium leading-relaxed italic opacity-80 whitespace-pre-wrap">
                             "{product.description || 'No detailed history provided for this node.'}"
@@ -274,7 +315,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             </div>
         </div>
 
-        {/* Public Discussion Protocol */}
+        {/* Public Discussion Portal */}
         <section className="mt-24 space-y-8 max-w-4xl mx-auto">
             <div className="flex items-center gap-4 px-2">
                 <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
@@ -325,7 +366,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     </ScrollArea>
 
                     <div className="p-8 border-t bg-muted/20">
-                        <form onSubmit={handlePostComment} className="flex gap-4">
+                        <form onSubmit={(e) => { e.preventDefault(); handlePostComment(e); }} className="flex gap-4">
                             <Input 
                                 placeholder="Establish inquiry node... (e.g. Is price negotiable?)" 
                                 value={commentText}
