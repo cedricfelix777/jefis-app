@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collectionGroup, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview High-Fidelity Immersive Reels Feed.
  * Implements Pillar 1: Immersive UI via Vertical Snap-Scrolling (snap-type: y mandatory).
+ * Hardened to use collectionGroup query to align with required composite indexes.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase();
@@ -54,7 +55,8 @@ export default function ReelsPage() {
                 setIsFetchingMore(true);
             }
 
-            const reelsRef = collection(firestore, 'reels');
+            // Using collectionGroup to match the required index scope provided by the error node
+            const reelsRef = collectionGroup(firestore, 'reels');
             
             // Refined query to exactly match established composite index:
             // status (ASC) + createdAt (DESC) + __name__ (DESC)

@@ -27,6 +27,7 @@ let db: Firestore;
 const apps = getApps();
 if (apps.length > 0) {
   try {
+    // Attempt to return the already initialized instance to prevent different options conflict
     db = getFirestore(app);
   } catch (e) {
     // If retrieval fails, initialize with specific ecosystem cache settings
