@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 /**
  * @fileOverview Neural Face Detection & AR Studio.
  * Pins digital assets to facial landmarks using Google's MediaPipe.
+ * Features a visual boost filter for high-fidelity AR rendering.
  */
 
 const STICKERS: Record<string, { icon: string, name: string }> = {
@@ -73,7 +74,6 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
       if (results.faceLandmarks && results.faceLandmarks.length > 0) {
         const landmarks = results.faceLandmarks[0];
         
-        // Landmark Indices: 1: Nose, 33: Left Eye, 263: Right Eye, 10: Forehead
         const nose = landmarks[1];
         const forehead = landmarks[10];
         const leftEye = landmarks[33];
@@ -84,7 +84,6 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
         );
         
         const scale = eyeDist * canvas.width * 2.5;
-        const x = (nose.x * canvas.width) - (scale / 2);
         const y = (forehead.y * canvas.height) - (scale * 0.8);
 
         ctx.font = `${scale}px serif`;
@@ -136,11 +135,12 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
             <p className="text-[10px] font-black uppercase tracking-[0.3em] animate-pulse">Syncing AR Neural Engine</p>
           </div>
         )}
+        {/* Apply visual software boost to the AR canvas for professional-grade clarity */}
         <canvas 
           ref={canvasRef} 
           width={720} 
           height={1280} 
-          className="w-full h-full object-cover" 
+          className="w-full h-full object-cover jefis-camera-preview" 
         />
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
           <Sparkles className="h-3 w-3 text-primary animate-pulse" />

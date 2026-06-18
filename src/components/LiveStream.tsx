@@ -16,7 +16,7 @@ interface LiveStreamProps {
 
 /**
  * @fileOverview High-Fidelity Live Streaming Node via Agora.
- * Refactored with dynamic SDK loading to resolve build-time resolution errors.
+ * Hardened with software visual boost filters for perceived clarity.
  */
 export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps) {
     const { toast } = useToast();
@@ -37,7 +37,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
             toast({ 
                 variant: 'destructive', 
                 title: "Ecosystem Error", 
-                description: "Agora App ID not configured. Please define NEXT_PUBLIC_AGORA_APP_ID in your environment." 
+                description: "Agora App ID not configured." 
             });
             onClose();
             return;
@@ -45,7 +45,6 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
 
         setIsLoading(true);
         try {
-            // Dynamic import to resolve build error "Module not found"
             const AgoraRTC = (await import('agora-rtc-sdk-ng')).default;
             
             const client = AgoraRTC.createClient({ mode: 'live', codec: 'h264' });
@@ -53,7 +52,6 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
 
             if (isHost) {
                 await client.setClientRole('host');
-                
                 await client.join(AGORA_APP_ID, roomId, null, user?.uid || null);
                 
                 const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
@@ -69,7 +67,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                 await client.publish([audioTrack, videoTrack]);
                 setIsLive(true);
                 audioManager.playSFX('click');
-                toast({ title: "Signal Live! 🔴", description: "You are broadcasting to the ecosystem." });
+                toast({ title: "Signal Live! 🔴" });
             } else {
                 await client.setClientRole('audience');
                 await client.join(AGORA_APP_ID, roomId, null, user?.uid || null);
@@ -128,10 +126,13 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
 
     return (
         <div className="fixed inset-0 z-[2000] bg-black flex flex-col items-center justify-center animate-in fade-in duration-300">
-            <div ref={videoContainerRef} className="relative h-full w-full bg-zinc-900 overflow-hidden md:rounded-[3rem] md:h-[95vh] md:w-[500px]">
+            <div className="relative h-full w-full bg-zinc-900 overflow-hidden md:rounded-[3rem] md:h-[95vh] md:w-[500px]">
+                {/* Apply visual software boost to the container to sharpen the live stream */}
+                <div ref={videoContainerRef} className="w-full h-full jefis-camera-preview" />
+
                 {!isLive && !isLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-6">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
                         <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Syncing Live Node</p>
                     </div>
                 )}
@@ -139,7 +140,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                 {isLoading && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-white gap-6 z-50 bg-black/40 backdrop-blur-sm">
                         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">Connecting to Agora Network</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">Connecting to Network</p>
                     </div>
                 )}
 
@@ -156,7 +157,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     </div>
                     <div className="bg-primary/20 backdrop-blur-md border border-primary/40 px-3 py-1 rounded-full flex items-center gap-2 self-start">
                         <ShieldCheck className="h-3 w-3 text-primary" />
-                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Secure Jefis Broadcast</span>
+                        <span className="text-[8px] font-black uppercase text-white tracking-widest">Secure Broadcast</span>
                     </div>
                 </div>
 
@@ -169,13 +170,13 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     <X className="h-6 w-6" />
                 </Button>
 
-                <div className="absolute bottom-12 left-0 right-0 z-50 flex flex-col items-center gap-6 px-8 pointer-events-auto">
+                <div className="absolute bottom-12 left-0 right-0 z-50 flex flex-col items-center gap-6 px-8 pointer-events-auto text-white">
                     <div className="w-full space-y-2 text-center sm:text-left">
-                        <p className="text-white text-xl font-black italic uppercase tracking-tighter drop-shadow-lg">
-                            {isHost ? `Broadcasting: ${user?.displayName || 'Jefis Member'}` : `Watching Transmission`}
+                        <p className="text-xl font-black italic uppercase tracking-tighter drop-shadow-lg">
+                            {isHost ? `Broadcasting: ${user?.displayName || 'Member'}` : `Watching Transmission`}
                         </p>
                         <p className="text-white/60 text-xs font-medium italic leading-relaxed">
-                            "Live commerce and community interaction active. Engage through the chat node."
+                            "Live commerce and community interaction active."
                         </p>
                     </div>
                     
@@ -183,7 +184,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                         <Button variant="outline" size="icon" className="h-14 w-14 rounded-full border-white/20 bg-black/40 text-white backdrop-blur-md">
                             <Zap className="h-6 w-6" />
                         </Button>
-                        <Button className="h-16 px-10 rounded-full bg-primary text-white font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20">
+                        <Button className="h-16 px-10 rounded-full bg-primary text-white font-black uppercase italic tracking-widest shadow-2xl">
                             Interact
                         </Button>
                     </div>

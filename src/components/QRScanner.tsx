@@ -17,7 +17,7 @@ interface QRScannerProps {
  * @fileOverview High-fidelity QR Scanner Node for Jefis.
  * Features live detection, gallery fallback, and hardware torch control.
  * Hardened with continuous focus and exposure constraints for the GLOBAL DIGITAL COMMUNITY.
- * Features a subtle software visual boost for poor camera hardware.
+ * Features a software visual boost filter for perceived clarity.
  */
 export function QRScanner({ onResult, onClose }: QRScannerProps) {
     const [isScanning, setIsScanning] = useState(false);
@@ -60,13 +60,13 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                         setHasFlash(true);
                     }
 
-                    // Apply high-fidelity focus/exposure constraints
+                    // Enforce high-fidelity focus and exposure constraints if supported by phone hardware
                     const advancedConstraints: any = {};
                     if (capabilities.focusMode?.includes('continuous')) {
-                        advancedConstraints.focusMode = 'continuous';
+                        advancedConstraints.focusMode = 'continuous'; // continuous autofocus
                     }
                     if (capabilities.exposureMode?.includes('continuous')) {
-                        advancedConstraints.exposureMode = 'continuous';
+                        advancedConstraints.exposureMode = 'continuous'; // auto-exposure
                     }
 
                     if (Object.keys(advancedConstraints).length > 0) {
@@ -148,6 +148,7 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                 </header>
 
                 <div className="flex-1 relative flex items-center justify-center bg-black">
+                    {/* Apply software sharpening and contrast boost for perceived clarity */}
                     <div id="qr-reader-viewport" className="w-full h-full jefis-camera-preview" />
                     
                     {isLoading && (

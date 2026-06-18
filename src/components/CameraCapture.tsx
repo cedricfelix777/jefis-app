@@ -28,7 +28,7 @@ interface CameraCaptureProps {
  * @fileOverview High-fidelity Camera Node for Jefis Ecosystem.
  * Optimized for mobile with torch control, countdown, and pinch-to-zoom.
  * Hardened with advanced hardware constraints (AF/AE) for the GLOBAL DIGITAL COMMUNITY.
- * Features a subtle software visual boost for poor camera hardware.
+ * Features a subtle software visual boost for live preview feeds.
  */
 const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose }) => {
   const [numberOfCameras, setNumberOfCameras] = useState(0);
@@ -46,11 +46,9 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
   const { toast } = useToast();
 
   useEffect(() => {
-    // Artificial warm-up to ensure library has loaded its internal nodes
     const timer = setTimeout(() => setIsInitializing(false), 800);
     return () => {
         clearTimeout(timer);
-        // Safety: Explicitly release camera hardware on unmount
         if (cameraRef.current?.video?.srcObject) {
             const stream = cameraRef.current.video.srcObject as MediaStream;
             stream.getTracks().forEach(track => track.stop());
@@ -58,7 +56,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     };
   }, []);
 
-  // Apply Advanced Hardware Constraints (AF/AE) when ready
+  // Apply Advanced Hardware Constraints (AF/AE) for professional-grade clarity
   useEffect(() => {
     if (isInitializing || !cameraRef.current?.video?.srcObject) return;
 
@@ -70,9 +68,11 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
             const capabilities = videoTrack.getCapabilities() as any;
             const advancedConstraints: any = {};
 
+            // Enforce continuous autofocus if available on the mobile node
             if (capabilities.focusMode?.includes('continuous')) {
                 advancedConstraints.focusMode = 'continuous';
             }
+            // Auto-adjust exposure dynamically to eliminate graininess
             if (capabilities.exposureMode?.includes('continuous')) {
                 advancedConstraints.exposureMode = 'continuous';
             }
@@ -87,7 +87,6 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     }
   }, [isInitializing, facingMode]);
 
-  // Photo Countdown Node
   useEffect(() => {
     if (countdown === null) return;
     if (countdown === 0) {
@@ -138,7 +137,6 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     }
 
     try {
-      // Use standard MP4 mimeType for broad ecosystem compatibility
       const mimeType = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
@@ -188,7 +186,6 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     }
   };
 
-  // Pinch-to-zoom logic for mobile precision
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
       touchStartDist.current = Math.hypot(
