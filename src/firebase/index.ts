@@ -1,4 +1,3 @@
-
 'use client';
 
 import { initializeApp, getApps, getApp, type FirebaseApp, SDK_VERSION } from 'firebase/app';
@@ -16,7 +15,7 @@ import { logFirebaseInfo } from './version';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Initialized with environment variables and memoryLocalCache for high-performance sync.
+ * Hardened singleton pattern to prevent "already initialized" errors in Next.js.
  */
 
 const firebaseConfig = {
@@ -29,31 +28,28 @@ const firebaseConfig = {
   databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
 };
 
-// Initialize Firebase App
+// 1. Initialize App Singleton
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize Firestore with High-Fidelity Caching
-// We use a singleton check to prevent "already initialized" errors in Next.js dev mode
+// 2. Initialize Firestore Singleton with Fallback
 let db: Firestore;
 try {
-  // Attempt to initialize with custom cache options
+  // Check if we already have a firestore instance
+  db = getFirestore(app);
+} catch (e) {
+  // If not, initialize with specific ecosystem cache settings
   db = initializeFirestore(app, {
     localCache: memoryLocalCache()
   });
-} catch (e: any) {
-  // If already initialized (common in hot-reloads), retrieve existing instance
-  db = getFirestore(app);
 }
 
-// Set global log level
+// Set global log level to prevent console noise
 setLogLevel('error');
 
-// Get Ecosystem Services
 const auth: Auth = getAuth(app);
 const storage: FirebaseStorage = getStorage(app);
 const database: Database = getDatabase(app);
 
-// Log ecosystem metadata
 logFirebaseInfo();
 
 export function initializeFirebase() {
