@@ -27,6 +27,7 @@ interface CameraCaptureProps {
 /**
  * @fileOverview High-fidelity Camera Node for Jefis Ecosystem.
  * Optimized for mobile with torch control, countdown, and pinch-to-zoom.
+ * Hardened with advanced hardware constraints (AF/AE) for the GLOBAL DIGITAL COMMUNITY.
  */
 const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose }) => {
   const [numberOfCameras, setNumberOfCameras] = useState(0);
@@ -55,6 +56,35 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
         }
     };
   }, []);
+
+  // Apply Advanced Hardware Constraints (AF/AE) when ready
+  useEffect(() => {
+    if (isInitializing || !cameraRef.current?.video?.srcObject) return;
+
+    const stream = cameraRef.current.video.srcObject as MediaStream;
+    const videoTrack = stream.getVideoTracks()[0];
+    
+    if (videoTrack && videoTrack.getCapabilities) {
+        try {
+            const capabilities = videoTrack.getCapabilities() as any;
+            const advancedConstraints: any = {};
+
+            if (capabilities.focusMode?.includes('continuous')) {
+                advancedConstraints.focusMode = 'continuous';
+            }
+            if (capabilities.exposureMode?.includes('continuous')) {
+                advancedConstraints.exposureMode = 'continuous';
+            }
+            
+            if (Object.keys(advancedConstraints).length > 0) {
+                videoTrack.applyConstraints({ advanced: [advancedConstraints] })
+                    .catch(e => console.warn("Advanced hardware constraints rejected by node:", e));
+            }
+        } catch (e) {
+            console.warn("Capability check failed on this device node.");
+        }
+    }
+  }, [isInitializing, facingMode]);
 
   // Photo Countdown Node
   useEffect(() => {
