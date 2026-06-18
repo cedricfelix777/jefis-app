@@ -56,12 +56,13 @@ export default function ReelsPage() {
 
             const reelsRef = collection(firestore, 'reels');
             
-            // Re-sync query to match exact composite index requirement
+            // Refined query to exactly match established composite index:
+            // status (ASC) + createdAt (DESC) + __name__ (DESC)
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
                 orderBy('createdAt', 'desc'),
-                orderBy('__name__', 'desc'), // Explicit name ordering to match composite index
+                orderBy('__name__', 'desc'), 
                 limit(REELS_PER_PAGE)
             );
 
