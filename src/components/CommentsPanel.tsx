@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -8,7 +9,8 @@ import {
   Loader2, 
   MessageCircle, 
   Heart, 
-  ChevronDown 
+  Trash2,
+  AlertCircle
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -23,7 +25,8 @@ import {
   collection, 
   query, 
   orderBy, 
-  serverTimestamp 
+  serverTimestamp,
+  deleteDoc
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -44,6 +47,7 @@ interface CommentsPanelProps {
 /**
  * @fileOverview High-Fidelity Slide-in Comments Panel.
  * Behavioral mimicry of Instagram/TikTok for deep engagement.
+ * Optimized with dedicated collection path for Reels.
  */
 export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCount = 0 }: CommentsPanelProps) {
     const { firestore, user } = useFirebase();
@@ -64,12 +68,16 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         return () => { document.body.style.overflow = ''; };
     }, [isOpen]);
 
-    const collectionName = contentType === 'listing' ? 'listings' : (contentType === 'post' ? 'socialPosts' : 'reels');
+    // Path normalization: Requirements specify reelComments/{reelId}/comments for Reels
+    const isReel = contentType === 'reel';
+    const commentsPath = isReel 
+        ? `reelComments/${postId}/comments`
+        : `${contentType === 'listing' ? 'listings' : 'socialPosts'}/${postId}/comments`;
     
     const commentsQuery = useMemoFirebase(() => {
         if (!firestore || !postId) return null;
-        return query(collection(firestore, collectionName, postId, 'comments'), orderBy('datePublished', 'desc'));
-    }, [firestore, postId, collectionName]);
+        return query(collection(firestore, commentsPath), orderBy('datePublished', 'desc'));
+    }, [firestore, postId, commentsPath]);
 
     const { data: comments, isLoading } = useCollection(commentsQuery);
 
@@ -97,13 +105,12 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                 replyToName: replyTo ? replyTo.name : null
             };
 
-            const postRef = doc(firestore, collectionName, postId);
+            const parentDocRef = doc(firestore, isReel ? 'reels' : (contentType === 'listing' ? 'listings' : 'socialPosts'), postId);
+            
             await Promise.all([
-                addDocumentNonBlocking(collection(firestore, collectionName, postId, 'comments'), commentObj),
-                updateDoc(postRef, { 
-                    commentsCount: increment(1),
-                    // For reels/posts that keep a recentComments preview array
-                    recentComments: arrayUnion({ ...commentObj, id: Math.random().toString(36).substring(7) })
+                addDocumentNonBlocking(collection(firestore, commentsPath), commentObj),
+                updateDoc(parentDocRef, { 
+                    commentsCount: increment(1)
                 })
             ]);
 
@@ -117,6 +124,26 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         }
     };
 
+    const handleDelete = async (commentId: string) => {
+        if (!firestore || !user) return;
+        
+        audioManager.vibrate(20);
+        const commentRef = doc(firestore, commentsPath, commentId);
+        const parentDocRef = doc(firestore, isReel ? 'reels' : (contentType === 'listing' ? 'listings' : 'socialPosts'), postId);
+
+        try {
+            await Promise.all([
+                deleteDoc(commentRef),
+                updateDoc(parentDocRef, { 
+                    commentsCount: increment(-1) 
+                })
+            ]);
+            toast({ title: "Comment Purged" });
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Removal Failed" });
+        }
+    };
+
     const handleReply = (comment: any) => {
         setReplyTo({ id: comment.id, name: comment.userName });
         setCommentText(`@${comment.userName} `);
@@ -127,7 +154,6 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
 
     const panel = (
         <>
-            {/* Dark Overlay */}
             <div 
                 className={cn(
                     "fixed inset-0 z-[1000] bg-black/60 transition-opacity duration-300 ease-in-out",
@@ -136,23 +162,18 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                 onClick={onClose}
             />
 
-            {/* Slide-in Container */}
             <div 
                 className={cn(
                     "fixed z-[1001] bg-background shadow-2xl transition-transform duration-300 ease-in-out flex flex-col",
-                    // Mobile: Slide from bottom
                     "bottom-0 left-0 right-0 h-[75vh] rounded-t-[2.5rem]",
-                    // Desktop: Slide from right
                     "md:top-0 md:right-0 md:left-auto md:h-full md:w-[380px] md:rounded-none",
                     isOpen ? "translate-y-0 md:translate-x-0" : "translate-y-full md:translate-x-full"
                 )}
             >
-                {/* Drag Handle (Mobile Only) */}
                 <div className="flex justify-center pt-3 pb-1 md:hidden" onClick={onClose}>
                     <div className="w-12 h-1.5 rounded-full bg-muted cursor-pointer" />
                 </div>
 
-                {/* Header */}
                 <header className="p-6 border-b flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <MessageCircle className="h-5 w-5 text-primary" />
@@ -165,7 +186,6 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                     </Button>
                 </header>
 
-                {/* Comments List */}
                 <ScrollArea className="flex-1">
                     <div className="p-6 space-y-6">
                         {isLoading ? (
@@ -185,9 +205,16 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                                     <div className="flex-1 space-y-1">
                                         <div className="flex items-center justify-between">
                                             <p className="text-sm font-bold">{comment.userName}</p>
-                                            <span className="text-[9px] font-black uppercase opacity-30">
-                                                <RelativeTime date={comment.datePublished} />
-                                            </span>
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-[9px] font-black uppercase opacity-30">
+                                                    <RelativeTime date={comment.datePublished} />
+                                                </span>
+                                                {(user?.uid === comment.userId || isAdmin) && (
+                                                    <button onClick={() => handleDelete(comment.id)} className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <Trash2 className="h-3 w-3" />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                         <p className="text-sm leading-relaxed font-medium text-foreground/80">
                                             {comment.text}
@@ -220,7 +247,6 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                     </div>
                 </ScrollArea>
 
-                {/* Input Area */}
                 <footer className="p-4 border-t bg-background pb-10 md:pb-6">
                     {replyTo && (
                         <div className="mb-2 px-3 py-1.5 bg-primary/5 rounded-full flex items-center justify-between animate-in zoom-in">
@@ -236,14 +262,15 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                             value={commentText}
                             onChange={e => setCommentText(e.target.value)}
                             onFocus={() => setShowQuickReplies(true)}
-                            placeholder="Add your thought..."
+                            placeholder={user ? "Add your thought..." : "Sign in to comment"}
+                            disabled={!user}
                             className="rounded-full h-11 border-none bg-muted/50 px-6 font-medium shadow-inner"
                         />
                         <Button 
                             type="submit" 
                             size="icon" 
                             className="h-11 w-11 rounded-full shadow-lg shrink-0 bg-primary hover:bg-primary/90"
-                            disabled={!commentText.trim() || isModerating}
+                            disabled={!commentText.trim() || isModerating || !user}
                         >
                             {isModerating ? <Loader2 className="h-4 w-4 animate-spin text-white" /> : <Send className="h-4 w-4 text-white" />}
                         </Button>
@@ -254,4 +281,9 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
     );
 
     return createPortal(panel, document.body);
+}
+
+function isAdmin() {
+    // Basic local check, Firestore rules will enforce actual authority
+    return false;
 }
