@@ -20,31 +20,33 @@ service cloud.firestore {
     }
 
     // High-Fidelity collectionGroup support for Reels & Stories
+    // Required for infinite scroll and global feeds
     match /{path=**}/reels/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
+      // Allow owners to update everything, allow others to update only interaction counters
       allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid || 
+        isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'recentComments', 'reactions', 'sharesCount'])
       );
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     // Dedicated Reel Comments Node
     match /reelComments/{reelId}/comments/{commentId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     match /{path=**}/stories/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid || 
+        isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'likes', 'commentsCount', 'comments'])
       );
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     // Global Collections (Marketplace & Social)
@@ -52,10 +54,10 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid || 
+        isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'offer', 'jefisTags', 'commentsCount'])
       );
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
       
       match /comments/{commentId} {
         allow read: if true;
@@ -67,10 +69,10 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid || 
+        isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'views', 'commentsCount', 'comments', 'reactions'])
       );
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
       
       match /comments/{commentId} {
         allow read: if true;
