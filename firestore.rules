@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -19,9 +18,8 @@ service cloud.firestore {
       );
     }
 
-    // High-Fidelity collectionGroup support for Reels
-    // This resolves "Missing or insufficient permissions" when using collectionGroup queries
-    match /{path=**}/reels/{id} {
+    // High-Fidelity support for Reels Discovery and Interaction
+    match /reels/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
       // Allow owners full update, allow others to only update interaction counters
@@ -30,6 +28,15 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'reactions', 'sharesCount'])
       );
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+    }
+
+    // Recursive wildcard support for collectionGroup queries (Vertical Feeds)
+    match /{path=**}/reels/{id} {
+      allow read: if true;
+      allow update: if isAuthenticated() && (
+        isOwner(resource.data.userId) || 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'reactions', 'sharesCount'])
+      );
     }
 
     // Dedicated Reel Comments Node

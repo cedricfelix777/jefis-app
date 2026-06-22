@@ -1,9 +1,8 @@
-
 'use client';
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
-import { collectionGroup, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -24,7 +23,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview High-Fidelity Immersive Reels Feed.
  * Implements Pillar 1: Immersive UI via Vertical Snap-Scrolling (snap-type: y mandatory).
- * Hardened to use collectionGroup query to align with required composite indexes.
+ * Transitioned to standard collection query for high-speed archival discovery.
  */
 export default function ReelsPage() {
     const { firestore, isUserLoading } = useFirebase() || {};
@@ -46,7 +45,8 @@ export default function ReelsPage() {
     }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
-        if (!firestore) return;
+        // High-Fidelity Guard: Prevent transmission until auth state is confirmed
+        if (!firestore || isUserLoading) return;
         
         try {
             if (isInitial) {
@@ -56,16 +56,13 @@ export default function ReelsPage() {
                 setIsFetchingMore(true);
             }
 
-            // Using collectionGroup to match the required index scope provided by the error node
-            const reelsRef = collectionGroup(firestore, 'reels');
+            // Using standard collection query for higher stability and simpler security rule matching
+            const reelsRef = collection(firestore, 'reels');
             
-            // Refined query to exactly match established composite index:
-            // status (ASC) + createdAt (DESC) + __name__ (DESC)
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
                 orderBy('createdAt', 'desc'),
-                orderBy('__name__', 'desc'), 
                 limit(REELS_PER_PAGE)
             );
 
@@ -94,10 +91,10 @@ export default function ReelsPage() {
             setIsLoading(false);
             setIsFetchingMore(false);
         }
-    }, [firestore, lastVisible]);
+    }, [firestore, lastVisible, isUserLoading]);
 
     useEffect(() => {
-        // High-Fidelity Guard: Ensure query only runs after auth state is finalized
+        // Only initiate sync after client mount and auth loading completion
         if (mounted && !isUserLoading) {
             fetchReels(true);
         }
