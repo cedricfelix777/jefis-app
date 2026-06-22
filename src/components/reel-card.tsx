@@ -24,7 +24,16 @@ import { useState, useRef, useEffect } from "react";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { doc, updateDoc, arrayUnion, increment, setDoc, serverTimestamp } from "firebase/firestore";
+import { 
+    doc, 
+    updateDoc, 
+    arrayUnion, 
+    arrayRemove,
+    increment, 
+    setDoc, 
+    serverTimestamp,
+    runTransaction
+} from "firebase/firestore";
 import Hls from 'hls.js';
 import { CommentsPanel } from "./CommentsPanel";
 import { LiveStream } from "./LiveStream";
@@ -34,7 +43,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
 
 const REACTION_EMOJIS = [
@@ -52,7 +61,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity Reel Node.
- * Normalized to use updated schema: username, userPhoto, likesCount.
+ * Rebuilt Like System: TikTok-style optimistic toggle with atomic transitions.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [mounted, setMounted] = useState(false);
@@ -72,24 +81,34 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const hlsRef = useRef<Hls | null>(null);
     const viewLoggedRef = useRef(false);
 
-    // Map fields for backward compatibility and clean look
+    // Schema normalization
     const username = reel.username || reel.userName || "Member";
     const userPhoto = reel.userPhoto || reel.userAvatar || "";
     const likesCount = reel.likesCount ?? reel.likes ?? 0;
     const commentsCount = reel.commentsCount ?? 0;
 
-    const liked = reel.likedBy?.includes(user?.uid);
+    // Like System State (Optimistic)
+    const [isLikedLocal, setIsLikedLocal] = useState(false);
+    const [localLikesCount, setLocalLikesCount] = useState(likesCount);
 
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    // Sync local state with reel prop changes
+    useEffect(() => {
+        if (user) {
+            setIsLikedLocal(reel.likedBy?.includes(user.uid) || false);
+        }
+        setLocalLikesCount(likesCount);
+    }, [reel.likedBy, user, likesCount]);
 
     useEffect(() => {
         if (isActive && !viewLoggedRef.current && firestore) {
             const timer = setTimeout(() => {
                 const reelRef = doc(firestore, 'reels', reel.id);
                 updateDoc(reelRef, { views: increment(1) })
-                    .catch(() => console.warn("View log silenced"));
+                    .catch(() => console.warn("View log limited"));
                 viewLoggedRef.current = true;
             }, 3000);
             return () => clearTimeout(timer);
@@ -168,6 +187,51 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             videoRef.current.play().catch(e => console.warn(e));
         }
         setIsPlaying(!isPlaying);
+    };
+
+    const handleToggleLike = async () => {
+        if (!user || !firestore) {
+            toast({ title: "Session Required", description: "Please sign in to interact with reels." });
+            return;
+        }
+
+        const wasLiked = isLikedLocal;
+        
+        // 1. Optimistic UI update
+        setIsLikedLocal(!wasLiked);
+        setLocalLikesCount(prev => wasLiked ? prev - 1 : prev + 1);
+        audioManager.vibrate(wasLiked ? 20 : [40, 30]);
+
+        // 2. Atomic Firestore Transaction
+        const reelRef = doc(firestore, 'reels', reel.id);
+        
+        try {
+            await runTransaction(firestore, async (transaction) => {
+                const reelDoc = await transaction.get(reelRef);
+                if (!reelDoc.exists()) return;
+
+                const data = reelDoc.data();
+                const likedBy = data.likedBy || [];
+                const isCurrentlyLiked = likedBy.includes(user.uid);
+
+                if (isCurrentlyLiked) {
+                    transaction.update(reelRef, {
+                        likedBy: arrayRemove(user.uid),
+                        likesCount: increment(-1)
+                    });
+                } else {
+                    transaction.update(reelRef, {
+                        likedBy: arrayUnion(user.uid),
+                        likesCount: increment(1)
+                    });
+                }
+            });
+        } catch (e) {
+            // 3. Rollback on failure
+            setIsLikedLocal(wasLiked);
+            setLocalLikesCount(prev => wasLiked ? prev + 1 : prev - 1);
+            toast({ variant: 'destructive', title: "Ecosystem Sync Timeout" });
+        }
     };
 
     const handleReaction = async (label: string) => {
@@ -285,15 +349,26 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <motion.div whileTap={{ scale: 0.8 }} className="flex flex-col items-center gap-1 cursor-pointer">
-                                <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", liked && "text-red-500")}>
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className={cn(
+                                        "h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", 
+                                        isLikedLocal && "text-red-500"
+                                    )}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        handleToggleLike();
+                                    }}
+                                >
                                     <motion.div
-                                        animate={{ scale: liked ? [1, 1.3, 1] : 1 }}
-                                        transition={{ type: "spring", stiffness: 500 }}
+                                        animate={{ scale: isLikedLocal ? [1, 1.4, 1] : 1 }}
+                                        transition={{ type: "spring", stiffness: 500, damping: 12 }}
                                     >
-                                        <Heart className={cn("h-6 w-6", liked && "fill-current")} />
+                                        <Heart className={cn("h-6 w-6", isLikedLocal && "fill-current")} />
                                     </motion.div>
                                 </Button>
-                                <span className="text-[10px] font-black text-white drop-shadow-md">{likesCount}</span>
+                                <span className="text-[10px] font-black text-white drop-shadow-md">{localLikesCount}</span>
                             </motion.div>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent side="left" className="flex gap-2 p-2 rounded-full bg-black/80 backdrop-blur-md border-white/10">
