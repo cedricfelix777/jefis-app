@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service firebase.storage {
@@ -33,7 +34,7 @@ service firebase.storage {
       allow write: if isOwner(userId) && isValidImage(10 * 1024 * 1024);
     }
 
-    // Immersive Reels (MP4/MOV Only)
+    // Immersive Reels (MP4 Only)
     match /reels/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && isValidVideo(200 * 1024 * 1024);
@@ -41,7 +42,7 @@ service firebase.storage {
     
     match /reels-thumbnails/{userId}/{allPaths=**} {
       allow read: if true;
-      allow write: if false; // System generated
+      allow write: if false; // System generated via transcode
     }
 
     // Chatroom & Social Media
