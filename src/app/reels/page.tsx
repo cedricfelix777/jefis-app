@@ -45,18 +45,19 @@ export default function ReelsPage() {
     }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
-        // Wait for Auth to initialize, but allow guests to view (read is now public)
+        // 1. SDK and Auth Node Guard: Ensure Firestore is ready and Auth is initialized
         if (!firestore || isUserLoading) return;
         
         try {
             if (isInitial) {
                 setIsLoading(true);
+                setError(null);
                 setLastVisible(null);
             } else {
                 setIsFetchingMore(true);
             }
 
-            // Using standard collection query for the public feed
+            // Using standard collection query for the public feed to maximize performance
             const reelsRef = collection(firestore, 'reels');
             
             let q = query(
@@ -85,10 +86,19 @@ export default function ReelsPage() {
             }
             setError(null);
         } catch (err: any) {
-            console.error("Reels Sync Error:", err);
-            setError("Ecosystem signal interrupted. Retrying transmission...");
-        } finally {
+            // 2. High-Fidelity Error Capture: Prevent re-render loop if index is missing
+            console.error("Reels Sync Failure:", err);
+            
+            // Set error and terminate hasMore to prevent continuous polling
+            setError(err.message?.includes('index') 
+                ? "Ecosystem index node is being synchronized. Discovery is currently restricted. 🚧" 
+                : "Ecosystem signal interrupted. Retrying transmission...");
+            
+            setHasMore(false);
             setIsLoading(false);
+            setIsFetchingMore(false);
+        } finally {
+            if (isInitial) setIsLoading(false);
             setIsFetchingMore(false);
         }
     }, [firestore, lastVisible, isUserLoading]);

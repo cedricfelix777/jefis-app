@@ -19,7 +19,13 @@ service cloud.firestore {
     }
 
     // High-Fidelity support for Reels Discovery and Interaction
-    // Public read for feed discovery, authenticated write for members
+    // Public read for global discovery across the ecosystem
+    match /reels/{id} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Allow collectionGroup queries for reels (mandatory for vertical feeds)
     match /{path=**}/reels/{id} {
       allow read: if true;
       allow write: if isAuthenticated();

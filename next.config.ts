@@ -55,6 +55,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           {
+            key: "Access-Control-Allow-Origin",
+            // Dynamically allow cloud workstations to resolve internal nodes
+            value: "*", 
+          },
+          {
             key: "Access-Control-Allow-Methods",
             value: "GET,OPTIONS,PATCH,DELETE,POST,PUT",
           },
