@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -15,11 +16,12 @@ import {
     MoreVertical,
     Clock,
     Gauge,
-    Radio
+    Radio,
+    Share2
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { useFirebase } from "@/firebase";
+import { useFirebase, addDocumentNonBlocking } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { doc, updateDoc, arrayUnion, increment, setDoc, serverTimestamp } from "firebase/firestore";
@@ -61,6 +63,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [playbackSpeed, setPlaybackSpeed] = useState(1);
     const [isSaved, setIsSaved] = useState(false);
     const [isReady, setIsReady] = useState(false);
+    const [error, setError] = useState(false);
     
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
@@ -94,6 +97,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const videoSrc = reel.hlsUrl || reel.videoUrl;
         
         setIsReady(false);
+        setError(false);
 
         const playVideo = async () => {
             try {
@@ -119,10 +123,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             hls.loadSource(videoSrc);
             hls.attachMedia(video);
             hls.on(Hls.Events.MANIFEST_PARSED, playVideo);
+            hls.on(Hls.Events.ERROR, () => setError(true));
         } else {
             video.src = videoSrc;
             video.load();
             video.onloadeddata = playVideo;
+            video.onerror = () => setError(true);
         }
     };
 
@@ -164,6 +170,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const reelRef = doc(firestore, 'reels', reel.id);
         updateDoc(reelRef, {
             [`reactions.${label}`]: increment(1),
+            likes: increment(1),
             likedBy: arrayUnion(user.uid)
         });
     };
@@ -177,11 +184,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             type: 'reel',
             savedAt: serverTimestamp(),
             title: reel.title,
-            thumbnail: reel.thumbnailUrl
+            thumbnail: reel.thumbnailUrl || ''
         }).then(() => {
             setIsSaved(true);
             toast({ title: "Saved to Collection 🔖" });
         });
+    };
+
+    const handleShare = () => {
+        const url = `${window.location.origin}/reels?id=${reel.id}`;
+        navigator.clipboard.writeText(url);
+        toast({ title: "Link Copied! 🔗" });
     };
 
     if (!mounted) return null;
@@ -189,16 +202,23 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 overflow-hidden">
-                {!isReady && isActive && (
+                {(!isReady || !isActive) && isActive && (
                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-black">
                         <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                    </div>
+                )}
+
+                {error && (
+                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-zinc-900 p-8 text-center">
+                        <AlertCircle className="h-12 w-12 text-destructive opacity-40" />
+                        <p className="text-xs font-black uppercase text-white/40 tracking-widest leading-relaxed">Transmission Interrupted</p>
                     </div>
                 )}
 
                 <video 
                     ref={videoRef} 
                     className={cn(
-                        "h-full w-full object-cover cursor-pointer transition-opacity duration-500",
+                        "h-full w-full object-cover cursor-pointer transition-opacity duration-500 jefis-camera-preview",
                         isReady ? "opacity-100" : "opacity-0"
                     )} 
                     loop 
@@ -208,7 +228,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     onClick={togglePlay} 
                 />
 
-                {!isPlaying && isReady && (
+                {!isPlaying && isReady && !error && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
                         <div className="h-20 w-20 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/20">
                             <Play className="h-10 w-10 fill-current ml-1" />
@@ -220,12 +240,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <motion.div 
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: isActive ? 1 : 0, x: isActive ? 0 : -20 }}
-                        className="flex items-center gap-3 mb-4"
+                        className="flex items-center gap-3 mb-4 pointer-events-auto"
                     >
-                        <Link href={`/profile/${reel.userId}`} className="pointer-events-auto">
+                        <Link href={`/profile/${reel.userId}`}>
                             <Avatar className="h-11 w-11 border-2 border-white shadow-xl">
                                 <AvatarImage src={reel.userAvatar} />
-                                <AvatarFallback>{reel.userName?.[0]}</AvatarFallback>
+                                <AvatarFallback className="bg-primary text-white font-black italic">{reel.userName?.[0]}</AvatarFallback>
                             </Avatar>
                         </Link>
                         <div className="flex flex-col">
@@ -238,9 +258,9 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <motion.p 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: isActive ? 1 : 0 }}
-                        className="text-white text-sm font-medium drop-shadow-md line-clamp-2 pr-12"
+                        className="text-white text-sm font-medium drop-shadow-md line-clamp-2 pr-16 leading-relaxed italic"
                     >
-                        "{reel.title || 'Broadcast moment'}"
+                        "{reel.title || reel.caption || 'Broadcast moment'}"
                     </motion.p>
                 </div>
 
@@ -295,6 +315,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <motion.div whileTap={{ scale: 0.8 }}>
                         <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", isSaved && "text-yellow-500")} onClick={handleSave}>
                             <Bookmark className={cn("h-6 w-6", isSaved && "fill-current")} />
+                        </Button>
+                    </motion.div>
+
+                    <motion.div whileTap={{ scale: 0.8 }}>
+                        <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10" onClick={handleShare}>
+                            <Share2 className="h-5 w-5" />
                         </Button>
                     </motion.div>
 

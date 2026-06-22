@@ -1,3 +1,4 @@
+
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -134,7 +135,7 @@ export default function ReelsPage() {
     }
 
     return (
-        <div className="fixed inset-x-0 bottom-16 top-16 bg-black z-0 flex flex-col overflow-hidden">
+        <div className="fixed inset-x-0 bottom-0 top-16 bg-black z-0 flex flex-col overflow-hidden pb-16">
             <div className="absolute top-8 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Direct Stream</span>
