@@ -19,27 +19,20 @@ service cloud.firestore {
     }
 
     // High-Fidelity support for Reels Discovery and Interaction
-    // This allows collectionGroup('reels') queries to succeed across the ecosystem
+    // Enforcing requested rule: allow read/write only if authenticated
     match /{path=**}/reels/{id} {
-      allow read: if true;
-      allow create: if isAuthenticated();
-      // Allow community to update interaction nodes (Likes, Views, Shares)
-      allow update: if isAuthenticated() && (
-        isOwner(resource.data.userId) || 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'reactions', 'sharesCount'])
-      );
-      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+      allow read, write: if isAuthenticated();
     }
 
     // Dedicated Reel Comments Node
     match /reelComments/{reelId}/comments/{commentId} {
-      allow read: if true;
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated();
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     match /{path=**}/stories/{id} {
-      allow read: if true;
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 

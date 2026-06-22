@@ -26,7 +26,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
  * Optimized with collectionGroup query and composite indexing for high-speed discovery.
  */
 export default function ReelsPage() {
-    const { firestore, isUserLoading } = useFirebase() || {};
+    const { firestore, user, isUserLoading } = useFirebase() || {};
     const router = useRouter();
     
     const [reels, setReels] = useState<any[]>([]);
@@ -45,10 +45,16 @@ export default function ReelsPage() {
     }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
-        // High-Fidelity Guard: Prevent transmission until auth state is confirmed and firestore is ready
-        // "Missing or insufficient permissions" often fires if the query is dispatched before auth initialization.
+        // High-Fidelity Guard: Wait for Auth and verify current member exists
+        // New security rules require request.auth != null for all Reels read operations.
         if (!firestore || isUserLoading) return;
         
+        if (!user) {
+            setError("Authentication Protocol: Please sign in to access the Reels discovery feed. 🌿");
+            setIsLoading(false);
+            return;
+        }
+
         try {
             if (isInitial) {
                 setIsLoading(true);
@@ -58,7 +64,6 @@ export default function ReelsPage() {
             }
 
             // Using collectionGroup for cross-ecosystem vertical feed discovery
-            // Requires composite index on: status (ASC), createdAt (DESC), __name__ (DESC)
             const reelsQueryRef = collectionGroup(firestore, 'reels');
             
             let q = query(
@@ -88,11 +93,8 @@ export default function ReelsPage() {
             setError(null);
         } catch (err: any) {
             console.error("Reels Sync Error:", err);
-            // Elegantly handle missing index or connection errors
-            if (err.code === 'failed-precondition') {
-                setError("Market index node is currently propagating. Reconnecting shortly...");
-            } else if (err.code === 'permission-denied') {
-                setError("Security Protocol: Access restricted. Please sign in or refresh.");
+            if (err.code === 'permission-denied') {
+                setError("Security Protocol: Access restricted. Authentication node required.");
             } else {
                 setError("Ecosystem signal interrupted. Retrying transmission...");
             }
@@ -100,10 +102,9 @@ export default function ReelsPage() {
             setIsLoading(false);
             setIsFetchingMore(false);
         }
-    }, [firestore, lastVisible, isUserLoading]);
+    }, [firestore, lastVisible, isUserLoading, user]);
 
     useEffect(() => {
-        // Only initiate sync after client mount and auth loading completion
         if (mounted && !isUserLoading) {
             fetchReels(true);
         }
@@ -137,8 +138,12 @@ export default function ReelsPage() {
             <div className="fixed inset-0 z-50 flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
                 <AlertCircle className="h-16 w-16 text-red-500" />
                 <h2 className="text-2xl font-black italic uppercase tracking-tighter">Sync Interrupted</h2>
-                <p className="text-sm text-white/60 max-w-xs italic">"{error}"</p>
-                <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
+                <p className="text-sm text-white/60 max-w-xs italic leading-relaxed">"{error}"</p>
+                {!user ? (
+                    <Button onClick={() => router.push('/login')} className="rounded-full h-12 px-8 font-black uppercase tracking-tighter bg-primary text-white">Sign In Node</Button>
+                ) : (
+                    <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
+                )}
             </div>
         );
     }
@@ -151,7 +156,7 @@ export default function ReelsPage() {
             </div>
 
             <div className="absolute top-8 right-4 z-40">
-                <Button id="reel-upload-trigger" name="upload-reel" variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
             </div>
@@ -178,7 +183,6 @@ export default function ReelsPage() {
                             <div className="h-full w-full snap-start flex items-center justify-center bg-black p-8">
                                 <Button 
                                     variant="outline" 
-                                    name="load-more"
                                     className="rounded-full border-white/20 text-white font-black uppercase tracking-widest gap-2 h-14 px-8"
                                     onClick={() => fetchReels(false)}
                                     disabled={isFetchingMore}
@@ -193,7 +197,7 @@ export default function ReelsPage() {
                     <div className="h-full flex flex-col items-center justify-center text-center p-12 text-muted-foreground gap-6">
                         <PlayCircle className="h-20 w-20 opacity-10 animate-pulse" />
                         <p className="text-lg font-black italic uppercase tracking-tighter text-white/40">Broadcasting Silent</p>
-                        <Button onClick={() => router.push('/publish/reel')} name="share-first-reel" className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10 h-12 px-8">Share First Reel</Button>
+                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10 h-12 px-8">Share First Reel</Button>
                     </div>
                 )}
             </div>
