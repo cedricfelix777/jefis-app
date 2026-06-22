@@ -119,35 +119,37 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
-        {/* Meta tags for PWA */}
+        {/* DNS Pre-resolution nodes for high-speed ecosystem discovery */}
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://picsum.photos" />
+        <link rel="dns-prefetch" href="https://assets.mixkit.co" />
+        <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+        <link rel="dns-prefetch" href="https://storage.googleapis.com" />
+        
+        {/* Establish early TLS handshakes for media streams */}
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://picsum.photos" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://assets.mixkit.co" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://firebaseapp.com" />
+        <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" />
+
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="JEFIS" />
         
-        {/* Status bar color on Android */}
         <meta name="theme-color" content="#9C27B0" />
         <meta name="msapplication-TileColor" content="#9C27B0" />
-        
-        {/* App icon for Windows 10+ */}
         <meta name="msapplication-config" content="/browserconfig.xml" />
         
-        {/* Favicon references */}
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
         <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
         
-        {/* Apple Touch Icon */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        
-        {/* Manifest */}
         <link rel="manifest" href="/manifest.json" />
-        
-        {/* Preconnect to Firebase (optimization) */}
-        <link rel="preconnect" href="https://firebaseapp.com" />
-        <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" />
       </head>
       <body
         className={cn(
