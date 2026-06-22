@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import ReactPlayer from 'react-player/lazy';
+import ReactPlayer from 'react-player';
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { 
@@ -59,6 +59,7 @@ interface ReelCardProps {
 /**
  * @fileOverview High-Fidelity Reel Node.
  * Re-engineered with ReactPlayer for multi-format stability.
+ * Optimized with primary export to resolve build resolution errors.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
