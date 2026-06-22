@@ -149,7 +149,7 @@ export default function RootLayout({
         <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
         
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" />
+        <link rel="manifest" href="/manifest.json" crossOrigin="use-credentials" />
       </head>
       <body
         className={cn(

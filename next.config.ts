@@ -59,10 +59,6 @@ const nextConfig: NextConfig = {
             value: "*", 
           },
           {
-            key: "Access-Control-Allow-Credentials",
-            value: "true", 
-          },
-          {
             key: "Access-Control-Allow-Methods",
             value: "GET,OPTIONS,PATCH,DELETE,POST,PUT",
           },
@@ -81,6 +77,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'Content-Type', value: 'application/manifest+json' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Cache-Control', value: 'public, max-age=3600' }
         ]
       },
