@@ -19,14 +19,15 @@ service cloud.firestore {
     }
 
     // High-Fidelity support for Reels Discovery and Interaction
-    // Enforcing requested rule: allow read/write only if authenticated
+    // Public read for feed discovery, authenticated write for members
     match /{path=**}/reels/{id} {
-      allow read, write: if isAuthenticated();
+      allow read: if true;
+      allow write: if isAuthenticated();
     }
 
     // Dedicated Reel Comments Node
     match /reelComments/{reelId}/comments/{commentId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create: if isAuthenticated();
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }

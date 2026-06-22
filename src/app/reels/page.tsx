@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
-import { collectionGroup, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview High-Fidelity Immersive Reels Feed.
  * Implements Pillar 1: Immersive UI via Vertical Snap-Scrolling (snap-type: y mandatory).
- * Optimized with collectionGroup query and composite indexing for high-speed discovery.
+ * Optimized with collection query and composite indexing for high-speed discovery.
  */
 export default function ReelsPage() {
     const { firestore, user, isUserLoading } = useFirebase() || {};
@@ -45,16 +45,9 @@ export default function ReelsPage() {
     }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
-        // High-Fidelity Guard: Wait for Auth and verify current member exists
-        // New security rules require request.auth != null for all Reels read operations.
+        // Wait for Auth to initialize, but allow guests to view (read is now public)
         if (!firestore || isUserLoading) return;
         
-        if (!user) {
-            setError("Authentication Protocol: Please sign in to access the Reels discovery feed. 🌿");
-            setIsLoading(false);
-            return;
-        }
-
         try {
             if (isInitial) {
                 setIsLoading(true);
@@ -63,11 +56,11 @@ export default function ReelsPage() {
                 setIsFetchingMore(true);
             }
 
-            // Using collectionGroup for cross-ecosystem vertical feed discovery
-            const reelsQueryRef = collectionGroup(firestore, 'reels');
+            // Using standard collection query for the public feed
+            const reelsRef = collection(firestore, 'reels');
             
             let q = query(
-                reelsQueryRef,
+                reelsRef,
                 where('status', '==', 'ready'),
                 orderBy('createdAt', 'desc'),
                 limit(REELS_PER_PAGE)
@@ -93,16 +86,12 @@ export default function ReelsPage() {
             setError(null);
         } catch (err: any) {
             console.error("Reels Sync Error:", err);
-            if (err.code === 'permission-denied') {
-                setError("Security Protocol: Access restricted. Authentication node required.");
-            } else {
-                setError("Ecosystem signal interrupted. Retrying transmission...");
-            }
+            setError("Ecosystem signal interrupted. Retrying transmission...");
         } finally {
             setIsLoading(false);
             setIsFetchingMore(false);
         }
-    }, [firestore, lastVisible, isUserLoading, user]);
+    }, [firestore, lastVisible, isUserLoading]);
 
     useEffect(() => {
         if (mounted && !isUserLoading) {
@@ -139,11 +128,7 @@ export default function ReelsPage() {
                 <AlertCircle className="h-16 w-16 text-red-500" />
                 <h2 className="text-2xl font-black italic uppercase tracking-tighter">Sync Interrupted</h2>
                 <p className="text-sm text-white/60 max-w-xs italic leading-relaxed">"{error}"</p>
-                {!user ? (
-                    <Button onClick={() => router.push('/login')} className="rounded-full h-12 px-8 font-black uppercase tracking-tighter bg-primary text-white">Sign In Node</Button>
-                ) : (
-                    <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
-                )}
+                <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
             </div>
         );
     }

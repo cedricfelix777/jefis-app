@@ -48,23 +48,19 @@ const nextConfig: NextConfig = {
     tsconfigPath: './tsconfig.json',
   },
   
-  // High-Fidelity Security & CORS Headers
+  // High-Fidelity Security & CORS Headers for Cloud Workstations
   async headers() {
     return [
       {
         source: "/:path*",
         headers: [
           {
-            key: "Access-Control-Allow-Origin",
-            value: "*", 
-          },
-          {
             key: "Access-Control-Allow-Methods",
             value: "GET,OPTIONS,PATCH,DELETE,POST,PUT",
           },
           {
             key: "Access-Control-Allow-Headers",
-            value: "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version",
+            value: "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization",
           },
           {
             key: 'X-Content-Type-Options',
@@ -76,7 +72,6 @@ const nextConfig: NextConfig = {
         source: '/manifest.json',
         headers: [
           { key: 'Content-Type', value: 'application/manifest+json' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
           { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Cache-Control', value: 'public, max-age=3600' }
         ]
