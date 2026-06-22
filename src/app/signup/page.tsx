@@ -190,9 +190,11 @@ export default function SignupPage() {
             </div>
             <form onSubmit={handleSignup} className="grid gap-4">
                 <div className="grid gap-2">
-                <Label htmlFor="name" className="text-xs uppercase font-black opacity-60 ml-1">Full Name</Label>
+                <Label htmlFor="signup-name" className="text-xs uppercase font-black opacity-60 ml-1">Full Name</Label>
                 <Input 
-                    id="name" 
+                    id="signup-name" 
+                    name="name"
+                    autoComplete="name"
                     placeholder="John Doe" 
                     required 
                     value={name}
@@ -201,10 +203,12 @@ export default function SignupPage() {
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="email" className="text-xs uppercase font-black opacity-60 ml-1">Email Address</Label>
+                <Label htmlFor="signup-email" className="text-xs uppercase font-black opacity-60 ml-1">Email Address</Label>
                 <Input 
-                    id="email" 
+                    id="signup-email" 
+                    name="email"
                     type="email" 
+                    autoComplete="email"
                     placeholder="m@example.com" 
                     required 
                     value={email}
@@ -213,10 +217,12 @@ export default function SignupPage() {
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="password" className="text-xs uppercase font-black opacity-60 ml-1">Password</Label>
+                <Label htmlFor="signup-password" className="text-xs uppercase font-black opacity-60 ml-1">Password</Label>
                 <Input 
-                    id="password" 
+                    id="signup-password" 
+                    name="password"
                     type="password" 
+                    autoComplete="new-password"
                     required 
                     minLength={4}
                     value={password}
@@ -225,9 +231,10 @@ export default function SignupPage() {
                 />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="bio" className="text-xs uppercase font-black opacity-60 ml-1">Bio / Story</Label>
+                <Label htmlFor="signup-bio" className="text-xs uppercase font-black opacity-60 ml-1">Bio / Story</Label>
                 <Textarea 
-                    id="bio" 
+                    id="signup-bio" 
+                    name="bio"
                     placeholder="Tell the community about your vibe..."
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}

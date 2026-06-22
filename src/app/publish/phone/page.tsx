@@ -143,38 +143,38 @@ export default function PublishPhonePage() {
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Brand</Label>
+                <Label htmlFor="publish-brand" className="text-[10px] font-black uppercase opacity-60 ml-1">Brand</Label>
                 <Select name="brand" required>
-                  <SelectTrigger className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Brand" /></SelectTrigger>
+                  <SelectTrigger id="publish-brand" className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Brand" /></SelectTrigger>
                   <SelectContent className="rounded-2xl">
                     {BRANDS.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Model</Label>
-                <Input name="model" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
+                <Label htmlFor="publish-model" className="text-[10px] font-black uppercase opacity-60 ml-1">Model</Label>
+                <Input id="publish-model" name="model" required className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold" />
               </div>
             </div>
 
             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Asking Price (TZS)</Label>
-                <Input name="price" type="number" required value={price} onChange={e => setPrice(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
+                <Label htmlFor="publish-price" className="text-[10px] font-black uppercase opacity-60 ml-1">Asking Price (TZS)</Label>
+                <Input id="publish-price" name="price" type="number" required value={price} onChange={e => setPrice(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
             </div>
 
             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Full Description</Label>
-                <Textarea name="description" placeholder="Include storage, state, battery health etc." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
+                <Label htmlFor="publish-description" className="text-[10px] font-black uppercase opacity-60 ml-1">Full Description</Label>
+                <Textarea id="publish-description" name="description" placeholder="Include storage, state, battery health etc." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-6">
                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Location / Area</Label>
-                    <Input name="city" placeholder="e.g. Kinondoni, Dar" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                    <Label htmlFor="publish-city" className="text-[10px] font-black uppercase opacity-60 ml-1">Location / Area</Label>
+                    <Input id="publish-city" name="city" placeholder="e.g. Kinondoni, Dar" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
                 </div>
                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contact Protocol</Label>
-                    <Input name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                    <Label htmlFor="publish-contact" className="text-[10px] font-black uppercase opacity-60 ml-1">Contact Protocol</Label>
+                    <Input id="publish-contact" name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
                 </div>
             </div>
 

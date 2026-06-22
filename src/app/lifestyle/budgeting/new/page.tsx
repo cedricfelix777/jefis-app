@@ -124,12 +124,12 @@ export default function NewTransactionPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="p-10 space-y-10">
                 <div className="grid grid-cols-2 gap-6">
                     <div className="space-y-3">
-                        <Label className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                        <Label htmlFor="transaction-type" className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                             <Tag className="h-3 w-3" /> Entry Type
                         </Label>
                         <Controller control={form.control} name="type" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg focus:ring-1 focus:ring-primary/20"><SelectValue /></SelectTrigger>
+                                <SelectTrigger id="transaction-type" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg focus:ring-1 focus:ring-primary/20"><SelectValue /></SelectTrigger>
                                 <SelectContent className="rounded-2xl">
                                     <SelectItem value="expense" className="rounded-xl">Expenditure (-)</SelectItem>
                                     <SelectItem value="income" className="rounded-xl">Income Inflow (+)</SelectItem>
@@ -138,12 +138,12 @@ export default function NewTransactionPage() {
                         )} />
                     </div>
                     <div className="space-y-3">
-                        <Label className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                        <Label htmlFor="transaction-currency" className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                             <Coins className="h-3 w-3" /> Currency
                         </Label>
                         <Controller control={form.control} name="currency" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold focus:ring-1 focus:ring-primary/20">
+                                <SelectTrigger id="transaction-currency" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold focus:ring-1 focus:ring-primary/20">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-2xl">
@@ -163,12 +163,12 @@ export default function NewTransactionPage() {
 
                 <div className="grid sm:grid-cols-2 gap-6 pt-2 border-t border-dashed">
                     <div className="space-y-3">
-                        <Label className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                        <Label htmlFor="transaction-subdivision" className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                             <ShieldCheck className="h-4 w-4" /> Asset Node
                         </Label>
                         <Controller control={form.control} name="subdivision" render={({ field }) => (
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold focus:ring-1 focus:ring-primary/20">
+                                <SelectTrigger id="transaction-subdivision" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold focus:ring-1 focus:ring-primary/20">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-2xl">
@@ -182,23 +182,24 @@ export default function NewTransactionPage() {
                     </div>
 
                     <div className="space-y-3">
-                        <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Category</Label>
-                        <Input {...form.register('category')} placeholder="e.g. Sales / Personal / Rent" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold px-6 focus-visible:ring-1 focus-visible:ring-primary/20" />
+                        <Label htmlFor="transaction-category" className="text-xs font-black uppercase tracking-widest text-primary ml-1">Category</Label>
+                        <Input id="transaction-category" {...form.register('category')} placeholder="e.g. Sales / Personal / Rent" className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold px-6 focus-visible:ring-1 focus-visible:ring-primary/20" />
                     </div>
                 </div>
 
                 <div className="space-y-3">
-                    <Label className="text-xs font-black uppercase tracking-widest text-primary ml-1">Brief Description</Label>
-                    <Input {...form.register('description')} placeholder="Specific details about this entry..." className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg px-6 focus-visible:ring-1 focus-visible:ring-primary/20" />
+                    <Label htmlFor="transaction-description" className="text-xs font-black uppercase tracking-widest text-primary ml-1">Brief Description</Label>
+                    <Input id="transaction-description" {...form.register('description')} placeholder="Specific details about this entry..." className="rounded-2xl h-14 bg-muted/40 border-none shadow-inner font-bold text-lg px-6 focus-visible:ring-1 focus-visible:ring-primary/20" />
                 </div>
 
                 <div className="bg-primary/5 p-8 rounded-[2.5rem] border-2 border-dashed border-primary/20 space-y-8">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                         <div className="space-y-3">
-                            <Label className="text-sm font-black uppercase tracking-tighter text-primary italic flex items-center gap-2">
+                            <Label htmlFor="transaction-quantity" className="text-sm font-black uppercase tracking-tighter text-primary italic flex items-center gap-2">
                                 <Hash className="h-4 w-4" /> Quantity
                             </Label>
                             <Input 
+                                id="transaction-quantity"
                                 {...form.register('quantity')} 
                                 type="number" 
                                 placeholder="1"
@@ -206,10 +207,11 @@ export default function NewTransactionPage() {
                             />
                         </div>
                         <div className="space-y-3">
-                            <Label className="text-sm font-black uppercase tracking-tighter text-primary italic flex items-center gap-2">
+                            <Label htmlFor="transaction-unit-price" className="text-sm font-black uppercase tracking-tighter text-primary italic flex items-center gap-2">
                                 <Calculator className="h-4 w-4" /> Unit Price
                             </Label>
                             <Input 
+                                id="transaction-unit-price"
                                 {...form.register('unitPrice')} 
                                 type="number" 
                                 step="any" 

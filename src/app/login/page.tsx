@@ -120,12 +120,12 @@ export default function LoginPage() {
         <CardContent className="grid gap-4 p-8">
             <form onSubmit={handleLogin} className="grid gap-4">
                 <div className="grid gap-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl h-11" />
+                    <Label htmlFor="login-email">Email</Label>
+                    <Input id="login-email" name="email" type="email" autoComplete="email" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl h-11" />
                 </div>
                 <div className="grid gap-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl h-11" />
+                    <Label htmlFor="login-password">Password</Label>
+                    <Input id="login-password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl h-11" />
                 </div>
                 <Button className="w-full h-12 rounded-xl font-bold" type="submit" disabled={isLoading}>
                     {isLoading ? "Authenticating..." : "Sign In"}

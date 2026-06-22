@@ -169,6 +169,7 @@ export function Chatbot() {
               <div className="text-center text-muted-foreground pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div className="relative inline-block">
                   <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
+                  <span className="sr-only">Estel Bot</span>
                   <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
                 </div>
                 <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Jefis Intelligence</h2>
@@ -236,6 +237,8 @@ export function Chatbot() {
         <div className="border-t p-4 bg-background/95 backdrop-blur-sm shadow-[0_-5px_15px_rgba(0,0,0,0.02)]">
           <form onSubmit={handleSubmit} className="flex gap-2 max-w-3xl mx-auto">
               <Input
+                  id="chatbot-input"
+                  name="message"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask Estel about the marketplace..."
