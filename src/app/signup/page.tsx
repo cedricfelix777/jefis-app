@@ -261,7 +261,7 @@ export default function SignupPage() {
                 <div className="absolute inset-0 flex items-center"><Separator /></div>
                 <div className="relative flex justify-center text-[10px] font-black uppercase tracking-widest"><span className="bg-background px-2 text-muted-foreground">Social Sync</span></div>
             </div>
-            <Button variant="outline" className="w-full h-11 rounded-xl gap-2 font-bold" onClick={handleGoogleSignIn} disabled={!agreedToTerms}>
+            <Button variant="outline" className="w-full h-11 rounded-xl gap-2" onClick={handleGoogleSignIn} disabled={!agreedToTerms}>
                 <GoogleIcon className="h-4 w-4" />
                 Google Account
             </Button>
