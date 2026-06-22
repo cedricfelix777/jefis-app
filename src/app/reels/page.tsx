@@ -46,6 +46,7 @@ export default function ReelsPage() {
 
     const fetchReels = useCallback(async (isInitial = false) => {
         // High-Fidelity Guard: Prevent transmission until auth state is confirmed and firestore is ready
+        // "Missing or insufficient permissions" often fires if the query is dispatched before auth initialization.
         if (!firestore || isUserLoading) return;
         
         try {
@@ -90,6 +91,8 @@ export default function ReelsPage() {
             // Elegantly handle missing index or connection errors
             if (err.code === 'failed-precondition') {
                 setError("Market index node is currently propagating. Reconnecting shortly...");
+            } else if (err.code === 'permission-denied') {
+                setError("Security Protocol: Access restricted. Please sign in or refresh.");
             } else {
                 setError("Ecosystem signal interrupted. Retrying transmission...");
             }
@@ -148,7 +151,7 @@ export default function ReelsPage() {
             </div>
 
             <div className="absolute top-8 right-4 z-40">
-                <Button id="reel-upload-trigger" variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
+                <Button id="reel-upload-trigger" name="upload-reel" variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
             </div>
@@ -175,6 +178,7 @@ export default function ReelsPage() {
                             <div className="h-full w-full snap-start flex items-center justify-center bg-black p-8">
                                 <Button 
                                     variant="outline" 
+                                    name="load-more"
                                     className="rounded-full border-white/20 text-white font-black uppercase tracking-widest gap-2 h-14 px-8"
                                     onClick={() => fetchReels(false)}
                                     disabled={isFetchingMore}
@@ -189,7 +193,7 @@ export default function ReelsPage() {
                     <div className="h-full flex flex-col items-center justify-center text-center p-12 text-muted-foreground gap-6">
                         <PlayCircle className="h-20 w-20 opacity-10 animate-pulse" />
                         <p className="text-lg font-black italic uppercase tracking-tighter text-white/40">Broadcasting Silent</p>
-                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10 h-12 px-8">Share First Reel</Button>
+                        <Button onClick={() => router.push('/publish/reel')} name="share-first-reel" className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10 h-12 px-8">Share First Reel</Button>
                     </div>
                 )}
             </div>

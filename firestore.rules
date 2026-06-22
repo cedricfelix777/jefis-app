@@ -19,10 +19,11 @@ service cloud.firestore {
     }
 
     // High-Fidelity support for Reels Discovery and Interaction
-    match /reels/{id} {
+    // This allows collectionGroup('reels') queries to succeed across the ecosystem
+    match /{path=**}/reels/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
-      // Allow owners full update, allow others to only update interaction counters
+      // Allow community to update interaction nodes (Likes, Views, Shares)
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'reactions', 'sharesCount'])
@@ -30,20 +31,10 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
-    // Recursive wildcard support for collectionGroup queries (Vertical Feeds)
-    match /{path=**}/reels/{id} {
-      allow read: if true;
-      allow update: if isAuthenticated() && (
-        isOwner(resource.data.userId) || 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'reactions', 'sharesCount'])
-      );
-    }
-
     // Dedicated Reel Comments Node
     match /reelComments/{reelId}/comments/{commentId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      // Only the author of the comment or a system admin can delete a comment node
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
@@ -93,7 +84,6 @@ service cloud.firestore {
       allow read, list: if true; 
       allow write: if isOwner(userId) || isAdmin();
 
-      // Sub-nodes
       match /onboarding/{docId} { allow read, write: if isOwner(userId); }
       match /preferences/{docId} { allow read, write: if isOwner(userId); }
       match /notifications/{id} { allow read, update, delete: if isOwner(userId); }
