@@ -25,6 +25,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isAuthenticated();
       // Allow owners to update everything, allow others to update only interaction counters
+      // This solves the "Insufficient Permissions" error during Likes/Shares/Reactions
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'recentComments', 'reactions', 'sharesCount'])
@@ -36,6 +37,7 @@ service cloud.firestore {
     match /reelComments/{reelId}/comments/{commentId} {
       allow read: if true;
       allow create: if isAuthenticated();
+      // Only the author of the comment or a system admin can delete a comment node
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 

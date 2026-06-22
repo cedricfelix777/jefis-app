@@ -42,7 +42,7 @@ service firebase.storage {
     
     match /reels-thumbnails/{userId}/{allPaths=**} {
       allow read: if true;
-      allow write: if false; // System generated via transcode
+      allow write: if false; // System generated via transcode function
     }
 
     // Chatroom & Social Media
