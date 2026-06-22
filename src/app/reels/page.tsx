@@ -1,4 +1,3 @@
-
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -36,7 +35,7 @@ export default function ReelsPage() {
     const [isFetchingMore, setIsFetchingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const [activeReelId, setActiveReelId] = useState<string | null>(null);
-    const [error, setError] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const [mounted, setMounted] = useState(false);
     
     const containerRef = useRef<HTMLDivElement>(null);
@@ -85,10 +84,15 @@ export default function ReelsPage() {
                 setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
                 setHasMore(snapshot.docs.length === REELS_PER_PAGE);
             }
-            setError(false);
-        } catch (err) {
+            setError(null);
+        } catch (err: any) {
             console.error("Reels Sync Error:", err);
-            setError(true);
+            // Elegantly handle missing index or connection errors
+            if (err.code === 'failed-precondition') {
+                setError("Market index node is currently propagating. Reconnecting shortly...");
+            } else {
+                setError("Ecosystem signal interrupted. Retrying transmission...");
+            }
         } finally {
             setIsLoading(false);
             setIsFetchingMore(false);
@@ -130,7 +134,7 @@ export default function ReelsPage() {
             <div className="fixed inset-0 z-50 flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
                 <AlertCircle className="h-16 w-16 text-red-500" />
                 <h2 className="text-2xl font-black italic uppercase tracking-tighter">Sync Interrupted</h2>
-                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost or index building. Reconnecting...</p>
+                <p className="text-sm text-white/60 max-w-xs italic">"{error}"</p>
                 <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
             </div>
         );
@@ -171,12 +175,12 @@ export default function ReelsPage() {
                             <div className="h-full w-full snap-start flex items-center justify-center bg-black p-8">
                                 <Button 
                                     variant="outline" 
-                                    className="rounded-full border-white/20 text-white font-black uppercase tracking-widest gap-2"
+                                    className="rounded-full border-white/20 text-white font-black uppercase tracking-widest gap-2 h-14 px-8"
                                     onClick={() => fetchReels(false)}
                                     disabled={isFetchingMore}
                                 >
                                     {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                    Load More
+                                    Sync More Nodes
                                 </Button>
                             </div>
                         )}
@@ -185,7 +189,7 @@ export default function ReelsPage() {
                     <div className="h-full flex flex-col items-center justify-center text-center p-12 text-muted-foreground gap-6">
                         <PlayCircle className="h-20 w-20 opacity-10 animate-pulse" />
                         <p className="text-lg font-black italic uppercase tracking-tighter text-white/40">Broadcasting Silent</p>
-                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10">Share First Reel</Button>
+                        <Button onClick={() => router.push('/publish/reel')} className="rounded-full font-black uppercase tracking-tighter border-primary text-primary hover:bg-primary/10 h-12 px-8">Share First Reel</Button>
                     </div>
                 )}
             </div>
