@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -17,11 +16,12 @@ import {
     Clock,
     Gauge,
     Radio,
-    Share2
+    Share2,
+    AlertCircle
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { useFirebase, addDocumentNonBlocking } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { doc, updateDoc, arrayUnion, increment, setDoc, serverTimestamp } from "firebase/firestore";
@@ -52,7 +52,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity Reel Node.
- * Pillars: Immersive UI (Snap), Resilient Playback (Guards), Hydration Safety.
+ * Normalized to use updated schema: username, userPhoto, likesCount.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [mounted, setMounted] = useState(false);
@@ -71,6 +71,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
     const viewLoggedRef = useRef(false);
+
+    // Map fields for backward compatibility and clean look
+    const username = reel.username || reel.userName || "Member";
+    const userPhoto = reel.userPhoto || reel.userAvatar || "";
+    const likesCount = reel.likesCount ?? reel.likes ?? 0;
+    const commentsCount = reel.commentsCount ?? 0;
 
     const liked = reel.likedBy?.includes(user?.uid);
 
@@ -170,7 +176,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const reelRef = doc(firestore, 'reels', reel.id);
         updateDoc(reelRef, {
             [`reactions.${label}`]: increment(1),
-            likes: increment(1),
+            likesCount: increment(1),
             likedBy: arrayUnion(user.uid)
         });
     };
@@ -183,7 +189,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             itemId: reel.id,
             type: 'reel',
             savedAt: serverTimestamp(),
-            title: reel.title,
+            title: reel.title || reel.caption,
             thumbnail: reel.thumbnailUrl || ''
         }).then(() => {
             setIsSaved(true);
@@ -244,12 +250,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     >
                         <Link href={`/profile/${reel.userId}`}>
                             <Avatar className="h-11 w-11 border-2 border-white shadow-xl">
-                                <AvatarImage src={reel.userAvatar} />
-                                <AvatarFallback className="bg-primary text-white font-black italic">{reel.userName?.[0]}</AvatarFallback>
+                                <AvatarImage src={userPhoto} />
+                                <AvatarFallback className="bg-primary text-white font-black italic">{username[0]}</AvatarFallback>
                             </Avatar>
                         </Link>
                         <div className="flex flex-col">
-                            <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md leading-none">{reel.userName}</p>
+                            <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md leading-none">{username}</p>
                             {reel.isLive && (
                                 <span className="text-[7px] font-black uppercase bg-red-600 text-white px-1 py-0.5 rounded mt-1 animate-pulse self-start">Live</span>
                             )}
@@ -260,7 +266,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         animate={{ opacity: isActive ? 1 : 0 }}
                         className="text-white text-sm font-medium drop-shadow-md line-clamp-2 pr-16 leading-relaxed italic"
                     >
-                        "{reel.title || reel.caption || 'Broadcast moment'}"
+                        "{reel.caption || reel.title || 'Broadcast moment'}"
                     </motion.p>
                 </div>
 
@@ -287,7 +293,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                                         <Heart className={cn("h-6 w-6", liked && "fill-current")} />
                                     </motion.div>
                                 </Button>
-                                <span className="text-[10px] font-black text-white drop-shadow-md">{reel.likes || 0}</span>
+                                <span className="text-[10px] font-black text-white drop-shadow-md">{likesCount}</span>
                             </motion.div>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent side="left" className="flex gap-2 p-2 rounded-full bg-black/80 backdrop-blur-md border-white/10">
@@ -309,7 +315,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">
                             <MessageCircle className="h-6 w-6" />
                         </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{reel.commentsCount || 0}</span>
+                        <span className="text-[10px] font-black text-white drop-shadow-md">{commentsCount}</span>
                     </motion.div>
 
                     <motion.div whileTap={{ scale: 0.8 }}>
@@ -337,7 +343,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 contentType="reel" 
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)}
-                commentCount={reel.commentsCount}
+                commentCount={commentsCount}
             />
 
             {isLiveOpen && (
