@@ -1,4 +1,3 @@
-
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -27,7 +26,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
  * Hardened to use collectionGroup query to align with required composite indexes.
  */
 export default function ReelsPage() {
-    const { firestore } = useFirebase();
+    const { firestore, isUserLoading } = useFirebase() || {};
     const router = useRouter();
     
     const [reels, setReels] = useState<any[]>([]);
@@ -97,8 +96,11 @@ export default function ReelsPage() {
     }, [firestore, lastVisible]);
 
     useEffect(() => {
-        if (mounted) fetchReels(true);
-    }, [mounted, fetchReels]);
+        // High-Fidelity Guard: Ensure query only runs after auth state is finalized
+        if (mounted && !isUserLoading) {
+            fetchReels(true);
+        }
+    }, [mounted, isUserLoading, fetchReels]);
 
     useEffect(() => {
         if (reels.length === 0) return;
