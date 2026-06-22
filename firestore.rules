@@ -19,16 +19,15 @@ service cloud.firestore {
       );
     }
 
-    // High-Fidelity collectionGroup support for Reels & Stories
-    // Required for infinite scroll and global feeds
+    // High-Fidelity collectionGroup support for Reels
+    // This resolves "Missing or insufficient permissions" when using collectionGroup queries
     match /{path=**}/reels/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
-      // Allow owners to update everything, allow others to update only interaction counters
-      // This solves the "Insufficient Permissions" error during Likes/Shares/Reactions
+      // Allow owners full update, allow others to only update interaction counters
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'recentComments', 'reactions', 'sharesCount'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likesCount', 'likedBy', 'views', 'commentsCount', 'reactions', 'sharesCount'])
       );
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }

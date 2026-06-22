@@ -1,3 +1,4 @@
+
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -144,7 +145,7 @@ export default function ReelsPage() {
             </div>
 
             <div className="absolute top-8 right-4 z-40">
-                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
+                <Button id="reel-upload-trigger" variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
             </div>

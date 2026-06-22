@@ -37,12 +37,17 @@ service firebase.storage {
     // Immersive Reels (MP4 Only) - Path: reels/{userId}/{timestamp}.mp4
     match /reels/{userId}/{allPaths=**} {
       allow read: if true;
-      allow write: if isOwner(userId) && isValidVideo(200 * 1024 * 1024);
+      allow write: if isOwner(userId) && isValidVideo(100 * 1024 * 1024);
     }
     
     match /reels-thumbnails/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if false; // System generated via transcode function
+    }
+
+    match /reels-hls/{userId}/{videoId}/{allPaths=**} {
+        allow read: if true;
+        allow write: if false; // System generated via transcode function
     }
 
     // Chatroom & Social Media
