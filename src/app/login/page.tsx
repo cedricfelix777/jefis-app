@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,7 @@ export default function LoginPage() {
     <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center p-4">
       <Card className="w-full max-w-sm rounded-[2rem] shadow-2xl border-primary/10 overflow-hidden bg-card">
         <CardHeader className="bg-primary/5 pb-8 text-center">
-          <div className="mx-auto mb-4 relative h-16 w-16">
+          <div className="relative mx-auto mb-4 h-16 w-16 block">
             <Image src="/logo.png" alt="Jefis" fill sizes="64px" className="rounded-full shadow-lg object-cover border-2 border-primary/20 bg-background" priority unoptimized />
           </div>
           <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Sign In</CardTitle>

@@ -1,8 +1,9 @@
+
 'use client';
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collectionGroup, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview High-Fidelity Immersive Reels Feed.
  * Implements Pillar 1: Immersive UI via Vertical Snap-Scrolling (snap-type: y mandatory).
- * Transitioned to standard collection query for high-speed archival discovery.
+ * Optimized with collectionGroup query and composite indexing for high-speed discovery.
  */
 export default function ReelsPage() {
     const { firestore, isUserLoading } = useFirebase() || {};
@@ -45,7 +46,7 @@ export default function ReelsPage() {
     }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
-        // High-Fidelity Guard: Prevent transmission until auth state is confirmed
+        // High-Fidelity Guard: Prevent transmission until auth state is confirmed and firestore is ready
         if (!firestore || isUserLoading) return;
         
         try {
@@ -56,11 +57,12 @@ export default function ReelsPage() {
                 setIsFetchingMore(true);
             }
 
-            // Using standard collection query for higher stability and simpler security rule matching
-            const reelsRef = collection(firestore, 'reels');
+            // Using collectionGroup for cross-ecosystem vertical feed discovery
+            // Requires composite index on: status (ASC), createdAt (DESC), __name__ (DESC)
+            const reelsQueryRef = collectionGroup(firestore, 'reels');
             
             let q = query(
-                reelsRef,
+                reelsQueryRef,
                 where('status', '==', 'ready'),
                 orderBy('createdAt', 'desc'),
                 limit(REELS_PER_PAGE)
@@ -128,7 +130,7 @@ export default function ReelsPage() {
             <div className="fixed inset-0 z-50 flex flex-col items-center justify-center text-center p-8 bg-black text-white gap-6">
                 <AlertCircle className="h-16 w-16 text-red-500" />
                 <h2 className="text-2xl font-black italic uppercase tracking-tighter">Sync Interrupted</h2>
-                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost. Reconnecting...</p>
+                <p className="text-sm text-white/60 max-w-xs">Ecosystem signal lost or index building. Reconnecting...</p>
                 <Button onClick={() => fetchReels(true)} variant="outline" className="rounded-full h-12 px-8 font-black uppercase tracking-tighter border-white/20 text-white">Retry Link</Button>
             </div>
         );

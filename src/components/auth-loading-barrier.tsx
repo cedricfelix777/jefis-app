@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useContext } from 'react';
@@ -14,7 +15,7 @@ function GlobalLoadingFallback() {
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-[9999]">
       <div className="relative animate-in zoom-in duration-500 flex flex-col items-center gap-6">
-          <div className="relative h-24 w-24 rounded-full overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse bg-background">
+          <div className="relative h-24 w-24 rounded-full overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse bg-background block">
             <Image src="/logo.png" alt="Jefis" fill sizes="96px" className="object-cover" priority unoptimized />
           </div>
           <div className="flex flex-col items-center gap-1">
