@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -78,6 +79,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const userPhoto = reel.userPhoto || reel.userAvatar || "";
     const likesCount = reel.likesCount ?? reel.likes ?? 0;
     const commentsCount = reel.commentsCount ?? 0;
+    const sharesCount = reel.sharesCount ?? 0;
 
     // Like System State (Optimistic)
     const [isLikedLocal, setIsLikedLocal] = useState(false);
@@ -140,6 +142,40 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             likesCount: increment(1),
             likedBy: arrayUnion(user.uid)
         });
+    };
+
+    const handleShare = async () => {
+        const url = `${window.location.origin}/reels?id=${reel.id}`;
+        const shareData = {
+            title: `Check out ${username}'s reel on Jefis!`,
+            text: reel.caption || 'Immersive vertical loop in the Jefis Ecosystem.',
+            url
+        };
+
+        audioManager.vibrate(20);
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(url);
+                toast({ title: "Link Copied! 🔗", description: "Archived to clipboard for sharing." });
+            }
+            
+            // Transaction to increment sharesCount
+            if (firestore) {
+                const reelRef = doc(firestore, 'reels', reel.id);
+                await runTransaction(firestore, async (transaction) => {
+                    const reelDoc = await transaction.get(reelRef);
+                    if (!reelDoc.exists()) return;
+                    transaction.update(reelRef, { 
+                        sharesCount: increment(1) 
+                    });
+                });
+            }
+        } catch (e) {
+            console.warn("Share transmission cancelled or failed.");
+        }
     };
 
     const handleSave = async () => {
@@ -264,6 +300,13 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             <MessageCircle className="h-6 w-6" />
                         </Button>
                         <span className="text-[10px] font-black text-white drop-shadow-md">{commentsCount}</span>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-1" onClick={handleShare}>
+                        <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10">
+                            <Share2 className="h-6 w-6" />
+                        </Button>
+                        <span className="text-[10px] font-black text-white drop-shadow-md">{sharesCount}</span>
                     </div>
 
                     <Button variant="ghost" size="icon" className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", isSaved && "text-yellow-500")} onClick={handleSave}>
