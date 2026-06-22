@@ -34,7 +34,7 @@ service firebase.storage {
       allow write: if isOwner(userId) && isValidImage(10 * 1024 * 1024);
     }
 
-    // Immersive Reels (MP4 Only)
+    // Immersive Reels (MP4 Only) - Path: reels/{userId}/{timestamp}.mp4
     match /reels/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && isValidVideo(200 * 1024 * 1024);
