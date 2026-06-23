@@ -19,15 +19,15 @@ service cloud.firestore {
     }
 
     // High-Fidelity support for Reels Discovery and Interaction
-    // Public read for global discovery across the ecosystem
     match /reels/{id} {
       allow read: if true;
       allow write: if isAuthenticated();
     }
 
-    // Allow collectionGroup queries for reels (mandatory for vertical feeds)
+    // Recursive rule for collectionGroup queries (Vertical Feed)
     match /{path=**}/reels/{id} {
-      allow read: if true;
+      // Allow reading if status is ready OR if the user is the owner (supports pending view)
+      allow read: if resource.data.status == 'ready' || isOwner(resource.data.userId);
       allow write: if isAuthenticated();
     }
 
@@ -95,6 +95,7 @@ service cloud.firestore {
       match /following/{id} { allow read: if true; allow write: if isOwner(userId); }
       match /lifestyle/{path=**} { allow read, write: if isOwner(userId); }
       match /settings/{path=**} { allow read, write: if isOwner(userId); }
+      match /stories/{id} { allow read, write: if isOwner(userId); }
     }
 
     // Business & Trade Protocols
