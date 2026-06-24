@@ -38,7 +38,8 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 ## ✅ VERDICT: READY TO HOST
 Once the environment variables are set and the rules are deployed, execute your production build and deployment:
 
-1. **Build**: `npm run build`
-2. **Deploy**: `firebase deploy`
+```bash
+npm run build && firebase deploy
+```
 
 The **GLOBAL DIGITAL COMMUNITY** is waiting for your node. 🌿✨

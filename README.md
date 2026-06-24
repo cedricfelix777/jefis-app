@@ -17,20 +17,7 @@ firebase init
 ```
 *Note: During initialization, select Hosting, Firestore, Functions, and Storage. Ensure you choose the correct Firebase project.*
 
-### 2. Prepare Production Build
-Compile the ecosystem nodes for deployment:
-```bash
-npm run build
-```
-
-### 3. Deploy Logic & Security
-Run the following command to deploy all security nodes, indexes, and static assets:
-```bash
-firebase deploy
-```
-*Note: This command will deploy your Hosting files, Firestore rules/indexes, Storage rules, and Realtime Database rules simultaneously.*
-
-### 4. Video Transcoding (Reels)
+### 2. Video Transcoding (Reels)
 The adaptive bitrate engine is located in `/functions`. You must deploy it to handle MP4 processing:
 ```bash
 cd functions
@@ -39,7 +26,14 @@ firebase deploy --only functions
 ```
 *Note: Video transcoding requires the Firebase Blaze plan.*
 
-### 5. Environment Variables
+### 3. Final Production Deployment
+Execute the combined build and deployment command from the root directory:
+```bash
+npm run build && firebase deploy
+```
+*Note: This command compiles the ecosystem nodes and deploys Hosting, Firestore rules/indexes, and Storage rules simultaneously.*
+
+### 4. Environment Variables
 Add these to your hosting provider (e.g., Firebase App Hosting or the Google Cloud Console):
 - `NEXT_PUBLIC_VAPID_KEY` (FCM)
 - `NEXT_PUBLIC_AGORA_APP_ID` (Live Streaming)
