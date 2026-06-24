@@ -8,50 +8,28 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, setDoc } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
-    Search, 
-    EllipsisVertical,
-    Plus,
     X,
-    Flag,
-    Settings2,
-    Zap,
     Loader2,
     Settings,
-    Smile,
-    Reply,
     CheckCheck,
     Check,
-    Paperclip
+    Paperclip,
+    Image as ImageIcon,
+    Video
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-    DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-} from "@/components/ui/sheet";
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { ReportDialog } from '@/components/report-dialog';
 import { useChatStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
-import { QuickReplyChips } from '@/components/QuickReplyChips';
 import { audioManager } from '@/lib/audio-manager';
 import { MediaPicker } from '@/components/MediaPicker';
 import { uploadMedia } from '@/lib/media-upload';
+import { triggerNotification } from '@/lib/notifications';
 
 type Message = {
     id: string;
@@ -61,12 +39,6 @@ type Message = {
     status?: 'sent' | 'read';
     mediaUrl?: string;
     mediaType?: 'image' | 'video';
-    replyTo?: {
-        id: string;
-        text: string;
-        userName: string;
-    };
-    reactions?: Record<string, number>;
 };
 
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
@@ -78,13 +50,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     
     const [messageText, setMessageText] = useState('');
-    const [isSearching, setIsSearching] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-    const [showQuickReplies, setShowQuickReplies] = useState(false);
-    const [isReportOpen, setIsReportOpen] = useState(false);
     const [isPickerOpen, setIsPickerOpen] = useState(false);
-    const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const myId = currentUser?.uid || 'current';
@@ -117,48 +84,68 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 ...payload,
                 senderId: currentUser.uid,
                 timestamp: serverTimestamp(),
-                status: 'sent',
-                replyTo: replyingTo ? { id: replyingTo.id, text: replyingTo.text?.substring(0, 50) || 'Media', userName: replyingTo.senderId === myId ? 'You' : (otherParticipant?.displayName || 'Member') } : null
+                status: 'sent'
             });
             await updateDoc(doc(firestore, 'chats', conversationId), { 
-                lastMessage: payload.text || 'Shared Media', 
+                lastMessage: payload.text || (payload.mediaType === 'image' ? 'Sent a photo' : 'Sent a video'), 
                 lastMessageSender: currentUser.uid, 
                 lastMessageTimestamp: serverTimestamp(), 
                 unreadCount: increment(1) 
             });
+
+            // Trigger Cloud Message to recipient
+            if (otherParticipantId) {
+                triggerNotification({
+                    receiverId: otherParticipantId,
+                    title: `Message from ${currentUser.displayName || 'Member'}`,
+                    body: payload.text || `Sent a ${payload.mediaType}`,
+                    data: { type: 'chat', conversationId }
+                });
+            }
+
             setMessageText('');
-            setReplyingTo(null);
         } catch (e) { toast({ variant: 'destructive', title: "Signal Cut" }); }
     };
 
     const handleMediaReady = async (file: File, type: 'image' | 'video') => {
         if (!currentUser) return;
-        toast({ title: "Uploading Media... 🌿" });
+        setIsUploading(true);
+        toast({ title: "Archiving Media... 🌿" });
         try {
             const url = await uploadMedia(file, currentUser.uid, type, () => {});
-            handleSend({ mediaUrl: url, mediaType: type });
-        } catch (err) { toast({ variant: 'destructive', title: "Upload Failed" }); }
+            await handleSend({ mediaUrl: url, mediaType: type });
+        } catch (err) { 
+            toast({ variant: 'destructive', title: "Upload Failed" }); 
+        } finally {
+            setIsUploading(false);
+        }
     };
 
-    if (isConvoLoading) return <div className="h-full flex items-center justify-center"><Loader2 className="animate-spin text-primary opacity-20" /></div>;
+    if (isConvoLoading) return <div className="h-full flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary opacity-20" /></div>;
 
     return (
         <div className={cn("fixed inset-x-0 bottom-0 top-16 container max-w-2xl mx-auto p-0 flex flex-col", currentTheme.container)}>
             <header className={cn("flex items-center gap-4 py-4 sticky top-0 z-50 px-4 shadow-sm", currentTheme.header)}>
                 <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft className={currentTheme.textMain}/></Button>
                 <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
-                    <h2 className={cn("font-bold text-lg truncate", currentTheme.textMain)}>{convo?.isGroup ? convo.groupName : otherParticipant?.displayName}</h2>
+                    <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9">
+                            <AvatarImage src={convo?.isGroup ? undefined : otherParticipant?.profilePictureUrl} />
+                            <AvatarFallback>{convo?.isGroup ? 'G' : otherParticipant?.displayName?.[0]}</AvatarFallback>
+                        </Avatar>
+                        <h2 className={cn("font-bold text-lg truncate", currentTheme.textMain)}>{convo?.isGroup ? convo.groupName : otherParticipant?.displayName}</h2>
+                    </div>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)}><Settings className={cn("h-5 w-5", currentTheme.textMain)} /></Button>
+                <Button variant="ghost" size="icon" onClick={() => router.push(`/messages/${conversationId}/info`)}><Settings className={cn("h-5 w-5", currentTheme.textMain)} /></Button>
             </header>
 
             <ScrollArea className="flex-1" ref={scrollAreaRef}>
                 <div className="space-y-6 p-6 pb-12">
                     {allMessages?.map(msg => (
                         <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
-                            <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm", msg.senderId === myId ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
+                            <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", msg.senderId === myId ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
                                 {msg.mediaUrl && (
-                                    <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-48 border bg-muted">
+                                    <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[200px] border bg-muted">
                                         {msg.mediaType === 'video' ? (
                                             <video src={msg.mediaUrl} className="w-full h-full object-cover" controls />
                                         ) : (
@@ -178,21 +165,42 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             </ScrollArea>
 
             <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-8 transition-all", currentTheme.header)}>
-                {replyingTo && (
-                    <div className="p-3 bg-muted/50 border-b flex justify-between animate-in slide-in-from-bottom-2">
-                        <p className="text-[10px] font-black uppercase opacity-40">Replying to {replyingTo.senderId === myId ? 'You' : otherParticipant?.displayName}</p>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReplyingTo(null)}><X className="h-3 w-3"/></Button>
-                    </div>
-                )}
                 <div className="p-4 flex items-center gap-2 max-w-3xl mx-auto">
-                    <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/50" onClick={() => setIsPickerOpen(true)}><Paperclip className={currentTheme.textMain} /></Button>
-                    <Input value={messageText} onChange={e => setMessageText(e.target.value)} onFocus={() => setShowQuickReplies(true)} placeholder="Message..." className={cn("rounded-full border-none h-11 bg-muted/50", currentTheme.textMain)} />
-                    <Button type="submit" size="icon" className={cn("rounded-full h-11 w-11", currentTheme.button)} onClick={() => messageText.trim() && handleSend({ text: messageText })}><Send className="h-4 w-4 text-white"/></Button>
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className="rounded-full h-11 w-11 bg-muted/50" 
+                        onClick={() => setIsPickerOpen(true)}
+                        disabled={isUploading}
+                    >
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Paperclip className={currentTheme.textMain} />}
+                    </Button>
+                    <Input 
+                        value={messageText} 
+                        onChange={e => setMessageText(e.target.value)} 
+                        placeholder="Establish transmission..." 
+                        className={cn("rounded-full border-none h-11 bg-muted/50", currentTheme.textMain)}
+                        disabled={isUploading}
+                    />
+                    <Button 
+                        type="submit" 
+                        size="icon" 
+                        className={cn("rounded-full h-11 w-11", currentTheme.button)} 
+                        onClick={() => messageText.trim() && handleSend({ text: messageText })}
+                        disabled={!messageText.trim() || isUploading}
+                    >
+                        <Send className="h-4 w-4 text-white"/>
+                    </Button>
                 </div>
             </footer>
 
-            <MediaPicker isOpen={isPickerOpen} onClose={() => setIsPickerOpen(false)} onMediaReady={handleMediaReady} title="Share Transmission" />
-            <ReportDialog isOpen={isReportOpen} onOpenChange={setIsReportOpen} reportedUserId={otherParticipantId || ''} reportedContentType="profile" />
+            <MediaPicker 
+                isOpen={isPickerOpen} 
+                onClose={() => setIsPickerOpen(false)} 
+                onMediaReady={handleMediaReady} 
+                title="Share Media" 
+            />
         </div>
     );
 }

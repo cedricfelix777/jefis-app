@@ -1,10 +1,9 @@
-
 'use client';
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { Loader2, Video, Zap, Plus, ChevronDown, Sparkles, Radio, MessageSquare, ShieldCheck } from "lucide-react";
+import { Loader2, Video, Zap, Plus, ChevronDown, Sparkles, Radio, MessageSquare, ShieldCheck, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -24,7 +23,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview High-Fidelity Vertical Discovery Feed.
  * Synchronized with the 'reels' collection for global discovery.
- * Hardened for production hosting with robust error boundaries.
+ * Features an immersive "Broadcasting Silent" empty state with publication instructions.
  */
 export default function ReelsPage() {
     const { firestore, user, isUserLoading } = useFirebase() || {};
@@ -60,7 +59,6 @@ export default function ReelsPage() {
             const reelsRef = collection(firestore, 'reels');
             
             // Production Query: Fetches ready transmissions
-            // Note: Your own 'pending' reels are also visible for immediate feedback
             let q = query(
                 reelsRef,
                 where('status', 'in', ['ready', 'pending']),
@@ -87,7 +85,6 @@ export default function ReelsPage() {
             }
         } catch (err: any) {
             console.error("Reels Sync Failure:", err);
-            // Gracefully handle missing index errors by presenting fallback
             if (err.code === 'failed-precondition') {
                 setError("Ecosystem indexing in progress. Try again in 60s.");
             } else {
@@ -131,7 +128,6 @@ export default function ReelsPage() {
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col overflow-hidden">
-            {/* Immersive Top Controls */}
             <motion.div 
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -181,7 +177,6 @@ export default function ReelsPage() {
                             animate={{ opacity: 1, scale: 1 }}
                             className="max-w-xs w-full space-y-10"
                         >
-                            {/* Readily Frame Placeholder */}
                             <div className="relative aspect-[9/16] w-[220px] mx-auto bg-white/5 rounded-[3rem] border-4 border-dashed border-white/10 flex flex-col items-center justify-center shadow-2xl overflow-hidden group">
                                 <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/40" />
                                 <div className="relative z-10 space-y-6">
@@ -192,35 +187,22 @@ export default function ReelsPage() {
                                         </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Transmission Silent</p>
-                                        <p className="text-[10px] font-bold text-white/40 uppercase leading-relaxed">Establishing connection to the global community...</p>
+                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary leading-none">Broadcasting Silent</p>
+                                        <p className="text-[10px] font-bold text-white/40 uppercase leading-relaxed px-4">There is no data yet. Be the first to establish a transmission node.</p>
                                     </div>
                                 </div>
-
-                                {/* Ghost UI Elements */}
                                 <div className="absolute right-3 bottom-20 flex flex-col gap-4 opacity-20">
                                     <div className="h-8 w-8 rounded-full bg-white/40" />
                                     <div className="h-8 w-8 rounded-full bg-white/40" />
                                     <div className="h-8 w-8 rounded-full bg-white/40" />
                                 </div>
-                                <div className="absolute bottom-6 left-4 flex items-center gap-2 opacity-20">
-                                    <div className="h-6 w-6 rounded-full bg-white/40" />
-                                    <div className="h-2 w-20 rounded bg-white/40" />
-                                </div>
                             </div>
 
                             <div className="space-y-4">
-                                <h3 className="text-3xl font-black italic uppercase tracking-tighter">No Active Signals</h3>
-                                <div className="bg-white/5 p-6 rounded-[2rem] border border-white/10 space-y-3">
-                                    <div className="flex items-start gap-3 text-left">
-                                        <div className="h-6 w-6 rounded-lg bg-primary/20 flex items-center justify-center shrink-0"><Sparkles className="h-3.5 w-3.5 text-primary" /></div>
-                                        <p className="text-[10px] font-medium leading-relaxed italic text-white/60">"Be the pioneer. Publish the first immersive vertical moment to initialize this channel."</p>
-                                    </div>
-                                    <div className="flex items-start gap-3 text-left">
-                                        <div className="h-6 w-6 rounded-lg bg-green-500/20 flex items-center justify-center shrink-0"><ShieldCheck className="h-3.5 w-3.5 text-green-500" /></div>
-                                        <p className="text-[10px] font-medium leading-relaxed italic text-white/60">"Uploads are high-precision verified and processed for global delivery."</p>
-                                    </div>
-                                </div>
+                                <h3 className="text-3xl font-black italic uppercase tracking-tighter">Direct Stream</h3>
+                                <p className="text-xs text-white/60 font-medium leading-relaxed italic px-4">
+                                    "This section aggregates vertical video moments from across the ecosystem. Publish your first reel to initialize the feed."
+                                </p>
                             </div>
 
                             <Button 
@@ -228,31 +210,12 @@ export default function ReelsPage() {
                                 className="w-full h-16 rounded-[1.8rem] text-xl font-black uppercase italic tracking-widest shadow-2xl bg-primary text-white group"
                             >
                                 <Zap className="mr-2 h-6 w-6 fill-current group-hover:scale-110 transition-transform" /> 
-                                Initialize First Reel
+                                Share First Reel
                             </Button>
-                            
-                            <p className="text-[8px] font-black uppercase tracking-[0.4em] opacity-20">Secure Discovery Protocol V2.1</p>
                         </motion.div>
                     </div>
                 )}
             </div>
-
-            {/* Navigation Hint */}
-            <AnimatePresence>
-                {reels.length > 0 && activeReelId === reels[0].id && (
-                    <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-40"
-                    >
-                        <div className="flex flex-col items-center gap-2 opacity-40">
-                             <span className="text-[8px] font-black uppercase tracking-[0.3em] text-white">Swipe Up</span>
-                             <ChevronDown className="h-4 w-4 text-white animate-bounce" />
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
         </div>
     );
 }
