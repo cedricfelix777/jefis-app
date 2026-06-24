@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -24,7 +25,7 @@ service cloud.firestore {
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'sharesCount', 'views', 'likedBy'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'sharesCount', 'views', 'likedBy', 'commentsCount'])
       );
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }

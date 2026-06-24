@@ -15,7 +15,9 @@ import {
     Send, 
     Loader2, 
     Share2,
-    Zap
+    Zap,
+    ShieldCheck,
+    CloudRain
 } from "lucide-react";
 import Link from "next/link";
 import { useFirebase } from "@/firebase";
@@ -120,6 +122,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         } catch (e) { console.warn("Share aborted"); }
     };
 
+    const isPending = reel.status === 'pending';
+
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 overflow-hidden" onClick={() => setIsPlaying(!isPlaying)}>
@@ -129,17 +133,35 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
 
+                {isPending && isActive && (
+                    <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-md flex flex-col items-center justify-center text-white p-8 text-center gap-6 animate-in fade-in">
+                        <div className="h-20 w-20 rounded-[2rem] bg-primary/10 border-2 border-dashed border-primary/40 flex items-center justify-center shadow-2xl">
+                             <CloudRain className="h-10 w-10 text-primary animate-bounce" />
+                        </div>
+                        <div className="space-y-2">
+                             <h4 className="text-xl font-black italic uppercase tracking-tighter">Synchronizing Signal</h4>
+                             <p className="text-xs text-white/40 font-medium leading-relaxed italic">
+                                "Our engine is processing your MP4 node for high-fidelity adaptive streaming. It will be ready in the global feed shortly."
+                             </p>
+                        </div>
+                        <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/10">
+                            <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                            <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Status: Archive Optimization</span>
+                        </div>
+                    </div>
+                )}
+
                 {isActive && (
                     <ReactPlayer
                         url={reel.hlsUrl || reel.videoUrl}
-                        playing={isPlaying && isActive}
+                        playing={isPlaying && isActive && !isPending}
                         loop
                         muted={isMuted}
                         playsinline
                         width="100%"
                         height="100%"
                         style={{ objectFit: 'cover' }}
-                        onReady={() => { setIsReady(true); setIsPlaying(true); }}
+                        onReady={() => { setIsReady(true); if(!isPending) setIsPlaying(true); }}
                         config={{
                             file: {
                                 attributes: {
@@ -151,7 +173,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     />
                 )}
 
-                {!isPlaying && isReady && (
+                {!isPlaying && isReady && !isPending && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 bg-black/20">
                         <div className="h-20 w-20 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10">
                             <Play className="h-10 w-10 fill-current ml-1" />
@@ -159,7 +181,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
                 
-                {/* Meta Information Overlay with improved readability */}
+                {/* Meta Information Overlay */}
                 <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(2rem+env(safe-area-inset-bottom))]">
                     <div className="flex items-center gap-3 mb-4 pointer-events-auto">
                         <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()}>
