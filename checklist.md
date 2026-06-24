@@ -1,131 +1,46 @@
-## 🔄 FINAL DEPLOYMENT CHECKLIST
+## 🚀 FINAL DEPLOYMENT & PUBLISHING CHECKLIST
 
-Before going live:
-- [ ] All favicon files copied to `/public/`
-- [x] `manifest.json` properly configured
-- [x] `app/layout.tsx` updated with complete metadata
-- [x] `next.config.ts` has CORS headers and cache controls
-- [ ] Tested on Chrome (desktop)
-- [ ] Tested on Firefox (desktop)
-- [ ] Tested on Safari (Mac)
-- [ ] Tested on Safari (iOS)
-- [ ] Tested on Chrome (Android)
-- [ ] Installed as PWA on mobile
-- [x] Tested offline functionality (via Memory Cache Node)
-- [x] No console errors (Interceptors active in `FirebaseErrorListener`)
-- [ ] All icons load without 404 (Verify manual upload to `/public`)
-- [x] Manifest loads without CORS errors
-- [ ] **Ready for production deployment!**
+Before you push your Jefis Ecosystem node to production, complete these critical steps:
 
----
+### 1. 🔑 SECRETS & ENVIRONMENT NODES
+- [ ] **NEXT_PUBLIC_VAPID_KEY**: Generate a Web Push Key Pair in Firebase Console > Settings > Cloud Messaging and add to your hosting environment variables.
+- [ ] **NEXT_PUBLIC_AGORA_APP_ID**: Obtain from Agora.io Console and add to env for Live Streaming features.
+- [ ] **GEMINI_API_KEY**: Required for Estel AI Assistant and semantic search intent detection.
+- [ ] **NEXT_PUBLIC_APP_URL**: Set this to your production domain (e.g., `https://jefis.app`).
 
-## 🚨 NUCLEAR RESET (CLEAR CACHE & RELOAD)
+### 2. 🔥 FIREBASE SERVICE ACTIVATION
+- [ ] **Auth**: Enable **Email/Password** and **Google** sign-in providers.
+- [ ] **Firestore**: Ensure "Production Mode" is active.
+- [ ] **Storage**: Create a bucket for media uploads. Rules are already in `storage.rules`.
+- [ ] **Realtime Database**: Essential for **Live Gaming** and **Presence**. Set to `us-central1` if possible.
+- [ ] **Cloud Functions**: Deploy the Transcoding Engine: `firebase deploy --only functions`. (Requires Blaze Plan).
 
-If the app shows "ReferenceError" or outdated UI nodes, execute this in the Browser Console (F12):
+### 3. 🛡️ SECURITY & ARCHIVAL SYNC
+- [ ] **Rules Deployment**: Run `firebase deploy --only firestore,storage,database`.
+- [ ] **Composite Indexes**: The index creation links for Reels and Stories must be clicked and confirmed in the console, or deploy via `firebase deploy --only firestore:indexes`.
+- [ ] **Content Moderation**: Verify that the content filter registry in `/admin/content-filter` is populated with initial keywords.
 
-```javascript
-// Step 1: Nuclear Storage Purge
-localStorage.clear();
-sessionStorage.clear();
-indexedDB.databases().then(dbs => {
-  dbs.forEach(db => {
-    indexedDB.deleteDatabase(db.name);
-    console.log('✓ Deleted', db.name);
-  });
-});
-
-// Step 2: Clear Cookies
-document.cookie.split(";").forEach((c) => {
-  document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-});
-
-// Step 3: Hard Reload
-window.location.reload(true);
-```
+### 4. 🎨 BRANDING & IDENTITY
+- [ ] **Logo Purge**: Replace `/public/logo.png` with your official square logo.
+- [ ] **OG Image**: Replace `/public/og-image.png` (1200x630) for social link previews.
+- [ ] **Manifest Verify**: Check `/public/manifest.json` for correct brand names and theme colors.
 
 ---
 
-## JEFIS PRODUCTION & SECURITY CHECKLIST
+## 🛠️ TROUBLESHOOTING THE "REELS" SIGNAL
 
-### 🔐 AUTHENTICATION & IDENTITY
-- [x] Terms & Conditions agreed by users (Enforced via ComplianceProvider)
-- [x] Disclaimer signed (Enforced via ComplianceProvider)
-- [x] Email verification REQUIRED before full account access
-- [x] Rate limiting on login (Implemented in middleware.ts)
-- [x] Anonymous auth logic implemented (via non-blocking flow)
-- [ ] Password minimum 8 characters enforced
-- [ ] Password reset flow fully tested
-- [x] Branded Email sender configured (Gmail/Nodemailer)
+**Problem: Reels show "Synchronizing Signal" forever.**
+- **Cause**: Cloud Functions are not deployed or you are on a Spark (Free) plan which doesn't support FFmpeg transcoding.
+- **Solution**: Upgrade to Blaze (Pay-as-you-go) and run `npm run deploy:functions` in the functions folder.
 
-### 🛡️ BACKEND SECURITY (FIRESTORE & STORAGE)
-- [x] All collections have security rules (firestore.rules)
-- [x] Users can only write their own data (identity-linked matches)
-- [x] Sub-collections have inherited rules
-- [x] File upload size limits enforced (storage.rules - 7MB images / 50MB video)
-- [x] File types validated (No executables; Image/Video/PDF only)
-- [x] Only authenticated users can upload
-- [x] Composite indexes created for all queries (firestore.indexes.json)
-
-### 📦 PERFORMANCE & SCALE
-- [x] Batch/Non-blocking operations used for bulk writes
-- [x] Query limits set to prevent data leaks (limit(20) on feeds)
-- [x] Image optimization active (next/image + WebP conversion)
-- [x] Low-latency RTDB used for Auctions and Gaming
-- [x] Hydration error prevention (Safe RelativeTime & Effect hooks)
-- [x] Error Silence Protocol (Suppresses transient connectivity UI overlays)
+**Problem: Search returns "Indexing in progress".**
+- **Cause**: Firestore Vector Indexes take 10-30 minutes to build after the first deployment.
+- **Solution**: Wait for the Google Cloud Console to show "Active" status for the `embedding` field index.
 
 ---
 
-### 🛠️ MAINTENANCE & BEST PRACTICES
+## ✅ VERDICT: READY TO HOST
+Once the environment variables are set and the rules are deployed, you can execute your production build:
+`npm run build && firebase deploy`
 
-**High-Performance Operation:**
-1. **Singleton Pattern**: Ensure `getDB()` is used for all Firestore references to avoid multiple instance initializations.
-2. **Tab Management**: Avoid opening multiple tabs with Development Tools or the same app session to prevent persistence locking.
-3. **Cache Maintenance**: Clear browser cache weekly (DevTools > Application > Clear site data) to ensure node synchronization.
-
----
-
-### 🛠️ TROUBLESHOOTING
-
-**Problem: Manifest.json returns 404**
-- **Solution**: 
-  - Verify file existence: `ls -la public/manifest.json`
-  - Ensure `next.config.ts` contains the correct headers for `/manifest.json`.
-
-**Problem: Persistent local data corruption / Cache issues**
-
-- **Solution 1: Use Admin Maintenance Page**: 
-  - Navigate to `/admin/maintenance` and trigger the **Nuclear Cache Purge**.
-
-- **Solution 2: Force Clear Browser Storage (The Console Method)**:
-  - Paste the code in the **Nuclear Reset** section above into your F12 Console.
-
-**Problem: Sync delays or "code=unavailable" due to multiple tabs**
-
-- **Solution: Check for Multiple Tabs (COMMON CAUSE)**:
-  - Paste in Browser Console (F12):
-    ```javascript
-    // Check if multiple instances are running
-    console.log('Active Firestore instances:', firebase.firestore()._getCollectionCache().size);
-    window.alert('Close other tabs with the same app open!');
-    ```
-
----
-
-### 📲 INSTALLATION INSTRUCTIONS FOR USERS
-
-**For iPhone Users:**
-1. Open **Safari**
-2. Visit `https://your-app.com`
-3. Tap **Share** (bottom center/right)
-4. Scroll and tap **"Add to Home Screen"**
-5. JEFIS is now on your home screen!
-
-**For Android Users:**
-1. Open **Chrome**
-2. Visit `https://your-app.com`
-3. Look for the **"Install"** prompt at the bottom (or tap menu ⋮ → Install App)
-4. JEFIS is now on your home screen!
-
----
-*Note: This checklist is dynamic. Items marked [x] have been implemented in the current codebase.*
+The **GLOBAL DIGITAL COMMUNITY** is waiting for your node. 🌿✨

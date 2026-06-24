@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { Loader2, Video, Zap, Plus, ChevronDown, Sparkles, Radio, MessageSquare, ShieldCheck, ArrowRight } from "lucide-react";
+import { Loader2, Video, Zap, Plus, ChevronDown, Sparkles, Radio, MessageSquare, ShieldCheck, ArrowRight, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -26,7 +26,9 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
  * Features an immersive "Broadcasting Silent" empty state with publication instructions.
  */
 export default function ReelsPage() {
-    const { firestore, user, isUserLoading } = useFirebase() || {};
+    const firebase = useFirebase();
+    const firestore = firebase?.firestore;
+    const isUserLoading = firebase?.isUserLoading;
     const router = useRouter();
     
     const [reels, setReels] = useState<any[]>([]);
@@ -85,11 +87,8 @@ export default function ReelsPage() {
             }
         } catch (err: any) {
             console.error("Reels Sync Failure:", err);
-            if (err.code === 'failed-precondition') {
-                setError("Ecosystem indexing in progress. Try again in 60s.");
-            } else {
-                setError("Signal interrupted. Check connectivity.");
-            }
+            // Handle missing index or connection errors without crashing
+            setError("Ecosystem indexing in progress or connection lost. 🌿");
             setHasMore(false);
         } finally {
             if (isInitial) setIsLoading(false);
@@ -171,47 +170,67 @@ export default function ReelsPage() {
                         )}
                     </>
                 ) : (
-                    <div className="h-full w-full flex items-center justify-center p-6 text-center text-white">
+                    <div className="h-full w-full flex items-center justify-center p-6 text-center text-white bg-zinc-950">
                         <motion.div 
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="max-w-xs w-full space-y-10"
+                            className="max-w-sm w-full space-y-12"
                         >
-                            <div className="relative aspect-[9/16] w-[220px] mx-auto bg-white/5 rounded-[3rem] border-4 border-dashed border-white/10 flex flex-col items-center justify-center shadow-2xl overflow-hidden group">
-                                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/40" />
+                            <div className="relative aspect-[9/16] w-[240px] mx-auto bg-white/5 rounded-[3rem] border-4 border-dashed border-primary/20 flex flex-col items-center justify-center shadow-[0_0_50px_rgba(var(--primary),0.1)] overflow-hidden group">
+                                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black/60" />
                                 <div className="relative z-10 space-y-6">
-                                    <div className="relative h-16 w-16 mx-auto">
-                                        <Radio className="h-16 w-16 text-white/5" />
+                                    <div className="relative h-20 w-20 mx-auto">
+                                        <Radio className="h-20 w-20 text-white/5" />
                                         <div className="absolute inset-0 flex items-center justify-center">
-                                            <Zap className="h-6 w-6 text-primary animate-pulse" />
+                                            <Zap className="h-8 w-8 text-primary animate-pulse" />
                                         </div>
                                     </div>
-                                    <div className="space-y-2">
-                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary leading-none">Broadcasting Silent</p>
-                                        <p className="text-[10px] font-bold text-white/40 uppercase leading-relaxed px-4">There is no data yet. Be the first to establish a transmission node.</p>
+                                    <div className="space-y-3 px-6">
+                                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary leading-none">Broadcasting Silent</p>
+                                        <p className="text-[11px] font-bold text-white/60 uppercase leading-relaxed tracking-tighter">
+                                            The global discovery feed is waiting for its first transmission.
+                                        </p>
                                     </div>
                                 </div>
-                                <div className="absolute right-3 bottom-20 flex flex-col gap-4 opacity-20">
+                                
+                                {/* Ghost UI Elements */}
+                                <div className="absolute right-4 bottom-24 flex flex-col gap-5 opacity-20 pointer-events-none">
+                                    <div className="h-10 w-10 rounded-full bg-white/40" />
+                                    <div className="h-10 w-10 rounded-full bg-white/40" />
+                                    <div className="h-10 w-10 rounded-full bg-white/40" />
+                                </div>
+                                <div className="absolute left-4 bottom-8 flex items-center gap-3 opacity-20">
                                     <div className="h-8 w-8 rounded-full bg-white/40" />
-                                    <div className="h-8 w-8 rounded-full bg-white/40" />
-                                    <div className="h-8 w-8 rounded-full bg-white/40" />
+                                    <div className="h-3 w-20 rounded bg-white/40" />
                                 </div>
                             </div>
 
-                            <div className="space-y-4">
-                                <h3 className="text-3xl font-black italic uppercase tracking-tighter">Direct Stream</h3>
-                                <p className="text-xs text-white/60 font-medium leading-relaxed italic px-4">
-                                    "This section aggregates vertical video moments from across the ecosystem. Publish your first reel to initialize the feed."
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <h3 className="text-4xl font-black italic uppercase tracking-tighter">Discovery Hub</h3>
+                                    <div className="flex items-center justify-center gap-2 text-primary">
+                                        <Sparkles className="h-4 w-4" />
+                                        <p className="text-xs font-bold uppercase tracking-widest">Instructions</p>
+                                    </div>
+                                </div>
+                                <p className="text-sm text-white/60 font-medium leading-relaxed italic px-8">
+                                    "This section aggregates high-fidelity vertical video nodes. Currently, there is no data to display. Share your first 90-second reel to initialize the ecosystem."
                                 </p>
                             </div>
 
-                            <Button 
-                                onClick={() => router.push('/publish/reel')} 
-                                className="w-full h-16 rounded-[1.8rem] text-xl font-black uppercase italic tracking-widest shadow-2xl bg-primary text-white group"
-                            >
-                                <Zap className="mr-2 h-6 w-6 fill-current group-hover:scale-110 transition-transform" /> 
-                                Share First Reel
-                            </Button>
+                            <div className="pt-4 flex flex-col gap-4">
+                                <Button 
+                                    onClick={() => router.push('/publish/reel')} 
+                                    className="w-full h-18 rounded-[2rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl bg-primary text-white group transition-all hover:scale-105 active:scale-95"
+                                >
+                                    <Plus className="mr-2 h-7 w-7 transition-transform group-hover:rotate-90" /> 
+                                    Publish First Reel
+                                </Button>
+                                <div className="flex items-center justify-center gap-2 opacity-30">
+                                    <ShieldCheck className="h-4 w-4" />
+                                    <span className="text-[9px] font-black uppercase tracking-[0.3em]">Secure Broadcast Node</span>
+                                </div>
+                            </div>
                         </motion.div>
                     </div>
                 )}
