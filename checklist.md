@@ -9,6 +9,7 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 - [ ] **NEXT_PUBLIC_APP_URL**: Set this to your production domain (e.g., `https://jefis.app`).
 
 ### 2. 🔥 FIREBASE SERVICE ACTIVATION
+- [ ] **Initialize CLI**: Run `firebase login` and `firebase init` in the root directory.
 - [ ] **Auth**: Enable **Email/Password** and **Google** sign-in providers.
 - [ ] **Firestore**: Ensure "Production Mode" is active.
 - [ ] **Storage**: Create a bucket for media uploads. Rules are already in `storage.rules`.
@@ -17,13 +18,8 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 
 ### 3. 🛡️ SECURITY & ARCHIVAL SYNC
 - [ ] **Rules Deployment**: Run `firebase deploy --only firestore,storage,database`.
-- [ ] **Composite Indexes**: The index creation links for Reels and Stories must be clicked and confirmed in the console, or deploy via `firebase deploy --only firestore:indexes`.
-- [ ] **Content Moderation**: Verify that the content filter registry in `/admin/content-filter` is populated with initial keywords.
-
-### 4. 🎨 BRANDING & IDENTITY
-- [ ] **Logo Purge**: Replace `/public/logo.png` with your official square logo.
-- [ ] **OG Image**: Replace `/public/og-image.png` (1200x630) for social link previews.
-- [ ] **Manifest Verify**: Check `/public/manifest.json` for correct brand names and theme colors.
+- [ ] **Composite Indexes**: Confirm the Reels and Stories indexes are active in the console.
+- [ ] **Content Moderation**: Verify that the content filter registry in `/admin/content-filter` is populated.
 
 ---
 
@@ -31,7 +27,7 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 
 **Problem: Reels show "Synchronizing Signal" forever.**
 - **Cause**: Cloud Functions are not deployed or you are on a Spark (Free) plan which doesn't support FFmpeg transcoding.
-- **Solution**: Upgrade to Blaze (Pay-as-you-go) and run `npm run deploy:functions` in the functions folder.
+- **Solution**: Upgrade to Blaze (Pay-as-you-go) and run `firebase deploy --only functions`.
 
 **Problem: Search returns "Indexing in progress".**
 - **Cause**: Firestore Vector Indexes take 10-30 minutes to build after the first deployment.
@@ -40,7 +36,7 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 ---
 
 ## ✅ VERDICT: READY TO HOST
-Once the environment variables are set and the rules are deployed, you can execute your production build:
+Once the environment variables are set and the rules are deployed, execute your production build:
 `npm run build && firebase deploy`
 
 The **GLOBAL DIGITAL COMMUNITY** is waiting for your node. 🌿✨
