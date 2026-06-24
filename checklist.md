@@ -18,7 +18,7 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 
 ### 3. 🛡️ SECURITY & ARCHIVAL SYNC
 - [ ] **Rules Deployment**: Run `firebase deploy --only firestore,storage,database`.
-- [ ] **Composite Indexes**: Confirm the Reels and Stories indexes are active in the console.
+- [ ] **Composite Indexes**: Confirm the Reels and Stories indexes are active in the console using the links provided in the dashboard.
 - [ ] **Content Moderation**: Verify that the content filter registry in `/admin/content-filter` is populated.
 
 ---
@@ -36,7 +36,9 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 ---
 
 ## ✅ VERDICT: READY TO HOST
-Once the environment variables are set and the rules are deployed, execute your production build:
-`npm run build && firebase deploy`
+Once the environment variables are set and the rules are deployed, execute your production build and deployment:
+
+1. **Build**: `npm run build`
+2. **Deploy**: `firebase deploy`
 
 The **GLOBAL DIGITAL COMMUNITY** is waiting for your node. 🌿✨
