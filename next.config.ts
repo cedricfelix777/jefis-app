@@ -57,6 +57,7 @@ const nextConfig: NextConfig = {
           {
             key: "Access-Control-Allow-Origin",
             // Dynamically allow cloud workstations to resolve internal nodes
+            // Note: In production, this should be restricted to your specific domain
             value: "*", 
           },
           {
@@ -79,12 +80,6 @@ const nextConfig: NextConfig = {
           { key: 'Content-Type', value: 'application/manifest+json' },
           { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Cache-Control', value: 'public, max-age=3600' }
-        ]
-      },
-      {
-        source: '/favicon.ico',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=86400' }
         ]
       }
     ];
