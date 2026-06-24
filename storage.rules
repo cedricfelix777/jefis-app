@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service firebase.storage {
@@ -12,29 +11,17 @@ service firebase.storage {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function isValidImage(maxSize) {
-      return request.resource.contentType.matches('image/(jpeg|png|webp)') 
-             && request.resource.size < maxSize;
-    }
-
     function isValidVideo(maxSize) {
       return request.resource.contentType.matches('video/(mp4|quicktime)') 
              && request.resource.size < maxSize;
     }
 
-    // Profile Nodes
-    match /avatars/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isOwner(userId) && isValidImage(5 * 1024 * 1024);
+    function isValidImage(maxSize) {
+      return request.resource.contentType.matches('image/(jpeg|png|webp)') 
+             && request.resource.size < maxSize;
     }
 
-    // Ecosystem Marketplace
-    match /listings/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if isOwner(userId) && isValidImage(10 * 1024 * 1024);
-    }
-
-    // Immersive Reels (MP4 Only) - Path: reels/{userId}/{timestamp}.mp4
+    // Production Reel Path: reels/{userId}/{timestamp}.mp4
     match /reels/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && isValidVideo(100 * 1024 * 1024);
@@ -42,29 +29,22 @@ service firebase.storage {
     
     match /reels-thumbnails/{userId}/{allPaths=**} {
       allow read: if true;
-      allow write: if false; // System generated via transcode function
+      allow write: if false; // System generated
     }
 
-    match /reels-hls/{userId}/{videoId}/{allPaths=**} {
-        allow read: if true;
-        allow write: if false; // System generated via transcode function
+    match /avatars/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner(userId) && isValidImage(5 * 1024 * 1024);
     }
 
-    // Chatroom & Social Media
+    match /listings/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner(userId) && isValidImage(10 * 1024 * 1024);
+    }
+
     match /social_posts/{userId}/{allPaths=**} {
       allow read: if true;
       allow write: if isOwner(userId) && (isValidImage(10 * 1024 * 1024) || isValidVideo(100 * 1024 * 1024));
-    }
-
-    match /chatroom_media/{roomId}/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isValidImage(5 * 1024 * 1024);
-    }
-
-    // Documents
-    match /documents/{userId}/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(userId) && request.resource.size < 50 * 1024 * 1024;
     }
   }
 }
