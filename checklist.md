@@ -19,19 +19,28 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 ### 3. 🛡️ SECURITY & ARCHIVAL SYNC
 - [ ] **Rules Deployment**: Run `firebase deploy --only firestore,storage,database`.
 - [ ] **Composite Indexes**: Confirm the Reels and Stories indexes are active in the console using the links provided in the dashboard.
-- [ ] **Content Moderation**: Verify that the content filter registry in `/admin/content-filter` is populated.
 
 ---
 
-## 🛠️ TROUBLESHOOTING THE "REELS" SIGNAL
+## 🛠️ TROUBLESHOOTING THE "LIVE" BARRIER
 
-**Problem: Reels show "Synchronizing Signal" forever.**
-- **Cause**: Cloud Functions are not deployed or you are on a Spark (Free) plan which doesn't support FFmpeg transcoding.
+If your site is not appearing after deployment, check these three common node failures:
+
+**1. "Site Not Found" or 404**
+- **Cause**: You ran `firebase init` but haven't executed the deployment yet.
+- **Solution**: Run `npm run build && firebase deploy`.
+
+**2. White Screen or "Empty Directory"**
+- **Cause**: You might have deployed without building, or your `firebase.json` isn't pointing to the framework.
+- **Solution**: I have pre-configured your `firebase.json` for Next.js. Simply ensure you run `npm run build` before deploying so the assets are archived.
+
+**3. Custom Domain Not Working**
+- **Cause**: DNS records (A/CNAME) take 24-48 hours to propagate globally.
+- **Solution**: Test your default Firebase URL (found in your console). If that works, wait for your domain provider to sync.
+
+**4. Reels show "Synchronizing Signal" forever.**
+- **Cause**: Cloud Functions are not deployed or you are on a Spark (Free) plan.
 - **Solution**: Upgrade to Blaze (Pay-as-you-go) and run `firebase deploy --only functions`.
-
-**Problem: Search returns "Indexing in progress".**
-- **Cause**: Firestore Vector Indexes take 10-30 minutes to build after the first deployment.
-- **Solution**: Wait for the Google Cloud Console to show "Active" status for the `embedding` field index.
 
 ---
 
