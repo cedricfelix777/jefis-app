@@ -35,7 +35,7 @@ import {
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Features the Ecosystem Suite with high-visibility typography and streamlined navigation.
+ * Features an adaptive backdrop for immersive routes (Reels).
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -87,6 +87,7 @@ export function TopBar() {
     return null;
   }
 
+  const isReels = pathname === '/reels';
   const segments = pathname.split('/');
   const baseRoute = '/' + segments[1];
   const isDynamicRoute = segments.length > 2;
@@ -119,130 +120,137 @@ export function TopBar() {
       return "Jefis";
   }, [pathname, segments, isDynamicMessages, isDynamicGaming, isDynamicProfile, isDynamicListing]);
 
-  if (isBackArrowMode) {
-      return (
-        <header className="fixed top-0 z-[120] w-full border-b bg-background/95 backdrop-blur-sm shadow-sm animate-in fade-in duration-300">
-            <div className="container flex h-16 items-center justify-between px-4">
+  return (
+    <header className={cn(
+        "fixed top-0 z-[120] w-full border-b transition-all duration-500",
+        isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm"
+    )}>
+      <div className="container flex h-16 items-center px-4">
+        {isBackArrowMode ? (
+            <div className="flex w-full items-center justify-between">
                 <BackButton className="shrink-0" />
-                <h1 className="font-black italic uppercase tracking-tighter text-primary text-lg truncate px-4 flex-1 text-center">
+                <h1 className={cn(
+                    "font-black italic uppercase tracking-tighter text-lg truncate px-4 flex-1 text-center",
+                    isReels ? "text-white drop-shadow-md" : "text-primary"
+                )}>
                     {pageTitle}
                 </h1>
                 <div className="flex items-center gap-1 shrink-0">
                     {config.menu && <MainNav gameMode={isDynamicGaming} />}
                 </div>
             </div>
-        </header>
-      );
-  }
+        ) : (
+            <>
+                <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
+                   <Link href="/" className="flex items-center gap-2 shrink-0 group">
+                      <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
+                        <Image 
+                          src="/logo.png" 
+                          alt="Jefis" 
+                          width={48}
+                          height={48}
+                          priority
+                          unoptimized
+                          style={{ borderRadius: '10px', objectFit: 'cover' }}
+                        />
+                      </div>
+                      <div className="hidden lg:flex flex-col">
+                        <span className={cn(
+                            "font-black italic uppercase tracking-tighter leading-none",
+                            isReels ? "text-white" : "text-primary"
+                        )}>Jefis</span>
+                      </div>
+                   </Link>
+                   
+                   <div className={cn(
+                       "relative flex-1 max-w-md w-full transition-all duration-500 overflow-hidden",
+                       config.search ? "opacity-100 max-w-md" : "opacity-0 max-w-0 pointer-events-none"
+                   )}>
+                     <SearchForm />
+                   </div>
+                </div>
 
-  return (
-    <header className="fixed top-0 z-[120] w-full border-b bg-background/95 backdrop-blur-sm shadow-sm transition-all duration-500">
-      <div className="container flex h-16 items-center px-4">
-        <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
-           <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
-                <Image 
-                  src="/logo.png" 
-                  alt="Jefis" 
-                  width={48}
-                  height={48}
-                  priority
-                  unoptimized
-                  style={{ borderRadius: '10px', objectFit: 'cover' }}
-                />
-              </div>
-              <div className="hidden lg:flex flex-col">
-                <span className="font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-              </div>
-           </Link>
-           
-           <div className={cn(
-               "relative flex-1 max-w-md w-full transition-all duration-500 overflow-hidden",
-               config.search ? "opacity-100 max-w-md" : "opacity-0 max-w-0 pointer-events-none"
-           )}>
-             <SearchForm />
-           </div>
-        </div>
-
-        <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
-          <nav className="flex items-center gap-1 md:gap-2">
-            <Button variant="ghost" size="icon" className="rounded-full text-primary/60 hover:text-primary hidden sm:inline-flex" asChild title="Security Protocol">
-                <Link href="/security">
-                    <ShieldCheck className="h-5 w-5" />
-                </Link>
-            </Button>
-
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="rounded-full text-primary hover:bg-primary/5 h-10 w-10" title="Ecosystem Suite">
-                        <LayoutGrid className="h-5 w-5" />
+                <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
+                  <nav className="flex items-center gap-1 md:gap-2">
+                    <Button variant="ghost" size="icon" className={cn("rounded-full hidden sm:inline-flex", isReels ? "text-white/60 hover:text-white" : "text-primary/60 hover:text-primary")} asChild title="Security Protocol">
+                        <Link href="/security">
+                            <ShieldCheck className="h-5 w-5" />
+                        </Link>
                     </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72 rounded-[1.5rem] p-2 shadow-2xl">
-                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Hub</DropdownMenuLabel>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-4" onClick={() => router.push('/gaming')}>
-                        <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-5 w-5"/></div>
-                        <span className="font-bold text-sm">Games Arena</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifestyle Tools</DropdownMenuLabel>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/scheduler')}>
-                        <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shadow-inner"><CalendarCheck2 className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Scheduler</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/shopping-list')}>
-                        <div className="h-8 w-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-600 shadow-inner"><ShoppingBag className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Shopping List</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/budgeting')}>
-                        <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><Wallet className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Budgeting</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/business-progress')}>
-                        <div className="h-8 w-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 shadow-inner"><Briefcase className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Business Node</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/investment-appraisal')}>
-                        <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 shadow-inner"><TrendingUp className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Appraisal Engine</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/notes')}>
-                        <div className="h-8 w-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600 shadow-inner"><FileText className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Smart Notes</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/plans')}>
-                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shadow-inner"><LayoutList className="h-4 w-4"/></div>
-                        <span className="font-bold text-sm">Strategic Plans</span>
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
 
-            <div className={cn(
-                "transition-all duration-500 overflow-hidden flex items-center gap-1",
-                config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-            )}>
-                <Button variant="ghost" size="icon" className="rounded-full text-primary hover:bg-primary/5 h-10 w-10" asChild title="Publish Node">
-                    <Link href="/publish">
-                        <CirclePlus className="h-6 w-6" />
-                    </Link>
-                </Button>
-            </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} title="Ecosystem Suite">
+                                <LayoutGrid className="h-5 w-5" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-72 rounded-[1.5rem] p-2 shadow-2xl">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Hub</DropdownMenuLabel>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-4" onClick={() => router.push('/gaming')}>
+                                <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-5 w-5"/></div>
+                                <span className="font-bold text-sm">Games Arena</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifestyle Tools</DropdownMenuLabel>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/scheduler')}>
+                                <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shadow-inner"><CalendarCheck2 className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Scheduler</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/shopping-list')}>
+                                <div className="h-8 w-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-600 shadow-inner"><ShoppingBag className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Shopping List</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/budgeting')}>
+                                <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><Wallet className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Budgeting</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/business-progress')}>
+                                <div className="h-8 w-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 shadow-inner"><Briefcase className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Business Node</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/investment-appraisal')}>
+                                <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 shadow-inner"><TrendingUp className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Appraisal Engine</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/notes')}>
+                                <div className="h-8 w-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600 shadow-inner"><FileText className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Smart Notes</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/plans')}>
+                                <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shadow-inner"><LayoutList className="h-4 w-4"/></div>
+                                <span className="font-bold text-sm">Strategic Plans</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
 
-            <div className={cn(
-                "transition-all duration-500 overflow-hidden",
-                config.notifications ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-            )}>
-                <NotificationBell />
-            </div>
+                    <div className={cn(
+                        "transition-all duration-500 overflow-hidden flex items-center gap-1",
+                        config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
+                    )}>
+                        <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} asChild title="Publish Node">
+                            <Link href="/publish">
+                                <CirclePlus className="h-6 w-6" />
+                            </Link>
+                        </Button>
+                    </div>
 
-            <div className={cn(
-                "transition-all duration-500 overflow-hidden",
-                config.menu ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-            )}>
-                <MainNav gameMode={isDynamicGaming} />
-            </div>
-          </nav>
-        </div>
+                    <div className={cn(
+                        "transition-all duration-500 overflow-hidden",
+                        config.notifications ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
+                    )}>
+                        <NotificationBell />
+                    </div>
+
+                    <div className={cn(
+                        "transition-all duration-500 overflow-hidden",
+                        config.menu ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
+                    )}>
+                        <MainNav gameMode={isDynamicGaming} />
+                    </div>
+                  </nav>
+                </div>
+            </>
+        )}
       </div>
     </header>
   );

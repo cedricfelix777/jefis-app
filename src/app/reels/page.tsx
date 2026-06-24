@@ -2,8 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot, or } from "firebase/firestore";
-import { PlayCircle, Loader2, Sparkles, AlertCircle, Plus, ChevronDown, Video, Zap } from "lucide-react";
+import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { Loader2, Sparkles, AlertCircle, Plus, ChevronDown, Video, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const REELS_PER_PAGE = 5;
 
-// Dynamic import for ReelCard to lazy-load hls.js and heavy UI nodes, ensuring hydration safety
+// Dynamic import for ReelCard to lazy-load hls.js and heavy UI nodes
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
   loading: () => (
@@ -23,8 +23,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview High-Fidelity Immersive Reels Feed.
- * Implements Pillar 1: Immersive UI via Vertical Snap-Scrolling (snap-type: y mandatory).
- * Optimized with collection query and composite indexing for high-speed discovery.
+ * Optimized with Vertical Snap-Scrolling and adaptive UI layers.
  */
 export default function ReelsPage() {
     const { firestore, user, isUserLoading } = useFirebase() || {};
@@ -46,8 +45,7 @@ export default function ReelsPage() {
     }, []);
 
     const fetchReels = useCallback(async (isInitial = false) => {
-        // 1. SDK and Auth Node Guard: Ensure Firestore is ready and Auth is initialized
-        if (!firestore || isUserLoading) return;
+        if (!firestore) return;
         
         try {
             if (isInitial) {
@@ -60,8 +58,7 @@ export default function ReelsPage() {
 
             const reelsRef = collection(firestore, 'reels');
             
-            // High-Fidelity Query: Show ready reels OR the current user's own pending reels
-            // Note: 'or' queries with 'orderBy' require careful indexing
+            // Fetch high-fidelity ready nodes
             let q = query(
                 reelsRef,
                 where('status', '==', 'ready'),
@@ -89,15 +86,13 @@ export default function ReelsPage() {
             setError(null);
         } catch (err: any) {
             console.error("Reels Sync Failure:", err);
-            setError(err.message?.includes('index') 
-                ? "Ecosystem index node is being synchronized. Discovery is currently restricted. 🚧" 
-                : "Ecosystem signal interrupted. Retrying transmission...");
+            setError("Ecosystem signal interrupted. Retrying transmission...");
             setHasMore(false);
         } finally {
             if (isInitial) setIsLoading(false);
             setIsFetchingMore(false);
         }
-    }, [firestore, lastVisible, isUserLoading]);
+    }, [firestore, lastVisible]);
 
     useEffect(() => {
         if (mounted && !isUserLoading) {
@@ -142,16 +137,24 @@ export default function ReelsPage() {
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col overflow-hidden">
             {/* Top Overlay UI */}
-            <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none">
+            <motion.div 
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="absolute top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-none"
+            >
                 <Sparkles className="h-3 w-3 text-primary animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Direct Stream</span>
-            </div>
+            </motion.div>
 
-            <div className="absolute top-20 right-4 z-40">
-                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md shadow-2xl" onClick={() => router.push('/publish/reel')}>
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="absolute top-20 right-4 z-40"
+            >
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md shadow-2xl border border-white/10" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
-            </div>
+            </motion.div>
 
             <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full">
                 {isLoading && reels.length === 0 ? (
@@ -161,7 +164,7 @@ export default function ReelsPage() {
                     </div>
                 ) : reels.length > 0 ? (
                     <>
-                        {reels.map((reel, idx) => (
+                        {reels.map((reel) => (
                             <div 
                                 key={`reel-${reel.id}`} 
                                 data-reel-id={reel.id}
@@ -187,46 +190,52 @@ export default function ReelsPage() {
                     </>
                 ) : (
                     /* Immersive Empty State / "Reel Frame" Placeholder */
-                    <div className="h-full w-full flex items-center justify-center p-6 md:p-12 animate-in fade-in duration-1000">
-                        <div className="relative aspect-[9/16] h-full max-h-[85vh] w-full max-w-[450px] bg-zinc-950 rounded-[3rem] border-8 border-zinc-900 shadow-2xl flex flex-col items-center justify-center text-center p-12 gap-8 overflow-hidden group">
-                            {/* Animated Background Pulse */}
-                            <div className="absolute inset-0 bg-primary/5 animate-pulse group-hover:bg-primary/10 transition-colors" />
+                    <div className="h-full w-full flex items-center justify-center p-0 animate-in fade-in duration-1000">
+                        <div className="relative h-full w-full bg-zinc-950 flex flex-col items-center justify-center text-center p-12 gap-8 overflow-hidden group">
+                            {/* Neural Grid Overlay */}
+                            <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+                            <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-transparent to-black" />
                             
-                            <div className="relative z-10 space-y-6">
-                                <div className="relative inline-block">
-                                    <div className="h-24 w-24 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto border border-primary/20 shadow-inner">
-                                        <Video className="h-10 w-10 text-primary opacity-40 group-hover:opacity-100 transition-all" />
+                            <div className="relative z-10 space-y-8">
+                                <motion.div 
+                                    animate={{ scale: [1, 1.05, 1] }}
+                                    transition={{ duration: 4, repeat: Infinity }}
+                                    className="relative inline-block"
+                                >
+                                    <div className="h-32 w-32 rounded-[2.5rem] bg-primary/10 flex items-center justify-center mx-auto border-2 border-primary/20 shadow-[0_0_50px_rgba(217,72,15,0.2)] backdrop-blur-md">
+                                        <Video className="h-14 w-14 text-primary opacity-60" />
                                     </div>
-                                    <div className="absolute -top-2 -right-2 bg-yellow-400 p-2 rounded-xl shadow-xl animate-bounce">
-                                        <Zap className="h-4 w-4 text-black fill-current" />
+                                    <div className="absolute -top-3 -right-3 bg-yellow-400 p-2.5 rounded-2xl shadow-xl animate-bounce">
+                                        <Zap className="h-5 w-5 text-black fill-current" />
                                     </div>
-                                </div>
+                                </motion.div>
 
-                                <div className="space-y-2">
-                                    <h3 className="text-3xl font-black italic uppercase tracking-tighter text-white leading-none">Transmission <br/> Silent</h3>
-                                    <p className="text-xs font-bold text-white/40 uppercase tracking-widest leading-relaxed">
-                                        "Broadcast your first vertical loop to the ecosystem archives."
+                                <div className="space-y-4">
+                                    <h3 className="text-5xl font-black italic uppercase tracking-tighter text-white leading-none">Transmission <br/> Silent</h3>
+                                    <p className="text-sm font-bold text-white/40 uppercase tracking-[0.2em] leading-relaxed max-w-xs mx-auto italic">
+                                        "Archive your first immersive vertical node to activate this channel."
                                     </p>
                                 </div>
 
                                 <Button 
                                     onClick={() => router.push('/publish/reel')} 
-                                    className="rounded-2xl font-black uppercase italic tracking-widest bg-primary text-white h-16 px-10 shadow-2xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all w-full"
+                                    className="rounded-2xl font-black uppercase italic tracking-widest bg-primary text-white h-20 px-12 text-xl shadow-[0_20px_50px_rgba(217,72,15,0.3)] hover:scale-105 active:scale-95 transition-all w-full max-w-sm"
                                 >
-                                    Establish First Node
+                                    Initialize First Reel
                                 </Button>
                             </div>
 
-                            {/* UI Mock Elements to look like a reel */}
-                            <div className="absolute bottom-8 left-8 right-8 flex justify-between items-end opacity-20">
-                                <div className="space-y-2 text-left">
-                                    <div className="h-2 w-24 bg-white rounded" />
-                                    <div className="h-2 w-16 bg-white rounded" />
+                            {/* UI Mock Interface */}
+                            <div className="absolute bottom-12 left-8 right-8 flex justify-between items-end opacity-20 pointer-events-none">
+                                <div className="space-y-3 text-left">
+                                    <div className="h-4 w-32 bg-white rounded-lg" />
+                                    <div className="h-3 w-24 bg-white/60 rounded-lg" />
+                                    <div className="h-3 w-48 bg-white/40 rounded-lg" />
                                 </div>
-                                <div className="space-y-4">
-                                    <div className="h-8 w-8 rounded-full bg-white" />
-                                    <div className="h-8 w-8 rounded-full bg-white" />
-                                    <div className="h-8 w-8 rounded-full bg-white" />
+                                <div className="flex flex-col gap-6">
+                                    <div className="h-10 w-10 rounded-full border-2 border-white" />
+                                    <div className="h-10 w-10 rounded-full border-2 border-white" />
+                                    <div className="h-10 w-10 rounded-full border-2 border-white" />
                                 </div>
                             </div>
                         </div>
@@ -236,4 +245,3 @@ export default function ReelsPage() {
         </div>
     );
 }
-
