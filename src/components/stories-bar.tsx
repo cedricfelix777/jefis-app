@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -7,7 +8,7 @@ import { collectionGroup, query, where, orderBy, limit } from 'firebase/firestor
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { Sparkles, Loader2, BookOpen } from 'lucide-react';
+import { Sparkles, Loader2, BookOpen, Plus } from 'lucide-react';
 import Image from 'next/image';
 
 interface StoriesBarProps {
@@ -18,9 +19,10 @@ interface StoriesBarProps {
 /**
  * @fileOverview Horizontal Stories Bar for the Socialize tab.
  * Displays active ephemeral moments from the user's circle.
+ * Includes a "Self" node for the current user to post stories.
  */
 export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
-    const { firestore } = useFirebase();
+    const { firestore, user } = useFirebase();
     const router = useRouter();
 
     // Fetch active stories from people the user follows
@@ -52,8 +54,6 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
         return Array.from(uniqueUsers.values());
     }, [stories]);
 
-    if (!followingIds || followingIds.length === 0) return null;
-
     return (
         <div className="space-y-3 mb-8">
             <div className="flex items-center justify-between px-1">
@@ -64,6 +64,27 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
             
             <ScrollArea className="w-full whitespace-nowrap">
                 <div className="flex gap-4 pb-4">
+                    {/* Self Node - Always first */}
+                    <div className="flex flex-col items-center gap-2 shrink-0 group">
+                        <button 
+                            onClick={() => router.push('/publish/story')}
+                            className="relative p-1 rounded-2xl border-2 border-dashed border-primary/40 group-hover:border-primary transition-all"
+                        >
+                            <div className="w-14 h-16 relative rounded-xl overflow-hidden bg-muted flex items-center justify-center">
+                                {user?.photoURL ? (
+                                    <Image src={user.photoURL} alt="Me" fill sizes="64px" className="object-cover opacity-60 group-hover:opacity-100 transition-opacity" />
+                                ) : (
+                                    <Plus className="h-6 w-6 text-primary opacity-40" />
+                                )}
+                                <div className="absolute inset-0 bg-black/10" />
+                            </div>
+                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-primary text-white rounded-full p-0.5 border-2 border-background shadow-lg group-hover:scale-110 transition-transform">
+                                <Plus className="h-3 w-3" />
+                            </div>
+                        </button>
+                        <span className="text-[8px] font-black uppercase tracking-tighter opacity-60">My Story</span>
+                    </div>
+
                     {isLoading ? (
                         <div className="flex gap-4">
                             {[1, 2, 3].map(i => (
@@ -101,11 +122,8 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                             </button>
                         ))
                     ) : (
-                        <div className="flex items-center gap-4 px-2 py-4 opacity-30">
-                            <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
-                                <BookOpen className="h-5 w-5" />
-                            </div>
-                            <p className="text-[10px] font-black uppercase tracking-widest italic">No active circles</p>
+                        <div className="flex items-center gap-4 px-2 py-4 opacity-20">
+                            <p className="text-[10px] font-black uppercase tracking-widest italic">No circle moments yet</p>
                         </div>
                     )}
                 </div>

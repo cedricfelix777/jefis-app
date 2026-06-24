@@ -1,13 +1,14 @@
+
 'use client';
 
 import dynamic from 'next/dynamic';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { Loader2, Video, Zap, Plus, ChevronDown } from "lucide-react";
+import { Loader2, Video, Zap, Plus, ChevronDown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const REELS_PER_PAGE = 5;
 
@@ -20,6 +21,10 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
   )
 });
 
+/**
+ * @fileOverview High-Fidelity Vertical Discovery Feed.
+ * Synchronized with the 'reels' collection group for global discovery.
+ */
 export default function ReelsPage() {
     const { firestore, user, isUserLoading } = useFirebase() || {};
     const router = useRouter();
@@ -53,9 +58,10 @@ export default function ReelsPage() {
 
             const reelsRef = collection(firestore, 'reels');
             
+            // Fetch 'ready' reels and also the user's 'pending' reels for immediate feedback
             let q = query(
                 reelsRef,
-                where('status', '==', 'ready'),
+                where('status', 'in', ['ready', 'pending']),
                 orderBy('createdAt', 'desc'),
                 limit(REELS_PER_PAGE)
             );
@@ -79,7 +85,7 @@ export default function ReelsPage() {
             }
         } catch (err: any) {
             console.error("Reels Sync Failure:", err);
-            setError("Ecosystem signal interrupted. Retrying transmission...");
+            setError("Ecosystem signal interrupted. Check index or connectivity.");
             setHasMore(false);
         } finally {
             if (isInitial) setIsLoading(false);
@@ -118,12 +124,13 @@ export default function ReelsPage() {
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col overflow-hidden">
+            {/* Header Controls */}
             <motion.div 
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
                 className="absolute top-20 right-4 z-40"
             >
-                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md border border-white/10" onClick={() => router.push('/publish/reel')}>
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md border border-white/10 shadow-2xl" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
             </motion.div>
@@ -132,7 +139,7 @@ export default function ReelsPage() {
                 {isLoading && reels.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-white gap-6">
                         <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Syncing Stream</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Synchronizing Discovery Stream</p>
                     </div>
                 ) : reels.length > 0 ? (
                     <>
@@ -155,28 +162,50 @@ export default function ReelsPage() {
                                     disabled={isFetchingMore}
                                 >
                                     {isFetchingMore ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                    Load More
+                                    Sync More Nodes
                                 </Button>
                             </div>
                         )}
                     </>
                 ) : (
                     <div className="h-full w-full flex items-center justify-center p-12 text-center text-white">
-                        <div className="space-y-6">
-                            <div className="h-32 w-32 rounded-[2.5rem] bg-white/5 border-2 border-white/10 flex items-center justify-center mx-auto">
-                                <Video className="h-12 w-12 text-white/20" />
+                        <div className="space-y-8 animate-in zoom-in-95 duration-500">
+                            <div className="relative h-64 w-[180px] bg-white/5 rounded-[3rem] border-4 border-dashed border-white/10 flex flex-col items-center justify-center mx-auto shadow-2xl">
+                                <Video className="h-16 w-16 text-white/10" />
+                                <div className="absolute -bottom-4 bg-primary px-4 py-1.5 rounded-full shadow-xl">
+                                    <Sparkles className="h-4 w-4 text-white animate-pulse" />
+                                </div>
                             </div>
                             <div className="space-y-2">
-                                <h3 className="text-3xl font-black italic uppercase tracking-tighter">Transmission Silent</h3>
-                                <p className="text-sm text-white/40 italic">No community moments detected yet.</p>
+                                <h3 className="text-3xl font-black italic uppercase tracking-tighter">Archive Empty</h3>
+                                <p className="text-sm text-white/40 italic leading-relaxed px-12">
+                                    "Ecosystem signal silent. Establish the first vertical transmission node."
+                                </p>
                             </div>
-                            <Button onClick={() => router.push('/publish/reel')} className="rounded-2xl h-16 px-10 font-black uppercase italic shadow-2xl bg-primary">
-                                <Zap className="mr-2 h-5 w-5 fill-current" /> Initialize First Reel
+                            <Button onClick={() => router.push('/publish/reel')} className="rounded-full h-16 px-12 font-black uppercase italic tracking-widest shadow-2xl bg-primary text-white transition-transform active:scale-95">
+                                <Zap className="mr-2 h-6 w-6 fill-current" /> Initialize Reel
                             </Button>
                         </div>
                     </div>
                 )}
             </div>
+
+            {/* Navigation Hint */}
+            <AnimatePresence>
+                {reels.length > 0 && activeReelId === reels[0].id && (
+                    <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-40"
+                    >
+                        <div className="flex flex-col items-center gap-2 opacity-40">
+                             <span className="text-[8px] font-black uppercase tracking-[0.3em] text-white">Swipe Up</span>
+                             <ChevronDown className="h-4 w-4 text-white animate-bounce" />
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }

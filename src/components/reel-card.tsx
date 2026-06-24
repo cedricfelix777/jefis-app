@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -13,7 +14,8 @@ import {
     Bookmark, 
     Send, 
     Loader2, 
-    Share2
+    Share2,
+    Zap
 } from "lucide-react";
 import Link from "next/link";
 import { useFirebase } from "@/firebase";
@@ -23,7 +25,7 @@ import {
     doc, 
     runTransaction,
     increment, 
-    arrayUnion,
+    arrayUnion, 
     arrayRemove,
     serverTimestamp,
     setDoc
@@ -150,34 +152,44 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 )}
 
                 {!isPlaying && isReady && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 bg-black/20">
                         <div className="h-20 w-20 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10">
                             <Play className="h-10 w-10 fill-current ml-1" />
                         </div>
                     </div>
                 )}
                 
-                <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+                {/* Meta Information Overlay with improved readability */}
+                <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(2rem+env(safe-area-inset-bottom))]">
                     <div className="flex items-center gap-3 mb-4 pointer-events-auto">
-                        <Link href={`/profile/${reel.userId}`}>
+                        <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()}>
                             <Avatar className="h-11 w-11 border-2 border-white shadow-xl">
                                 <AvatarImage src={reel.userPhoto} />
                                 <AvatarFallback className="bg-primary text-white font-black italic">{reel.username?.[0]}</AvatarFallback>
                             </Avatar>
                         </Link>
-                        <p className="text-white font-black italic uppercase tracking-tighter drop-shadow-md">{reel.username}</p>
+                        <div className="flex flex-col pointer-events-auto">
+                            <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()} className="text-white font-black italic uppercase tracking-tighter drop-shadow-lg text-shadow-md">
+                                {reel.username}
+                            </Link>
+                            <div className="flex items-center gap-1 bg-primary/20 backdrop-blur-sm px-2 py-0.5 rounded-full border border-primary/40 w-fit mt-1">
+                                <Zap className="h-2 w-2 text-primary animate-pulse" />
+                                <span className="text-[7px] font-black text-white uppercase tracking-widest">Verified Signal</span>
+                            </div>
+                        </div>
                     </div>
-                    <p className="text-white text-sm font-medium drop-shadow-md line-clamp-2 pr-16 leading-relaxed italic">
+                    <p className="text-white text-sm font-medium drop-shadow-lg line-clamp-3 pr-20 leading-relaxed italic text-shadow-sm">
                         "{reel.caption || 'Broadcast moment'}"
                     </p>
                 </div>
 
+                {/* Interaction Sidebar */}
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-30" onClick={(e) => e.stopPropagation()}>
                     <div className="flex flex-col items-center gap-1">
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10", isLiked && "text-red-500")}
+                            className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md transition-all active:scale-90", isLiked && "text-red-500 bg-red-500/10")}
                             onClick={handleToggleLike}
                         >
                             <Heart className={cn("h-6 w-6", isLiked && "fill-current")} />
@@ -186,21 +198,36 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10" onClick={() => setIsCommentsOpen(true)}>
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md transition-all active:scale-90" 
+                            onClick={() => setIsCommentsOpen(true)}
+                        >
                             <MessageCircle className="h-6 w-6" />
                         </Button>
                         <span className="text-[10px] font-black text-white drop-shadow-md">{reel.commentsCount || 0}</span>
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10" onClick={handleShare}>
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md transition-all active:scale-90" 
+                            onClick={handleShare}
+                        >
                             <Share2 className="h-6 w-6" />
                         </Button>
                         <span className="text-[10px] font-black text-white drop-shadow-md">{sharesCount}</span>
                     </div>
 
-                    <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10" onClick={() => setIsMuted(!isMuted)}>
-                        {isMuted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-10 w-10 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md" 
+                        onClick={() => setIsMuted(!isMuted)}
+                    >
+                        {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
                     </Button>
                 </div>
             </div>
@@ -211,6 +238,15 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)}
             />
+
+            <style jsx>{`
+                .text-shadow-md {
+                    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+                }
+                .text-shadow-sm {
+                    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+                }
+            `}</style>
         </div>
     );
 }
