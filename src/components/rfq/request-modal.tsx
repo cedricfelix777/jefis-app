@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -136,19 +135,17 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
         {children}
       </DialogTrigger>
       <DialogContent className="max-w-3xl max-h-[90vh] p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl">
-        <div className="bg-primary p-8 text-white">
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-               <div className="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
-                 <FileText className="h-6 w-6" />
-               </div>
-               <div>
-                  <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Send Quotation Request</DialogTitle>
-                  <DialogDescription className="text-white/80 font-medium">Establish a professional B2B inquiry node for specialized services or bulk items.</DialogDescription>
-               </div>
-            </div>
-          </DialogHeader>
-        </div>
+        <DialogHeader className="bg-primary p-8 text-white">
+          <div className="flex items-center gap-3">
+             <div className="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
+               <FileText className="h-6 w-6" />
+             </div>
+             <div className="text-left">
+                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Send Quotation Request</DialogTitle>
+                <DialogDescription className="text-white/80 font-medium">Establish a professional B2B inquiry node for specialized services or bulk items.</DialogDescription>
+             </div>
+          </div>
+        </DialogHeader>
 
         <ScrollArea className="flex-1 overflow-y-auto">
           <div className="p-8 space-y-10">

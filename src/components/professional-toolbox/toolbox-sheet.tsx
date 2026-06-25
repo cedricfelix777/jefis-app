@@ -6,7 +6,8 @@ import {
     Sheet, 
     SheetContent, 
     SheetHeader, 
-    SheetTitle 
+    SheetTitle,
+    SheetDescription
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
@@ -61,7 +62,7 @@ export function ProfessionalToolbox({ isOpen, onOpenChange, convoId }: Professio
                         </div>
                         <div>
                             <SheetTitle className="text-2xl font-black italic uppercase tracking-tighter text-white">Professional Toolbox</SheetTitle>
-                            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Jefis Strategic Ecosystem</p>
+                            <SheetDescription className="text-[10px] font-bold uppercase tracking-widest opacity-80">Jefis Strategic Ecosystem</SheetDescription>
                         </div>
                     </div>
                 </SheetHeader>

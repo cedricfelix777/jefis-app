@@ -204,13 +204,10 @@ function InstructionsModal() {
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
-                <div className="bg-red-600 p-6 text-white text-center">
+                <DialogHeader className="bg-red-600 p-6 text-white text-center">
                     <Grid3X3 className="h-10 w-10 mx-auto mb-2" />
-                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
-                </div>
-                <DialogHeader className="sr-only">
-                    <DialogTitle>Checkers Instructions</DialogTitle>
-                    <DialogDescription>Learn the tactical rules for conquering the checkers arena.</DialogDescription>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium italic">Learn the tactical rules for conquering the checkers arena.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
@@ -241,7 +238,9 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-red-600 text-white" onClick={() => {}}>Understood</Button>
+                    <DialogClose asChild>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-red-600 text-white">Understood</Button>
+                    </DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

@@ -9,7 +9,7 @@ import { Input } from './ui/input';
 import { ScrollArea } from './ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { cn } from '@/lib/utils';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from './ui/sheet';
 import { audioManager } from '@/lib/audio-manager';
 
 interface GameChatProps {
@@ -92,8 +92,8 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
                             <Zap className="h-6 w-6" />
                         </div>
                         <div>
-                            <SheetTitle className="text-left font-black italic tracking-tighter uppercase text-white">Battle Comms</SheetTitle>
-                            <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Room: {roomCode}</p>
+                            <SheetTitle className="text-left font-black italic uppercase tracking-tighter uppercase text-white">Battle Comms</SheetTitle>
+                            <SheetDescription className="text-[10px] font-bold uppercase tracking-widest opacity-80">Room: {roomCode}</SheetDescription>
                         </div>
                     </div>
                 </SheetHeader>

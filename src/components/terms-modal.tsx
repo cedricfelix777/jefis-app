@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -103,11 +102,11 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
       <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-card">
         {step === 'terms' && (
           <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-            <div className="bg-primary p-8 text-white text-center space-y-2">
+            <DialogHeader className="bg-primary p-8 text-white text-center space-y-2">
               <FileText className="mx-auto h-12 w-12 mb-2" />
               <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Terms of Service</DialogTitle>
               <DialogDescription className="text-white/80 font-medium">Community standards and member responsibilities.</DialogDescription>
-            </div>
+            </DialogHeader>
             
             <div className="p-8 space-y-6">
               <ScrollArea className="h-[40vh] rounded-2xl border bg-muted/30 p-6">
@@ -161,11 +160,11 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
 
         {step === 'disclaimer' && (
           <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-            <div className="bg-[#A32D2D] p-8 text-white text-center space-y-2">
+            <DialogHeader className="bg-[#A32D2D] p-8 text-white text-center space-y-2">
               <ShieldAlert className="mx-auto h-12 w-12 mb-2 animate-pulse" />
               <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Safety Disclaimer</DialogTitle>
               <DialogDescription className="text-white/80 font-medium">Critical notice regarding user misconduct and personal safety.</DialogDescription>
-            </div>
+            </DialogHeader>
 
             <div className="p-8 space-y-6">
               <ScrollArea className="h-[40vh] rounded-2xl border bg-red-50/30 p-6">

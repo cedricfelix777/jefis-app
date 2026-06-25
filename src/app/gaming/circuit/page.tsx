@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Zap, Trophy, Lock, ArrowLeft, Users, Loader2, RotateCw, CheckCircle2, Settings2, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 
 export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
@@ -101,13 +101,10 @@ function InstructionsModal() {
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
-                <div className="bg-teal-600 p-6 text-white text-center">
+                <DialogHeader className="bg-teal-600 p-6 text-white text-center">
                     <Zap className="h-10 w-10 mx-auto mb-2" />
-                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
-                </div>
-                <DialogHeader className="sr-only">
-                    <DialogTitle>Circuit Connect Instructions</DialogTitle>
-                    <DialogDescription>Guide to restoring grid efficiency and power flow.</DialogDescription>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium italic">Guide to restoring grid efficiency and power flow.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
@@ -138,7 +135,9 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600 text-white" onClick={() => {}}>Got It</Button>
+                    <DialogClose asChild>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600 text-white">Got It</Button>
+                    </DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

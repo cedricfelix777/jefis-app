@@ -91,11 +91,11 @@ export function ReportDialog({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card">
-        <div className="bg-[#A32D2D] p-6 text-white text-center space-y-2">
+        <DialogHeader className="bg-[#A32D2D] p-6 text-white text-center space-y-2">
           <ShieldAlert className="mx-auto h-10 w-10 mb-2 animate-pulse" />
           <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Report Content</DialogTitle>
           <DialogDescription className="text-white/80 font-medium italic">Maintaining Jefis Safety Standards</DialogDescription>
-        </div>
+        </DialogHeader>
         
         <div className="p-8 space-y-6">
             <div className="space-y-4">

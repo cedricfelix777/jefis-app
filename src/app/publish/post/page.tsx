@@ -44,7 +44,7 @@ import { AudienceSelector, type AudienceType } from "@/components/audience-selec
 import { ImageEditor } from "@/components/image-editor";
 import { VideoEditor } from "@/components/video-editor";
 import { MediaCapture } from "@/components/media-capture";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { motion, AnimatePresence } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
 
@@ -331,10 +331,11 @@ export default function PublishPostPage() {
 
       <Dialog open={isExplainModalOpen} onOpenChange={setIsExplainModalOpen}>
           <DialogContent className="rounded-[3rem] border-none shadow-2xl bg-card max-w-md">
-              <div className="bg-primary p-8 text-white text-center">
+              <DialogHeader className="bg-primary p-8 text-white text-center">
                   <BookOpen className="mx-auto h-12 w-12 mb-2" />
                   <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Creation Logic</DialogTitle>
-              </div>
+                  <DialogDescription className="text-white/80 font-medium italic">Ecosystem communication nodes optimized for specific interactions.</DialogDescription>
+              </DialogHeader>
               <div className="p-8 space-y-6">
                   <p className="text-sm font-medium italic text-muted-foreground leading-relaxed">
                       "Each format is a specific communication node optimized for the Jefis Ecosystem."

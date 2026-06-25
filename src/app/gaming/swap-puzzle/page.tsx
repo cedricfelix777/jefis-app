@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { puzzleImages } from '@/lib/swap-puzzle-data';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { audioManager } from '@/lib/audio-manager';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 
 export default function SwapPuzzleLobby() {
     const router = useRouter();
@@ -169,13 +169,10 @@ function InstructionsModal() {
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-slate-950 text-white">
-                <div className="bg-primary p-8 text-white text-center">
+                <DialogHeader className="bg-primary p-8 text-white text-center">
                     <Puzzle className="h-12 w-12 mx-auto mb-2" />
-                    <h2 className="text-4xl font-black italic uppercase tracking-tighter">How to Play</h2>
-                </div>
-                <DialogHeader className="sr-only">
-                    <DialogTitle>Swap Puzzle Instructions</DialogTitle>
-                    <DialogDescription>Rules and mechanics for solving the visual grid puzzles.</DialogDescription>
+                    <DialogTitle className="text-4xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium italic">Rules and mechanics for solving the visual grid puzzles.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
@@ -210,7 +207,9 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-8 pt-0">
-                    <Button className="w-full h-14 rounded-2xl uppercase font-black tracking-widest bg-primary hover:bg-primary/90" onClick={() => {}}>Understood</Button>
+                    <DialogClose asChild>
+                        <Button className="w-full h-14 rounded-2xl uppercase font-black tracking-widest bg-primary hover:bg-primary/90">Understood</Button>
+                    </DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

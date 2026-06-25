@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -7,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription
 } from '@/components/ui/dialog';
 import { Info, Sparkles, TrendingUp, MapPin, Star, Clock, Zap } from 'lucide-react';
 import { Button } from './ui/button';
@@ -20,13 +20,13 @@ export function ForYouAlgorithmModal() {
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-        <div className="bg-primary p-6 text-white text-center space-y-2">
+        <DialogHeader className="bg-primary p-6 text-white text-center space-y-2">
           <Sparkles className="mx-auto h-10 w-10 mb-2 animate-pulse" />
           <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">
             Personalization Engine
           </DialogTitle>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">How "For You" Works</p>
-        </div>
+          <DialogDescription className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80">How "For You" Works</DialogDescription>
+        </DialogHeader>
         <div className="p-8 space-y-6">
           <p className="text-sm text-muted-foreground leading-relaxed font-medium">
             Estel AI learns from your activity to prioritize the products you're most likely to love.

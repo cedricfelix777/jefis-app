@@ -19,8 +19,7 @@ import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { audioManager } from '@/lib/audio-manager';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -205,13 +204,10 @@ function InstructionsModal() {
                 </Button>
             </DialogTrigger>
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl overflow-hidden p-0 bg-background text-foreground">
-                <div className="bg-teal-600 p-6 text-white text-center">
+                <DialogHeader className="bg-teal-600 p-6 text-white text-center">
                     <HelpCircle className="h-10 w-10 mx-auto mb-2" />
-                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
-                </div>
-                <DialogHeader className="sr-only">
-                    <DialogTitle>Last Card Instructions</DialogTitle>
-                    <DialogDescription>Rules and tactical guidance for mastering the Last Card table.</DialogDescription>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium italic">Rules and tactical guidance for mastering the Last Card table.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
@@ -242,7 +238,9 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600" onClick={() => {}}>Got It</Button>
+                    <DialogClose asChild>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600">Got It</Button>
+                    </DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
