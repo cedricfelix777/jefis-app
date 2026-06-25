@@ -23,7 +23,8 @@ import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
-import { doc, updateDoc, arrayUnion, arrayRemove, increment, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion, arrayRemove, increment as fsIncrement, setDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
 import { CommentsPanel } from './CommentsPanel';
 import {
@@ -34,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
+import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 
 const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
@@ -57,15 +59,17 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview Refined Social Post Card.
- * Enhanced with High-Fidelity Optimistic UI logic for Likes and Reactions.
+ * Enhanced with RTDB for high-frequency counters (Likes).
  */
 export function SocialPostCard({ post }: { post: any }) {
-    const { firestore, user } = useFirebase();
+    const { firestore, database, user } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
     
-    // 1. Optimistic Interaction State
-    const [localLikes, setLocalLikes] = useState(post.likes || 0);
+    // 1. High-Frequency Counter Node (RTDB)
+    const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
+
+    // 2. Optimistic User State
     const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
@@ -78,46 +82,53 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user || !firestore) return router.push('/login');
+        if (!user || !database) return router.push('/login');
 
         const wasLiked = isLikedLocally;
         const newLikeStatus = !wasLiked;
         
         // INSTANT UI SYNC
         setIsLikedLocally(newLikeStatus);
-        setLocalLikes(prev => newLikeStatus ? prev + 1 : Math.max(0, prev - 1));
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
-        const postRef = doc(firestore, 'socialPosts', post.id);
-        
         try {
-            // Background Sync Node
+            // 1. High-Speed Counter Update (RTDB)
+            const rtdbPath = `counters/${post.id}`;
+            await rtdbUpdate(ref(database), {
+                [`${rtdbPath}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
+            });
+
+            // 2. Archival Node Sync (Firestore)
+            const postRef = doc(firestore!, 'socialPosts', post.id);
             updateDocumentNonBlocking(postRef, {
-                likes: increment(newLikeStatus ? 1 : -1),
+                likes: fsIncrement(newLikeStatus ? 1 : -1),
                 likedBy: newLikeStatus ? arrayUnion(user.uid) : arrayRemove(user.uid)
             });
         } catch (err) {
-            // Rollback on failure
             setIsLikedLocally(wasLiked);
-            setLocalLikes(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
             toast({ variant: 'destructive', title: "Ecosystem Re-sync required" });
         }
     };
 
     const handleReaction = async (label: string) => {
-        if (!user || !firestore) return router.push('/login');
+        if (!user || !database) return router.push('/login');
         
-        // INSTANT UI SYNC
-        setLocalLikes(prev => prev + 1);
         audioManager.vibrate(30);
         
-        const postRef = doc(firestore, 'socialPosts', post.id);
-        
         try {
+            // High-frequency RTDB update
+            const rtdbPath = `counters/${post.id}`;
+            await rtdbUpdate(ref(database), {
+                [`${rtdbPath}/likesCount`]: rtdbIncrement(1),
+                [`${rtdbPath}/reactions/${label}`]: rtdbIncrement(1)
+            });
+
+            // Firestore archival sync
+            const postRef = doc(firestore!, 'socialPosts', post.id);
             updateDocumentNonBlocking(postRef, { 
-                likes: increment(1), 
+                likes: fsIncrement(1), 
                 likedBy: arrayUnion(user.uid),
-                [`reactions.${label}`]: increment(1)
+                [`reactions.${label}`]: fsIncrement(1)
             });
             toast({ title: `Reacted with ${label}! ✨` });
         } catch (error) { 
@@ -218,7 +229,7 @@ export function SocialPostCard({ post }: { post: any }) {
                                             >
                                                 <Heart className={cn("h-5 w-5", isLikedLocally && "fill-current")} />
                                             </motion.div>
-                                            <span className="font-black text-[10px]">{localLikes}</span>
+                                            <span className="font-black text-[10px]">{liveLikes}</span>
                                         </Button>
                                     </motion.div>
                                 </DropdownMenuTrigger>

@@ -23,12 +23,14 @@ import { cn } from "@/lib/utils";
 import { 
     doc, 
     runTransaction,
-    increment, 
+    increment as fsIncrement, 
     arrayUnion, 
     arrayRemove,
 } from "firebase/firestore";
+import { ref, update as rtdbUpdate, increment as rtdbIncrement } from "firebase/database";
 import { CommentsPanel } from "./CommentsPanel";
 import { audioManager } from '@/lib/audio-manager';
+import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 
 interface ReelCardProps {
     reel: any;
@@ -37,7 +39,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity Reel Card.
- * Hardened with Optimistic UI updates for the Global Digital Community.
+ * Hardened with RTDB Counter Sync for global performance.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -45,13 +47,16 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isReady, setIsReady] = useState(false);
     
-    const { firestore, user } = useFirebase();
+    const { firestore, database, user } = useFirebase();
     const { toast } = useToast();
 
-    // Optimistic interaction state
+    // 1. High-Frequency Counter Nodes (RTDB)
+    const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
+    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
+    const liveShares = useRTDBCounter(reel.id, 'sharesCount', reel.sharesCount || 0);
+
+    // 2. Local Interaction State
     const [isLiked, setIsLiked] = useState(false);
-    const [likesCount, setLikesCount] = useState(reel.likesCount || 0);
-    const [sharesCount, setSharesCount] = useState(reel.sharesCount || 0);
 
     useEffect(() => {
         if (user) {
@@ -60,7 +65,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     }, [reel.likedBy, user]);
 
     const handleToggleLike = async () => {
-        if (!user || !firestore) {
+        if (!user || !database || !firestore) {
             toast({ title: "Session Required", description: "Please sign in to interact." });
             return;
         }
@@ -68,15 +73,19 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const wasLiked = isLiked;
         const newLikeStatus = !wasLiked;
 
-        // INSTANT UI SYNC (Optimistic)
+        // INSTANT UI SYNC
         setIsLiked(newLikeStatus);
-        setLikesCount(prev => newLikeStatus ? prev + 1 : Math.max(0, prev - 1));
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
-        const reelRef = doc(firestore, 'reels', reel.id);
-        
         try {
-            // Background node update
+            // Update RTDB Counter for immediate global visibility
+            const rtdbPath = `counters/${reel.id}`;
+            await rtdbUpdate(ref(database), {
+                [`${rtdbPath}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
+            });
+
+            // Update Firestore archival list
+            const reelRef = doc(firestore, 'reels', reel.id);
             await runTransaction(firestore, async (transaction) => {
                 const reelDoc = await transaction.get(reelRef);
                 if (!reelDoc.exists()) return;
@@ -84,19 +93,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 if (newLikeStatus) {
                     transaction.update(reelRef, {
                         likedBy: arrayUnion(user.uid),
-                        likesCount: increment(1)
+                        likesCount: fsIncrement(1)
                     });
                 } else {
                     transaction.update(reelRef, {
                         likedBy: arrayRemove(user.uid),
-                        likesCount: increment(-1)
+                        likesCount: fsIncrement(-1)
                     });
                 }
             });
         } catch (e) {
-            // Rollback Logic
             setIsLiked(wasLiked);
-            setLikesCount(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
             toast({ variant: 'destructive', title: "Signal Weak: Interaction Failed" });
         }
     };
@@ -107,22 +114,22 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
         try {
             if (navigator.share) {
-                await navigator.share({
-                    title: `Reel by ${reel.username}`,
-                    url
-                });
+                await navigator.share({ title: `Reel by ${reel.username}`, url });
             } else {
                 await navigator.clipboard.writeText(url);
                 toast({ title: "Link Copied! 🔗" });
             }
             
-            if (firestore) {
+            if (database && firestore) {
+                // Increment RTDB
+                rtdbUpdate(ref(database), {
+                    [`counters/${reel.id}/sharesCount`]: rtdbIncrement(1)
+                });
+                // Archive in Firestore
                 const reelRef = doc(firestore, 'reels', reel.id);
-                // Non-blocking update for share count
                 runTransaction(firestore, async (transaction) => {
-                    transaction.update(reelRef, { sharesCount: increment(1) });
+                    transaction.update(reelRef, { sharesCount: fsIncrement(1) });
                 }).catch(() => {});
-                setSharesCount(prev => prev + 1);
             }
         } catch (e) { console.warn("Share aborted"); }
     };
@@ -148,10 +155,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                              <p className="text-xs text-white/40 font-medium leading-relaxed italic">
                                 "Our engine is processing your MP4 node for high-fidelity adaptive streaming. It will be ready in the global feed shortly."
                              </p>
-                        </div>
-                        <div className="flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/10">
-                            <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                            <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Status: Archive Optimization</span>
                         </div>
                     </div>
                 )}
@@ -195,7 +198,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             </Avatar>
                         </Link>
                         <div className="flex flex-col pointer-events-auto">
-                            <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()} className="text-white font-black italic uppercase tracking-tighter drop-shadow-lg text-shadow-md">
+                            <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()} className="text-white font-black italic uppercase tracking-tighter drop-shadow-lg">
                                 {reel.username}
                             </Link>
                             <div className="flex items-center gap-1 bg-primary/20 backdrop-blur-sm px-2 py-0.5 rounded-full border border-primary/40 w-fit mt-1">
@@ -204,7 +207,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             </div>
                         </div>
                     </div>
-                    <p className="text-white text-sm font-medium drop-shadow-lg line-clamp-3 pr-20 leading-relaxed italic text-shadow-sm">
+                    <p className="text-white text-sm font-medium drop-shadow-lg line-clamp-3 pr-20 leading-relaxed italic">
                         "{reel.caption || 'Broadcast moment'}"
                     </p>
                 </div>
@@ -219,7 +222,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         >
                             <Heart className={cn("h-6 w-6", isLiked && "fill-current")} />
                         </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{likesCount}</span>
+                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveLikes}</span>
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
@@ -231,7 +234,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         >
                             <MessageCircle className="h-6 w-6" />
                         </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{reel.commentsCount || 0}</span>
+                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveComments}</span>
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
@@ -243,7 +246,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         >
                             <Share2 className="h-6 w-6" />
                         </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{sharesCount}</span>
+                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveShares}</span>
                     </div>
 
                     <Button 
@@ -263,15 +266,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)}
             />
-
-            <style jsx>{`
-                .text-shadow-md {
-                    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-                }
-                .text-shadow-sm {
-                    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-                }
-            `}</style>
         </div>
     );
 }

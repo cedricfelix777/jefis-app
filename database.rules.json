@@ -19,6 +19,18 @@
         ".read": "true",
         ".write": "auth != null"
       }
+    },
+    "counters": {
+      "$postId": {
+        ".read": "true",
+        ".write": "auth != null"
+      }
+    },
+    "active_streams": {
+      "$streamId": {
+        ".read": "true",
+        ".write": "auth != null"
+      }
     }
   }
 }

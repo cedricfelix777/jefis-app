@@ -19,13 +19,14 @@ import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { 
   doc, 
   updateDoc, 
-  increment, 
+  increment as fsIncrement, 
   collection, 
   query, 
   orderBy, 
   serverTimestamp,
   deleteDoc
 } from 'firebase/firestore';
+import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { RelativeTime } from './relative-time';
@@ -46,10 +47,10 @@ interface CommentsPanelProps {
 
 /**
  * @fileOverview High-Fidelity Slide-in Comments Panel.
- * Features real-time synchronization, AI moderation, and Cloud Messaging triggers.
+ * Synchronized with RTDB for high-frequency counter tracking.
  */
 export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCount = 0, ownerId }: CommentsPanelProps) {
-    const { firestore, user } = useFirebase();
+    const { firestore, database, user } = useFirebase();
     const { toast } = useToast();
     const [commentText, setCommentText] = useState("");
     const [isModerating, setIsModerating] = useState(false);
@@ -81,7 +82,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
 
     const handleSend = async (e?: React.FormEvent) => {
         e?.preventDefault();
-        if (!user || !firestore || !commentText.trim()) return;
+        if (!user || !firestore || !database || !commentText.trim()) return;
 
         audioManager.vibrate(30);
         setIsModerating(true);
@@ -106,14 +107,19 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
             const parentCollection = isReel ? 'reels' : (contentType === 'listing' ? 'listings' : 'socialPosts');
             const parentDocRef = doc(firestore, parentCollection, postId);
             
+            // 1. RTDB High-Frequency Update
+            await rtdbUpdate(ref(database), {
+                [`counters/${postId}/commentsCount`]: rtdbIncrement(1)
+            });
+
+            // 2. Firestore Archival Sync
             await Promise.all([
                 addDocumentNonBlocking(collection(firestore, commentsPath), commentObj),
                 updateDoc(parentDocRef, { 
-                    commentsCount: increment(1)
+                    commentsCount: fsIncrement(1)
                 })
             ]);
 
-            // Trigger Cloud Messaging if owner is known
             if (ownerId && ownerId !== user.uid) {
                 triggerNotification({
                     receiverId: ownerId,
@@ -134,17 +140,22 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
     };
 
     const handleDelete = async (commentId: string) => {
-        if (!firestore || !user) return;
+        if (!firestore || !database || !user) return;
         
         audioManager.vibrate(20);
         const commentRef = doc(firestore, commentsPath, commentId);
         const parentDocRef = doc(firestore, isReel ? 'reels' : (contentType === 'listing' ? 'listings' : 'socialPosts'), postId);
 
         try {
+            // Decrement counters
+            await rtdbUpdate(ref(database), {
+                [`counters/${postId}/commentsCount`]: rtdbIncrement(-1)
+            });
+
             await Promise.all([
                 deleteDoc(commentRef),
                 updateDoc(parentDocRef, { 
-                    commentsCount: increment(-1) 
+                    commentsCount: fsIncrement(-1) 
                 })
             ]);
             toast({ title: "Comment Purged" });
@@ -181,7 +192,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                     <div className="flex items-center gap-2">
                         <MessageCircle className="h-5 w-5 text-primary" />
                         <h2 className="font-black italic uppercase tracking-tighter text-xl">
-                            Comments ({comments?.length || commentCount})
+                            Comments
                         </h2>
                     </div>
                     <Button variant="ghost" size="icon" className="rounded-full" onClick={onClose}>
