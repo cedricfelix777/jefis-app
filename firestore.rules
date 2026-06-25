@@ -91,7 +91,7 @@ service cloud.firestore {
       }
     }
 
-    // User Identities
+    // User Identities & Private Nodes
     match /users/{userId} {
       allow read: if true;
       allow write: if isOwner(userId) || isAdmin();
@@ -104,6 +104,15 @@ service cloud.firestore {
       match /followers/{id} { allow read: if true; allow write: if isAuthenticated(); }
       match /following/{id} { allow read: if true; allow write: if isOwner(userId); }
       match /stories/{id} { allow read, write: if isOwner(userId); }
+      
+      // Notes & Knowledge Management
+      match /noteFolders/{id} { allow read, write: if isOwner(userId); }
+      match /notes/{id} { allow read, write: if isOwner(userId); }
+      
+      // Consolidated Lifestyle Tools (Plans, Appraisals, Shopping List)
+      match /lifestyle/{path=**} {
+        allow read, write: if isOwner(userId);
+      }
     }
     
     // System
