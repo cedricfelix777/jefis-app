@@ -17,6 +17,7 @@ import { MediaCapture } from '@/components/media-capture';
 import { ImageEditor } from '@/components/image-editor';
 import { IntegrityWarning } from "@/components/integrity-warning";
 import { generateQueryEmbedding } from "@/ai/flows/search-intent-flow";
+import { SafeImage } from "@/components/SafeImage";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
 
@@ -115,7 +116,7 @@ export default function PublishPhonePage() {
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 animate-in zoom-in-95">
                         {imageUrls.map((url, i) => (
                             <div key={i} className="aspect-square relative rounded-[1.5rem] overflow-hidden border-2 group bg-muted shadow-sm">
-                                <img src={url} alt="Phone" className="w-full h-full object-cover" />
+                                <SafeImage src={url} alt="Phone preview" fill className="object-cover" />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
                                     <ImageEditor 
                                         imageUrl={url} 
