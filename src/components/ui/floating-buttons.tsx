@@ -12,6 +12,7 @@ import {
     TooltipTrigger 
 } from '@/components/ui/tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Zap } from 'lucide-react';
 
 /**
  * Strict Dynamic Import: Defer the Chatbot Widget until after initial load.
@@ -42,13 +43,13 @@ export function FloatingButtons() {
                                 <TooltipTrigger asChild>
                                     <div className="relative group">
                                         <ChatbotWidget />
-                                        <div className="absolute -top-1 -right-1 h-5 w-5 bg-primary rounded-full border-2 border-background flex items-center justify-center text-[7px] font-black text-white shadow-sm animate-pulse">
-                                            AI
+                                        <div className="absolute -top-1 -right-1 h-6 w-6 bg-primary rounded-full border-2 border-background flex items-center justify-center shadow-lg animate-pulse z-20">
+                                            <Zap className="h-3 w-3 text-white fill-current" />
                                         </div>
                                     </div>
                                 </TooltipTrigger>
-                                <TooltipContent side="left" className="rounded-xl font-black uppercase text-[10px] tracking-widest px-4 py-2 bg-primary text-white border-none shadow-2xl mr-2">
-                                    Consult Estel
+                                <TooltipContent side="left" className="rounded-xl font-black uppercase text-[10px] tracking-widest px-4 py-2 bg-primary text-white border-none shadow-2xl mr-2 italic">
+                                    Consult Estel AI
                                 </TooltipContent>
                             </Tooltip>
                         </motion.div>
