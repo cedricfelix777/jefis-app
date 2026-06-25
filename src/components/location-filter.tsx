@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,16 +5,23 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { countries, type Country, type City } from '@/lib/filterConfig';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetDescription
+} from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight } from 'lucide-react';
+import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight, X, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { audioManager } from '@/lib/audio-manager';
 
+/**
+ * @fileOverview High-Fidelity Regional Filter.
+ * Re-engineered as a high-priority bottom sheet to ensure zero obstruction from nav bars.
+ * Features a dual-column selection node with real-time URL synchronization.
+ */
 export function LocationFilter() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -27,20 +33,22 @@ export function LocationFilter() {
   const selectedCountry = countries.find(c => c.code === currentCountryCode) || null;
 
   const handleSelectCountry = (countryCode: string) => {
+    audioManager.playSFX('click');
     const params = new URLSearchParams(searchParams.toString());
     params.set('country', countryCode);
     params.delete('city'); // Reset city when country changes
-    router.push(`?${params.toString()}`);
+    router.push(`?${params.toString()}`, { scroll: false });
   };
 
   const handleSelectCity = (cityQuery: string) => {
+    audioManager.playSFX('pop');
     const params = new URLSearchParams(searchParams.toString());
     if (cityQuery) {
       params.set('city', cityQuery);
     } else {
       params.delete('city');
     }
-    router.push(`?${params.toString()}`);
+    router.push(`?${params.toString()}`, { scroll: false });
     setIsOpen(false);
   };
 
@@ -48,99 +56,145 @@ export function LocationFilter() {
     const params = new URLSearchParams(searchParams.toString());
     params.delete('country');
     params.delete('city');
-    router.push(`?${params.toString()}`);
+    router.push(`?${params.toString()}`, { scroll: false });
     setIsOpen(false);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="shrink-0 h-10 w-10 rounded-full">
-          <SlidersHorizontal className={cn("h-5 w-5", (currentCountryCode || currentCityQuery) ? "text-primary" : "text-muted-foreground")} />
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetTrigger asChild>
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="shrink-0 h-10 w-10 rounded-full hover:bg-primary/5 transition-all active:scale-90"
+        >
+          <SlidersHorizontal className={cn(
+            "h-5 w-5 transition-colors", 
+            (currentCountryCode || currentCityQuery) ? "text-primary" : "text-muted-foreground"
+          )} />
         </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] rounded-[2rem] p-0 overflow-hidden">
-        <DialogHeader className="p-6 pb-2">
-          <div className="flex justify-between items-center">
-            <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter flex items-center gap-2">
-              <Globe className="h-6 w-6 text-primary" />
-              Regional Filter
-            </DialogTitle>
-            <Button variant="link" onClick={handleClearAll} className="text-[10px] uppercase font-black tracking-widest text-muted-foreground h-auto p-0">Clear All</Button>
-          </div>
-        </DialogHeader>
-        
-        <div className="flex h-[400px] divide-x border-t">
-          {/* Country Column */}
-          <ScrollArea className="w-1/2 h-full">
-            <div className="p-2 space-y-1">
-              <p className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Select Country</p>
-              {countries.map((c) => (
-                <button
-                  key={c.code}
-                  onClick={() => handleSelectCountry(c.code)}
-                  className={cn(
-                    "w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-between group",
-                    currentCountryCode === c.code ? "bg-primary/10 text-primary" : "hover:bg-muted"
-                  )}
-                >
-                  <span className="truncate">{c.name}</span>
-                  {currentCountryCode === c.code ? <Check className="h-3 w-3 shrink-0" /> : <ChevronRight className="h-3 w-3 opacity-0 group-hover:opacity-40 transition-opacity" />}
-                </button>
-              ))}
-            </div>
-          </ScrollArea>
-
-          {/* City Column */}
-          <ScrollArea className="w-1/2 h-full bg-muted/5">
-            <div className="p-2 space-y-1">
-              {!selectedCountry ? (
-                <div className="flex flex-col items-center justify-center h-[300px] text-center p-4 opacity-40">
-                  <MapPin className="h-10 w-10 mb-3" />
-                  <p className="text-[10px] font-black uppercase tracking-widest leading-relaxed">Choose a country to see cities</p>
+      </SheetTrigger>
+      <SheetContent 
+        side="bottom" 
+        className="h-[90dvh] rounded-t-[3.5rem] border-none p-0 overflow-hidden bg-background z-[300] shadow-[0_-20px_50px_rgba(0,0,0,0.1)]"
+      >
+        <div className="flex flex-col h-full">
+          <SheetHeader className="p-8 pb-4 bg-muted/20 border-b shrink-0">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                  <Globe className="h-6 w-6" />
                 </div>
-              ) : (
-                <>
-                  <p className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Choose City</p>
+                <div className="text-left">
+                    <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter text-primary leading-none">
+                        Region Selection
+                    </SheetTitle>
+                    <SheetDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-40 mt-1">Ecosystem Coordinate Filter</SheetDescription>
+                </div>
+              </div>
+              <Button 
+                variant="ghost" 
+                onClick={handleClearAll} 
+                className="text-[10px] uppercase font-black tracking-widest text-primary hover:bg-primary/5 h-10 px-6 rounded-full"
+              >
+                Clear Node
+              </Button>
+            </div>
+          </SheetHeader>
+          
+          <div className="flex flex-1 overflow-hidden divide-x">
+            {/* Country Selection Node */}
+            <ScrollArea className="w-1/2 h-full bg-muted/5">
+              <div className="p-4 space-y-1">
+                <p className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Global Countries</p>
+                {countries.map((c) => (
                   <button
-                    onClick={() => handleSelectCity('')}
+                    key={c.code}
+                    onClick={() => handleSelectCountry(c.code)}
                     className={cn(
-                      "w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-between",
-                      !currentCityQuery ? "bg-primary/10 text-primary" : "hover:bg-muted"
+                      "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between group",
+                      currentCountryCode === c.code ? "bg-primary text-white shadow-lg shadow-primary/20 scale-[1.02] z-10" : "hover:bg-muted text-foreground/70"
                     )}
                   >
-                    <span>All Cities</span>
-                    {!currentCityQuery && <Check className="h-3 w-3" />}
+                    <span className="truncate">{c.name}</span>
+                    {currentCountryCode === c.code ? (
+                        <Check className="h-4 w-4 shrink-0" />
+                    ) : (
+                        <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-40 transition-opacity" />
+                    )}
                   </button>
-                  {selectedCountry.cities.map((city) => (
+                ))}
+              </div>
+              <ScrollBar orientation="vertical" />
+            </ScrollArea>
+
+            {/* City Selection Node */}
+            <ScrollArea className="w-1/2 h-full bg-background">
+              <div className="p-4 space-y-1">
+                {!selectedCountry ? (
+                  <div className="flex flex-col items-center justify-center h-[50dvh] text-center p-8 opacity-20">
+                    <MapPin className="h-16 w-16 mb-4" />
+                    <div className="space-y-1">
+                        <p className="text-sm font-black uppercase tracking-widest">Awaiting Country</p>
+                        <p className="text-[10px] font-medium leading-relaxed italic">"Select a country node to reveal specific city coordinates."</p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Local Cities</p>
                     <button
-                      key={city.query}
-                      onClick={() => handleSelectCity(city.query)}
+                      onClick={() => handleSelectCity('')}
                       className={cn(
-                        "w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-between",
-                        currentCityQuery === city.query ? "bg-primary/10 text-primary" : "hover:bg-muted"
+                        "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between",
+                        !currentCityQuery ? "bg-primary/10 text-primary border border-primary/20" : "hover:bg-muted"
                       )}
                     >
-                      <span className="truncate">{city.name}</span>
-                      {currentCityQuery === city.query && <Check className="h-3 w-3" />}
+                      <span className="flex items-center gap-2">
+                        <Zap className="h-3 w-3" /> All Cities
+                      </span>
+                      {!currentCityQuery && <Check className="h-4 w-4" />}
                     </button>
-                  ))}
-                </>
-              )}
-            </div>
-          </ScrollArea>
-        </div>
+                    {selectedCountry.cities.map((city) => (
+                      <button
+                        key={city.query}
+                        onClick={() => handleSelectCity(city.query)}
+                        className={cn(
+                          "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between",
+                          currentCityQuery === city.query ? "bg-primary/10 text-primary border border-primary/20" : "hover:bg-muted"
+                        )}
+                      >
+                        <span className="truncate">{city.name}</span>
+                        {currentCityQuery === city.query && <Check className="h-4 w-4" />}
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
+              <ScrollBar orientation="vertical" />
+            </ScrollArea>
+          </div>
 
-        <div className="p-4 bg-muted/30 border-t flex justify-between items-center">
-            <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground truncate max-w-[70%]">
-                <MapPin className="h-3 w-3 shrink-0 text-primary" />
-                {selectedCountry ? (
-                  <span className="truncate">{selectedCountry.name}{currentCityQuery ? `, ${selectedCountry.cities.find(c => c.query === currentCityQuery)?.name}` : ' (All Cities)'}</span>
-                ) : 'Select Location'}
-            </div>
-            <Button size="sm" className="rounded-full font-black uppercase tracking-tighter" onClick={() => setIsOpen(false)}>Apply</Button>
+          <footer className="p-8 bg-muted/10 border-t shrink-0 pb-12">
+              <div className="max-w-md mx-auto flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 text-sm font-black italic uppercase tracking-tighter truncate text-muted-foreground">
+                      <MapPin className="h-5 w-5 shrink-0 text-primary" />
+                      {selectedCountry ? (
+                        <span className="truncate">
+                            {selectedCountry.name}
+                            {currentCityQuery ? ` • ${selectedCountry.cities.find(c => c.query === currentCityQuery)?.name}` : ' (All Cities)'}
+                        </span>
+                      ) : 'Awaiting Filter selection'}
+                  </div>
+                  <Button 
+                    className="rounded-full px-10 h-12 font-black uppercase italic tracking-widest shadow-xl"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Apply Sync
+                  </Button>
+              </div>
+          </footer>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
