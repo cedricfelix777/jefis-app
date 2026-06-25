@@ -19,6 +19,11 @@ service cloud.firestore {
       );
     }
 
+    function isTruncated(val) {
+      // Basic check to ensure precision isn't excessive (approximate rule-level logic)
+      return val == math.round(val * 1000.0) / 1000.0;
+    }
+
     // Gaming Arena Authorization
     match /checkers_rooms/{id} {
       allow read, write: if isAuthenticated();
@@ -78,7 +83,10 @@ service cloud.firestore {
     // Marketplace Nodes
     match /listings/{id} {
       allow read: if true;
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && (
+        !request.resource.data.hasAny(['lat', 'lng']) || 
+        (isTruncated(request.resource.data.lat) && isTruncated(request.resource.data.lng))
+      );
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'offer', 'commentsCount'])

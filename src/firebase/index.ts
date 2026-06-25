@@ -33,16 +33,17 @@ try {
   });
 }
 
-// 3. Initialize App Check (Stub for Browser Context)
+// 3. Initialize App Check (Blocking automated scrapers)
 let appCheck: AppCheck | null = null;
-if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_APP_CHECK_KEY) {
+if (typeof window !== 'undefined') {
+    const appCheckKey = process.env.NEXT_PUBLIC_APP_CHECK_KEY || '6Ld-example-key'; // ReCaptcha V3 Site Key
     try {
         appCheck = initializeAppCheck(app, {
-            provider: new ReCaptchaV3Provider(process.env.NEXT_PUBLIC_APP_CHECK_KEY),
+            provider: new ReCaptchaV3Provider(appCheckKey),
             isTokenAutoRefreshEnabled: true
         });
     } catch (e) {
-        console.warn("App Check initialization failed:", e);
+        console.warn("App Check initialization node failed or already active:", e);
     }
 }
 

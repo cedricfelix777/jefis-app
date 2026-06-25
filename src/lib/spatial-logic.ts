@@ -3,11 +3,13 @@ import { geohashForLocation, geohashQueryBounds, distanceBetween } from 'geofire
 /**
  * @fileOverview Jefis Spatial Security & GIS Logic.
  * Protects user privacy by truncating coordinates and utilizing geohashes.
+ * Hardened with validation logic for the global ecosystem.
  */
 
 /**
  * Truncates latitude and longitude to 3 decimal places.
  * Provides a "broad spatial bounding box" (~110m accuracy) to protect privacy.
+ * This ensures public maps show neighborhood-level data rather than exact pins.
  */
 export function truncateCoordinates(lat: number, lng: number): [number, number] {
     return [
@@ -47,4 +49,12 @@ export function parseSpatialNode(scannedText: string): { geohash: string, nodeId
 export function getBroadSpatialBounds(center: [number, number], radiusInMeters: number) {
     const [safeLat, safeLng] = truncateCoordinates(center[0], center[1]);
     return geohashQueryBounds([safeLat, safeLng], radiusInMeters);
+}
+
+/**
+ * Validates that coordinates meet the Jefis Privacy Standard.
+ */
+export function validateCoordinatePrivacy(lat: number, lng: number): boolean {
+    const [tLat, tLng] = truncateCoordinates(lat, lng);
+    return lat === tLat && lng === tLng;
 }
