@@ -28,7 +28,9 @@ export default function MarketHub() {
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
   const [isNearYouMode, setIsNearYouMode] = useState(false);
+  const [hasInitializedNearYou, setHasInitializedNearYou] = useLocalStorage('jefis-near-you-init', false);
 
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v3', []);
 
@@ -40,6 +42,14 @@ export default function MarketHub() {
   const isAdmin = userData && userData.role === 'admin';
   const userCity = userData?.workCity || userData?.city;
 
+  // 1. Synchronize Default Location Node
+  useEffect(() => {
+    if (userCity && !hasInitializedNearYou) {
+        setIsNearYouMode(true);
+        setHasInitializedNearYou(true);
+    }
+  }, [userCity, hasInitializedNearYou, setHasInitializedNearYou]);
+
   const newsItems = [
     "Jefis Ecosystem: Strategic branding unified. 🌿",
     "Estel AI: Real-time marketplace reasoning active. ✨",
@@ -47,10 +57,9 @@ export default function MarketHub() {
     "Reels: Adaptive bitrate streaming deployed for 720p/1080p. 🎬",
   ];
 
-  // 1. Snapshot Listener for Initial Feed (Requirement 1, 2, 3)
+  // 2. Snapshot Listener for Initial Feed
   useEffect(() => {
     if (!firestore) return;
-    // Condition check to prevent unnecessary requests before user metadata is ready
     if (isNearYouMode && !userCity) return;
 
     setIsLoading(true);
@@ -64,7 +73,6 @@ export default function MarketHub() {
         q = query(q, where('location.city', '==', userCity));
       }
 
-      // Requirement 2: Return unsubscribe cleanup
       return onSnapshot(q, 
         (snapshot) => {
           const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -91,7 +99,7 @@ export default function MarketHub() {
     return () => unsubscribe();
   }, [firestore, isNearYouMode, userCity, setCachedFeed]);
 
-  // 2. Paginated fetch for "Load More" (One-time async wrapper)
+  // 3. Paginated fetch for "Load More"
   const fetchMoreListings = useCallback(async () => {
     if (!firestore || !lastDocRef.current || isFetchingMore) return;
     

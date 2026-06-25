@@ -13,20 +13,27 @@ import {
   SheetDescription
 } from '@/components/ui/sheet';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight, X, Zap } from 'lucide-react';
+import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight, X, Zap, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Regional Filter.
- * Re-engineered as a high-priority bottom sheet to ensure zero obstruction from nav bars.
- * Features a dual-column selection node with real-time URL synchronization.
+ * Features a high-priority bottom sheet with User Identity synchronization.
  */
 export function LocationFilter() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, firestore } = useFirebase();
   const [isOpen, setIsOpen] = React.useState(false);
   
+  // 1. Fetch User Identity for Default Node
+  const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
+  const { data: userData } = useDoc<any>(userRef);
+  const userHomeCity = userData?.workCity || userData?.city;
+
   const currentCountryCode = searchParams.get('country') || '';
   const currentCityQuery = searchParams.get('city') || '';
 
@@ -50,6 +57,18 @@ export function LocationFilter() {
     }
     router.push(`?${params.toString()}`, { scroll: false });
     setIsOpen(false);
+  };
+
+  const handleSyncToIdentity = () => {
+      if (!userHomeCity) return;
+      audioManager.vibrate(50);
+      const params = new URLSearchParams(searchParams.toString());
+      // Default to Tanzania for identity sync as it's the primary hub
+      params.set('country', 'TZ');
+      params.set('city', userHomeCity.toLowerCase().replace(/\s+/g, '-'));
+      router.push(`?${params.toString()}`, { scroll: false });
+      setIsOpen(false);
+      audioManager.playSFX('victory');
   };
 
   const handleClearAll = () => {
@@ -142,6 +161,20 @@ export function LocationFilter() {
                 ) : (
                   <>
                     <p className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Local Cities</p>
+                    
+                    {/* User Identity Quick Sync */}
+                    {userHomeCity && selectedCountry.code === 'TZ' && (
+                        <button
+                            onClick={handleSyncToIdentity}
+                            className="w-full text-left px-4 py-3.5 mb-2 rounded-2xl text-sm font-black italic uppercase tracking-tighter bg-primary/5 text-primary border border-primary/20 flex items-center justify-between animate-in zoom-in-95"
+                        >
+                            <span className="flex items-center gap-2">
+                                <User className="h-4 w-4" /> Home Node: {userHomeCity}
+                            </span>
+                            <Zap className="h-3 w-3 animate-pulse" />
+                        </button>
+                    )}
+
                     <button
                       onClick={() => handleSelectCity('')}
                       className={cn(
@@ -150,23 +183,31 @@ export function LocationFilter() {
                       )}
                     >
                       <span className="flex items-center gap-2">
-                        <Zap className="h-3 w-3" /> All Cities
+                        <Globe className="h-3 w-3" /> All Cities
                       </span>
                       {!currentCityQuery && <Check className="h-4 w-4" />}
                     </button>
-                    {selectedCountry.cities.map((city) => (
-                      <button
-                        key={city.query}
-                        onClick={() => handleSelectCity(city.query)}
-                        className={cn(
-                          "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between",
-                          currentCityQuery === city.query ? "bg-primary/10 text-primary border border-primary/20" : "hover:bg-muted"
-                        )}
-                      >
-                        <span className="truncate">{city.name}</span>
-                        {currentCityQuery === city.query && <Check className="h-4 w-4" />}
-                      </button>
-                    ))}
+
+                    {selectedCountry.cities.map((city) => {
+                      const isHome = userHomeCity?.toLowerCase() === city.name.toLowerCase();
+                      return (
+                        <button
+                          key={city.query}
+                          onClick={() => handleSelectCity(city.query)}
+                          className={cn(
+                            "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between",
+                            currentCityQuery === city.query ? "bg-primary/10 text-primary border border-primary/20" : "hover:bg-muted",
+                            isHome && "text-primary"
+                          )}
+                        >
+                          <span className="truncate flex items-center gap-2">
+                              {city.name}
+                              {isHome && <User className="h-3 w-3 opacity-40" />}
+                          </span>
+                          {currentCityQuery === city.query && <Check className="h-4 w-4" />}
+                        </button>
+                      );
+                    })}
                   </>
                 )}
               </div>
