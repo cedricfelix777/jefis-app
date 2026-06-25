@@ -43,12 +43,12 @@ export function FloatingButtons() {
                                 <TooltipTrigger asChild>
                                     <div className="relative group">
                                         <ChatbotWidget />
-                                        <div className="absolute -top-1 -right-1 h-6 w-6 bg-primary rounded-full border-2 border-background flex items-center justify-center shadow-lg animate-pulse z-20">
-                                            <Zap className="h-3 w-3 text-white fill-current" />
+                                        <div className="absolute -top-1 -right-1 h-7 w-7 bg-[#9C27B0] rounded-full border-2 border-background flex items-center justify-center shadow-lg animate-pulse z-20">
+                                            <Zap className="h-3.5 w-3.5 text-white fill-current" />
                                         </div>
                                     </div>
                                 </TooltipTrigger>
-                                <TooltipContent side="left" className="rounded-xl font-black uppercase text-[10px] tracking-widest px-4 py-2 bg-primary text-white border-none shadow-2xl mr-2 italic">
+                                <TooltipContent side="left" className="rounded-xl font-black uppercase text-[10px] tracking-widest px-4 py-2 bg-gradient-to-r from-primary to-[#9C27B0] text-white border-none shadow-2xl mr-2 italic">
                                     Consult Estel AI
                                 </TooltipContent>
                             </Tooltip>
