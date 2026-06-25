@@ -23,7 +23,8 @@ import {
     Flame,
     Sparkles,
     X,
-    ChevronDown
+    ChevronDown,
+    Timer
 } from 'lucide-react';
 import { 
     Sheet, 
@@ -71,6 +72,14 @@ const ALL_TOPICS = [
     "Politics", "Football", "Other Sports", "Gossips", "Fashion", "Movies", 
     "Songs", "Other Entertainment", "Technology & Innovation", "Relationships", 
     "Business", "International Affairs", "Aspirational", "Travel & Nature"
+];
+
+const LIFESPAN_OPTIONS = [
+    { label: "1 Hour", value: "1" },
+    { label: "5 Hours", value: "5" },
+    { label: "24 Hours (1 Day)", value: "24" },
+    { label: "48 Hours (2 Days)", value: "48" },
+    { label: "72 Hours (3 Days)", value: "72" }
 ];
 
 export default function ChatroomsHub() {
@@ -127,6 +136,13 @@ export default function ChatroomsHub() {
         if (!rooms) return [];
         let list = [...rooms];
 
+        // Client side filter for expired rooms to ensure "vanishing" effect
+        const now = Date.now();
+        list = list.filter(r => {
+            const exp = r.expiresAt?.toDate ? r.expiresAt.toDate().getTime() : new Date(r.expiresAt).getTime();
+            return exp > now;
+        });
+
         if (selectedCatId === 'all' && userCity) {
             list.sort((a, b) => {
                 const aNear = a.location?.city === userCity;
@@ -156,6 +172,7 @@ export default function ChatroomsHub() {
         const heading = formData.get('heading') as string;
         const description = formData.get('description') as string;
         const topic = formData.get('topic') as string;
+        const lifespanHours = parseInt(formData.get('lifespan') as string || '72');
         const caption = formData.get('caption') as string;
 
         setIsUploading(true);
@@ -169,12 +186,13 @@ export default function ChatroomsHub() {
             }
 
             const expiresAt = new Date();
-            expiresAt.setHours(expiresAt.getHours() + 72);
+            expiresAt.setHours(expiresAt.getHours() + lifespanHours);
 
             const newRoom = {
                 heading,
                 description,
                 topic,
+                lifespanHours,
                 imageUrl,
                 imageCaption: caption,
                 creatorId: user.uid,
@@ -192,7 +210,7 @@ export default function ChatroomsHub() {
 
             const docRef = await addDocumentNonBlocking(roomsRef!, newRoom);
             if (docRef) {
-                toast({ title: "Room Created! 💬", description: "Your chat is ready for 3 days." });
+                toast({ title: "Room Created! 💬", description: `Your chat is ready for ${lifespanHours} hours.` });
                 setIsCreateOpen(false);
                 setImageFile(null);
                 router.push(`/chatrooms/${docRef.id}`);
@@ -213,7 +231,7 @@ export default function ChatroomsHub() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-green-600 leading-none">Chat Rooms</h1>
-                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Talk with people in the community. Rooms last 3 days.</p>
+                        <p className="text-sm text-muted-foreground mt-1 font-medium italic">Talk with people in the community. Select your node lifespan.</p>
                     </div>
                 </div>
                 <Sheet open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -227,23 +245,39 @@ export default function ChatroomsHub() {
                             <SheetHeader className="p-8 border-b bg-green-600 text-white text-center relative shrink-0">
                                 <div className="absolute top-4 left-1/2 -translate-x-1/2 w-12 h-1.5 rounded-full bg-white/20" />
                                 <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Initialize Topic</SheetTitle>
-                                <SheetDescription className="text-green-50 font-medium">Establish a community discussion node for 72 hours.</SheetDescription>
+                                <SheetDescription className="text-green-50 font-medium">Establish a community discussion node for a defined period.</SheetDescription>
                             </SheetHeader>
 
                             <ScrollArea className="flex-1">
                                 <form id="create-topic-form" onSubmit={handleCreateRoom} className="p-8 space-y-8 pb-32">
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Pick a Category</Label>
-                                        <Select name="topic" required>
-                                            <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-green-600">
-                                                <SelectValue placeholder="What is it about?" />
-                                            </SelectTrigger>
-                                            <SelectContent className="rounded-2xl">
-                                                {ALL_TOPICS.map(topic => (
-                                                    <SelectItem key={topic} value={topic} className="rounded-xl font-bold">{topic}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="space-y-2">
+                                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Pick a Category</Label>
+                                            <Select name="topic" required>
+                                                <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-green-600">
+                                                    <SelectValue placeholder="What is it about?" />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-2xl">
+                                                    {ALL_TOPICS.map(topic => (
+                                                        <SelectItem key={topic} value={topic} className="rounded-xl font-bold">{topic}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Life Span</Label>
+                                            <Select name="lifespan" defaultValue="72">
+                                                <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-primary">
+                                                    <SelectValue placeholder="How long should it last?" />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-2xl">
+                                                    {LIFESPAN_OPTIONS.map(opt => (
+                                                        <SelectItem key={opt.value} value={opt.value} className="rounded-xl font-bold">{opt.label}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
 
                                     <div className="space-y-2">
@@ -348,7 +382,7 @@ export default function ChatroomsHub() {
                             <div className="py-32 text-center space-y-6 bg-muted/20 rounded-[3rem] border-2 border-dashed">
                                 <Zap className="h-16 w-16 text-muted-foreground mx-auto opacity-10 animate-pulse" />
                                 <div className="space-y-2">
-                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Rooms Found</h3>
+                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">No Active Rooms</h3>
                                     <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto">We couldn't find any chats matching your search. Start a new one!</p>
                                     <Button variant="link" className="text-green-600 font-black uppercase italic tracking-widest" onClick={() => setIsCreateOpen(true)}>Start a Chat <ArrowRight className="ml-1.5 h-3 w-3"/></Button>
                                 </div>

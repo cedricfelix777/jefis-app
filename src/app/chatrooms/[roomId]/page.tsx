@@ -19,7 +19,8 @@ import {
     EllipsisVertical,
     AlertCircle,
     ShieldCheck,
-    Check
+    Check,
+    Timer
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -54,6 +55,9 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
     const [replyTo, setReplyTo] = useState<any>(null);
     const [imagePreview, setImagePreview] = useState<{ file: File; preview: string } | null>(null);
     const [imageCaption, setImageCaption] = useState("");
+    
+    // Temporal Awareness State
+    const [progressPct, setProgressPct] = useState(0);
 
     const roomRef = useMemoFirebase(() => (firestore ? doc(firestore, 'chatrooms', roomId) : null), [firestore, roomId]);
     const { data: room, isLoading: roomLoading } = useDoc<any>(roomRef);
@@ -72,6 +76,25 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
         return Date.now() > expiresAt.getTime();
     }, [room]);
 
+    // Timer for real-time progress calculation
+    useEffect(() => {
+        if (!room || isExpired) return;
+
+        const start = room.createdAt?.toDate ? room.createdAt.toDate().getTime() : Date.now();
+        const end = room.expiresAt?.toDate ? room.expiresAt.toDate().getTime() : Date.now();
+        const total = end - start;
+
+        const updateProgress = () => {
+            const elapsed = Date.now() - start;
+            const pct = (elapsed / total) * 100;
+            setProgressPct(Math.min(100, pct));
+        };
+
+        updateProgress();
+        const interval = setInterval(updateProgress, 60000); // Check every minute
+        return () => clearInterval(interval);
+    }, [room, isExpired]);
+
     useEffect(() => {
         if (scrollRef.current) {
             scrollRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -79,13 +102,11 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
     }, [messages]);
 
     const validateMessage = (text: string) => {
-        // Simple emoji check regex
         const emojiRegex = /\p{Extended_Pictographic}/u;
         if (emojiRegex.test(text)) {
             toast({ variant: 'destructive', title: "No emojis allowed", description: "Please type your message. Emojis are only for reactions! 🌿" });
             return false;
         }
-        // No links check
         const urlRegex = /(https?:\/\/[^\s]+)/g;
         if (urlRegex.test(text)) {
             toast({ variant: 'destructive', title: "No links allowed", description: "Links are not allowed in this chat." });
@@ -132,7 +153,6 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
 
             await addDocumentNonBlocking(messagesRef!, msgData);
             
-            // Handle Notification for reply
             if (replyTo && replyTo.userId !== user.uid) {
                 const notifRef = collection(firestore, 'users', replyTo.userId, 'notifications');
                 await addDocumentNonBlocking(notifRef, {
@@ -201,13 +221,24 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
                 )}
             </header>
 
+            {/* Progress Notification Bar */}
+            {!isExpired && progressPct >= 75 && (
+                <div className={cn(
+                    "p-2 text-center text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 z-40 animate-in slide-in-from-top-1",
+                    progressPct >= 90 ? "bg-red-600 text-white animate-pulse" : "bg-amber-500 text-white"
+                )}>
+                    <Timer className="h-3 w-3" />
+                    {progressPct >= 90 ? "Critical: 90% consumed. Signal fading fast! 🚨" : "Warning: 75% of session node used. ⏳"}
+                </div>
+            )}
+
             {/* Expired Banner */}
             {isExpired && (
                 <div className="bg-red-600 text-white p-4 text-center space-y-4 z-40 animate-in slide-in-from-top duration-500">
                     <AlertCircle className="h-8 w-8 mx-auto" />
                     <div className="space-y-1">
                         <h2 className="text-2xl font-black italic uppercase tracking-tighter">Chat Closed</h2>
-                        <p className="text-xs font-bold uppercase opacity-80">This 3-day talk has finished.</p>
+                        <p className="text-xs font-bold uppercase opacity-80">This session has completed its lifespan.</p>
                     </div>
                     <Button variant="secondary" className="rounded-full px-8 h-12 font-black uppercase" onClick={() => router.push('/chatrooms')}>Go to Hub</Button>
                 </div>
