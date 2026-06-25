@@ -12,32 +12,38 @@ import {
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
+import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
 import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened with Persistent Local Cache for "Instant-Feel" data writes.
+ * Hardened with Persistent Local Cache, RTDB, and App Check protection.
  */
 
 // 1. Initialize App Singleton
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // 2. Initialize Firestore with Persistent Cache Node
-// This allows the UI to update instantly from local disk before server confirmation.
 let db: Firestore;
-const apps = getApps();
-if (apps.length > 0) {
-  try {
-    db = getFirestore(app);
-  } catch (e) {
-    db = initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-    });
-  }
-} else {
+try {
+  db = getFirestore(app);
+} catch (e) {
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
   });
+}
+
+// 3. Initialize App Check (Stub for Browser Context)
+let appCheck: AppCheck | null = null;
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_APP_CHECK_KEY) {
+    try {
+        appCheck = initializeAppCheck(app, {
+            provider: new ReCaptchaV3Provider(process.env.NEXT_PUBLIC_APP_CHECK_KEY),
+            isTokenAutoRefreshEnabled: true
+        });
+    } catch (e) {
+        console.warn("App Check initialization failed:", e);
+    }
 }
 
 // Set global log level to prevent console noise
@@ -53,7 +59,8 @@ export function initializeFirebase() {
     auth,
     firestore: db,
     storage,
-    database
+    database,
+    appCheck
   };
 }
 
@@ -63,7 +70,8 @@ export {
   db,
   db as firestore,
   storage,
-  database
+  database,
+  appCheck
 };
 
 export type {
@@ -71,7 +79,8 @@ export type {
   Firestore,
   Auth,
   FirebaseStorage,
-  Database
+  Database,
+  AppCheck
 };
 
 export * from './provider';

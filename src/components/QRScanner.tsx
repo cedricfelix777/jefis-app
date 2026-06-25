@@ -3,10 +3,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Button } from '@/components/ui/button';
-import { X, Upload, Zap, Loader2, ShieldCheck, QrCode } from 'lucide-react';
+import { X, Upload, Zap, Loader2, ShieldCheck, QrCode, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { parseSpatialNode } from '@/lib/spatial-logic';
+import { useRouter } from 'next/navigation';
 
 interface QRScannerProps {
     onResult: (text: string) => void;
@@ -16,8 +18,7 @@ interface QRScannerProps {
 /**
  * @fileOverview High-fidelity QR Scanner Node for Jefis.
  * Features live detection, gallery fallback, and hardware torch control.
- * Hardened with continuous focus and exposure constraints for the GLOBAL DIGITAL COMMUNITY.
- * Features a software visual boost filter for perceived clarity.
+ * Hardened with Spatial Node parsing for GIS integration.
  */
 export function QRScanner({ onResult, onClose }: QRScannerProps) {
     const [isScanning, setIsScanning] = useState(false);
@@ -27,6 +28,7 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
     const qrRef = useRef<Html5Qrcode | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
+    const router = useRouter();
 
     useEffect(() => {
         const qrScanner = new Html5Qrcode('qr-reader-viewport');
@@ -42,6 +44,20 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                         aspectRatio: 1.0
                     },
                     (decodedText) => {
+                        // Check for Jefis Spatial Node Signature
+                        const spatialNode = parseSpatialNode(decodedText);
+                        if (spatialNode) {
+                            audioManager.playSFX('victory');
+                            toast({ 
+                                title: "Spatial Node Detected 📍", 
+                                description: `Synchronizing with coordinate ${spatialNode.geohash.substring(0, 6)}...` 
+                            });
+                            // Route to the listing node identified by the GIS signature
+                            router.push(`/phones/${spatialNode.nodeId}`);
+                            onClose();
+                            return;
+                        }
+
                         audioManager.playSFX('pop');
                         audioManager.vibrate(50);
                         onResult(decodedText);
@@ -52,77 +68,57 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                 setIsScanning(true);
                 setIsLoading(false);
 
-                // Analyze hardware for torch and advanced constraints
                 const track = qrScanner.getRunningTrack();
                 if (track) {
                     const capabilities = track.getCapabilities() as any;
-                    if (capabilities.torch) {
-                        setHasFlash(true);
-                    }
+                    if (capabilities.torch) setHasFlash(true);
 
-                    // Enforce high-fidelity focus and exposure constraints if supported by phone hardware
                     const advancedConstraints: any = {};
-                    if (capabilities.focusMode?.includes('continuous')) {
-                        advancedConstraints.focusMode = 'continuous'; // continuous autofocus
-                    }
-                    if (capabilities.exposureMode?.includes('continuous')) {
-                        advancedConstraints.exposureMode = 'continuous'; // auto-exposure
-                    }
+                    if (capabilities.focusMode?.includes('continuous')) advancedConstraints.focusMode = 'continuous';
+                    if (capabilities.exposureMode?.includes('continuous')) advancedConstraints.exposureMode = 'continuous';
 
                     if (Object.keys(advancedConstraints).length > 0) {
-                        track.applyConstraints({ advanced: [advancedConstraints] })
-                            .catch(e => console.warn("Optical link constraints rejected:", e));
+                        track.applyConstraints({ advanced: [advancedConstraints] }).catch(e => console.warn(e));
                     }
                 }
             } catch (err) {
                 console.error('QR Scanner Node Initialization Error:', err);
                 setIsLoading(false);
-                toast({ 
-                    variant: 'destructive', 
-                    title: 'Scanner Hub Offline', 
-                    description: 'Camera access denied or secure context required.' 
-                });
+                toast({ variant: 'destructive', title: 'Scanner Hub Offline' });
             }
         };
 
         startScanner();
 
         return () => {
-            if (qrRef.current) {
-                if (qrRef.current.isScanning) {
-                    qrRef.current.stop().then(() => {
-                        qrRef.current?.clear();
-                    }).catch(err => console.warn("Scanner cleanup warning:", err));
-                }
+            if (qrRef.current?.isScanning) {
+                qrRef.current.stop().then(() => qrRef.current?.clear()).catch(err => console.warn(err));
             }
         };
-    }, [onResult, toast]);
+    }, [onResult, toast, router, onClose]);
 
     const toggleFlash = async () => {
         if (!qrRef.current || !hasFlash) return;
         try {
             const nextFlashState = !isFlashOn;
-            await qrRef.current.applyVideoConstraints({
-                advanced: [{ torch: nextFlashState } as any]
-            });
+            await qrRef.current.applyVideoConstraints({ advanced: [{ torch: nextFlashState } as any] });
             setIsFlashOn(nextFlashState);
             audioManager.playSFX('click');
         } catch (e) {
-            toast({ title: 'Flash Node Error', description: 'Hardware rejected the torch constraint.' });
+            toast({ title: 'Flash Node Error' });
         }
     };
 
     const handleFileScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file || !qrRef.current) return;
-
         setIsLoading(true);
         try {
             const result = await qrRef.current.scanFile(file, false); 
             audioManager.playSFX('pop');
             onResult(result);
         } catch (err) {
-            toast({ variant: 'destructive', title: 'Parse Failed', description: 'No valid ecosystem QR detected.' });
+            toast({ variant: 'destructive', title: 'Parse Failed' });
         } finally {
             setIsLoading(false);
         }
@@ -131,7 +127,6 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
     return (
         <div className="fixed inset-0 z-[6000] bg-black flex flex-col items-center justify-center animate-in fade-in duration-300 overflow-hidden">
             <div className="relative w-full max-w-lg h-full md:h-[90dvh] flex flex-col bg-zinc-950 md:rounded-[3rem] overflow-hidden shadow-2xl border-x border-white/5">
-                
                 <header className="p-6 flex items-center justify-between z-50 bg-gradient-to-b from-black/80 to-transparent">
                     <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary shadow-inner">
@@ -139,7 +134,7 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                         </div>
                         <div className="text-left">
                             <h2 className="text-white font-black italic uppercase tracking-tighter text-lg leading-none">Optical Link</h2>
-                            <p className="text-white/40 text-[8px] font-bold uppercase tracking-[0.2em] mt-1">Ecosystem Node Scanner</p>
+                            <p className="text-white/40 text-[8px] font-bold uppercase tracking-[0.2em] mt-1">Physical GIS Scanner</p>
                         </div>
                     </div>
                     <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/10" onClick={onClose}>
@@ -148,7 +143,6 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                 </header>
 
                 <div className="flex-1 relative flex items-center justify-center bg-black">
-                    {/* Apply software sharpening and contrast boost for perceived clarity */}
                     <div id="qr-reader-viewport" className="w-full h-full jefis-camera-preview" />
                     
                     {isLoading && (
@@ -173,18 +167,11 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
 
                 <footer className="p-8 bg-zinc-900/90 backdrop-blur-2xl border-t border-white/10 flex items-center justify-around pb-12">
                     <div className="flex flex-col items-center gap-2">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-14 w-14 rounded-2xl bg-white/5 text-white border border-white/10 hover:bg-white/10 transition-transform active:scale-90"
-                            onClick={() => fileInputRef.current?.click()}
-                        >
+                        <Button variant="ghost" size="icon" className="h-14 w-14 rounded-2xl bg-white/5 text-white border border-white/10 transition-transform active:scale-90" onClick={() => fileInputRef.current?.click()}>
                             <Upload className="h-6 w-6" />
                         </Button>
-                        <span className="text-[8px] font-black uppercase tracking-widest text-white/40">Upload Disk</span>
+                        <span className="text-[8px] font-black uppercase tracking-widest text-white/40">Scan Disk</span>
                     </div>
-
-                    <div className="h-12 w-px bg-white/10 mx-4" />
 
                     <div className="flex flex-col items-center gap-2">
                         <Button 
@@ -193,39 +180,23 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                             disabled={!hasFlash}
                             className={cn(
                                 "h-14 w-14 rounded-2xl transition-all border",
-                                isFlashOn 
-                                    ? "bg-primary text-white border-primary shadow-[0_0_25px_rgba(217,72,15,0.4)]" 
-                                    : "bg-white/5 text-white/40 border-white/10 disabled:opacity-20"
+                                isFlashOn ? "bg-primary text-white border-primary" : "bg-white/5 text-white/40 border-white/10"
                             )}
                             onClick={toggleFlash}
                         >
                             <Zap className={cn("h-6 w-6", isFlashOn && "fill-current")} />
                         </Button>
-                        <span className="text-[8px] font-black uppercase tracking-widest text-white/40">{isFlashOn ? 'Torch On' : 'Torch Off'}</span>
+                        <span className="text-[8px] font-black uppercase tracking-widest text-white/40">Torch</span>
                     </div>
                 </footer>
 
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileScan} />
-
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 opacity-20 pointer-events-none whitespace-nowrap">
-                    <ShieldCheck className="h-3 w-3 text-white" />
-                    <span className="text-[7px] font-black uppercase tracking-[0.4em] text-white">Verified Optical Transmission Node</span>
-                </div>
             </div>
 
             <style jsx global>{`
-                #qr-reader-viewport video {
-                    object-fit: cover !important;
-                    width: 100% !important;
-                    height: 100% !important;
-                }
-                @keyframes scan-node {
-                    0% { top: 0; }
-                    100% { top: 100%; }
-                }
-                .animate-scan-node {
-                    animation: scan-node 2s ease-in-out infinite alternate;
-                }
+                #qr-reader-viewport video { object-fit: cover !important; width: 100% !important; height: 100% !important; }
+                @keyframes scan-node { 0% { top: 0; } 100% { top: 100%; } }
+                .animate-scan-node { animation: scan-node 2s ease-in-out infinite alternate; }
             `}</style>
         </div>
     );

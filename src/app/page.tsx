@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
 import { collection, query, orderBy, limit, startAfter, getDocs, doc, where, onSnapshot } from "firebase/firestore";
@@ -20,6 +21,15 @@ import { SafeImage as Image } from "@/components/SafeImage";
 import Link from 'next/link';
 
 const PAGE_SIZE = 20;
+
+/**
+ * Strict Dynamic Import: GIS Engine Pulse.
+ * Deferred to ensure TBT < 200ms.
+ */
+const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
+    ssr: false,
+    loading: () => <div className="h-24 w-full bg-muted/20 rounded-[2.5rem] animate-pulse" />
+});
 
 export default function MarketHub() {
   const { firestore, user } = useFirebase();
@@ -54,7 +64,7 @@ export default function MarketHub() {
     "Jefis Ecosystem: Strategic branding unified. 🌿",
     "Estel AI: Real-time marketplace reasoning active. ✨",
     "Security: Verification Badge protocol hardened. 🛡️",
-    "Reels: Adaptive bitrate streaming deployed for 720p/1080p. 🎬",
+    "GIS Engine: Broad spatial bounding boxes deployed. 📍",
   ];
 
   // 2. Snapshot Listener for Initial Feed
@@ -146,8 +156,9 @@ export default function MarketHub() {
         <TickerTape items={newsItems} variant="primary" />
       </div>
 
-      <div className="max-w-4xl mx-auto px-2">
+      <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
         <SafetyBanner />
+        <LiveMapPulse />
       </div>
 
       <section className="space-y-6">
