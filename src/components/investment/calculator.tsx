@@ -23,7 +23,8 @@ import {
     ChevronRight,
     Loader2,
     Sparkles,
-    ArrowUpRight
+    ArrowUpRight,
+    ListChecks
 } from 'lucide-react';
 import { calculateNPV, calculateIRR, calculatePI, calculatePaybackPeriod, getManualSuggestions } from '@/lib/investment-logic';
 import { cn } from '@/lib/utils';
@@ -35,6 +36,10 @@ import { audioManager } from '@/lib/audio-manager';
 
 type MetricType = 'npv' | 'irr' | 'pi' | 'payback';
 
+/**
+ * @fileOverview High-Fidelity Strategic Appraiser.
+ * Enhanced with deterministic guidance on input sequence and projection logic.
+ */
 export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const { user, firestore } = useFirebase();
     const { toast } = useToast();
@@ -47,7 +52,6 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const [cashFlows, setCashFlows] = useState<string[]>(['250000', '300000', '350000', '400000', '450000']);
     const [results, setResults] = useState<any>(null);
 
-    // Projection Tools State
     const [projBase, setProjBase] = useState('200000');
     const [projGrowth, setProjGrowth] = useState('10');
 
@@ -111,7 +115,6 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
         }
     };
 
-    // Projection Formulas
     const applyFlatFlow = () => {
         audioManager.vibrate(20);
         const val = projBase || '0';
@@ -177,6 +180,20 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                     </CardHeader>
                     
                     <CardContent className="p-8 space-y-10">
+                        {/* Workflow Protocol Guide */}
+                        <div className="bg-indigo-950 text-white p-6 rounded-[2rem] border-none shadow-xl space-y-4">
+                            <div className="flex items-center gap-3">
+                                <ListChecks className="h-5 w-5 text-primary" />
+                                <h4 className="text-sm font-black uppercase tracking-widest italic">Workflow Protocol</h4>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <StepTip num="1" text="Define your goal title & Initial Capital." />
+                                <StepTip num="2" text="Set Hurdle Rate (e.g. 10% target)." />
+                                <StepTip num="3" text="Apply a Quick Projection below." />
+                                <StepTip num="4" text="Execute calculation for results." />
+                            </div>
+                        </div>
+
                         <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 space-y-2 animate-in fade-in slide-in-from-left-2">
                             <div className="flex items-center gap-2">
                                 <Info className="h-4 w-4 text-primary" />
@@ -187,7 +204,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                         </div>
 
                         <div className="space-y-3">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Objective</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Appraisal Objective (Start Here)</Label>
                             <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. New Outlet Feasibility" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
                         </div>
                         
@@ -224,24 +241,34 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                                 </div>
                              </div>
 
-                             <div className="bg-muted/20 p-6 rounded-[2rem] border-2 border-dashed border-primary/10 grid sm:grid-cols-2 gap-8">
+                             <div className="bg-muted/20 p-6 rounded-[2.5rem] border-2 border-dashed border-primary/10 grid sm:grid-cols-2 gap-8">
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label className="text-[10px] font-black uppercase opacity-60">Base Yearly Profit</Label>
                                         <Input type="number" value={projBase} onChange={e => setProjBase(e.target.value)} className="h-10 rounded-xl" />
                                     </div>
-                                    <Button variant="outline" className="w-full h-11 rounded-xl font-bold gap-2 text-xs" onClick={applyFlatFlow}>
-                                        Apply Flat Rate
-                                    </Button>
+                                    <div className="space-y-3">
+                                        <Button variant="outline" className="w-full h-11 rounded-xl font-bold gap-2 text-xs" onClick={applyFlatFlow}>
+                                            Apply Flat Rate
+                                        </Button>
+                                        <p className="text-[8px] font-bold text-muted-foreground uppercase text-center px-4 leading-tight italic">
+                                            "Choose for steady income like rentals or fixed services."
+                                        </p>
+                                    </div>
                                 </div>
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label className="text-[10px] font-black uppercase opacity-60">Annual Growth (%)</Label>
                                         <Input type="number" value={projGrowth} onChange={e => setProjGrowth(e.target.value)} className="h-10 rounded-xl" />
                                     </div>
-                                    <Button variant="default" className="w-full h-11 rounded-xl font-black uppercase italic tracking-tighter gap-2 text-xs shadow-lg" onClick={applyGrowthFlow}>
-                                        <ArrowUpRight className="h-4 w-4" /> Growth Sequence
-                                    </Button>
+                                    <div className="space-y-3">
+                                        <Button variant="default" className="w-full h-11 rounded-xl font-black uppercase italic tracking-tighter gap-2 text-xs shadow-lg" onClick={applyGrowthFlow}>
+                                            <ArrowUpRight className="h-4 w-4" /> Growth Sequence
+                                        </Button>
+                                        <p className="text-[8px] font-bold text-muted-foreground uppercase text-center px-4 leading-tight italic">
+                                            "Choose for scaling ventures with compounding market share."
+                                        </p>
+                                    </div>
                                 </div>
                              </div>
                         </div>
@@ -351,6 +378,15 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
                     </Card>
                 )}
             </div>
+        </div>
+    );
+}
+
+function StepTip({ num, text }: { num: string, text: string }) {
+    return (
+        <div className="flex items-start gap-2.5">
+            <span className="h-4 w-4 rounded bg-primary text-white flex items-center justify-center text-[9px] font-black shrink-0 mt-0.5">{num}</span>
+            <p className="text-[9px] font-bold text-indigo-200 uppercase leading-tight">{text}</p>
         </div>
     );
 }

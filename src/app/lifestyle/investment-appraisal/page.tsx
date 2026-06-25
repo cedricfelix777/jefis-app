@@ -4,10 +4,14 @@ import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InvestmentCalculator } from '@/components/investment/calculator';
 import { InvestmentHistory } from '@/components/investment/history';
-import { TrendingUp, Calculator, History, Smartphone, ShieldCheck, Zap, Info } from 'lucide-react';
+import { TrendingUp, Calculator, History, Smartphone, ShieldCheck, Zap, Info, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 
+/**
+ * @fileOverview Investment Appraisal Hub.
+ * Enhanced with high-fidelity guidance for strategic financial planning.
+ */
 export default function InvestmentAppraisalPage() {
     const [activeTab, setActiveTab] = useState('calculator');
 
@@ -29,17 +33,31 @@ export default function InvestmentAppraisalPage() {
                 </div>
             </header>
 
-            {/* Very Brief User Guide */}
+            {/* Strategic Guide Overlay */}
             <Card className="bg-emerald-50 border-2 border-dashed border-emerald-200 rounded-[2rem]">
-                <CardContent className="p-6 flex items-start gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-background flex items-center justify-center shadow-sm shrink-0">
-                        <Info className="h-5 w-5 text-emerald-600" />
+                <CardContent className="p-8 grid md:grid-cols-2 gap-8">
+                    <div className="flex items-start gap-4">
+                        <div className="h-12 w-12 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
+                            <Info className="h-6 w-6 text-emerald-600" />
+                        </div>
+                        <div className="space-y-2">
+                            <p className="text-sm font-black uppercase tracking-tighter text-emerald-700">Appraisal Protocol</p>
+                            <p className="text-xs text-emerald-800/70 leading-relaxed font-medium italic">
+                                Use this engine to verify if a business idea is mathematically sound. Input your starting costs and expected yearly profits to generate a strategic "Accept" or "Reject" signal. 🌿
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <p className="text-sm font-black uppercase tracking-tighter text-emerald-700">Appraisal Protocol</p>
-                        <p className="text-xs text-emerald-800/70 leading-relaxed font-medium italic">
-                            Input your initial project costs and projected yearly returns. Our engine will instantly calculate the NPV and IRR to help you decide if the investment is strategically sound. 📈
-                        </p>
+                    <div className="flex items-start gap-4 border-l border-emerald-200/50 pl-0 md:pl-8">
+                        <div className="h-12 w-12 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
+                            <Zap className="h-6 w-6 text-emerald-600" />
+                        </div>
+                        <div className="space-y-2">
+                            <p className="text-sm font-black uppercase tracking-tighter text-emerald-700">Outcome Variables</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <p className="text-[10px] font-bold text-emerald-800/60 uppercase">NPV: Total Wealth Created</p>
+                                <p className="text-[10px] font-bold text-emerald-800/60 uppercase">IRR: Annual Percentage Yield</p>
+                            </div>
+                        </div>
                     </div>
                 </CardContent>
             </Card>
