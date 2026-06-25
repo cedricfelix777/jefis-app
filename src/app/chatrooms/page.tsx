@@ -257,7 +257,7 @@ export default function ChatroomsHub() {
                                                 <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-green-600">
                                                     <SelectValue placeholder="What is it about?" />
                                                 </SelectTrigger>
-                                                <SelectContent className="rounded-2xl">
+                                                <SelectContent className="rounded-2xl z-[3000]">
                                                     {ALL_TOPICS.map(topic => (
                                                         <SelectItem key={topic} value={topic} className="rounded-xl font-bold">{topic}</SelectItem>
                                                     ))}
@@ -271,7 +271,7 @@ export default function ChatroomsHub() {
                                                 <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-primary">
                                                     <SelectValue placeholder="How long should it last?" />
                                                 </SelectTrigger>
-                                                <SelectContent className="rounded-2xl">
+                                                <SelectContent className="rounded-2xl z-[3000]">
                                                     {LIFESPAN_OPTIONS.map(opt => (
                                                         <SelectItem key={opt.value} value={opt.value} className="rounded-xl font-bold">{opt.label}</SelectItem>
                                                     ))}
