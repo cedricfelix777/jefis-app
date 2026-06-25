@@ -282,6 +282,7 @@ export default function ChatroomsHub() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            <p className="text-[9px] text-muted-foreground mt-1 px-1 italic leading-tight">Select a specific niche for your community node.</p>
                                         </div>
 
                                         <div className="space-y-2">
@@ -296,6 +297,7 @@ export default function ChatroomsHub() {
                                                     <SelectItem value="private" className="rounded-xl font-bold"><Lock className="h-3 w-3 inline mr-2 text-red-500" /> Private (Link)</SelectItem>
                                                 </SelectContent>
                                             </Select>
+                                            <p className="text-[9px] text-muted-foreground mt-1 px-1 italic leading-tight">Controls discoverability: Open to all, restricted to circle, or hidden link-only.</p>
                                         </div>
 
                                         <div className="space-y-2">
@@ -310,6 +312,7 @@ export default function ChatroomsHub() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            <p className="text-[9px] text-muted-foreground mt-1 px-1 italic leading-tight">Transmission node vanishes after this duration. Members receive expiry alerts.</p>
                                         </div>
                                     </div>
 
