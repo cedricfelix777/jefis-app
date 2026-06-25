@@ -55,7 +55,6 @@ interface MediaPickerProps {
 /**
  * @fileOverview Unified Media Entry Point.
  * Orchestrates Capture, Selection, Editing, and Compression nodes.
- * Optimized with strict dynamic imports to minimize initial lag.
  */
 export function MediaPicker({ 
   isOpen, 

@@ -36,7 +36,7 @@ try {
 // 3. Initialize App Check (Blocking automated scrapers)
 let appCheck: AppCheck | null = null;
 if (typeof window !== 'undefined') {
-    const appCheckKey = process.env.NEXT_PUBLIC_APP_CHECK_KEY || '6Ld-example-key'; // ReCaptcha V3 Site Key
+    const appCheckKey = process.env.NEXT_PUBLIC_APP_CHECK_KEY || '6Ld-example-key'; 
     try {
         appCheck = initializeAppCheck(app, {
             provider: new ReCaptchaV3Provider(appCheckKey),
