@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlusCircle, Trash2, BarChart3, Wallet, Loader2, Coins, Activity, ArrowRight, TrendingUp, TrendingDown, PieChart as PieIcon, LineChart as LineIcon, ShieldCheck, Globe, Calendar as CalendarDays } from 'lucide-react';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useTransition } from 'react';
 import { format, startOfDay } from 'date-fns';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -19,15 +19,16 @@ import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 
 const CHART_COLORS = ['#d9480f', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e', '#06b6d4', '#64748b'];
 
-// Dynamic import for the analytics layer (Recharts)
+// Dynamic import with higher priority and custom loading state
 const BudgetAnalytics = dynamic(() => import('@/components/lifestyle/budget-analytics').then(mod => mod.BudgetAnalytics), {
   ssr: false,
-  loading: () => <div className="h-96 flex flex-col items-center justify-center opacity-10 gap-4">
-    <Loader2 className="h-8 w-8 animate-spin" />
-    <p className="text-[10px] font-black uppercase tracking-widest">Compiling Visual Node</p>
+  loading: () => <div className="h-64 flex flex-col items-center justify-center opacity-10 gap-4 bg-muted/20 rounded-[2.5rem]">
+    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+    <p className="text-[10px] font-black uppercase tracking-widest">Waking Analytical Engine</p>
   </div>
 });
 
@@ -48,6 +49,7 @@ export default function BudgetingPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [displayCurrency, setDisplayCurrency] = useState('TZS');
   const [mounted, setMounted] = useState(false);
@@ -69,7 +71,7 @@ export default function BudgetingPage() {
     return collection(firestore, 'users', uid, 'transactions');
   }, [firestore, user]);
   
-  const { data: rawTransactions, isLoading } = useCollection<Transaction>(transactionsCollectionRef);
+  const { data: rawTransactions, isLoading: isSyncing } = useCollection<Transaction>(transactionsCollectionRef);
   
   const transactions = useMemo(() => rawTransactions || [], [rawTransactions]);
 
@@ -184,6 +186,12 @@ export default function BudgetingPage() {
     toast({ title: 'Removed', description: 'Entry deleted from history.' });
   };
 
+  const handleCurrencyChange = (val: string) => {
+    startTransition(() => {
+        setDisplayCurrency(val);
+    });
+  };
+
   if (!mounted) return null;
 
   return (
@@ -196,15 +204,17 @@ export default function BudgetingPage() {
               Budgeting Hub
             </h1>
             <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-bold uppercase tracking-widest">
-              <Badge variant="outline" className="text-green-600 border-green-200">Sync Active</Badge>
+              <Badge variant="outline" className={cn("transition-colors", isSyncing ? "text-amber-500 border-amber-200" : "text-green-600 border-green-200")}>
+                {isSyncing ? "Syncing Archives..." : "Sync Active"}
+              </Badge>
               <span>Multi-Currency High Precision</span>
             </div>
           </div>
           <div className="h-10 border-l mx-2 hidden md:block" />
           <div className="space-y-1">
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Global Currency</p>
-              <Select value={displayCurrency} onValueChange={setDisplayCurrency}>
-                  <SelectTrigger className="h-9 w-32 rounded-full border-primary/20">
+              <Select value={displayCurrency} onValueChange={handleCurrencyChange} disabled={isPending}>
+                  <SelectTrigger className="h-9 w-32 rounded-full border-primary/20 bg-background shadow-sm">
                       <SelectValue>
                           <div className="flex items-center gap-2">
                               <span>{CURRENCIES.find(c => c.code === displayCurrency)?.flag}</span>
@@ -225,7 +235,7 @@ export default function BudgetingPage() {
               </Select>
           </div>
         </div>
-        <Button size="lg" className="shadow-2xl rounded-full px-10 h-14 font-black uppercase italic tracking-widest" asChild>
+        <Button size="lg" className="shadow-2xl rounded-full px-10 h-14 font-black uppercase italic tracking-widest transition-transform active:scale-95" asChild>
             <Link href="/lifestyle/budgeting/new">
                 <PlusCircle className="mr-2 h-6 w-6" />
                 Add Entry
@@ -255,7 +265,7 @@ export default function BudgetingPage() {
           <CardContent className="grid sm:grid-cols-3 gap-6 p-10">
             <MetricCard label="Daily Inflow" val={dailyStats.income} currency={displayCurrency} color="text-green-600" />
             <MetricCard label="Daily Outflow" val={dailyStats.expenses} currency={displayCurrency} color="text-red-500" />
-            <div className="bg-background p-8 rounded-[2.5rem] border-4 border-primary shadow-2xl text-center ring-8 ring-primary/5">
+            <div className="bg-background p-8 rounded-[2.5rem] border-4 border-primary shadow-2xl text-center ring-8 ring-primary/5 group hover:scale-[1.02] transition-transform">
               <p className="text-[10px] font-black uppercase text-primary mb-1 tracking-widest">Daily Result</p>
               <p className="text-3xl font-black truncate text-primary italic tracking-tighter">{formatCurrency(dailyStats.balance)}</p>
             </div>
@@ -337,10 +347,14 @@ export default function BudgetingPage() {
             <Table>
                 <TableHeader><TableRow className="bg-muted/10 border-none"><TableHead className="py-6 pl-10 uppercase text-[10px] font-black tracking-widest">Description</TableHead><TableHead className="uppercase text-[10px] font-black tracking-widest">Category/Status</TableHead><TableHead className="text-right uppercase text-[10px] font-black tracking-widest">Native Value</TableHead><TableHead className="text-right pr-10 uppercase text-[10px] font-black tracking-widest">Position Adjustment</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                 <TableBody>
-                    {isLoading ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-48 italic font-bold">Connecting to Archives...</TableCell></TableRow> : dailyTransactions.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-64 flex flex-col items-center justify-center gap-4">
-                        <Wallet className="h-10 w-10 opacity-10" />
-                        <p className="italic font-bold opacity-30 text-sm tracking-widest uppercase text-center">Archive silent for this coordinate.<br/>Select another date or add an entry.</p>
-                    </TableCell></TableRow> : dailyTransactions.map(t => (
+                    {isSyncing && transactions.length === 0 ? (
+                        <TableRow><TableCell colSpan={5} className="py-20 text-center"><SkeletonLoader count={3} variant="list" /></TableCell></TableRow>
+                    ) : dailyTransactions.length === 0 ? (
+                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-64 flex flex-col items-center justify-center gap-4">
+                            <Wallet className="h-10 w-10 opacity-10" />
+                            <p className="italic font-bold opacity-30 text-sm tracking-widest uppercase text-center">Archive silent for this coordinate.<br/>Select another date or add an entry.</p>
+                        </TableCell></TableRow>
+                    ) : dailyTransactions.map(t => (
                         <TableRow key={t.id} className="group border-muted/20 hover:bg-muted/5 transition-colors">
                             <TableCell className="font-bold py-6 pl-10 text-lg">
                                 {t.description}
@@ -387,7 +401,7 @@ function MetricCard({ label, val, currency, color }: any) {
 
 function StatusMetric({ label, val, currency }: any) {
   return (
-    <div className="flex flex-col p-4 bg-background rounded-2xl border shadow-sm">
+    <div className="flex flex-col p-4 bg-background rounded-2xl border shadow-sm hover:shadow-md transition-shadow">
       <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">{label}</span>
       <span className={cn("text-lg font-black truncate mt-1", val >= 0 ? "text-blue-600" : "text-red-500")}>
         {new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0 }).format(val)}

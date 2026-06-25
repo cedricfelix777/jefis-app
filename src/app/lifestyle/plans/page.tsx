@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useTransition } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2 } from 'lucide-react';
+import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2, Zap } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,10 +17,14 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 
+// Dynamic import with prioritized loading state
 const StrategyAnalytics = dynamic(() => import('@/components/lifestyle/strategy-analytics').then(mod => mod.StrategyAnalytics), {
     ssr: false,
-    loading: () => <div className="h-48 w-48 rounded-full border-8 border-muted animate-pulse" />
+    loading: () => <div className="h-48 w-48 rounded-full border-8 border-muted/20 animate-pulse flex items-center justify-center bg-muted/5">
+        <Loader2 className="h-6 w-6 animate-spin text-primary opacity-20" />
+    </div>
 });
 
 type Strategy = {
@@ -47,6 +51,7 @@ type Plan = {
 export default function PlansPage() {
     const { user, firestore } = useFirebase();
     const { toast } = useToast();
+    const [isPending, startTransition] = useTransition();
     
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
@@ -126,10 +131,14 @@ export default function PlansPage() {
         setStrategies([]);
     };
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
+    const handleFilterChange = (f: string) => {
+        startTransition(() => {
+            setStatusFilter(f);
+        });
+    };
 
     return (
-        <div className="container max-w-6xl mx-auto py-12 px-4 pb-32 space-y-12">
+        <div className="container max-w-6xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-700">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="flex items-center gap-4">
                     <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
@@ -142,11 +151,11 @@ export default function PlansPage() {
                 </div>
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                     <DialogTrigger asChild>
-                        <Button size="lg" className="rounded-2xl h-14 px-8 font-black uppercase italic shadow-xl bg-primary gap-2">
+                        <Button size="lg" className="rounded-2xl h-14 px-8 font-black uppercase italic shadow-xl bg-primary gap-2 transition-transform active:scale-95">
                             <Plus className="h-5 w-5" /> New Plan
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-[2rem]">
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-none shadow-2xl">
                         <DialogHeader>
                             <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Draft Strategy</DialogTitle>
                         </DialogHeader>
@@ -229,15 +238,15 @@ export default function PlansPage() {
                     </CardContent>
                 </Card>
 
-                <Card className="rounded-[2.5rem] border-dashed border-2 p-8 flex flex-col justify-center gap-4 text-center">
-                    <div className="h-16 w-16 bg-green-500/10 rounded-full flex items-center justify-center text-green-600 mx-auto shadow-inner">
+                <Card className="rounded-[2.5rem] border-dashed border-2 p-8 flex flex-col justify-center gap-4 text-center group hover:bg-muted/10 transition-all">
+                    <div className="h-16 w-16 bg-green-500/10 rounded-full flex items-center justify-center text-green-600 mx-auto shadow-inner group-hover:scale-110 transition-transform">
                         <CheckCircle2 className="h-8 w-8" />
                     </div>
                     <div>
                         <h4 className="text-2xl font-black italic uppercase tracking-tighter">{stats.approved} Approved</h4>
                         <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest mt-1">Successfully Fulfilled</p>
                     </div>
-                    <Button variant="outline" className="rounded-full mt-2 font-bold" asChild><Link href="/lifestyle/scheduler">Manage Timeline</Link></Button>
+                    <Button variant="outline" className="rounded-full mt-2 font-bold h-10 border-primary/20 text-primary" asChild><Link href="/lifestyle/scheduler">Manage Timeline</Link></Button>
                 </Card>
             </div>
 
@@ -247,20 +256,40 @@ export default function PlansPage() {
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search plans..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-12 rounded-full border-none bg-muted/40 shadow-inner" />
                     </div>
-                    <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
                         {['all', 'in-progress', 'completed', 'overdue', 'approved'].map(f => (
-                            <Button key={f} variant={statusFilter === f ? 'default' : 'outline'} size="sm" onClick={() => setStatusFilter(f)} className="rounded-full capitalize h-10 px-6 font-bold whitespace-nowrap">
+                            <Button 
+                                key={f} 
+                                variant={statusFilter === f ? 'default' : 'outline'} 
+                                size="sm" 
+                                onClick={() => handleFilterChange(f)} 
+                                disabled={isPending}
+                                className={cn(
+                                    "rounded-full capitalize h-10 px-6 font-bold whitespace-nowrap border-primary/10 transition-all",
+                                    statusFilter === f && "shadow-lg shadow-primary/20"
+                                )}
+                            >
                                 {f.replace('-', ' ')}
                             </Button>
                         ))}
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {filteredPlans.map(plan => (
-                        <PlanCard key={plan.id} plan={plan} />
-                    ))}
-                </div>
+                {isLoading && plans?.length === 0 ? (
+                    <SkeletonLoader count={3} variant="card" />
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {filteredPlans.map(plan => (
+                            <PlanCard key={plan.id} plan={plan} />
+                        ))}
+                        {filteredPlans.length === 0 && !isLoading && (
+                            <div className="col-span-full py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed">
+                                <LayoutList className="h-12 w-12 mx-auto opacity-10 mb-4" />
+                                <p className="text-sm font-bold uppercase tracking-widest opacity-30 italic">No plans match your current filter coordinate.</p>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -268,7 +297,7 @@ export default function PlansPage() {
 
 function StatBox({ label, value, color }: any) {
     return (
-        <div className="p-4 rounded-2xl bg-background/50 border shadow-sm">
+        <div className="p-4 rounded-2xl bg-background/50 border shadow-sm hover:shadow-md transition-shadow">
             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">{label}</p>
             <p className={cn("text-3xl font-black italic tracking-tighter", color)}>{value}</p>
         </div>
@@ -282,7 +311,7 @@ function PlanCard({ plan }: { plan: Plan }) {
     return (
         <Link href={`/lifestyle/plans/${plan.id}`}>
             <Card className={cn(
-                "h-full rounded-[2.5rem] border-2 transition-all hover:shadow-2xl hover:-translate-y-1 group relative overflow-hidden",
+                "h-full rounded-[2.5rem] border-2 transition-all hover:shadow-2xl hover:-translate-y-1 group relative overflow-hidden bg-card",
                 plan.status === 'completed' ? "border-green-500/20 bg-green-500/5" : "border-muted/30"
             )}>
                 <div className={cn("h-2 w-full", plan.priority === 'high' ? 'bg-red-500' : plan.priority === 'medium' ? 'bg-yellow-500' : 'bg-blue-500')} />
@@ -310,16 +339,16 @@ function PlanCard({ plan }: { plan: Plan }) {
 
                     <div className="pt-4 border-t border-dashed flex items-center justify-between">
                          <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase opacity-40">Approval</span>
+                            <span className="text-[10px] font-black uppercase opacity-40">Approval Status</span>
                             <span className={cn(
                                 "text-[10px] font-black uppercase italic tracking-tighter",
                                 plan.approvalStatus === 'approved' ? "text-green-600" : 
                                 plan.approvalStatus === 'disapproved' ? "text-red-600" : "text-amber-600"
                             )}>
-                                {plan.approvalStatus === 'approved' ? '✓ Validated' : plan.approvalStatus === 'disapproved' ? '✗ Revision Required' : '⏳ Pending'}
+                                {plan.approvalStatus === 'approved' ? '✓ Validated' : plan.approvalStatus === 'disapproved' ? '✗ Revision Required' : '⏳ Pending Audit'}
                             </span>
                          </div>
-                         <Button variant="ghost" size="icon" className="rounded-full bg-primary/5 text-primary opacity-0 group-hover:opacity-100 transition-opacity"><CheckCircle2 className="h-4 w-4" /></Button>
+                         <Button variant="ghost" size="icon" className="rounded-full bg-primary/5 text-primary opacity-0 group-hover:opacity-100 transition-all active:scale-90"><CheckCircle2 className="h-4 w-4" /></Button>
                     </div>
                 </CardContent>
             </Card>
