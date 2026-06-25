@@ -12,7 +12,7 @@ import {
   SheetTrigger,
   SheetDescription
 } from '@/components/ui/sheet';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight, X, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
