@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useFloatingVisibility } from '@/hooks/use-floating-visibility';
 import { useInteractionStore } from '@/lib/store';
@@ -17,14 +17,24 @@ import { Zap } from 'lucide-react';
 /**
  * Strict Dynamic Import: Defer the Chatbot Widget until after initial load.
  * This component is in the Root Layout, so deferring it is critical for TBT optimization.
+ * Using a safer chunk loading pattern to resolve ChunkLoadError.
  */
 const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
-    ssr: false
+    ssr: false,
+    loading: () => <div className="h-16 w-16 rounded-full bg-muted/20 animate-pulse border-4 border-background shadow-xl" />
 });
 
 export function FloatingButtons() {
+    const [mounted, setMounted] = useState(false);
     const { scrollY, isReelPlaying } = useInteractionStore();
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);
+
+    useEffect(() => {
+        // Hydration Guard: Ensures dynamic chunks only load on the client after stable mount.
+        setMounted(true);
+    }, []);
+
+    if (!mounted) return null;
 
     return (
         <TooltipProvider>
