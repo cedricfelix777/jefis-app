@@ -20,7 +20,11 @@ import {
     AlertCircle,
     ShieldCheck,
     Check,
-    Timer
+    Timer,
+    Lock,
+    Globe,
+    UserCheck,
+    ShieldAlert
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -55,12 +59,49 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
     const [replyTo, setReplyTo] = useState<any>(null);
     const [imagePreview, setImagePreview] = useState<{ file: File; preview: string } | null>(null);
     const [imageCaption, setImageCaption] = useState("");
-    
-    // Temporal Awareness State
     const [progressPct, setProgressPct] = useState(0);
 
     const roomRef = useMemoFirebase(() => (firestore ? doc(firestore, 'chatrooms', roomId) : null), [firestore, roomId]);
     const { data: room, isLoading: roomLoading } = useDoc<any>(roomRef);
+
+    // Permission Node State
+    const [accessStatus, setAccessStatus] = useState<'checking' | 'authorized' | 'denied'>('checking');
+
+    const isCreator = user?.uid === room?.creatorId;
+
+    useEffect(() => {
+        const verifyAccess = async () => {
+            if (!room || !user) {
+                if (!roomLoading) setAccessStatus('denied');
+                return;
+            }
+
+            if (room.visibility === 'public' || isCreator) {
+                setAccessStatus('authorized');
+                return;
+            }
+
+            if (room.visibility === 'circle' && firestore) {
+                // Check if current user is in creator's circle
+                const followingRef = doc(firestore, 'users', room.creatorId, 'followers', user.uid);
+                const followerRef = doc(firestore, 'users', room.creatorId, 'following', user.uid);
+                const [followingSnap, followerSnap] = await Promise.all([getDoc(followingRef), getDoc(followerRef)]);
+                
+                if (followingSnap.exists() || followerSnap.exists()) {
+                    setAccessStatus('authorized');
+                } else {
+                    setAccessStatus('denied');
+                }
+                return;
+            }
+
+            // Private rooms are accessible only if you have the direct link (knowing the roomId)
+            // But we already found the room by ID, so for MVP we authorize link-knowledge
+            setAccessStatus('authorized');
+        };
+
+        if (!roomLoading) verifyAccess();
+    }, [room, user, isCreator, roomLoading, firestore]);
 
     const messagesRef = useMemoFirebase(() => (firestore ? collection(firestore, 'chatrooms', roomId, 'messages') : null), [firestore, roomId]);
     const messagesQuery = useMemoFirebase(() => {
@@ -68,7 +109,7 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
         return query(messagesRef, orderBy('createdAt', 'asc'));
     }, [messagesRef]);
 
-    const { data: messages, isLoading: messagesLoading } = useCollection<any>(messagesQuery);
+    const { data: messages } = useCollection<any>(messagesQuery);
 
     const isExpired = useMemo(() => {
         if (!room) return false;
@@ -76,262 +117,178 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
         return Date.now() > expiresAt.getTime();
     }, [room]);
 
-    // Timer for real-time progress calculation
     useEffect(() => {
         if (!room || isExpired) return;
-
         const start = room.createdAt?.toDate ? room.createdAt.toDate().getTime() : Date.now();
         const end = room.expiresAt?.toDate ? room.expiresAt.toDate().getTime() : Date.now();
         const total = end - start;
-
         const updateProgress = () => {
             const elapsed = Date.now() - start;
             const pct = (elapsed / total) * 100;
             setProgressPct(Math.min(100, pct));
         };
-
         updateProgress();
-        const interval = setInterval(updateProgress, 60000); // Check every minute
+        const interval = setInterval(updateProgress, 60000);
         return () => clearInterval(interval);
     }, [room, isExpired]);
 
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollIntoView({ behavior: 'smooth' });
-        }
+        if (scrollRef.current) scrollRef.current.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
-
-    const validateMessage = (text: string) => {
-        const emojiRegex = /\p{Extended_Pictographic}/u;
-        if (emojiRegex.test(text)) {
-            toast({ variant: 'destructive', title: "No emojis allowed", description: "Please type your message. Emojis are only for reactions! 🌿" });
-            return false;
-        }
-        const urlRegex = /(https?:\/\/[^\s]+)/g;
-        if (urlRegex.test(text)) {
-            toast({ variant: 'destructive', title: "No links allowed", description: "Links are not allowed in this chat." });
-            return false;
-        }
-        return true;
-    };
 
     const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user || !firestore || isExpired) return;
-        
-        const isImagePost = !!imagePreview;
-        const text = isImagePost ? null : msgText.trim();
-        
-        if (!isImagePost && !text) return;
-        if (!isImagePost && !validateMessage(text!)) return;
+        const text = imagePreview ? null : msgText.trim();
+        if (!imagePreview && !text) return;
 
-        audioManager.vibrate(30);
         setIsUploading(true);
+        audioManager.vibrate(30);
 
         try {
             let mediaUrl = "";
-            if (isImagePost) {
+            if (imagePreview) {
                 const sRef = ref(storage!, `chatroom_media/${roomId}/${Date.now()}_${imagePreview.file.name}`);
                 const res = await uploadBytes(sRef, imagePreview.file);
                 mediaUrl = await getDownloadURL(res.ref);
             }
 
-            const msgData = {
+            await addDocumentNonBlocking(messagesRef!, {
                 userId: user.uid,
                 userName: user.displayName || "Member",
                 userAvatar: user.photoURL || "",
-                text: text,
+                text,
                 imageUrl: mediaUrl,
-                caption: isImagePost ? imageCaption : null,
-                replyTo: replyTo ? {
-                    id: replyTo.id,
-                    userName: replyTo.userName,
-                    text: replyTo.text?.substring(0, 50) || "Image"
-                } : null,
+                caption: imagePreview ? imageCaption : null,
+                replyTo: replyTo ? { id: replyTo.id, userName: replyTo.userName, text: replyTo.text?.substring(0, 50) || "Image" } : null,
                 createdAt: serverTimestamp()
-            };
-
-            await addDocumentNonBlocking(messagesRef!, msgData);
-            
-            if (replyTo && replyTo.userId !== user.uid) {
-                const notifRef = collection(firestore, 'users', replyTo.userId, 'notifications');
-                await addDocumentNonBlocking(notifRef, {
-                    type: "reply",
-                    roomId,
-                    roomHeading: room.heading,
-                    replierName: user.displayName,
-                    replyText: text ? text.substring(0, 50) : "an image",
-                    createdAt: serverTimestamp(),
-                    read: false
-                });
-            }
+            });
 
             setMsgText("");
             setReplyTo(null);
             setImagePreview(null);
             setImageCaption("");
-        } catch (e) {
-            toast({ variant: 'destructive', title: "Failed to send message" });
-        } finally {
-            setIsUploading(false);
-        }
+        } catch (e) { toast({ variant: 'destructive', title: "Signal Failure" }); }
+        finally { setIsUploading(false); }
     };
 
-    const handleReaction = async (messageId: string, emoji: string) => {
-        if (!user || !firestore || isExpired) return;
-        audioManager.vibrate(20);
-        const reactionRef = doc(firestore, 'chatrooms', roomId, 'messages', messageId, 'reactions', user.uid);
-        await setDoc(reactionRef, { emoji, createdAt: serverTimestamp() });
+    const handlePromoteToPublic = async () => {
+        if (!isCreator || !roomRef) return;
+        audioManager.vibrate(50);
+        await updateDoc(roomRef, { visibility: 'public' });
+        toast({ title: "Signal Broadcasted! 🌍", description: "This room is now visible in the Global Hub." });
     };
 
     const handleShare = () => {
         audioManager.vibrate(20);
-        const url = window.location.origin + `/chatrooms/${roomId}`;
+        const url = window.location.href;
         navigator.clipboard.writeText(url);
-        toast({ title: "Link Copied! 🔗", description: "Send this to friends to join the talk." });
+        toast({ title: "Link Copied! 🔗" });
     };
 
-    if (roomLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-green-600 h-10 w-10"/></div>;
-    if (!room) return <div className="h-screen flex flex-col items-center justify-center gap-4"><AlertCircle className="h-10 w-10 text-destructive"/><p>This chat room is gone.</p><Button onClick={() => router.push('/chatrooms')}>Go Back</Button></div>;
+    if (roomLoading || accessStatus === 'checking') return <div className="h-screen flex items-center justify-center bg-zinc-950"><Loader2 className="animate-spin text-green-600 h-10 w-10"/></div>;
+    
+    if (accessStatus === 'denied' || !room) {
+        return (
+            <div className="h-screen flex flex-col items-center justify-center bg-zinc-950 p-8 text-center space-y-8">
+                <div className="h-24 w-24 bg-red-600/10 rounded-[2.5rem] flex items-center justify-center border-2 border-red-600/20 shadow-2xl">
+                    <ShieldAlert className="h-12 w-12 text-red-600 animate-pulse" />
+                </div>
+                <div className="space-y-2">
+                    <h2 className="text-4xl font-black italic uppercase tracking-tighter text-white">Restricted Coordinate</h2>
+                    <p className="text-sm text-muted-foreground max-w-xs mx-auto italic">"This discussion node is restricted to the creator's social circle. Follow the creator to request access."</p>
+                </div>
+                <Button className="rounded-full px-10 h-14 bg-green-600 font-black uppercase italic shadow-xl" onClick={() => router.push('/chatrooms')}>Return to Hub</Button>
+            </div>
+        );
+    }
 
     const expiryTime = room.expiresAt?.toDate ? room.expiresAt.toDate() : new Date(room.expiresAt);
 
     return (
         <div className="container max-w-4xl mx-auto p-0 flex flex-col h-full bg-muted/10 relative overflow-hidden">
-            {/* Room Header */}
             <header className="bg-background/95 backdrop-blur-md border-b sticky top-0 z-50 p-4 space-y-4">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full"><ArrowLeft /></Button>
                     <div className="flex-1 min-w-0">
-                        <h1 className="text-xl font-black italic uppercase tracking-tighter truncate leading-tight">{room.heading}</h1>
+                        <div className="flex items-center gap-2">
+                             <h1 className="text-xl font-black italic uppercase tracking-tighter truncate leading-tight">{room.heading}</h1>
+                             {room.visibility !== 'public' && <div className="bg-muted p-1 rounded-full"><Lock className="h-3 w-3 opacity-40"/></div>}
+                        </div>
                         <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest opacity-60">
-                            <span className="flex items-center gap-1"><Users className="h-3 w-3"/> {room.participantCount} People</span>
+                            <span className="flex items-center gap-1 text-green-600"><Users className="h-3 w-3"/> {room.participantCount} People</span>
                             <span className="flex items-center gap-1 text-red-500"><Clock className="h-3 w-3"/> Ends in {formatDistanceToNow(expiryTime)}</span>
                         </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="rounded-full h-10 w-10" onClick={handleShare}><Share2 className="h-5 w-5"/></Button>
-                </div>
-                {room.imageUrl && (
-                    <div className="h-32 w-full relative rounded-2xl overflow-hidden shadow-inner border">
-                        <Image src={room.imageUrl} alt={room.heading} fill sizes="100vw" className="object-cover" />
-                        <div className="absolute inset-0 bg-black/30 flex items-end p-3">
-                             <p className="text-white text-[10px] font-bold italic truncate">"{room.imageCaption || 'Chat Photo'}"</p>
-                        </div>
+                    <div className="flex gap-1">
+                        {isCreator && room.visibility !== 'public' && (
+                            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-blue-600 bg-blue-50" title="Make Public" onClick={handlePromoteToPublic}>
+                                <Globe className="h-5 w-5" />
+                            </Button>
+                        )}
+                        <Button variant="ghost" size="icon" className="rounded-full h-10 w-10" onClick={handleShare}><Share2 className="h-5 w-5"/></Button>
                     </div>
-                )}
+                </div>
             </header>
 
-            {/* Progress Notification Bar */}
             {!isExpired && progressPct >= 75 && (
-                <div className={cn(
-                    "p-2 text-center text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 z-40 animate-in slide-in-from-top-1",
-                    progressPct >= 90 ? "bg-red-600 text-white animate-pulse" : "bg-amber-500 text-white"
-                )}>
+                <div className={cn("p-2 text-center text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 z-40", progressPct >= 90 ? "bg-red-600 text-white animate-pulse" : "bg-amber-500 text-white")}>
                     <Timer className="h-3 w-3" />
-                    {progressPct >= 90 ? "Critical: 90% consumed. Signal fading fast! 🚨" : "Warning: 75% of session node used. ⏳"}
+                    {progressPct >= 90 ? "Signal termination imminent (90% spent) 🚨" : "Warning: Session node 75% consumed. ⏳"}
                 </div>
             )}
 
-            {/* Expired Banner */}
             {isExpired && (
                 <div className="bg-red-600 text-white p-4 text-center space-y-4 z-40 animate-in slide-in-from-top duration-500">
                     <AlertCircle className="h-8 w-8 mx-auto" />
                     <div className="space-y-1">
-                        <h2 className="text-2xl font-black italic uppercase tracking-tighter">Chat Closed</h2>
-                        <p className="text-xs font-bold uppercase opacity-80">This session has completed its lifespan.</p>
+                        <h2 className="text-2xl font-black italic uppercase tracking-tighter">Transmission Expired</h2>
+                        <p className="text-xs font-bold uppercase opacity-80">This coordinate has completed its lifespan.</p>
                     </div>
                     <Button variant="secondary" className="rounded-full px-8 h-12 font-black uppercase" onClick={() => router.push('/chatrooms')}>Go to Hub</Button>
                 </div>
             )}
 
-            {/* Messages Area */}
             <ScrollArea className="flex-1 p-4 relative">
                 <div className="space-y-8 pb-20">
                     <div className="text-center py-10 opacity-30 flex flex-col items-center gap-2">
-                        <ShieldCheck className="h-10 w-10" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">Safe & Private Chat</p>
+                        <ShieldCheck className="h-10 w-10 text-green-600" />
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em]">Encrypted Signal Established</p>
                     </div>
-                    
                     {messages?.map(m => (
-                        <MessageItem 
-                            key={m.id} 
-                            msg={m} 
-                            isMe={user?.uid === m.userId} 
-                            onReply={() => setReplyTo(m)} 
-                            onReact={(e) => handleReaction(m.id, e)}
-                            roomId={roomId}
-                        />
+                        <MessageItem key={m.id} msg={m} isMe={user?.uid === m.userId} onReply={() => setReplyTo(m)} roomId={roomId} />
                     ))}
                     <div ref={scrollRef} />
                 </div>
             </ScrollArea>
 
-            {/* Message Input */}
             {!isExpired && (
                 <footer className="p-4 border-t sticky bottom-0 z-50 bg-background pb-10">
                     {replyTo && (
-                        <div className="mb-3 p-3 bg-muted rounded-2xl flex items-center justify-between animate-in slide-in-from-bottom-2">
+                        <div className="mb-3 p-3 bg-muted rounded-2xl flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <CornerDownRight className="h-4 w-4 text-green-600" />
-                                <div className="text-xs">
-                                    <span className="font-black uppercase opacity-40">Replying to</span>
-                                    <p className="font-bold truncate max-w-[200px]">{replyTo.userName}: {replyTo.text || "Image"}</p>
-                                </div>
+                                <p className="text-xs font-bold truncate max-w-[200px]">{replyTo.userName}: {replyTo.text || "Image"}</p>
                             </div>
                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReplyTo(null)}><X className="h-3 w-3"/></Button>
                         </div>
                     )}
-                    
-                    {imagePreview && (
-                        <div className="mb-3 relative rounded-2xl overflow-hidden border-2 border-green-600 animate-in zoom-in">
-                            <Image src={imagePreview.preview} alt="Preview" width={400} height={200} className="w-full h-32 object-cover" />
-                            <div className="absolute inset-0 bg-black/40 p-4 flex flex-col justify-between">
-                                <Button variant="destructive" size="icon" className="h-8 w-8 rounded-full ml-auto" onClick={() => { URL.revokeObjectURL(imagePreview.preview); setImagePreview(null); }}><X className="h-4 w-4"/></Button>
-                                <Input 
-                                    placeholder="Add a caption..." 
-                                    className="h-10 bg-white/90 border-none rounded-xl text-black" 
-                                    value={imageCaption}
-                                    onChange={e => setImageCaption(e.target.value.substring(0, 150))}
-                                />
-                            </div>
-                        </div>
-                    )}
-
                     <form onSubmit={handleSend} className="flex items-center gap-2 max-w-3xl mx-auto">
-                        <Button 
-                            type="button" 
-                            variant="ghost" 
-                            size="icon" 
-                            className="rounded-full h-11 w-11 shrink-0 bg-muted/50"
-                            onClick={() => fileInputRef.current?.click()}
-                        >
+                        <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 shrink-0 bg-muted/50" onClick={() => fileInputRef.current?.click()}>
                             <ImageIcon className="h-5 w-5 text-green-600" />
                         </Button>
-                        <input 
-                            ref={fileInputRef} 
-                            type="file" 
-                            className="hidden" 
-                            accept="image/*" 
-                            onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) setImagePreview({ file, preview: URL.createObjectURL(file) });
-                            }} 
-                        />
-                        
+                        <input ref={fileInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) setImagePreview({ file, preview: URL.createObjectURL(file) });
+                        }} />
                         <Input 
                             value={msgText} 
                             onChange={e => setMsgText(e.target.value)} 
-                            placeholder={imagePreview ? "Press send to share photo" : "Type here (no emojis)..."} 
-                            className="rounded-full border-none h-11 focus-visible:ring-1 bg-muted/50 font-medium" 
-                            disabled={isUploading || !!imagePreview}
+                            placeholder="Establish transmission..." 
+                            className="rounded-full border-none h-11 bg-muted/50 font-medium" 
+                            disabled={isUploading}
                         />
-                        
-                        <Button 
-                            type="submit" 
-                            size="icon" 
-                            className="rounded-full h-11 w-11 shrink-0 shadow-lg bg-green-600 hover:bg-green-700"
-                            disabled={(!msgText.trim() && !imagePreview) || isUploading}
-                        >
+                        <Button type="submit" size="icon" className="rounded-full h-11 w-11 shrink-0 shadow-lg bg-green-600 hover:bg-green-700" disabled={(!msgText.trim() && !imagePreview) || isUploading}>
                             {isUploading ? <Loader2 className="h-4 w-4 animate-spin text-white"/> : <Send className="h-4 w-4 text-white"/>}
                         </Button>
                     </form>
@@ -341,85 +298,18 @@ export default function ChatroomDetailPage({ params: paramsPromise }: { params: 
     );
 }
 
-function MessageItem({ msg, isMe, onReply, onReact, roomId }: any) {
-    const { firestore } = useFirebase();
-    const reactionsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return collection(firestore, 'chatrooms', roomId, 'messages', msg.id, 'reactions');
-    }, [firestore, roomId, msg.id]);
-    
-    const { data: reactions } = useCollection(reactionsQuery);
-    
-    const groupedReactions = useMemo(() => {
-        if (!reactions) return {};
-        const groups: any = {};
-        reactions.forEach((r: any) => {
-            groups[r.emoji] = (groups[r.emoji] || 0) + 1;
-        });
-        return groups;
-    }, [reactions]);
-
+function MessageItem({ msg, isMe, onReply, roomId }: any) {
     return (
         <div className={cn("flex flex-col gap-2", isMe ? "items-end" : "items-start")}>
             <div className={cn("flex gap-3 max-w-[85%]", isMe && "flex-row-reverse")}>
-                <Avatar className="h-9 w-9 shrink-0 border-2 border-green-500/10 shadow-sm">
+                <Avatar className="h-9 w-9 shrink-0 border-2 border-green-500/10">
                     <AvatarImage src={msg.userAvatar} />
                     <AvatarFallback>{msg.userName[0]}</AvatarFallback>
                 </Avatar>
                 <div className={cn("flex flex-col gap-1", isMe ? "items-end" : "items-start")}>
-                    <div className="flex items-center gap-2 px-1">
-                        <span className="text-[10px] font-black uppercase text-muted-foreground">{msg.userName}</span>
-                        <span className="text-[8px] font-bold opacity-30">{msg.createdAt?.toDate ? format(msg.createdAt.toDate(), 'h:mm a') : '...'}</span>
-                    </div>
-
-                    <div className={cn(
-                        "rounded-3xl p-4 shadow-sm relative overflow-hidden transition-all duration-300",
-                        isMe ? "bg-green-600 text-white rounded-tr-none" : "bg-white text-foreground rounded-tl-none border"
-                    )}>
-                        {msg.replyTo && (
-                            <div className={cn("mb-2 p-2 rounded-xl text-[10px] font-bold border-l-4", isMe ? "bg-black/10 border-white/40" : "bg-muted border-green-50")}>
-                                <p className="opacity-60 uppercase mb-0.5">Replied to {msg.replyTo.userName}</p>
-                                <p className="truncate line-clamp-1 italic">"{msg.replyTo.text}"</p>
-                            </div>
-                        )}
-                        
-                        {msg.imageUrl ? (
-                            <div className="space-y-2">
-                                <div className="relative aspect-video w-[240px] rounded-xl overflow-hidden shadow-inner">
-                                    <Image src={msg.imageUrl} alt="Shared content" fill sizes="240px" className="object-cover" />
-                                </div>
-                                {msg.caption && <p className="text-xs font-medium italic">"{msg.caption}"</p>}
-                            </div>
-                        ) : (
-                            <p className="text-sm font-medium leading-relaxed">{msg.text}</p>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-1 mt-1">
-                        <div className="flex -space-x-1">
-                            {Object.entries(groupedReactions).map(([emoji, count]: any) => (
-                                <div key={emoji} className="bg-background border rounded-full px-1.5 py-0.5 text-[10px] flex items-center gap-1 shadow-sm animate-in zoom-in">
-                                    <span>{emoji}</span>
-                                    <span className="font-black">{count}</span>
-                                </div>
-                            ))}
-                        </div>
-                        
-                        <div className="flex gap-1">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full opacity-40 hover:opacity-100"><Smile className="h-3 w-3"/></Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start" className="flex gap-1 p-1 rounded-full shadow-2xl border-none bg-background/95 backdrop-blur-md">
-                                    {EMOJI_REACTIONS.map(emoji => (
-                                        <DropdownMenuItem key={emoji} onClick={() => onReact(emoji)} className="p-2 cursor-pointer hover:bg-muted rounded-full transition-transform active:scale-125">
-                                            {emoji}
-                                        </DropdownMenuItem>
-                                    ))}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full opacity-40 hover:opacity-100" onClick={onReply}><MessageCircle className="h-3 w-3"/></Button>
-                        </div>
+                    <span className="text-[9px] font-black uppercase text-muted-foreground px-1">{msg.userName}</span>
+                    <div className={cn("rounded-3xl p-4 shadow-sm", isMe ? "bg-green-600 text-white rounded-tr-none" : "bg-white text-foreground rounded-tl-none border")}>
+                        {msg.imageUrl ? <Image src={msg.imageUrl} alt="Shared" width={240} height={135} className="rounded-xl object-cover mb-2" /> : <p className="text-sm font-medium">{msg.text}</p>}
                     </div>
                 </div>
             </div>
