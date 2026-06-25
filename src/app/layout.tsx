@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { Toaster as HotToaster } from 'react-hot-toast';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TopBar } from '@/components/layout/TopBar';
-import { FirebaseClientProvider } from '@/firebase';
+import { FirebaseClientProvider, logFirebaseInfo } from '@/firebase';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { SwipeWrapper } from '@/components/swipe-wrapper';
@@ -115,6 +115,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const skipOnboarding = process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true';
+
+  // Initialize performance node logging
+  if (typeof window !== 'undefined') {
+    logFirebaseInfo();
+  }
 
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">

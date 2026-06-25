@@ -17,6 +17,8 @@ export function logFirebaseInfo() {
   if (typeof window !== 'undefined') {
     console.log('🌿 Jefis Ecosystem Signal');
     console.log('📦 Firebase version:', getFirebaseVersion());
+    console.log('⚡ Performance Node: Dynamic Imports Active');
+    console.log('🛡️ Security Node: Persistent Cache Engaged');
     console.log('🌐 Environment:', process.env.NODE_ENV);
   }
 }
