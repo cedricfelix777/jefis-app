@@ -26,7 +26,14 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CallHistory } from "@/components/call-history";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { 
+    Card, 
+    CardContent, 
+    CardHeader, 
+    CardTitle, 
+    CardDescription, 
+    CardFooter 
+} from "@/components/ui/card";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -71,6 +78,11 @@ type Conversation = {
     mode?: 'discussion' | 'meeting';
 };
 
+/**
+ * @fileOverview Messaging Hub.
+ * Features Direct Messages, Group Nodes, and Call Logs.
+ * Optimized with high-fidelity cards and real-time archival sync.
+ */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
