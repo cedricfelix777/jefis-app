@@ -19,6 +19,22 @@ service cloud.firestore {
       );
     }
 
+    // Gaming Arena Authorization
+    match /checkers_rooms/{id} {
+      allow read, write: if isAuthenticated();
+    }
+    match /lastcard_rooms/{id} {
+      allow read, write: if isAuthenticated();
+    }
+    match /last_card_solo/{id} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Gaming specific chat paths
+    match /games/{gameType}/{roomCode}/chat/{msgId} {
+      allow read, write: if isAuthenticated();
+    }
+
     // Reels Feed (Public Read, Auth Write)
     match /reels/{id} {
       allow read: if true;

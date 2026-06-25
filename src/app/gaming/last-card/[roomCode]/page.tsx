@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -46,7 +47,6 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                     setGame(null);
                     if (!isSolo) router.push('/gaming/last-card');
                 }
-                // Simulate neural sync delay for solo mode
                 if (isSolo) setTimeout(() => setIsLoading(false), 1500);
                 else setIsLoading(false);
             },
@@ -249,6 +249,10 @@ export default function LastCardGameRoom({ params: paramsPromise }: { params: Pr
                 {!isSolo && <GameChat roomCode={roomCode} gameType="lastcard" />}
             </div>
         );
+    }
+
+    if (!gs || !gs.discardPile) {
+        return <div className="h-screen flex items-center justify-center bg-[#0a2e1d]"><Loader2 className="animate-spin text-yellow-400" /></div>;
     }
 
     return (

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -58,13 +59,13 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
                     'ai': { id: 'ai', name: `Estel Engine`, playerNum: 2, isBot: true }
                 }
             });
-            // Simulate neural sync delay
             setTimeout(() => setIsLoading(false), 1200);
             audioManager.playBGM();
         } else if (firestore) {
             unsubscribe = onSnapshot(doc(firestore, 'checkers_rooms', roomCode), (snapshot) => {
                 if (snapshot.exists()) {
                     const data = snapshot.data();
+                    // Recovery Node: Ensure board always exists
                     if (!data.boardState || data.boardState.length === 0) {
                         setGame({ ...data, board: initializeBoard(), turn: 1 });
                     } else {
@@ -228,7 +229,7 @@ export default function CheckersRoomPage({ params: paramsPromise }: { params: Pr
         );
     }
 
-    if (!activeGame) return null;
+    if (!activeGame || !activeGame.board) return null;
 
     return (
         <div 
