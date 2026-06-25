@@ -22,9 +22,18 @@ import {
     Filter,
     Flame,
     Sparkles,
-    X
+    X,
+    ChevronDown
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { 
+    Sheet, 
+    SheetContent, 
+    SheetHeader, 
+    SheetTitle, 
+    SheetTrigger, 
+    SheetFooter, 
+    SheetDescription 
+} from '@/components/ui/sheet';
 import { 
     Select, 
     SelectContent, 
@@ -42,10 +51,12 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 /**
  * @fileOverview Simplified Chatrooms Hub.
  * Uses very simple language for the Global Community.
+ * Features an immersive bottom-to-top creation panel.
  */
 
 const CATEGORIES = [
@@ -205,76 +216,95 @@ export default function ChatroomsHub() {
                         <p className="text-sm text-muted-foreground mt-1 font-medium italic">Talk with people in the community. Rooms last 3 days.</p>
                     </div>
                 </div>
-                <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                    <DialogTrigger asChild>
+                <Sheet open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                    <SheetTrigger asChild>
                         <Button size="lg" className="rounded-2xl h-14 px-8 font-black uppercase italic shadow-xl bg-green-600 gap-2">
                             <Plus className="h-5 w-5" /> Start a Chat
                         </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-md rounded-[2.5rem]">
-                        <DialogHeader>
-                            <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">New Chat</DialogTitle>
-                            <DialogDescription>Create a space where people can talk about a topic for 3 days.</DialogDescription>
-                        </DialogHeader>
-                        <form onSubmit={handleCreateRoom} className="space-y-6 py-4">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Pick a Topic</Label>
-                                <Select name="topic" required>
-                                    <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold text-green-600">
-                                        <SelectValue placeholder="What is it about?" />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-2xl">
-                                        {ALL_TOPICS.map(topic => (
-                                            <SelectItem key={topic} value={topic} className="rounded-xl font-bold">{topic}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Name</Label>
-                                <Input name="heading" placeholder="e.g. Let's talk about football" required maxLength={100} className="h-12 rounded-xl" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Description (Optional)</Label>
-                                <Textarea name="description" placeholder="A bit more about this chat..." maxLength={300} className="rounded-xl min-h-[100px]" />
-                            </div>
-                            <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Photo (Optional)</Label>
-                                <div 
-                                    className="aspect-video rounded-2xl border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer"
-                                    onClick={() => document.getElementById('room-image-input')?.click()}
+                    </SheetTrigger>
+                    <SheetContent side="bottom" className="h-[95vh] rounded-t-[3rem] border-none p-0 overflow-hidden bg-background z-[2000]">
+                        <div className="flex flex-col h-full">
+                            <SheetHeader className="p-8 border-b bg-green-600 text-white text-center relative shrink-0">
+                                <div className="absolute top-4 left-1/2 -translate-x-1/2 w-12 h-1.5 rounded-full bg-white/20" />
+                                <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Initialize Topic</SheetTitle>
+                                <SheetDescription className="text-green-50 font-medium">Establish a community discussion node for 72 hours.</SheetDescription>
+                            </SheetHeader>
+
+                            <ScrollArea className="flex-1">
+                                <form id="create-topic-form" onSubmit={handleCreateRoom} className="p-8 space-y-8 pb-32">
+                                    <div className="space-y-2">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Pick a Category</Label>
+                                        <Select name="topic" required>
+                                            <SelectTrigger className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-green-600">
+                                                <SelectValue placeholder="What is it about?" />
+                                            </SelectTrigger>
+                                            <SelectContent className="rounded-2xl">
+                                                {ALL_TOPICS.map(topic => (
+                                                    <SelectItem key={topic} value={topic} className="rounded-xl font-bold">{topic}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Identification</Label>
+                                        <Input name="heading" placeholder="e.g. Let's talk about football" required maxLength={100} className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold" />
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Discussion Description</Label>
+                                        <Textarea name="description" placeholder="Set the context for your community..." maxLength={300} className="rounded-2xl min-h-[120px] bg-muted/40 border-none shadow-inner p-5" />
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Visual (Optional)</Label>
+                                        <div 
+                                            className="aspect-video rounded-[2rem] border-4 border-dashed border-muted flex flex-col items-center justify-center relative overflow-hidden bg-muted/20 cursor-pointer group"
+                                            onClick={() => document.getElementById('room-image-input')?.click()}
+                                        >
+                                            {imageFile ? (
+                                                <Image src={imageFile.preview} alt="Preview" fill sizes="600px" className="object-cover" />
+                                            ) : (
+                                                <div className="text-center space-y-2">
+                                                    <ImageIcon className="h-12 w-12 text-muted-foreground mx-auto opacity-20 group-hover:scale-110 transition-transform" />
+                                                    <span className="text-[10px] font-black uppercase text-muted-foreground opacity-40">Upload Disk Image</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <input 
+                                            id="room-image-input" 
+                                            type="file" 
+                                            className="hidden" 
+                                            accept="image/*" 
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0];
+                                                if (file) setImageFile({ file, preview: URL.createObjectURL(file) });
+                                            }} 
+                                        />
+                                        {imageFile && (
+                                            <Input name="caption" placeholder="Say something about the photo..." maxLength={150} className="h-12 rounded-xl" />
+                                        )}
+                                    </div>
+                                </form>
+                            </ScrollArea>
+
+                            <div className="p-8 border-t bg-muted/10 absolute bottom-0 left-0 right-0 z-50 backdrop-blur-md">
+                                <Button 
+                                    form="create-topic-form"
+                                    type="submit" 
+                                    className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest shadow-2xl bg-green-600 hover:bg-green-700 transition-all active:scale-95" 
+                                    disabled={isUploading}
                                 >
-                                    {imageFile ? (
-                                        <Image src={imageFile.preview} alt="Preview" fill sizes="400px" className="object-cover" />
-                                    ) : (
-                                        <>
-                                            <ImageIcon className="h-8 w-8 text-muted-foreground mb-1" />
-                                            <span className="text-[10px] font-black uppercase text-muted-foreground">Upload a Photo</span>
-                                        </>
-                                    )}
-                                </div>
-                                <input 
-                                    id="room-image-input" 
-                                    type="file" 
-                                    className="hidden" 
-                                    accept="image/*" 
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) setImageFile({ file, preview: URL.createObjectURL(file) });
-                                    }} 
-                                />
-                                {imageFile && (
-                                    <Input name="caption" placeholder="Say something about the photo..." maxLength={150} className="h-10 rounded-xl" />
-                                )}
-                            </div>
-                            <DialogFooter className="pt-4 border-t">
-                                <Button type="submit" className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-lg bg-green-600" disabled={isUploading}>
-                                    {isUploading ? <Loader2 className="animate-spin mr-2"/> : "Start Chat Now"}
+                                    {isUploading ? (
+                                        <div className="flex items-center gap-3">
+                                            <Loader2 className="h-6 w-6 animate-spin" /> ARCHIVING SIGNAL...
+                                        </div>
+                                    ) : "Initialize Broadcast"}
                                 </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
+                            </div>
+                        </div>
+                    </SheetContent>
+                </Sheet>
             </header>
 
             <div className="space-y-6">
