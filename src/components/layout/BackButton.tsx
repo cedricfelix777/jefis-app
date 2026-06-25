@@ -3,12 +3,12 @@
 import React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview Contextual Back Button System.
  * Manages return labels and safety confirmations for focus-intensive pages.
+ * Updated to favor router.back() for natural section-to-section transitions.
  */
 
 const BACK_BUTTON_CONFIG: Record<string, { label: string; href: string; confirmMessage?: string }> = {
@@ -31,11 +31,12 @@ const BACK_BUTTON_CONFIG: Record<string, { label: string; href: string; confirmM
   '/publish/stays-eats': { label: 'Publish', href: '/publish' },
   '/publish/event': { label: 'Publish', href: '/publish' },
   '/publish/story': { label: 'Cancel', href: '/publish' },
-  '/gaming/': { label: 'Gaming Zone', href: '/gaming', confirmMessage: 'Quit this game? Your progress will be lost.' },
+  '/gaming/': { label: 'Gaming Zone', href: '', confirmMessage: 'Quit this session? Unsaved progress may be lost.' },
   '/profile/': { label: 'Back', href: '' },
-  '/messages/': { label: 'Messages', href: '/messages' },
-  '/rental/': { label: 'Market', href: '/' },
-  '/phones/': { label: 'Market', href: '/' },
+  '/messages/': { label: 'Messages', href: '' },
+  '/rental/': { label: 'Market', href: '' },
+  '/phones/': { label: 'Market', href: '' },
+  '/lifestyle/': { label: 'Lifestyle', href: '' },
 };
 
 export function BackButton({ className }: { className?: string }) {
@@ -47,12 +48,11 @@ export function BackButton({ className }: { className?: string }) {
     pathname.startsWith(key) && pathname !== '/'
   );
 
-  if (!matchKey) return null;
-
-  const config = BACK_BUTTON_CONFIG[matchKey];
+  const config = matchKey ? BACK_BUTTON_CONFIG[matchKey] : { label: 'Back', href: '' };
 
   const handleBack = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
 
     if (config.confirmMessage) {
       const confirmed = window.confirm(config.confirmMessage);
@@ -68,6 +68,7 @@ export function BackButton({ className }: { className?: string }) {
 
   return (
     <button
+      type="button"
       onClick={handleBack}
       className={cn(
         "flex items-center gap-1.5 transition-all text-muted-foreground hover:text-primary group",
