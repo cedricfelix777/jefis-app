@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -16,11 +15,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Folder, FileText, PlusCircle, Trash2, BookOpen, Loader2 } from 'lucide-react';
+import { Folder, FileText, PlusCircle, Trash2, BookOpen, Loader2, Zap } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, orderBy, query, serverTimestamp, Timestamp, where } from 'firebase/firestore';
 import { useLifeSyncStore } from '@/lib/store';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 type Note = {
   id: string;
