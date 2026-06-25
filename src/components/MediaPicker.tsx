@@ -135,7 +135,7 @@ export function MediaPicker({
                     <Zap className="h-6 w-6" />
                 </div>
                 <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter">{title}</SheetTitle>
-                <SheetDescription className="font-bold text-[10px] uppercase tracking-[0.2em] opacity-40">Choose transmission source</SheetDescription>
+                <SheetDescription className="sr-only">Choose transmission source from camera, gallery, or scanner.</SheetDescription>
               </SheetHeader>
 
               <div className="grid grid-cols-2 gap-4">

@@ -62,7 +62,7 @@ export function ProfessionalToolbox({ isOpen, onOpenChange, convoId }: Professio
                         </div>
                         <div>
                             <SheetTitle className="text-2xl font-black italic uppercase tracking-tighter text-white">Professional Toolbox</SheetTitle>
-                            <SheetDescription className="text-[10px] font-bold uppercase tracking-widest opacity-80">Jefis Strategic Ecosystem</SheetDescription>
+                            <SheetDescription className="sr-only">Access strategic goals, scheduling, meeting notes, and team budgets for this professional node.</SheetDescription>
                         </div>
                     </div>
                 </SheetHeader>

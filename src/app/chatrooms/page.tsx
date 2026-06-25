@@ -264,7 +264,7 @@ export default function ChatroomsHub() {
                             <SheetHeader className="p-8 border-b bg-green-600 text-white text-center relative shrink-0">
                                 <div className="absolute top-4 left-1/2 -translate-x-1/2 w-12 h-1.5 rounded-full bg-white/20" />
                                 <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Initialize Topic</SheetTitle>
-                                <SheetDescription className="text-green-50 font-medium italic">Establish a community discussion node with visibility rules.</SheetDescription>
+                                <SheetDescription className="sr-only">Establish a community discussion node with visibility rules.</SheetDescription>
                             </SheetHeader>
 
                             <ScrollArea className="flex-1">
