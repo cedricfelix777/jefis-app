@@ -224,8 +224,8 @@ export default function ChatroomsHub() {
                             receiverId: fDoc.id,
                             title: "Circle Invitation 🌿",
                             body: `${user.displayName} started a private circle chat: "${heading}"`,
-                            data: { type: 'chatroom', roomId: docRef.id }
-                        });
+                            data: { type: 'chatroom', roomId: docRef.id } }
+                        );
                     });
                 }
 
@@ -282,7 +282,7 @@ export default function ChatroomsHub() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <p className="text-[9px] text-muted-foreground mt-1 px-1 italic leading-tight">Select a specific niche for your community node.</p>
+                                            <p className="text-[11px] text-foreground/70 font-medium mt-1.5 px-1 italic leading-tight">Select a specific niche for your community node.</p>
                                         </div>
 
                                         <div className="space-y-2">
@@ -293,11 +293,11 @@ export default function ChatroomsHub() {
                                                 </SelectTrigger>
                                                 <SelectContent className="rounded-2xl z-[3000]">
                                                     <SelectItem value="public" className="rounded-xl font-bold"><Globe className="h-3 w-3 inline mr-2 text-blue-500" /> Public</SelectItem>
-                                                    <SelectItem value="circle" className="rounded-xl font-bold"><UserPlus className="h-3 w-3 inline mr-2 text-green-600" /> Circle Only</SelectItem>
+                                                    <SelectItem value="circle" className="rounded-xl font-bold"><UserPlus className="h-3 w-3 inline mr-2 text-green-600" /> Circle Only (my followers and following)</SelectItem>
                                                     <SelectItem value="private" className="rounded-xl font-bold"><Lock className="h-3 w-3 inline mr-2 text-red-500" /> Private (Link)</SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <p className="text-[9px] text-muted-foreground mt-1 px-1 italic leading-tight">Controls discoverability: Open to all, restricted to circle, or hidden link-only.</p>
+                                            <p className="text-[11px] text-foreground/70 font-medium mt-1.5 px-1 italic leading-tight">Controls discoverability: Open to all, restricted to circle, or hidden link-only.</p>
                                         </div>
 
                                         <div className="space-y-2">
@@ -312,7 +312,7 @@ export default function ChatroomsHub() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <p className="text-[9px] text-muted-foreground mt-1 px-1 italic leading-tight">Transmission node vanishes after this duration. Members receive expiry alerts.</p>
+                                            <p className="text-[11px] text-foreground/70 font-medium mt-1.5 px-1 italic leading-tight">Transmission node vanishes after this duration. Members receive expiry alerts.</p>
                                         </div>
                                     </div>
 
