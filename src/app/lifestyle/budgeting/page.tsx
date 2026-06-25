@@ -23,12 +23,15 @@ import { SkeletonLoader } from '@/components/SkeletonLoader';
 
 const CHART_COLORS = ['#d9480f', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e', '#06b6d4', '#64748b'];
 
-// Dynamic import with higher priority and custom loading state
+/**
+ * Strict Dynamic Import: Defer charting library (Recharts) until data is ready.
+ * Reduces hydraulic lag on initial budget node load.
+ */
 const BudgetAnalytics = dynamic(() => import('@/components/lifestyle/budget-analytics').then(mod => mod.BudgetAnalytics), {
   ssr: false,
-  loading: () => <div className="h-64 flex flex-col items-center justify-center opacity-10 gap-4 bg-muted/20 rounded-[2.5rem]">
+  loading: () => <div className="h-64 flex flex-col items-center justify-center opacity-10 gap-4 bg-muted/20 rounded-[2.5rem] animate-pulse">
     <Loader2 className="h-6 w-6 animate-spin text-primary" />
-    <p className="text-[10px] font-black uppercase tracking-widest">Waking Analytical Engine</p>
+    <p className="text-[10px] font-black uppercase tracking-widest italic">Waking Analytical Engine</p>
   </div>
 });
 
@@ -324,19 +327,21 @@ export default function BudgetingPage() {
         </div>
       </div>
 
-      <section className="space-y-6">
-          <div className="flex items-center gap-3 px-2">
-              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-                  <PieIcon className="h-6 w-6" />
-              </div>
-              <div>
-                  <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary leading-none">Financial Strategy Analytics</h2>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Real-time Visualization & Historical Sync</p>
-              </div>
-          </div>
+      {transactions.length > 0 && (
+        <section className="space-y-6">
+            <div className="flex items-center gap-3 px-2">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                    <PieIcon className="h-6 w-6" />
+                </div>
+                <div>
+                    <h2 className="text-2xl font-black italic uppercase tracking-tighter text-primary leading-none">Financial Strategy Analytics</h2>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Real-time Visualization & Historical Sync</p>
+                </div>
+            </div>
 
-          <BudgetAnalytics data={analyticsData} currency={displayCurrency} colors={CHART_COLORS} />
-      </section>
+            <BudgetAnalytics data={analyticsData} currency={displayCurrency} colors={CHART_COLORS} />
+        </section>
+      )}
 
       <Card className="shadow-2xl border-none rounded-[3rem] overflow-hidden bg-card">
         <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between p-10">

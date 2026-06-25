@@ -21,7 +21,9 @@ import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { audioManager } from '@/lib/audio-manager';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Dynamic import with prioritized loading state
+/**
+ * Strict Dynamic Import: Defer heavy analytical charting nodes.
+ */
 const StrategyAnalytics = dynamic(() => import('@/components/lifestyle/strategy-analytics').then(mod => mod.StrategyAnalytics), {
     ssr: false,
     loading: () => <div className="h-48 w-48 rounded-full border-8 border-muted/20 animate-pulse flex items-center justify-center bg-muted/5">

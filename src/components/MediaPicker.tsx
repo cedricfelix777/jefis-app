@@ -28,9 +28,19 @@ import { compressImage } from '@/lib/compressMedia';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 
-const CameraCapture = dynamic(() => import('./CameraCapture'), { ssr: false });
-const ImageEditorOverlay = dynamic(() => import('./image-editor').then(m => m.ImageEditorOverlay), { ssr: false });
-const QRScanner = dynamic(() => import('./QRScanner'), { ssr: false });
+// Strict Dynamic Imports for heavy hardware/logic nodes
+const CameraCapture = dynamic(() => import('@/components/CameraCapture'), { 
+  ssr: false,
+  loading: () => <MediaNodeLoader label="Camera" />
+});
+const ImageEditorOverlay = dynamic(() => import('@/components/image-editor').then(m => m.ImageEditorOverlay), { 
+  ssr: false,
+  loading: () => <MediaNodeLoader label="Studio Editor" />
+});
+const QRScanner = dynamic(() => import('@/components/QRScanner').then(m => m.QRScanner), { 
+  ssr: false,
+  loading: () => <MediaNodeLoader label="Optical Link" />
+});
 
 interface MediaPickerProps {
   isOpen: boolean;
@@ -45,6 +55,7 @@ interface MediaPickerProps {
 /**
  * @fileOverview Unified Media Entry Point.
  * Orchestrates Capture, Selection, Editing, and Compression nodes.
+ * Optimized with strict dynamic imports to minimize initial lag.
  */
 export function MediaPicker({ 
   isOpen, 
@@ -105,7 +116,7 @@ export function MediaPicker({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => { if(!open) { setActiveLayer('picker'); onClose(); } }}>
-      <SheetContent side="bottom" className="rounded-t-[3rem] border-none p-0 overflow-hidden bg-background max-h-[90vh]">
+      <SheetContent side="bottom" className="rounded-t-[3rem] border-none p-0 overflow-hidden bg-background max-h-[90vh] z-[3000]">
         {isProcessing && (
           <div className="absolute inset-0 z-[60] bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -218,4 +229,13 @@ function MediaOption({ icon, label, onClick, className }: any) {
       <span className="text-[10px] font-black uppercase tracking-widest">{label}</span>
     </button>
   );
+}
+
+function MediaNodeLoader({ label }: { label: string }) {
+    return (
+        <div className="h-[400px] w-full flex flex-col items-center justify-center gap-4 bg-background">
+            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            <p className="text-[10px] font-black uppercase tracking-widest opacity-40 italic">Establishing {label} Node...</p>
+        </div>
+    );
 }

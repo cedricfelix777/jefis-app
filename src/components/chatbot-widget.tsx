@@ -10,15 +10,18 @@ import {
 import { Button } from './ui/button';
 import { Bot, Loader2 } from 'lucide-react';
 
-// Use dynamic import for the heavy Chatbot component to reduce initial bundle size
-const Chatbot = dynamic(() => import('./chatbot').then(mod => mod.Chatbot), {
+/**
+ * Strict Dynamic Import for Estel AI.
+ * Defer the AI/Chat logic until the member actively initiates a session.
+ */
+const Chatbot = dynamic(() => import('@/components/chatbot').then(mod => mod.Chatbot), {
   loading: () => (
-    <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center gap-4">
+    <div className="h-full w-full flex flex-col items-center justify-center p-8 text-center gap-4 bg-background">
       <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
       <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Connecting to Estel...</p>
     </div>
   ),
-  ssr: false // AI/Chat logic is client-side only
+  ssr: false 
 });
 
 export function ChatbotWidget() {

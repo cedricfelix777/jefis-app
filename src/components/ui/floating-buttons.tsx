@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useFloatingVisibility } from '@/hooks/use-floating-visibility';
 import { useInteractionStore } from '@/lib/store';
-import { ChatbotWidget } from '@/components/chatbot-widget';
 import { cn } from '@/lib/utils';
 import { 
     Tooltip, 
@@ -14,10 +14,13 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
- * @fileOverview High-Fidelity Floating Button Container.
- * Manages positioning and animations for Estel.
- * Lifestyle tools have been relocated to the Top Bar suite dropdown.
+ * Strict Dynamic Import: Defer the Chatbot Widget until after initial load.
+ * This component is in the Root Layout, so deferring it is critical for TBT optimization.
  */
+const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
+    ssr: false
+});
+
 export function FloatingButtons() {
     const { scrollY, isReelPlaying } = useInteractionStore();
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);

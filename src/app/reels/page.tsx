@@ -11,6 +11,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const REELS_PER_PAGE = 10;
 
+/**
+ * Strict Dynamic Import: Defer the ReelCard (and its internal ReactPlayer/HLS dependencies).
+ */
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
   loading: () => (
@@ -23,7 +26,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview High-Fidelity Vertical Discovery Feed.
  * Synchronized with the 'reels' collection for global discovery.
- * Features an immersive "Broadcasting Silent" empty state with publication instructions.
+ * Optimized with strict dynamic imports to handle heavy video SDKs.
  */
 export default function ReelsPage() {
     const firebase = useFirebase();
@@ -60,7 +63,6 @@ export default function ReelsPage() {
 
             const reelsRef = collection(firestore, 'reels');
             
-            // Production Query: Fetches ready transmissions
             let q = query(
                 reelsRef,
                 where('status', 'in', ['ready', 'pending']),
@@ -87,7 +89,6 @@ export default function ReelsPage() {
             }
         } catch (err: any) {
             console.error("Reels Sync Failure:", err);
-            // Handle missing index or connection errors without crashing
             setError("Ecosystem indexing in progress or connection lost. 🌿");
             setHasMore(false);
         } finally {
@@ -193,7 +194,6 @@ export default function ReelsPage() {
                                     </div>
                                 </div>
                                 
-                                {/* Ghost UI Elements */}
                                 <div className="absolute right-4 bottom-24 flex flex-col gap-5 opacity-20 pointer-events-none">
                                     <div className="h-10 w-10 rounded-full bg-white/40" />
                                     <div className="h-10 w-10 rounded-full bg-white/40" />
