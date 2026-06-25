@@ -59,9 +59,13 @@ export function ChatbotWidget() {
           <span className="sr-only">Open Chatbot</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[400px] h-[70vh] p-0 border-0 rounded-[2.5rem] overflow-hidden" align="end" sideOffset={12}>
+      <PopoverContent 
+        className="w-[400px] h-[70vh] max-h-[calc(100vh-160px)] p-0 border-0 rounded-[2.5rem] overflow-hidden z-[200] shadow-2xl" 
+        align="end" 
+        sideOffset={12}
+      >
         <div className="h-full w-full flex flex-col bg-card shadow-2xl overflow-hidden border-4 border-background">
-           <div className="p-6 border-b bg-gradient-to-r from-primary to-[#9C27B0] text-white text-center space-y-1">
+           <div className="p-6 border-b bg-gradient-to-r from-primary to-[#9C27B0] text-white text-center space-y-1 shrink-0">
                 <div className="flex justify-center mb-1">
                    <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
                       <Zap className="h-5 w-5 text-white animate-pulse" />
@@ -70,7 +74,9 @@ export function ChatbotWidget() {
                 <h3 className="font-black italic uppercase tracking-tighter text-xl">Estel Intelligence</h3>
                 <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">Ecosystem Pulse Sync Active</p>
             </div>
-            <Chatbot />
+            <div className="flex-1 overflow-hidden">
+                <Chatbot />
+            </div>
         </div>
       </PopoverContent>
     </Popover>

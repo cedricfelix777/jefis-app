@@ -38,7 +38,7 @@ export function FloatingButtons() {
 
     return (
         <TooltipProvider>
-            <div className="fixed inset-0 pointer-events-none z-[100]">
+            <div className="fixed inset-0 pointer-events-none z-[130]">
                 {/* Estel AI Chatbot Button */}
                 <AnimatePresence>
                     {showChatbot && (
@@ -53,7 +53,7 @@ export function FloatingButtons() {
                                 <TooltipTrigger asChild>
                                     <div className="relative group">
                                         <ChatbotWidget />
-                                        <div className="absolute -top-1 -right-1 h-7 w-7 bg-[#9C27B0] rounded-full border-2 border-background flex items-center justify-center shadow-lg animate-pulse z-20">
+                                        <div className="absolute -top-1 -right-1 h-7 w-7 bg-[#9C27B0] rounded-full border-2 border-background flex items-center justify-center shadow-lg animate-pulse z-[210]">
                                             <Zap className="h-3.5 w-3.5 text-white fill-current" />
                                         </div>
                                     </div>
