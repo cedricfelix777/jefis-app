@@ -6,8 +6,8 @@ import { collection, query, orderBy, serverTimestamp, Timestamp } from 'firebase
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2, Zap } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2, Zap, Trash2, ChevronRight, Info } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,6 +18,8 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
+import { audioManager } from '@/lib/audio-manager';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // Dynamic import with prioritized loading state
 const StrategyAnalytics = dynamic(() => import('@/components/lifestyle/strategy-analytics').then(mod => mod.StrategyAnalytics), {
@@ -105,7 +107,13 @@ export default function PlansPage() {
     }, [plans]);
 
     const handleAddStrategy = () => {
+        audioManager.playSFX('click');
         setStrategies([...strategies, { name: '', description: '', timeline: '', assignedTo: 'Self' }]);
+    };
+
+    const handleRemoveStrategy = (index: number) => {
+        audioManager.playSFX('pop');
+        setStrategies(strategies.filter((_, i) => i !== index));
     };
 
     const handleCreatePlan = async () => {
@@ -113,6 +121,9 @@ export default function PlansPage() {
             toast({ variant: 'destructive', title: "Missing Information" });
             return;
         }
+
+        setIsLoading(true);
+        audioManager.vibrate(50);
 
         const planData = {
             ...newPlan,
@@ -124,11 +135,17 @@ export default function PlansPage() {
             userId: user.uid
         };
 
-        await addDocumentNonBlocking(plansRef, planData);
-        toast({ title: "Plan Created! 📝", description: "Your strategic goal is now live." });
-        setIsCreateOpen(false);
-        setNewPlan({ title: '', description: '', deadline: '', priority: 'medium' });
-        setStrategies([]);
+        try {
+            await addDocumentNonBlocking(plansRef, planData);
+            toast({ title: "Plan Deployed! 📝✨", description: "Subdivisions are now active." });
+            setIsCreateOpen(false);
+            setNewPlan({ title: '', description: '', deadline: '', priority: 'medium' });
+            setStrategies([]);
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Deployment Error" });
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleFilterChange = (f: string) => {
@@ -146,7 +163,7 @@ export default function PlansPage() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary leading-none">Strategic Plans</h1>
-                        <p className="text-sm text-muted-foreground mt-1 font-medium">Track your vision and execute strategies.</p>
+                        <p className="text-sm text-muted-foreground mt-1 font-medium">Track your vision and execute subdivisions.</p>
                     </div>
                 </div>
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -155,67 +172,140 @@ export default function PlansPage() {
                             <Plus className="h-5 w-5" /> New Plan
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-none shadow-2xl">
-                        <DialogHeader>
-                            <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Draft Strategy</DialogTitle>
-                        </DialogHeader>
-                        <div className="py-6 space-y-8">
-                            <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Plan Details</Label>
-                                <Input placeholder="Plan Title (e.g. Expand to Arusha Market)" value={newPlan.title} onChange={e => setNewPlan({...newPlan, title: e.target.value})} maxLength={100} className="h-12 rounded-xl" />
-                                <Textarea placeholder="Vision description..." value={newPlan.description} onChange={e => setNewPlan({...newPlan, description: e.target.value})} maxLength={500} className="rounded-xl min-h-[100px]" />
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Deadline</Label>
-                                        <Input type="date" value={newPlan.deadline} onChange={e => setNewPlan({...newPlan, deadline: e.target.value})} className="h-12 rounded-xl" />
+                    <DialogContent className="max-w-2xl max-h-[95vh] overflow-hidden flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 bg-background">
+                        <div className="bg-primary p-8 text-white shrink-0">
+                            <DialogHeader>
+                                <div className="flex items-center gap-3">
+                                    <div className="h-12 w-12 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-md">
+                                        <Zap className="h-6 w-6" />
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label>Priority</Label>
-                                        <Select value={newPlan.priority} onValueChange={(v: any) => setNewPlan({...newPlan, priority: v})}>
-                                            <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="low">Low</SelectItem>
-                                                <SelectItem value="medium">Medium</SelectItem>
-                                                <SelectItem value="high">High</SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                                    <div>
+                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Initialize Goal</DialogTitle>
+                                        <DialogDescription className="text-white/80 font-medium italic">"Break your vision into manageable stages."</DialogDescription>
                                     </div>
                                 </div>
-                            </div>
+                            </DialogHeader>
+                        </div>
 
-                            <div className="space-y-4 pt-6 border-t">
-                                <div className="flex items-center justify-between">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Execution Strategies</Label>
-                                    <Button variant="outline" size="sm" className="rounded-full h-8 px-4" onClick={handleAddStrategy}><Plus className="h-3 w-3 mr-1" /> Add Phase</Button>
-                                </div>
-                                <div className="space-y-4">
-                                    {strategies.map((s, idx) => (
-                                        <div key={idx} className="bg-muted/40 p-4 rounded-2xl border space-y-3">
-                                            <Input placeholder="Strategy Name (e.g. Source Suppliers)" value={s.name} onChange={e => {
-                                                const next = [...strategies];
-                                                next[idx].name = e.target.value;
-                                                setStrategies(next);
-                                            }} />
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <Input placeholder="Timeline (e.g. Week 1)" value={s.timeline} onChange={e => {
-                                                    const next = [...strategies];
-                                                    next[idx].timeline = e.target.value;
-                                                    setStrategies(next);
-                                                }} />
-                                                <Input placeholder="Assigned To" value={s.assignedTo} onChange={e => {
-                                                    const next = [...strategies];
-                                                    next[idx].assignedTo = e.target.value;
-                                                    setStrategies(next);
-                                                }} />
+                        <ScrollArea className="flex-1">
+                            <div className="p-8 space-y-10 pb-40">
+                                <section className="space-y-6">
+                                    <div className="space-y-4">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Plan Coordinates</Label>
+                                        <Input placeholder="Plan Title (e.g. New Outlet Launch)" value={newPlan.title} onChange={e => setNewPlan({...newPlan, title: e.target.value})} maxLength={100} className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-lg" />
+                                        <Textarea placeholder="Vision description and expected outcomes..." value={newPlan.description} onChange={e => setNewPlan({...newPlan, description: e.target.value})} maxLength={500} className="rounded-2xl min-h-[100px] bg-muted/40 border-none shadow-inner p-4" />
+                                        
+                                        <div className="grid grid-cols-2 gap-6 pt-2">
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Goal Deadline</Label>
+                                                <div className="relative">
+                                                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
+                                                    <Input type="date" value={newPlan.deadline} onChange={e => setNewPlan({...newPlan, deadline: e.target.value})} className="h-12 rounded-xl pl-11 bg-muted/40 border-none" />
+                                                </div>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Critical Priority</Label>
+                                                <Select value={newPlan.priority} onValueChange={(v: any) => setNewPlan({...newPlan, priority: v})}>
+                                                    <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold"><SelectValue /></SelectTrigger>
+                                                    <SelectContent className="rounded-xl">
+                                                        <SelectItem value="low" className="font-bold">Low Priority</SelectItem>
+                                                        <SelectItem value="medium" className="font-bold">Medium Priority</SelectItem>
+                                                        <SelectItem value="high" className="font-bold text-red-600">High Priority</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
                                             </div>
                                         </div>
-                                    ))}
-                                </div>
+                                    </div>
+                                </section>
+
+                                <section className="space-y-6 pt-8 border-t border-dashed">
+                                    <div className="flex items-center justify-between px-1">
+                                        <div className="space-y-0.5">
+                                            <h3 className="text-sm font-black uppercase tracking-widest text-primary italic">Strategic Stages & Subdivisions</h3>
+                                            <p className="text-[10px] text-muted-foreground font-medium italic">Complete the plan by fulfilling these nodes.</p>
+                                        </div>
+                                        <Button variant="outline" size="sm" className="rounded-full h-10 px-6 gap-2 border-primary/20 text-primary shadow-sm active:scale-95" onClick={handleAddStrategy}>
+                                            <Plus className="h-4 w-4" /> Add Stage
+                                        </Button>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        <AnimatePresence initial={false}>
+                                            {strategies.map((s, idx) => (
+                                                <motion.div 
+                                                    key={idx}
+                                                    initial={{ opacity: 0, height: 0, y: -20 }}
+                                                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                                                    exit={{ opacity: 0, height: 0, scale: 0.95 }}
+                                                    className="bg-muted/30 p-6 rounded-[2rem] border-2 border-dashed border-primary/10 space-y-4 relative group"
+                                                >
+                                                    <div className="space-y-2">
+                                                        <Label className="text-[9px] font-black uppercase opacity-40">Stage Identity</Label>
+                                                        <Input placeholder="e.g. Market Analysis Phase" value={s.name} onChange={e => {
+                                                            const next = [...strategies];
+                                                            next[idx].name = e.target.value;
+                                                            setStrategies(next);
+                                                        }} className="rounded-xl h-11 bg-background" />
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-4">
+                                                        <div className="space-y-1.5">
+                                                            <Label className="text-[9px] font-black uppercase opacity-40">Target Timeline</Label>
+                                                            <Input placeholder="e.g. Week 1-2" value={s.timeline} onChange={e => {
+                                                                const next = [...strategies];
+                                                                next[idx].timeline = e.target.value;
+                                                                setStrategies(next);
+                                                            }} className="rounded-xl h-10 bg-background text-xs" />
+                                                        </div>
+                                                        <div className="space-y-1.5">
+                                                            <Label className="text-[9px] font-black uppercase opacity-40">Assigned Member</Label>
+                                                            <Input placeholder="Name or 'Self'" value={s.assignedTo} onChange={e => {
+                                                                const next = [...strategies];
+                                                                next[idx].assignedTo = e.target.value;
+                                                                setStrategies(next);
+                                                            }} className="rounded-xl h-10 bg-background text-xs" />
+                                                        </div>
+                                                    </div>
+                                                    <div className="space-y-1.5">
+                                                        <Label className="text-[9px] font-black uppercase opacity-40">Objective Details</Label>
+                                                        <Input placeholder="Brief specific goal..." value={s.description} onChange={e => {
+                                                            const next = [...strategies];
+                                                            next[idx].description = e.target.value;
+                                                            setStrategies(next);
+                                                        }} className="rounded-xl h-10 bg-background text-xs" />
+                                                    </div>
+                                                    <Button 
+                                                        type="button" 
+                                                        variant="ghost" 
+                                                        size="icon" 
+                                                        className="absolute top-2 right-2 text-destructive opacity-20 group-hover:opacity-100 transition-opacity"
+                                                        onClick={() => handleRemoveStrategy(idx)}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </motion.div>
+                                            ))}
+                                        </AnimatePresence>
+                                        
+                                        {strategies.length === 0 && (
+                                            <div className="py-12 text-center bg-muted/10 rounded-[2.5rem] border-2 border-dashed flex flex-col items-center gap-3 opacity-40">
+                                                <LayoutList className="h-8 w-8" />
+                                                <p className="text-[10px] font-black uppercase tracking-widest">No subdivisions defined yet.</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
                             </div>
+                        </ScrollArea>
+
+                        <div className="p-8 border-t bg-background/95 backdrop-blur-md absolute bottom-0 left-0 right-0 z-50">
+                            <Button 
+                                className="w-full h-16 rounded-[1.5rem] text-xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 bg-primary" 
+                                onClick={handleCreatePlan}
+                                disabled={isLoading || !newPlan.title}
+                            >
+                                {isLoading ? <Loader2 className="animate-spin h-6 w-6" /> : "Deploy Strategic Vision"}
+                            </Button>
                         </div>
-                        <DialogFooter className="pt-4 border-t">
-                            <Button className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest shadow-lg" onClick={handleCreatePlan}>Deploy Strategy</Button>
-                        </DialogFooter>
                     </DialogContent>
                 </Dialog>
             </header>
@@ -312,14 +402,14 @@ function PlanCard({ plan }: { plan: Plan }) {
         <Link href={`/lifestyle/plans/${plan.id}`}>
             <Card className={cn(
                 "h-full rounded-[2.5rem] border-2 transition-all hover:shadow-2xl hover:-translate-y-1 group relative overflow-hidden bg-card",
-                plan.status === 'completed' ? "border-green-500/20 bg-green-500/5" : "border-muted/30"
+                plan.status === 'completed' ? "border-green-500/20 bg-green-50/5" : "border-muted/30"
             )}>
                 <div className={cn("h-2 w-full", plan.priority === 'high' ? 'bg-red-500' : plan.priority === 'medium' ? 'bg-yellow-500' : 'bg-blue-500')} />
                 
                 <CardHeader className="p-8 pb-4">
                     <div className="flex justify-between items-start mb-2">
                         <Badge variant="outline" className="rounded-full px-3 text-[9px] font-black uppercase tracking-tighter">
-                            {plan.strategies?.length || 0} Phases
+                            {plan.strategies?.length || 0} Subdivisions
                         </Badge>
                         <StatusBadge status={plan.status} overdue={isOverdue} approval={plan.approvalStatus} />
                     </div>
@@ -330,16 +420,16 @@ function PlanCard({ plan }: { plan: Plan }) {
                 <CardContent className="px-8 pb-8 space-y-6">
                     <div className="flex items-center justify-between text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         <div className="flex items-center gap-1.5">
-                            <Calendar className="h-3 w-3" /> {format(plan.deadline.toDate(), 'MMM dd, yyyy')}
+                            <Calendar className="h-3 w-3" /> {format(plan.deadline.toDate(), 'MMM dd')}
                         </div>
                         <div className={cn("flex items-center gap-1.5 font-black", isOverdue ? "text-red-500" : "text-primary")}>
-                            <Clock className="h-3 w-3" /> {isOverdue ? 'Overdue' : `${daysLeft} Days Left`}
+                            <Clock className="h-3 w-3" /> {isOverdue ? 'Overdue' : `${daysLeft}d left`}
                         </div>
                     </div>
 
                     <div className="pt-4 border-t border-dashed flex items-center justify-between">
                          <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase opacity-40">Approval Status</span>
+                            <span className="text-[10px] font-black uppercase opacity-40">Audit Logic</span>
                             <span className={cn(
                                 "text-[10px] font-black uppercase italic tracking-tighter",
                                 plan.approvalStatus === 'approved' ? "text-green-600" : 
@@ -348,7 +438,9 @@ function PlanCard({ plan }: { plan: Plan }) {
                                 {plan.approvalStatus === 'approved' ? '✓ Validated' : plan.approvalStatus === 'disapproved' ? '✗ Revision Required' : '⏳ Pending Audit'}
                             </span>
                          </div>
-                         <Button variant="ghost" size="icon" className="rounded-full bg-primary/5 text-primary opacity-0 group-hover:opacity-100 transition-all active:scale-90"><CheckCircle2 className="h-4 w-4" /></Button>
+                         <div className="h-8 w-8 rounded-full bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                            <ChevronRight className="h-4 w-4" />
+                         </div>
                     </div>
                 </CardContent>
             </Card>
