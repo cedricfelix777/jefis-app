@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Button } from './ui/button';
-import { Bot, Loader2 } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 
 /**
  * Strict Dynamic Import for Estel AI.
@@ -39,9 +39,9 @@ export function ChatbotWidget() {
         <Button
           id="ai-chatbot-button"
           variant="default"
-          className="h-14 w-14 rounded-full shadow-lg"
+          className="h-14 w-14 rounded-full shadow-2xl transition-transform hover:scale-110 active:scale-95 bg-primary text-white border-4 border-background"
         >
-          <Bot className="h-7 w-7" />
+          <Sparkles className="h-7 w-7 animate-pulse" />
           <span className="sr-only">Open Chatbot</span>
         </Button>
       </PopoverTrigger>
