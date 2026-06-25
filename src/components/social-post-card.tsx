@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, CSSProperties, useMemo } from 'react';
+import React, { useState, CSSProperties, useMemo, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,21 +9,16 @@ import {
     Heart, 
     Send, 
     Bookmark, 
-    File as FileIcon, 
-    FileArchive, 
-    FileSpreadsheet, 
-    FileText, 
-    Presentation, 
-    Download, 
+    Share2,
     Loader2,
-    Share2
+    Trash2
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
@@ -60,14 +55,75 @@ const REACTION_EMOJIS = [
     { emoji: "🔥", label: "fire" }
 ];
 
+/**
+ * @fileOverview Refined Social Post Card.
+ * Enhanced with High-Fidelity Optimistic UI logic for Likes and Reactions.
+ */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
+    
+    // 1. Optimistic Interaction State
+    const [localLikes, setLocalLikes] = useState(post.likes || 0);
+    const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
 
-    const isLiked = post.likedBy?.includes(user?.uid);
+    useEffect(() => {
+        if (user && post.likedBy) {
+            setIsLikedLocally(post.likedBy.includes(user.uid));
+        }
+    }, [post.likedBy, user]);
+
+    const handleToggleLike = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!user || !firestore) return router.push('/login');
+
+        const wasLiked = isLikedLocally;
+        const newLikeStatus = !wasLiked;
+        
+        // INSTANT UI SYNC
+        setIsLikedLocally(newLikeStatus);
+        setLocalLikes(prev => newLikeStatus ? prev + 1 : Math.max(0, prev - 1));
+        audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
+
+        const postRef = doc(firestore, 'socialPosts', post.id);
+        
+        try {
+            // Background Sync Node
+            updateDocumentNonBlocking(postRef, {
+                likes: increment(newLikeStatus ? 1 : -1),
+                likedBy: newLikeStatus ? arrayUnion(user.uid) : arrayRemove(user.uid)
+            });
+        } catch (err) {
+            // Rollback on failure
+            setIsLikedLocally(wasLiked);
+            setLocalLikes(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
+            toast({ variant: 'destructive', title: "Ecosystem Re-sync required" });
+        }
+    };
+
+    const handleReaction = async (label: string) => {
+        if (!user || !firestore) return router.push('/login');
+        
+        // INSTANT UI SYNC
+        setLocalLikes(prev => prev + 1);
+        audioManager.vibrate(30);
+        
+        const postRef = doc(firestore, 'socialPosts', post.id);
+        
+        try {
+            updateDocumentNonBlocking(postRef, { 
+                likes: increment(1), 
+                likedBy: arrayUnion(user.uid),
+                [`reactions.${label}`]: increment(1)
+            });
+            toast({ title: `Reacted with ${label}! ✨` });
+        } catch (error) { 
+            console.warn("Reaction node skipped server sync", error);
+        }
+    };
 
     const handleSaveToggle = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -90,22 +146,6 @@ export function SocialPostCard({ post }: { post: any }) {
             toast({ variant: 'destructive', title: "Could not save post" });
         }
     }
-
-    const handleReaction = async (label: string) => {
-        if (!user || !firestore) return router.push('/login');
-        
-        audioManager.vibrate(30);
-        const postRef = doc(firestore, 'socialPosts', post.id);
-        
-        try {
-            await updateDoc(postRef, { 
-                likes: increment(1), 
-                likedBy: arrayUnion(user.uid),
-                [`reactions.${label}`]: increment(1)
-            });
-            toast({ title: `Reacted with ${label}! ✨` });
-        } catch (error) { console.error(error); }
-    };
 
     const handleShare = () => {
         audioManager.vibrate(20);
@@ -171,14 +211,14 @@ export function SocialPostCard({ post }: { post: any }) {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <motion.div whileTap={{ scale: 0.9 }}>
-                                        <Button variant="ghost" size="sm" className={cn("rounded-full gap-2 transition-colors", isLiked && "text-red-500 bg-red-50")}>
+                                        <Button variant="ghost" size="sm" className={cn("rounded-full gap-2 transition-colors", isLikedLocally && "text-red-500 bg-red-50")} onClick={handleToggleLike}>
                                             <motion.div
-                                                animate={{ scale: isLiked ? [1, 1.3, 1] : 1 }}
+                                                animate={{ scale: isLikedLocally ? [1, 1.3, 1] : 1 }}
                                                 transition={{ type: "spring", stiffness: 400, damping: 10 }}
                                             >
-                                                <Heart className={cn("h-5 w-5", isLiked && "fill-current")} />
+                                                <Heart className={cn("h-5 w-5", isLikedLocally && "fill-current")} />
                                             </motion.div>
-                                            <span className="font-black text-[10px]">{post.likes || 0}</span>
+                                            <span className="font-black text-[10px]">{localLikes}</span>
                                         </Button>
                                     </motion.div>
                                 </DropdownMenuTrigger>

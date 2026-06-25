@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -11,12 +10,10 @@ import {
     Volume2, 
     VolumeX, 
     Play, 
-    Bookmark, 
     Send, 
     Loader2, 
     Share2,
     Zap,
-    ShieldCheck,
     CloudRain
 } from "lucide-react";
 import Link from "next/link";
@@ -29,8 +26,6 @@ import {
     increment, 
     arrayUnion, 
     arrayRemove,
-    serverTimestamp,
-    setDoc
 } from "firebase/firestore";
 import { CommentsPanel } from "./CommentsPanel";
 import { audioManager } from '@/lib/audio-manager';
@@ -40,6 +35,10 @@ interface ReelCardProps {
     isActive?: boolean;
 }
 
+/**
+ * @fileOverview High-Fidelity Reel Card.
+ * Hardened with Optimistic UI updates for the Global Digital Community.
+ */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
@@ -67,33 +66,38 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
 
         const wasLiked = isLiked;
-        setIsLiked(!wasLiked);
-        setLikesCount(prev => wasLiked ? prev - 1 : prev + 1);
-        audioManager.vibrate(wasLiked ? 20 : [40, 30]);
+        const newLikeStatus = !wasLiked;
+
+        // INSTANT UI SYNC (Optimistic)
+        setIsLiked(newLikeStatus);
+        setLikesCount(prev => newLikeStatus ? prev + 1 : Math.max(0, prev - 1));
+        audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         const reelRef = doc(firestore, 'reels', reel.id);
         
         try {
+            // Background node update
             await runTransaction(firestore, async (transaction) => {
                 const reelDoc = await transaction.get(reelRef);
                 if (!reelDoc.exists()) return;
 
-                if (wasLiked) {
-                    transaction.update(reelRef, {
-                        likedBy: arrayRemove(user.uid),
-                        likesCount: increment(-1)
-                    });
-                } else {
+                if (newLikeStatus) {
                     transaction.update(reelRef, {
                         likedBy: arrayUnion(user.uid),
                         likesCount: increment(1)
                     });
+                } else {
+                    transaction.update(reelRef, {
+                        likedBy: arrayRemove(user.uid),
+                        likesCount: increment(-1)
+                    });
                 }
             });
         } catch (e) {
+            // Rollback Logic
             setIsLiked(wasLiked);
-            setLikesCount(prev => wasLiked ? prev + 1 : prev - 1);
-            toast({ variant: 'destructive', title: "Sync Failed" });
+            setLikesCount(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
+            toast({ variant: 'destructive', title: "Signal Weak: Interaction Failed" });
         }
     };
 
@@ -114,9 +118,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             
             if (firestore) {
                 const reelRef = doc(firestore, 'reels', reel.id);
-                await runTransaction(firestore, async (transaction) => {
+                // Non-blocking update for share count
+                runTransaction(firestore, async (transaction) => {
                     transaction.update(reelRef, { sharesCount: increment(1) });
-                });
+                }).catch(() => {});
                 setSharesCount(prev => prev + 1);
             }
         } catch (e) { console.warn("Share aborted"); }
@@ -181,7 +186,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
                 
-                {/* Meta Information Overlay */}
                 <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(2rem+env(safe-area-inset-bottom))]">
                     <div className="flex items-center gap-3 mb-4 pointer-events-auto">
                         <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()}>
@@ -205,7 +209,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </p>
                 </div>
 
-                {/* Interaction Sidebar */}
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-30" onClick={(e) => e.stopPropagation()}>
                     <div className="flex flex-col items-center gap-1">
                         <Button 

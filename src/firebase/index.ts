@@ -5,7 +5,8 @@ import { getAuth, type Auth } from 'firebase/auth';
 import { 
   getFirestore, 
   initializeFirestore,
-  memoryLocalCache,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   setLogLevel,
   type Firestore
 } from 'firebase/firestore';
@@ -15,29 +16,27 @@ import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened singleton pattern to prevent "already initialized" errors in Next.js.
+ * Hardened with Persistent Local Cache for "Instant-Feel" data writes.
  */
 
 // 1. Initialize App Singleton
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// 2. Initialize Firestore Singleton with Fallback
-// We check if an instance already exists to avoid the 'failed-precondition' error
+// 2. Initialize Firestore with Persistent Cache Node
+// This allows the UI to update instantly from local disk before server confirmation.
 let db: Firestore;
 const apps = getApps();
 if (apps.length > 0) {
   try {
-    // Attempt to return the already initialized instance to prevent different options conflict
     db = getFirestore(app);
   } catch (e) {
-    // If retrieval fails, initialize with specific ecosystem cache settings
     db = initializeFirestore(app, {
-      localCache: memoryLocalCache()
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
   }
 } else {
   db = initializeFirestore(app, {
-    localCache: memoryLocalCache()
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
   });
 }
 
