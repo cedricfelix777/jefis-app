@@ -14,20 +14,15 @@ import {
     Settings2, 
     Volume2, 
     Vibrate,
-    Sparkles,
     Puzzle,
-    WifiOff,
     Trophy,
     Loader2,
     Music,
     Info,
     Hash,
-    ChevronDown,
     User,
     Users,
-    Award,
     Clock,
-    Scissors,
     Dices
 } from 'lucide-react';
 import Link from 'next/link';
@@ -70,7 +65,7 @@ const MOCK_LEADERBOARD = [
 
 /**
  * @fileOverview Jefis Gaming Hub.
- * Optimized for tactical precision. Restored 7-game protocol.
+ * Optimized for tactical precision. Refined to 6 high-performance games.
  */
 export default function GamingZoneHub() {
     const { user, firestore } = useFirebase();
@@ -155,17 +150,6 @@ export default function GamingZoneHub() {
             border: 'border-orange-500/20',
             meta: { mode: 'Multiplayer', difficulty: 'Easy', time: '2m' }
         },
-        { 
-            id: 'rps', 
-            title: 'Tactical Duel', 
-            description: 'Classic Rock Paper Scissors with a competitive twist.', 
-            icon: Scissors, 
-            href: '/gaming/rps', 
-            color: 'text-purple-500', 
-            bg: 'bg-purple-500/5', 
-            border: 'border-purple-500/20',
-            meta: { mode: 'Solo / Multi', difficulty: 'Easy', time: '1m' }
-        },
     ];
 
     if (!mounted) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
@@ -179,7 +163,7 @@ export default function GamingZoneHub() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary leading-none">Gaming Hub</h1>
-                        <p className="text-muted-foreground text-sm font-medium mt-1 uppercase tracking-widest">Tactical Arena • 7 High Precision Games</p>
+                        <p className="text-muted-foreground text-sm font-medium mt-1 uppercase tracking-widest">Tactical Arena • 6 High Precision Games</p>
                     </div>
                 </div>
 
