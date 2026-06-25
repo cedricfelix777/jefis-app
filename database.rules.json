@@ -33,6 +33,10 @@
         ".write": "auth != null"
       }
     },
+    "ai_cache": {
+      ".read": "true",
+      ".write": "auth != null"
+    },
     "active_streams": {
       "$streamId": {
         ".read": "true",
