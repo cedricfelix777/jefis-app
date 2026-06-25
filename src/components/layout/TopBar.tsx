@@ -12,7 +12,6 @@ import {
     Gamepad2, 
     CalendarCheck2, 
     Wallet, 
-    Briefcase, 
     TrendingUp,
     FileText,
     LayoutList,
@@ -69,7 +68,6 @@ const ROUTE_TITLES: Record<string, string> = {
     '/publish/event': 'List Event',
     '/publish/story': 'Share Story',
     '/lifestyle/shopping-list': 'Shopping List',
-    '/lifestyle/business-progress': 'Operations Node',
     '/lifestyle/budgeting': 'Budgeting Hub',
     '/lifestyle/scheduler': 'Precision Scheduler',
     '/lifestyle/investment-appraisal': 'Appraisal Engine',
@@ -203,10 +201,6 @@ export function TopBar() {
                             <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/budgeting')}>
                                 <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><Wallet className="h-4 w-4"/></div>
                                 <span className="font-bold text-sm">Budgeting</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/business-progress')}>
-                                <div className="h-8 w-8 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-600 shadow-inner"><Briefcase className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Business Node</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/investment-appraisal')}>
                                 <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 shadow-inner"><TrendingUp className="h-4 w-4"/></div>

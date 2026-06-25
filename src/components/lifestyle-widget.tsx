@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,11 +18,7 @@ import {
   Zap,
   ChevronRight,
   Info,
-  Briefcase,
-  TrendingUp,
-  LayoutDashboard,
-  Timer,
-  Package
+  TrendingUp
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -36,7 +31,7 @@ import {
 
 /**
  * @fileOverview Refined Lifestyle Widget.
- * Highlights the expanded Business Node capabilities.
+ * Decommissioned Business Node to optimize app performance.
  */
 
 export function LifestyleWidget() {
@@ -75,22 +70,20 @@ export function LifestyleWidget() {
 
         <div className="p-4 space-y-2">
           <div className="grid gap-2">
-            {/* Business Node - Priority Position with Advanced Label */}
-            <ToolLink 
-              href="/lifestyle/business-progress" 
-              icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
-              label="Business Node" 
-              desc="Inventory, Ledger & Logic"
-              color="bg-indigo-50"
-              badge="Advanced"
-            />
-
             <ToolLink 
               href="/lifestyle/scheduler" 
               icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
               label="Scheduler" 
               desc="Timeline & Reminders"
               color="bg-blue-50"
+            />
+
+            <ToolLink 
+              href="/lifestyle/shopping-list" 
+              icon={<Wallet className="h-5 w-5 text-pink-600" />} 
+              label="Shopping List" 
+              desc="Strategic Spend Tracking"
+              color="bg-pink-50"
             />
 
             <ToolLink 
@@ -136,9 +129,8 @@ export function LifestyleWidget() {
                         </div>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-4 pt-2">
-                        <HelpSnippet icon={<Package />} title="Inventory" text="Track stock levels and reorder alerts locally." />
                         <HelpSnippet icon={<TrendingUp />} title="Math Logic" text="NPV/IRR engine for verified decisions." />
-                        <HelpSnippet icon={<Briefcase />} title="Reporting" text="Generate printable professional statements." />
+                        <HelpSnippet icon={<FileText />} title="Archives" text="Encrypted storage for your personal vision." />
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
