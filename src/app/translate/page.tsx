@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import ResilientTranslator from '@/components/Translator';
+import CleanTranslator from '@/components/Translator';
 import { 
     Languages, 
     Zap, 
@@ -44,7 +44,7 @@ export default function TranslatePage() {
             <div className="grid lg:grid-cols-5 gap-12">
                 {/* Left Side: Interaction Interface */}
                 <div className="lg:col-span-3">
-                    <ResilientTranslator />
+                    <CleanTranslator />
                 </div>
 
                 {/* Right Side: Educational Nodes */}
