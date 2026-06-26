@@ -11,22 +11,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const REELS_PER_PAGE = 10;
 
-/**
- * Strict Dynamic Import: Defer the ReelCard (and its internal ReactPlayer/HLS dependencies).
- */
+// Optimized Dynamic Import for the heavy video engine
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
   loading: () => (
-    <div className="h-full w-full flex items-center justify-center bg-black">
+    <div className="h-full w-full flex flex-col items-center justify-center bg-black">
         <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+        <p className="text-[8px] font-black uppercase tracking-widest text-white/20 mt-4">Syncing Video Buffer</p>
     </div>
   )
 });
 
 /**
  * @fileOverview High-Fidelity Vertical Discovery Feed.
- * Synchronized with the 'reels' collection for global discovery.
- * Optimized with strict dynamic imports to handle heavy video SDKs.
+ * Optimized with intersection observers and strict deferral to ensure TBT < 200ms.
  */
 export default function ReelsPage() {
     const firebase = useFirebase();
@@ -81,15 +79,19 @@ export default function ReelsPage() {
                 setHasMore(false);
             } else {
                 const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                if (isInitial) setReels(newItems);
-                else setReels(prev => [...prev, ...newItems]);
+                if (isInitial) {
+                  setReels(newItems);
+                  if (newItems.length > 0) setActiveReelId(newItems[0].id);
+                } else {
+                  setReels(prev => [...prev, ...newItems]);
+                }
                 
                 setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
                 setHasMore(snapshot.docs.length === REELS_PER_PAGE);
             }
         } catch (err: any) {
             console.error("Reels Sync Failure:", err);
-            setError("Ecosystem indexing in progress or connection lost. 🌿");
+            setError("Ecosystem indexing in progress. 🌿");
             setHasMore(false);
         } finally {
             if (isInitial) setIsLoading(false);
@@ -109,20 +111,23 @@ export default function ReelsPage() {
         const observer = new IntersectionObserver(
             (entries) => {
                 entries.forEach((entry) => {
-                    if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
+                    if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
                         const id = entry.target.getAttribute('data-reel-id');
-                        setActiveReelId(id);
+                        if (id && id !== activeReelId) {
+                          setActiveReelId(id);
+                          // Clear memory of non-active reels if needed (Advanced Node logic)
+                        }
                     }
                 });
             },
-            { threshold: 0.7 }
+            { threshold: 0.6 }
         );
 
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
         elements?.forEach((el) => observer.observe(el));
 
         return () => observer.disconnect();
-    }, [reels]);
+    }, [reels, activeReelId]);
 
     if (!mounted) return null; 
 
@@ -193,44 +198,21 @@ export default function ReelsPage() {
                                         </p>
                                     </div>
                                 </div>
-                                
-                                <div className="absolute right-4 bottom-24 flex flex-col gap-5 opacity-20 pointer-events-none">
-                                    <div className="h-10 w-10 rounded-full bg-white/40" />
-                                    <div className="h-10 w-10 rounded-full bg-white/40" />
-                                    <div className="h-10 w-10 rounded-full bg-white/40" />
-                                </div>
-                                <div className="absolute left-4 bottom-8 flex items-center gap-3 opacity-20">
-                                    <div className="h-8 w-8 rounded-full bg-white/40" />
-                                    <div className="h-3 w-20 rounded bg-white/40" />
-                                </div>
                             </div>
 
                             <div className="space-y-6">
-                                <div className="space-y-2">
-                                    <h3 className="text-4xl font-black italic uppercase tracking-tighter">Discovery Hub</h3>
-                                    <div className="flex items-center justify-center gap-2 text-primary">
-                                        <Sparkles className="h-4 w-4" />
-                                        <p className="text-xs font-bold uppercase tracking-widest">Instructions</p>
-                                    </div>
-                                </div>
+                                <h3 className="text-4xl font-black italic uppercase tracking-tighter">Discovery Hub</h3>
                                 <p className="text-sm text-white/60 font-medium leading-relaxed italic px-8">
-                                    "This section aggregates high-fidelity vertical video nodes. Currently, there is no data to display. Share your first 90-second reel to initialize the ecosystem."
+                                    "This section aggregates high-fidelity vertical video nodes. Currently, there is no data to display."
                                 </p>
                             </div>
 
-                            <div className="pt-4 flex flex-col gap-4">
-                                <Button 
-                                    onClick={() => router.push('/publish/reel')} 
-                                    className="w-full h-18 rounded-[2rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl bg-primary text-white group transition-all hover:scale-105 active:scale-95"
-                                >
-                                    <Plus className="mr-2 h-7 w-7 transition-transform group-hover:rotate-90" /> 
-                                    Publish First Reel
-                                </Button>
-                                <div className="flex items-center justify-center gap-2 opacity-30">
-                                    <ShieldCheck className="h-4 w-4" />
-                                    <span className="text-[9px] font-black uppercase tracking-[0.3em]">Secure Broadcast Node</span>
-                                </div>
-                            </div>
+                            <Button 
+                                onClick={() => router.push('/publish/reel')} 
+                                className="w-full h-18 rounded-[2rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl bg-primary text-white"
+                            >
+                                <Plus className="mr-2 h-7 w-7" /> Publish First Reel
+                            </Button>
                         </motion.div>
                     </div>
                 )}

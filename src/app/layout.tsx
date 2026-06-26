@@ -17,12 +17,9 @@ import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
-import { PermissionsFlow } from '@/components/onboarding/PermissionsFlow';
-import { FeatureTour } from '@/components/onboarding/FeatureTour';
-import { PersonalisationFlow } from '@/components/onboarding/PersonalisationFlow';
-import { FloatingButtons } from '@/components/ui/floating-buttons';
 import { InteractionListener } from '@/components/interaction-listener';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
+import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -46,23 +43,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://jefis.app'),
   title: 'JEFIS | Digital Lifestyle Ecosystem',
   description: 'A high-performance all-in-one platform for commerce, social interaction, tactical gaming, and strategic lifestyle management for the GLOBAL DIGITAL COMMUNITY.',
-  
-  // Manifest link
   manifest: '/manifest.json',
-  
-  // Apple Web App
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
     title: 'JEFIS'
   },
-  
-  // Format detection
   formatDetection: {
     telephone: false
   },
-  
-  // Icons
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -74,24 +63,13 @@ export const metadata: Metadata = {
     ],
     shortcut: ['/favicon.ico']
   },
-  
-  // OpenGraph for social media
   openGraph: {
     type: 'website',
     url: 'https://jefis.app',
     title: 'JEFIS - Digital Lifestyle Ecosystem',
     description: 'Commerce, social, gaming, and lifestyle tools for the GLOBAL DIGITAL COMMUNITY',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'JEFIS App Preview'
-      }
-    ]
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'JEFIS App Preview' }]
   },
-  
-  // Twitter Card
   twitter: {
     card: 'summary_large_image',
     title: 'JEFIS - Digital Lifestyle Ecosystem',
@@ -114,9 +92,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const skipOnboarding = process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true';
-
-  // Initialize performance node logging
   if (typeof window !== 'undefined') {
     logFirebaseInfo();
   }
@@ -124,37 +99,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
-        {/* DNS Pre-resolution nodes for high-speed ecosystem discovery */}
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://picsum.photos" />
-        <link rel="dns-prefetch" href="https://assets.mixkit.co" />
-        <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-        <link rel="dns-prefetch" href="https://storage.googleapis.com" />
-        
-        {/* Establish early TLS handshakes for media streams */}
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://picsum.photos" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://assets.mixkit.co" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://firebaseapp.com" />
-        <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" />
-
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="JEFIS" />
-        
         <meta name="theme-color" content="#9C27B0" />
-        <meta name="msapplication-TileColor" content="#9C27B0" />
-        <meta name="msapplication-config" content="/browserconfig.xml" />
-        
-        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
-        <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64x64.png" />
-        
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" crossOrigin="use-credentials" />
       </head>
       <body
         className={cn(
@@ -179,13 +132,7 @@ export default function RootLayout({
                     <CallProvider />
                     <LoginAlert />
                     <InteractionListener />
-                    {!skipOnboarding && (
-                      <>
-                        <PermissionsFlow />
-                        <FeatureTour />
-                        <PersonalisationFlow />
-                      </>
-                    )}
+                    <DeferredBackgroundServices />
                     <div className="relative flex min-h-screen flex-col overflow-hidden">
                       <TopBar />
                       <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
@@ -197,7 +144,6 @@ export default function RootLayout({
                           {children}
                         </SwipeWrapper>
                       </main>
-                      <FloatingButtons />
                       <BottomNav />
                     </div>
                     <Toaster />
