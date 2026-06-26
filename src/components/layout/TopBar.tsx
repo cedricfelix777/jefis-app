@@ -34,7 +34,7 @@ import {
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Features an adaptive backdrop for immersive routes (Reels).
+ * Optimized with useMemo for high-performance routing configuration.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -86,37 +86,37 @@ export function TopBar() {
   }
 
   const isReels = pathname === '/reels';
-  const segments = pathname.split('/');
-  const baseRoute = '/' + segments[1];
-  const isDynamicRoute = segments.length > 2;
-  const isDynamicMessages = baseRoute === '/messages' && isDynamicRoute;
-  const isDynamicGaming = baseRoute === '/gaming' && isDynamicRoute && !pathname.includes('multiplayer');
-  const isDynamicProfile = baseRoute === '/profile' && isDynamicRoute;
-  const isDynamicListing = (baseRoute === '/phones' || baseRoute === '/rental') && isDynamicRoute;
+  
+  // High-performance route coordinate extraction
+  const { config, pageTitle, isBackArrowMode, isDynamicGaming } = useMemo(() => {
+    const segments = pathname.split('/');
+    const baseRoute = '/' + segments[1];
+    const isDynamicRoute = segments.length > 2;
+    const isDynamicMessages = baseRoute === '/messages' && isDynamicRoute;
+    const isDynamicGaming = baseRoute === '/gaming' && isDynamicRoute && !pathname.includes('multiplayer');
+    const isDynamicProfile = baseRoute === '/profile' && isDynamicRoute;
+    const isDynamicListing = (baseRoute === '/phones' || baseRoute === '/rental') && isDynamicRoute;
 
-  const config = useMemo(() => {
     let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true, publish: true };
     
     if (isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing) {
         cfg = { ...cfg, search: false, notifications: false, menu: true, publish: false };
     }
 
-    return cfg;
-  }, [pathname, baseRoute, isDynamicMessages, isDynamicGaming, isDynamicProfile, isDynamicListing]);
+    const isBackArrowMode = [cfg.search, cfg.notifications, cfg.menu].filter(Boolean).length < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
 
-  const isBackArrowMode = [config.search, config.notifications, config.menu].filter(Boolean).length < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
+    let title = "Jefis";
+    if (ROUTE_TITLES[pathname]) title = ROUTE_TITLES[pathname];
+    else if (isDynamicMessages) title = "Conversation";
+    else if (isDynamicProfile) title = "Member Identity";
+    else if (isDynamicListing) title = "Listing Details";
+    else if (isDynamicGaming) {
+        const gameName = segments[segments.length - 1];
+        title = gameName ? gameName.charAt(0).toUpperCase() + gameName.slice(1) : "Gaming";
+    }
 
-  const pageTitle = useMemo(() => {
-      if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
-      if (isDynamicMessages) return "Conversation";
-      if (isDynamicProfile) return "Member Identity";
-      if (isDynamicListing) return "Listing Details";
-      if (isDynamicGaming) {
-          const gameName = segments[segments.length - 1];
-          return gameName ? gameName.charAt(0).toUpperCase() + gameName.slice(1) : "Gaming";
-      }
-      return "Jefis";
-  }, [pathname, segments, isDynamicMessages, isDynamicGaming, isDynamicProfile, isDynamicListing]);
+    return { config: cfg, pageTitle: title, isBackArrowMode, isDynamicGaming };
+  }, [pathname]);
 
   return (
     <header className={cn(

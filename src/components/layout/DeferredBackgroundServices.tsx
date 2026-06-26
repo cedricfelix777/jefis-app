@@ -17,10 +17,10 @@ export default function DeferredBackgroundServices() {
     const [shouldLoad, setShouldLoad] = useState(false);
 
     useEffect(() => {
-        // Wait for main thread to settle (1.5s delay for low-spec mobile nodes)
+        // Reduced delay to 800ms to balance TBT optimization with feature availability.
         const timer = setTimeout(() => {
             setShouldLoad(true);
-        }, 1500);
+        }, 800);
         return () => clearTimeout(timer);
     }, []);
 

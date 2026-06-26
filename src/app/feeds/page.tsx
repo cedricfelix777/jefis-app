@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState, useCallback, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProductCard } from '@/components/product-card';
 import { SocialPostCard } from '@/components/social-post-card';
-import { ReelCard } from '@/components/reel-card';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit, doc, serverTimestamp, getDocs, where, startAfter, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -16,6 +16,12 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
+
+// Dynamic Import for heavy reel nodes to eliminate initial Hydraulic Lag
+const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
+    ssr: false,
+    loading: () => <div className="aspect-[9/16] w-full rounded-[3rem] bg-muted animate-pulse" />
+});
 
 /**
  * @fileOverview Personalized Ecosystem Feeds.
@@ -52,7 +58,6 @@ export default function FeedsPage() {
         if (isInitial) setIsLoading(true);
         else setIsFetchingMore(true);
 
-        // Fetch high-fidelity nodes with 15-item limit
         const postsRef = collection(firestore, 'socialPosts');
         let q = query(postsRef, orderBy('createdAt', 'desc'), limit(15));
 
