@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { TranslationMirror } from '@/components/translation-mirror';
+import ResilientTranslator from '@/components/Translator';
 import { 
     Languages, 
     Zap, 
@@ -17,8 +17,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 
 /**
- * @fileOverview Jefis Translation Hub (Mirror Pulse).
- * Utilizes public translation mirrors for zero-latency language synchronization.
+ * @fileOverview Jefis Translation Hub (Instant Cloud Pulse).
+ * Utilizes the debounced translator node for zero-latency language synchronization.
  */
 export default function TranslatePage() {
     const router = useRouter();
@@ -31,20 +31,20 @@ export default function TranslatePage() {
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
                     <div>
-                        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary leading-none">Mirror Pulse</h1>
-                        <p className="text-sm text-muted-foreground font-medium italic mt-2">Zero-Latency Global Transmission.</p>
+                        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary leading-none">Translator</h1>
+                        <p className="text-sm text-muted-foreground font-medium italic mt-2">Instant Cloud Synchronization Node.</p>
                     </div>
                 </div>
 
                 <div className="bg-primary/10 text-primary px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border border-primary/20 shadow-sm">
-                    <Globe className="h-3.5 w-3.5 animate-spin-slow" /> Mirror Mode Active
+                    <Globe className="h-3.5 w-3.5 animate-pulse" /> Live Pulse Active
                 </div>
             </header>
 
             <div className="grid lg:grid-cols-5 gap-12">
                 {/* Left Side: Interaction Interface */}
                 <div className="lg:col-span-3">
-                    <TranslationMirror />
+                    <ResilientTranslator />
                 </div>
 
                 {/* Right Side: Educational Nodes */}
@@ -56,10 +56,10 @@ export default function TranslatePage() {
                         <div className="relative z-10 space-y-6">
                             <div className="space-y-1">
                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-300">Privacy Standard</p>
-                                <h3 className="text-2xl font-black italic uppercase tracking-tighter">Secure Transmission</h3>
+                                <h3 className="text-2xl font-black italic uppercase tracking-tighter">Zero-Download Node</h3>
                             </div>
                             <p className="text-sm leading-relaxed font-medium italic text-indigo-100/70">
-                                "The Mirror Protocol utilizes verified public endpoints to process your requests instantly. No local storage is required, making it the most lightweight translation node in the ecosystem."
+                                "The Jefis Cloud Translator utilizes resilient public mirror endpoints to process your requests instantly. No local model downloads are required, ensuring zero device storage consumption."
                             </p>
                             <div className="pt-4 border-t border-white/10 flex items-center gap-2">
                                 <CheckCircle2 className="h-4 w-4 text-green-400" />
@@ -77,27 +77,17 @@ export default function TranslatePage() {
                         </div>
                         <ul className="space-y-4">
                             <GuideStep num="1" text="Type your English source text." />
-                            <GuideStep num="2" text="Select target language node." />
-                            <GuideStep num="3" text="Establish pulse with mirror." />
-                            <GuideStep num="4" text="Copy result to your clipboard." />
+                            <GuideStep num="2" text="Select target language node (ES or SW)." />
+                            <GuideStep num="3" text="Wait for the 600ms neural debounce." />
+                            <GuideStep num="4" text="Copy the automated result instantly." />
                         </ul>
                     </Card>
 
                     <div className="flex items-center justify-center gap-3 opacity-30 text-[8px] font-black uppercase tracking-[0.3em]">
-                        <Zap className="h-4 w-4 text-primary animate-pulse" /> Global Mirror Network Integrated
+                        <Zap className="h-4 w-4 text-primary animate-pulse" /> Public Mirror Network Integrated
                     </div>
                 </div>
             </div>
-
-            <style jsx global>{`
-                @keyframes spin-slow {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-                .animate-spin-slow {
-                    animation: spin-slow 8s linear infinite;
-                }
-            `}</style>
         </div>
     );
 }
