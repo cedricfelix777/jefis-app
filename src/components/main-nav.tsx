@@ -17,7 +17,11 @@ import {
     Sun,
     Moon,
     Palette,
-    Monitor
+    Monitor,
+    Languages,
+    Zap,
+    Globe,
+    Loader2
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -36,6 +40,8 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/firebase";
 import { useTheme } from "next-themes";
+import { useOnDeviceTranslation } from "@/hooks/use-on-device-translation";
+import { useToast } from "@/hooks/use-toast";
 
 interface MainNavProps {
     gameMode?: boolean;
@@ -43,16 +49,38 @@ interface MainNavProps {
 
 /**
  * @fileOverview Universal Ecosystem Menu.
- * Integrated Appearance (Theme) controls directly into the primary menu.
+ * Integrated Appearance (Theme) and Language Translation controls.
  */
 export function MainNav({ gameMode }: MainNavProps) {
   const router = useRouter();
   const auth = useAuth();
   const { setTheme } = useTheme();
+  const { toast } = useToast();
+  const { isSupported, isModelLoading, translateText } = useOnDeviceTranslation();
 
   const handleLogout = () => {
       auth.signOut();
       router.push('/');
+  };
+
+  const handleLanguageSync = async (langName: string, code: string) => {
+      if (!isSupported) {
+          toast({ variant: 'destructive', title: "Hardware Node Mismatch", description: "This browser doesn't support on-device AI translation." });
+          return;
+      }
+      
+      toast({ 
+        title: `Syncing ${langName} Node... 🌿`, 
+        description: "Establishing local translation model. Please wait." 
+      });
+
+      try {
+          // Verify model logic: We translate a signature string to trigger the download/sync
+          await translateText("Welcome to Jefis Ecosystem", "en", code);
+          toast({ title: `${langName} Synced! ✨`, description: "Offline translation is now active for your session." });
+      } catch (err: any) {
+          toast({ variant: 'destructive', title: "Sync Failed", description: err.message });
+      }
   };
 
   return (
@@ -63,7 +91,7 @@ export function MainNav({ gameMode }: MainNavProps) {
           <span className="sr-only">Open main menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60 rounded-[1.5rem] p-2 shadow-2xl">
+      <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl">
         {gameMode ? (
             <>
                 <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Game Protocol</DropdownMenuLabel>
@@ -93,6 +121,41 @@ export function MainNav({ gameMode }: MainNavProps) {
                 </DropdownMenuItem>
                 
                 <DropdownMenuSeparator className="my-2" />
+
+                {/* New: On-Device AI Translation Node */}
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
+                        <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600">
+                            {isModelLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Languages className="h-4 w-4"/>}
+                        </div>
+                        <span className="font-bold">Translate Ecosystem</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[200px]">
+                            <DropdownMenuLabel className="text-[9px] font-black uppercase text-muted-foreground ml-1 mb-1">On-Device AI Models</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleLanguageSync("Swahili", "sw")} className="rounded-xl gap-3">
+                                <div className="h-4 w-4 rounded-full bg-green-600 flex items-center justify-center text-white text-[8px] font-black">TZ</div> 
+                                <span>Swahili (Kiswahili)</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleLanguageSync("Spanish", "es")} className="rounded-xl gap-3">
+                                <div className="h-4 w-4 rounded-full bg-red-600 flex items-center justify-center text-white text-[8px] font-black">ES</div> 
+                                <span>Spanish (Español)</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {}} className="rounded-xl gap-3 opacity-40">
+                                <Globe className="h-4 w-4" /> 
+                                <span>English (Current)</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <div className="p-3 bg-muted/30 rounded-xl">
+                                <div className="flex items-center gap-2 text-primary">
+                                    <Zap className="h-3 w-3 fill-current"/>
+                                    <span className="text-[8px] font-black uppercase tracking-widest leading-none">Status: {isSupported ? 'Ready' : 'Incompatible'}</span>
+                                </div>
+                                <p className="text-[7px] text-muted-foreground mt-1 font-medium italic">"100% Free, Secure Offline Translation"</p>
+                            </div>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                </DropdownMenuSub>
                 
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
