@@ -3,6 +3,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+/**
+ * @fileOverview Modularized Micro-Stores for Jefis Ecosystem.
+ * Organized by context to prevent over-broadcasting and layout lock.
+ */
+
+// 1. Media & Editor Node Store
 export type MediaFile = {
     file: Blob;
     previewUrl: string;
@@ -21,6 +27,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   setMediaFile: (mediaFile) => set({ mediaFile }),
 }));
 
+// 2. Life-Sync & Task Store
 type LifeSyncState = {
   noteFromTask: { title: string; folderId: string; content: string } | null;
   setNoteFromTask: (note: { title: string; folderId: string; content: string } | null) => void;
@@ -31,6 +38,7 @@ export const useLifeSyncStore = create<LifeSyncState>((set) => ({
   setNoteFromTask: (noteFromTask) => set({ noteFromTask }),
 }));
 
+// 3. Interaction & Scroll Store
 export type InteractionState = {
     scrollY: number;
     isReelPlaying: boolean;
@@ -45,6 +53,7 @@ export const useInteractionStore = create<InteractionState>((set) => ({
     setIsReelPlaying: (isReelPlaying) => set({ isReelPlaying }),
 }));
 
+// 4. Intelligence & Chat Store (Estel AI)
 export type ChatMessage = {
   role: 'user' | 'bot';
   text: string;
@@ -109,3 +118,42 @@ export const useChatStore = create<ChatStore>()(
     }
   )
 );
+
+// 5. Calling & Transmission Store
+type CallingState = {
+    isIncomingCall: boolean;
+    activeCallId: string | null;
+    setIsIncomingCall: (incoming: boolean) => void;
+    setActiveCallId: (id: string | null) => void;
+};
+
+export const useCallingStore = create<CallingState>((set) => ({
+    isIncomingCall: false,
+    activeCallId: null,
+    setIsIncomingCall: (isIncomingCall) => set({ isIncomingCall }),
+    setActiveCallId: (activeCallId) => set({ activeCallId }),
+}));
+
+// 6. Marketplace & Discover Store
+type MarketplaceState = {
+    searchHistory: string[];
+    addSearchTerm: (term: string) => void;
+    clearHistory: () => void;
+};
+
+export const useMarketplaceStore = create<MarketplaceState>((set) => ({
+    searchHistory: [],
+    addSearchTerm: (term) => set((state) => ({ searchHistory: [term, ...state.searchHistory.filter(t => t !== term)].slice(0, 10) })),
+    clearHistory: () => set({ searchHistory: [] }),
+}));
+
+// 7. Gaming & Tactical Arena Store
+type GamingState = {
+    totalXp: number;
+    addXp: (amount: number) => void;
+};
+
+export const useGamingStore = create<GamingState>((set) => ({
+    totalXp: 0,
+    addXp: (amount) => set((state) => ({ totalXp: state.totalXp + amount })),
+}));

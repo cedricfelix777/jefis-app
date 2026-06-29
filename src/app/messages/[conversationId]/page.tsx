@@ -41,12 +41,18 @@ type Message = {
     mediaType?: 'image' | 'video';
 };
 
+/**
+ * @fileOverview Individual Conversation Node.
+ * Optimized with atomic selectors to prevent over-broadcasting from the chat store.
+ */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
     const router = useRouter();
     const { toast } = useToast();
     const { firestore, user: currentUser } = useFirebase();
-    const { activeThemeId } = useChatStore();
+
+    // Atomic State Selector: Only re-render when the specific theme ID changes
+    const activeThemeId = useChatStore(state => state.activeThemeId);
     const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     
     const [messageText, setMessageText] = useState('');

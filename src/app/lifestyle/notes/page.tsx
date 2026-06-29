@@ -38,10 +38,17 @@ type NoteFolder = {
 const BIBLE_STUDY_FOLDER_ID = 'bible-study-notes';
 const BIBLE_STUDY_FOLDER_NAME = 'Bible Study Notes';
 
+/**
+ * @fileOverview Optimized Notes Page.
+ * Uses atomic selectors to prevent over-broadcasting from the LifeSync store.
+ */
 export default function NotesPage() {
   const firebase = useFirebase();
   const { toast } = useToast();
-  const { noteFromTask, setNoteFromTask } = useLifeSyncStore();
+  
+  // Atomic State Selectors: Prevent re-renders on unrelated LifeSync changes
+  const noteFromTask = useLifeSyncStore(state => state.noteFromTask);
+  const setNoteFromTask = useLifeSyncStore(state => state.setNoteFromTask);
 
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);

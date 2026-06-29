@@ -35,6 +35,10 @@ type Task = {
 
 const taskTimeouts = new Map<string, NodeJS.Timeout[]>();
 
+/**
+ * @fileOverview Refined Scheduler Page.
+ * Optimized with atomic selectors to prevent over-broadcasting from global stores.
+ */
 export default function SchedulerPage() {
     const [date, setDate] = useState<Date | undefined>(undefined);
     const [taskTitle, setTaskTitle] = useState('');
@@ -48,7 +52,9 @@ export default function SchedulerPage() {
     const { toast } = useToast();
     const { user, firestore } = useFirebase();
     const router = useRouter();
-    const { setNoteFromTask } = useLifeSyncStore();
+
+    // Atomic State Selector: Only grab the specific setter needed
+    const setNoteFromTask = useLifeSyncStore(state => state.setNoteFromTask);
 
     useEffect(() => {
         setMounted(true);
