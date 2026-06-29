@@ -10,7 +10,6 @@ import {
     Volume2, 
     VolumeX, 
     Play, 
-    Send, 
     Loader2, 
     Share2,
     Zap,
@@ -39,7 +38,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity Reel Card Node.
- * Optimized with a native <video> tag and hls.js for reduced TBT and bundle size.
+ * Optimized with Lazy Sync: Video buffer only establishes when card is visible.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -65,10 +64,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     }, [reel.likedBy, user]);
 
-    // HLS Synchronization Logic
+    // HLS Synchronization Logic - Lazy Guarded
     useEffect(() => {
         const video = videoRef.current;
-        if (!video || !isActive) return;
+        if (!video || !isActive) {
+            // Clean up HLS if inactive to free up CPU/Memory nodes
+            if (hlsRef.current) {
+                hlsRef.current.destroy();
+                hlsRef.current = null;
+            }
+            return;
+        }
 
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
@@ -77,7 +83,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = src;
             } else if (Hls.isSupported()) {
-                const hls = new Hls();
+                const hls = new Hls({
+                    capLevelToPlayerSize: true,
+                    autoStartLoad: true
+                });
                 hls.loadSource(src);
                 hls.attachMedia(video);
                 hlsRef.current = hls;
@@ -105,10 +114,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     }, [isActive, isPlaying]);
 
     const handleToggleLike = async () => {
-        if (!user || !database || !firestore) {
-            toast({ title: "Session Required", description: "Please sign in to interact." });
-            return;
-        }
+        if (!user || !database || !firestore) return;
 
         const wasLiked = isLiked;
         const newLikeStatus = !wasLiked;
@@ -139,7 +145,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             });
         } catch (e) {
             setIsLiked(wasLiked);
-            toast({ variant: 'destructive', title: "Signal Weak: Interaction Failed" });
+            toast({ variant: 'destructive', title: "Sync Failed" });
         }
     };
 
@@ -173,9 +179,9 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                              <CloudRain className="h-10 w-10 text-primary animate-bounce" />
                         </div>
                         <div className="space-y-2">
-                             <h4 className="text-xl font-black italic uppercase tracking-tighter">Synchronizing Signal</h4>
+                             <h4 className="text-xl font-black italic uppercase tracking-tighter">Syncing Signal</h4>
                              <p className="text-xs text-white/40 font-medium leading-relaxed italic">
-                                "Processing MP4 node for high-fidelity adaptive streaming."
+                                "High-fidelity buffer node processing."
                              </p>
                         </div>
                     </div>

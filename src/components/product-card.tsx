@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, Star, MapPin, Trash2 } from "lucide-react";
+import { Bookmark, Star, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -22,14 +22,11 @@ import { VerificationBadge } from "./verification-badge";
 import { RelativeTime } from "./relative-time";
 import { ReportButton } from "./report-button";
 import { audioManager } from '@/lib/audio-manager';
-import { getPlaceholderImage, resolveSafeImageUrl } from "@/lib/placeholder-images";
-
-const FALLBACK_IMAGE = getPlaceholderImage('market-placeholder');
+import { resolveSafeImageUrl } from "@/lib/placeholder-images";
 
 /**
  * @fileOverview Optimized Product Card.
- * Removed Framer Motion entry animations in favor of CSS-native transitions.
- * This eliminates the main thread overhead of many IntersectionObservers in a long list.
+ * Uses native CSS animations and memoization to prevent main thread hydration lag.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -59,10 +56,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     return resolveSafeImageUrl(primary);
   }, [product.images, product.imageUrls]);
 
-  const listingTitle = useMemo(() => {
-    return product.title || product.model || "Untitled Listing";
-  }, [product.title, product.model]);
-
   const sellerName = useMemo(() => {
     return product.sellerName || product.seller?.displayName || "Merchant";
   }, [product.sellerName, product.seller]);
@@ -75,7 +68,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="relative aspect-square w-full bg-muted">
                         <Image 
                           src={imageToDisplay} 
-                          alt={listingTitle} 
+                          alt={product.title || product.model} 
                           fill 
                           unoptimized
                           className="object-cover transition-transform duration-500 group-hover:scale-105" 
@@ -95,7 +88,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                                 reportedUserId={product.userId || product.sellerId || product.seller?.id || ''} 
                                 contentId={product.id} 
                                 contentType="listing"
-                                className="h-9 w-9 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center hover:bg-red-500/80"
+                                className="h-9 w-9 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center"
                             />
                         </div>
                         
@@ -109,11 +102,11 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                 <CardContent className="flex-grow p-5 space-y-4">
                     <div className="space-y-1">
                         <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
-                            <span>{product.brand || product.category || 'Item'}</span>
+                            <span>{product.brand || 'Item'}</span>
                             <span>{product.createdAt ? <RelativeTime date={product.createdAt} /> : ''}</span>
                         </div>
                         <CardTitle className="text-xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
-                            {listingTitle}
+                            {product.title || product.model || "Untitled Listing"}
                         </CardTitle>
                     </div>
 
@@ -130,13 +123,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                                 <AvatarImage src={product.seller?.avatarUrl} />
                                 <AvatarFallback className="bg-muted text-[10px] font-black italic">{sellerName[0]}</AvatarFallback>
                             </Avatar>
-                            <div className="flex flex-col">
-                                <span className="text-[10px] font-black tracking-tight leading-none">{sellerName}</span>
-                                <div className="flex items-center gap-1 mt-0.5">
-                                    <Star className="h-2 w-2 text-yellow-500 fill-current" />
-                                    <span className="text-[8px] font-black">{product.seller?.averageRating || 'N/A'}</span>
-                                </div>
-                            </div>
+                            <span className="text-[10px] font-black tracking-tight leading-none truncate max-w-[80px]">{sellerName}</span>
                         </div>
                         <VerificationBadge status={!!product.seller?.verifiedStatus} />
                     </div>

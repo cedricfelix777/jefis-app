@@ -14,16 +14,16 @@ import { EventCard } from "@/components/event-card";
 /**
  * @fileOverview Refined Marketplace Hub (Island Architecture).
  * Transformed into an RSC to eliminate heavy client-side monoblock hydration.
- * Utilizes Suspsense boundaries for independent feature synchronization.
+ * Optimized for high-fidelity paint speed.
  */
 
-// Client Islands: Strictly deferred to eliminate Hydraulic Lag
+// Client Islands: Strictly deferred to eliminate TBT
 const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
-    loading: () => <div className="h-24 w-full bg-muted/20 rounded-[2.5rem] animate-pulse" />
+    loading: () => <div className="h-24 w-full bg-muted/5 rounded-[2.5rem] animate-pulse" />
 });
 
 const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
-    loading: () => <div className="h-40 w-full bg-muted/10 rounded-[2rem] animate-pulse" />
+    loading: () => <div className="h-40 w-full bg-muted/5 rounded-[2rem] animate-pulse" />
 });
 
 export default function MarketHub() {
@@ -42,7 +42,7 @@ export default function MarketHub() {
 
       <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
         <SafetyBanner />
-        <Suspense fallback={<div className="h-24 w-full bg-muted/10 rounded-[2.5rem]" />}>
+        <Suspense fallback={<div className="h-24 w-full bg-muted/5 rounded-[2.5rem]" />}>
             <LiveMapPulse />
         </Suspense>
       </div>
@@ -68,7 +68,7 @@ export default function MarketHub() {
                 </div>
                 <div>
                     <h2 className="text-2xl font-headline font-bold italic uppercase tracking-tighter text-primary leading-none">Live Events</h2>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Ecosystem Ticket Exchange</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Ticket Exchange</p>
                 </div>
             </div>
           </div>
@@ -79,7 +79,7 @@ export default function MarketHub() {
       </section>
 
       <div className="py-8 border-y border-dashed border-primary/10">
-        <Suspense fallback={<div className="h-32 w-full animate-pulse" />}>
+        <Suspense fallback={<div className="h-32 w-full animate-pulse bg-muted/5" />}>
             <ReelsRow type="social" />
         </Suspense>
       </div>
@@ -87,10 +87,10 @@ export default function MarketHub() {
       <div className="py-8">
         <Card className="bg-slate-950 text-white rounded-[3rem] p-10 relative overflow-hidden shadow-2xl">
             <div className="relative z-10 max-w-lg space-y-6">
-                <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Secure Trading Protocol</h3>
-                <p className="text-white/60 font-medium italic">Every listing in our ecosystem undergoes an automated AI audit for integrity. Beware and report fake listings, prices or misinformation.</p>
+                <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Trading Protocol</h3>
+                <p className="text-white/60 font-medium italic">Every listing in our ecosystem undergoes an automated audit. Beware and report fake listings or prices.</p>
                 <Button className="rounded-full h-12 px-8 font-black uppercase italic tracking-widest" variant="secondary" asChild>
-                    <Link href="/security">Security Guidelines</Link>
+                    <Link href="/security">Security Node</Link>
                 </Button>
             </div>
         </Card>
