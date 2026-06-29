@@ -119,7 +119,6 @@
         display: none;
     }
 
-    /* Vertical Snap Scrolling Node */
     .snap-y {
         scroll-snap-type: y mandatory;
     }
@@ -130,7 +129,6 @@
         scroll-snap-stop: always;
     }
 
-    /* Safe Area Protocol */
     .pb-safe {
         padding-bottom: env(safe-area-inset-bottom);
     }
@@ -138,14 +136,12 @@
         padding-top: env(safe-area-inset-top);
     }
 
-    /* Landscape Navigation Flip Protocol */
     @media (max-height: 500px) {
         .fixed.top-0.z-\[120\] {
             display: none !important;
         }
     }
 
-    /* Radix ScrollArea Viewport Customization */
     [data-radix-scroll-area-viewport] {
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -155,8 +151,15 @@
         display: none;
     }
 
-    /* A subtle software filter boost for live preview feeds */
     .jefis-camera-preview {
       filter: contrast(1.05) brightness(1.02) saturate(1.02);
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      animation: marquee 30s linear infinite;
     }
 }

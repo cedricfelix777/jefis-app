@@ -2,7 +2,7 @@
 
 /**
  * @fileOverview High-Fidelity Centralized Navigation Node.
- * Replaces default next/link to support localized routing and future-proof the Jefis Ecosystem.
+ * Replaces default next/link to support high-performance ecosystem routing.
  */
 
 import Link from 'next/link';

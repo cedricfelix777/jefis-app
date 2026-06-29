@@ -16,7 +16,17 @@ export function middleware(request: NextRequest) {
   const ip = request.ip || 'unknown';
   const pathname = request.nextUrl.pathname;
 
-  // 1. Rate Limiting for Auth Routes
+  // 1. Skip middleware for internal Next.js paths and static assets to prevent fetch failures
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/favicon.ico') ||
+    pathname.includes('.')
+  ) {
+    return NextResponse.next();
+  }
+
+  // 2. Rate Limiting for Auth Routes
   const authRoutes = ['/login', '/signup', '/verify-email'];
   if (authRoutes.some(route => pathname.startsWith(route))) {
     const now = Date.now();
@@ -35,7 +45,7 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // 2. Route Protection
+  // 3. Route Protection
   const session = request.cookies.get('session');
   
   // Admin and sensitive management paths are protected
@@ -53,15 +63,13 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Skip all internal paths (_next), static assets, and system files
+  // Use a strictly exclusive matcher to ensure RSC fetches are never blocked
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * - images (public images)
-     * - api (api routes)
      * - any file with an extension (.*\\..*)
      */
     '/((?!_next/static|_next/image|favicon.ico|images|api|.*\\..*).*)',
