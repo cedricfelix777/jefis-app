@@ -59,10 +59,10 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview Optimized Social Post Card.
- * Switched from Framer Motion entry animations to native CSS to resolve hydration lag.
+ * Uses atomic selectors and LazyMotion for zero-latency UI interaction.
  */
 export function SocialPostCard({ post }: { post: any }) {
-    const { firestore, database, user } = useFirebase();
+    const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
@@ -197,7 +197,7 @@ export function SocialPostCard({ post }: { post: any }) {
                         )}
                         {post.mediaType === 'image' && post.mediaUrl && (
                             <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border bg-muted">
-                                <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" sizes="(max-width: 640px) 100vw, 600px" />
+                                <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" sizes="(max-width: 640px) 100vw, 600px" unoptimized />
                             </div>
                         )}
                         {post.mediaType === 'video' && post.mediaUrl && (
@@ -232,7 +232,7 @@ export function SocialPostCard({ post }: { post: any }) {
                         </div>
                         
                         <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10 transition-colors", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
-                            <Bookmark className="h-5 w-5", isSaved && "fill-current")} />
+                            <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
                         </Button>
                     </CardFooter>
                 </Card>
