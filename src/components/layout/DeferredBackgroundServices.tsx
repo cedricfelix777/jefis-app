@@ -9,18 +9,24 @@ const PersonalisationFlow = dynamic(() => import('@/components/onboarding/Person
 const FloatingButtons = dynamic(() => import('@/components/ui/floating-buttons').then(m => m.FloatingButtons), { ssr: false });
 
 /**
- * @fileOverview High-Fidelity Deferral Node.
- * Orchestrates background services to mount only after the main UI is interactive.
- * Eliminates Total Blocking Time (TBT) during ecosystem synchronization.
+ * @fileOverview Strategic System Deferral Node.
+ * Hardened to utilize 'requestIdleCallback' for near-zero TBT impact.
  */
 export default function DeferredBackgroundServices() {
     const [shouldLoad, setShouldLoad] = useState(false);
 
     useEffect(() => {
-        // Reduced delay to 800ms to balance TBT optimization with feature availability.
-        const timer = setTimeout(() => {
-            setShouldLoad(true);
-        }, 800);
+        // Optimized deferral strategy: Wait for browser idle state
+        const trigger = () => {
+            if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+                (window as any).requestIdleCallback(() => setShouldLoad(true), { timeout: 2000 });
+            } else {
+                setTimeout(() => setShouldLoad(true), 1200);
+            }
+        };
+
+        // Delay initial execution to ensure hydration is complete
+        const timer = setTimeout(trigger, 100);
         return () => clearTimeout(timer);
     }, []);
 
