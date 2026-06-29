@@ -1,11 +1,12 @@
 'use client';
 
 import { create } from 'zustand';
-import { Participant, Track } from 'livekit-client';
+import { devtools } from 'zustand/middleware';
+import { Participant } from 'livekit-client';
 
 /**
  * @fileOverview High-Fidelity Audio Room Micro-Store.
- * Optimized with atomic selectors to prevent over-broadcasting.
+ * Optimized with atomic selectors and devtools tracking.
  */
 
 export type RoomRole = 'host' | 'speaker' | 'listener';
@@ -31,36 +32,41 @@ interface AudioRoomState {
   clearRoom: () => void;
 }
 
-export const useAudioRoomStore = create<AudioRoomState>((set) => ({
-  roomId: null,
-  role: 'listener',
-  isMuted: true,
-  activeSpeakers: [],
-  audioLevels: {},
-  handRaisedQueue: [],
-  participants: [],
+export const useAudioRoomStore = create<AudioRoomState>()(
+  devtools(
+    (set) => ({
+      roomId: null,
+      role: 'listener',
+      isMuted: true,
+      activeSpeakers: [],
+      audioLevels: {},
+      handRaisedQueue: [],
+      participants: [],
 
-  setRoomId: (roomId) => set({ roomId }),
-  setRole: (role) => set({ role }),
-  setIsMuted: (isMuted) => set({ isMuted }),
-  setActiveSpeakers: (activeSpeakers) => set({ activeSpeakers }),
-  updateAudioLevel: (identity, level) => set((state) => ({
-    audioLevels: { ...state.audioLevels, [identity]: level }
-  })),
-  setParticipants: (participants) => set({ participants }),
-  addToHandQueue: (user) => set((state) => ({
-    handRaisedQueue: [...state.handRaisedQueue.filter(u => u.userId !== user.userId), user]
-  })),
-  removeFromHandQueue: (userId) => set((state) => ({
-    handRaisedQueue: state.handRaisedQueue.filter(u => u.userId !== userId)
-  })),
-  clearRoom: () => set({ 
-    roomId: null, 
-    role: 'listener', 
-    isMuted: true, 
-    activeSpeakers: [], 
-    audioLevels: {}, 
-    handRaisedQueue: [],
-    participants: []
-  })
-}));
+      setRoomId: (roomId) => set({ roomId }, false, 'audioroom/setRoomId'),
+      setRole: (role) => set({ role }, false, 'audioroom/setRole'),
+      setIsMuted: (isMuted) => set({ isMuted }, false, 'audioroom/setIsMuted'),
+      setActiveSpeakers: (activeSpeakers) => set({ activeSpeakers }, false, 'audioroom/setActiveSpeakers'),
+      updateAudioLevel: (identity, level) => set((state) => ({
+        audioLevels: { ...state.audioLevels, [identity]: level }
+      }), false, 'audioroom/updateAudioLevel'),
+      setParticipants: (participants) => set({ participants }, false, 'audioroom/setParticipants'),
+      addToHandQueue: (user) => set((state) => ({
+        handRaisedQueue: [...state.handRaisedQueue.filter(u => u.userId !== user.userId), user]
+      }), false, 'audioroom/addToHandQueue'),
+      removeFromHandQueue: (userId) => set((state) => ({
+        handRaisedQueue: state.handRaisedQueue.filter(u => u.userId !== userId)
+      }), false, 'audioroom/removeFromHandQueue'),
+      clearRoom: () => set({ 
+        roomId: null, 
+        role: 'listener', 
+        isMuted: true, 
+        activeSpeakers: [], 
+        audioLevels: {}, 
+        handRaisedQueue: [],
+        participants: []
+      }, false, 'audioroom/clearRoom')
+    }),
+    { name: 'jefis-audioroom' }
+  )
+);

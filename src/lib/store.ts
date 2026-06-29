@@ -1,11 +1,12 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, devtools } from 'zustand/middleware';
 
 /**
  * @fileOverview Modularized Micro-Stores for Jefis Ecosystem.
  * Organized by context to prevent over-broadcasting and eliminate 'Hydration Lock'.
+ * Enhanced with devtools for high-fidelity state tracking.
  */
 
 // 1. Interaction & Scroll Store (High Frequency)
@@ -16,12 +17,17 @@ export type InteractionState = {
     setIsReelPlaying: (playing: boolean) => void;
 };
 
-export const useInteractionStore = create<InteractionState>((set) => ({
-    scrollY: 0,
-    isReelPlaying: false,
-    setScrollY: (scrollY) => set({ scrollY }),
-    setIsReelPlaying: (isReelPlaying) => set({ isReelPlaying }),
-}));
+export const useInteractionStore = create<InteractionState>()(
+  devtools(
+    (set) => ({
+        scrollY: 0,
+        isReelPlaying: false,
+        setScrollY: (scrollY) => set({ scrollY }, false, 'interaction/setScrollY'),
+        setIsReelPlaying: (isReelPlaying) => set({ isReelPlaying }, false, 'interaction/setIsReelPlaying'),
+    }),
+    { name: 'jefis-interaction' }
+  )
+);
 
 // 2. Intelligence & Chat Store (Estel AI)
 export type ChatMessage = {
@@ -45,27 +51,30 @@ type ChatStore = {
 };
 
 export const useChatStore = create<ChatStore>()(
-  persist(
-    (set) => ({
-      sessions: [],
-      currentSessionId: null,
-      activeThemeId: 'default',
-      addSession: (title) => {
-        const id = Math.random().toString(36).substring(7);
-        set((state) => ({
-          sessions: [{ id, title, messages: [] }, ...state.sessions],
-          currentSessionId: id,
-        }));
-        return id;
-      },
-      updateSession: (id, messages) => {
-        set((state) => ({
-          sessions: state.sessions.map((s) => s.id === id ? { ...s, messages } : s),
-        }));
-      },
-      setCurrentSessionId: (id) => set({ currentSessionId: id }),
-    }),
-    { name: 'jefis-ai-vault' }
+  devtools(
+    persist(
+      (set) => ({
+        sessions: [],
+        currentSessionId: null,
+        activeThemeId: 'default',
+        addSession: (title) => {
+          const id = Math.random().toString(36).substring(7);
+          set((state) => ({
+            sessions: [{ id, title, messages: [] }, ...state.sessions],
+            currentSessionId: id,
+          }), false, 'chat/addSession');
+          return id;
+        },
+        updateSession: (id, messages) => {
+          set((state) => ({
+            sessions: state.sessions.map((s) => s.id === id ? { ...s, messages } : s),
+          }), false, 'chat/updateSession');
+        },
+        setCurrentSessionId: (id) => set({ currentSessionId: id }, false, 'chat/setCurrentSessionId'),
+      }),
+      { name: 'jefis-ai-vault' }
+    ),
+    { name: 'jefis-chat' }
   )
 );
 
@@ -75,10 +84,15 @@ type LifeSyncState = {
   setNoteFromTask: (note: { title: string; folderId: string; content: string } | null) => void;
 };
 
-export const useLifeSyncStore = create<LifeSyncState>((set) => ({
-  noteFromTask: null,
-  setNoteFromTask: (noteFromTask) => set({ noteFromTask }),
-}));
+export const useLifeSyncStore = create<LifeSyncState>()(
+  devtools(
+    (set) => ({
+      noteFromTask: null,
+      setNoteFromTask: (noteFromTask) => set({ noteFromTask }, false, 'lifesync/setNoteFromTask'),
+    }),
+    { name: 'jefis-lifesync' }
+  )
+);
 
 // 4. Calling & Transmission Store
 type CallingState = {
@@ -86,7 +100,12 @@ type CallingState = {
     setActiveCallId: (id: string | null) => void;
 };
 
-export const useCallingStore = create<CallingState>((set) => ({
-    activeCallId: null,
-    setActiveCallId: (activeCallId) => set({ activeCallId }),
-}));
+export const useCallingStore = create<CallingState>()(
+  devtools(
+    (set) => ({
+        activeCallId: null,
+        setActiveCallId: (activeCallId) => set({ activeCallId }, false, 'calling/setActiveCallId'),
+    }),
+    { name: 'jefis-calling' }
+  )
+);
