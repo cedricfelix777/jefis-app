@@ -15,9 +15,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Zap } from 'lucide-react';
 
 /**
- * Strict Dynamic Import: Defer the Chatbot Widget until after initial load.
- * This component is in the Root Layout, so deferring it is critical for TBT optimization.
- * Using a safer chunk loading pattern to resolve ChunkLoadError.
+ * @fileOverview Optimized Floating Interface Controller.
+ * Neural pulse animations are deferred until mount to preserve hydration performance.
  */
 const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
     ssr: false,
@@ -30,7 +29,6 @@ export function FloatingButtons() {
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);
 
     useEffect(() => {
-        // Hydration Guard: Ensures dynamic chunks only load on the client after stable mount.
         setMounted(true);
     }, []);
 
@@ -39,14 +37,14 @@ export function FloatingButtons() {
     return (
         <TooltipProvider>
             <div className="fixed inset-0 pointer-events-none z-[130]">
-                {/* Estel AI Chatbot Button */}
                 <AnimatePresence>
                     {showChatbot && (
                         <motion.div 
-                            initial={{ opacity: 0, scale: 0.5, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.5, y: 20 }}
-                            transition={{ type: "spring", stiffness: 400, damping: 15 }}
+                            initial={{ opacity: 0, scale: 0.5 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.5 }}
+                            layout="position" // Optimized layout property
+                            transition={{ duration: 0.2 }}
                             className="fixed bottom-24 right-4 pointer-events-auto"
                         >
                             <Tooltip delayDuration={300}>

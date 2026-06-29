@@ -58,8 +58,8 @@ const REACTION_EMOJIS = [
 ];
 
 /**
- * @fileOverview Refined Social Post Card.
- * Enhanced with RTDB for high-frequency counters (Likes).
+ * @fileOverview Optimized Social Post Card.
+ * Switched from Framer Motion entry animations to native CSS to resolve hydration lag.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase();
@@ -87,18 +87,15 @@ export function SocialPostCard({ post }: { post: any }) {
         const wasLiked = isLikedLocally;
         const newLikeStatus = !wasLiked;
         
-        // INSTANT UI SYNC
         setIsLikedLocally(newLikeStatus);
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         try {
-            // 1. High-Speed Counter Update (RTDB)
             const rtdbPath = `counters/${post.id}`;
             await rtdbUpdate(ref(database), {
                 [`${rtdbPath}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
             });
 
-            // 2. Archival Node Sync (Firestore)
             const postRef = doc(firestore!, 'socialPosts', post.id);
             updateDocumentNonBlocking(postRef, {
                 likes: fsIncrement(newLikeStatus ? 1 : -1),
@@ -112,18 +109,14 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleReaction = async (label: string) => {
         if (!user || !database) return router.push('/login');
-        
         audioManager.vibrate(30);
-        
         try {
-            // High-frequency RTDB update
             const rtdbPath = `counters/${post.id}`;
             await rtdbUpdate(ref(database), {
                 [`${rtdbPath}/likesCount`]: rtdbIncrement(1),
                 [`${rtdbPath}/reactions/${label}`]: rtdbIncrement(1)
             });
 
-            // Firestore archival sync
             const postRef = doc(firestore!, 'socialPosts', post.id);
             updateDocumentNonBlocking(postRef, { 
                 likes: fsIncrement(1), 
@@ -162,7 +155,7 @@ export function SocialPostCard({ post }: { post: any }) {
         audioManager.vibrate(20);
         const url = `${window.location.origin}/post/${post.id}`;
         navigator.clipboard.writeText(url);
-        toast({ title: "Link Copied! 🔗", description: "Share this link in your messages." });
+        toast({ title: "Link Copied! 🔗" });
     };
 
     const contentStyle: CSSProperties = {
@@ -175,12 +168,7 @@ export function SocialPostCard({ post }: { post: any }) {
 
     return (
         <>
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-            >
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both">
                 <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
                     <CardHeader className="flex-row items-center gap-4 p-6">
                         <Link href={`/profile/${post.userId}`}>
@@ -221,60 +209,34 @@ export function SocialPostCard({ post }: { post: any }) {
                         <div className="flex items-center gap-4">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <motion.div whileTap={{ scale: 0.9 }}>
-                                        <Button variant="ghost" size="sm" className={cn("rounded-full gap-2 transition-colors", isLikedLocally && "text-red-500 bg-red-50")} onClick={handleToggleLike}>
-                                            <motion.div
-                                                animate={{ scale: isLikedLocally ? [1, 1.3, 1] : 1 }}
-                                                transition={{ type: "spring", stiffness: 400, damping: 10 }}
-                                            >
-                                                <Heart className={cn("h-5 w-5", isLikedLocally && "fill-current")} />
-                                            </motion.div>
-                                            <span className="font-black text-[10px]">{liveLikes}</span>
-                                        </Button>
-                                    </motion.div>
+                                    <Button variant="ghost" size="sm" className={cn("rounded-full gap-2 transition-colors", isLikedLocally && "text-red-500 bg-red-50")} onClick={handleToggleLike}>
+                                        <Heart className={cn("h-5 w-5", isLikedLocally && "fill-current")} />
+                                        <span className="font-black text-[10px]">{liveLikes}</span>
+                                    </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background shadow-2xl border-none">
                                     {REACTION_EMOJIS.map(r => (
-                                        <motion.button 
-                                            key={r.label} 
-                                            onClick={() => handleReaction(r.label)} 
-                                            className="text-xl p-1"
-                                            whileHover={{ scale: 1.3 }}
-                                            whileTap={{ scale: 0.8 }}
-                                        >
-                                            {r.emoji}
-                                        </motion.button>
+                                        <button key={r.label} onClick={() => handleReaction(r.label)} className="text-xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
-                            <motion.div whileTap={{ scale: 0.9 }}>
-                                <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => setIsCommentsOpen(true)}>
-                                    <MessageCircle className="h-5 w-5" />
-                                    <span className="font-black text-[10px]">{post.commentsCount || 0}</span>
-                                </Button>
-                            </motion.div>
+                            <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => setIsCommentsOpen(true)}>
+                                <MessageCircle className="h-5 w-5" />
+                                <span className="font-black text-[10px]">{post.commentsCount || 0}</span>
+                            </Button>
                             
-                            <motion.div whileTap={{ scale: 0.9 }}>
-                                <Button variant="ghost" size="sm" className="rounded-full h-10 w-10" onClick={handleShare}>
-                                    <Share2 className="h-5 w-5" />
-                                </Button>
-                            </motion.div>
+                            <Button variant="ghost" size="sm" className="rounded-full h-10 w-10" onClick={handleShare}>
+                                <Share2 className="h-5 w-5" />
+                            </Button>
                         </div>
                         
-                        <motion.div whileTap={{ scale: 0.9 }}>
-                            <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10 transition-colors", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
-                                <motion.div
-                                    animate={{ scale: isSaved ? [1, 1.2, 1] : 1 }}
-                                    transition={{ type: "spring", stiffness: 300 }}
-                                >
-                                    <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
-                                </motion.div>
-                            </Button>
-                        </motion.div>
+                        <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10 transition-colors", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
+                            <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
+                        </Button>
                     </CardFooter>
                 </Card>
-            </motion.div>
+            </div>
 
             <CommentsPanel 
                 postId={post.id} 

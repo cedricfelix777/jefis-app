@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Heart, MapPin, Bookmark, Star, Zap, ShieldAlert } from "lucide-react";
+import { Bookmark, Star, MapPin, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -21,7 +21,6 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { VerificationBadge } from "./verification-badge";
 import { RelativeTime } from "./relative-time";
 import { ReportButton } from "./report-button";
-import { motion } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
 import { getPlaceholderImage, resolveSafeImageUrl } from "@/lib/placeholder-images";
 
@@ -29,8 +28,8 @@ const FALLBACK_IMAGE = getPlaceholderImage('market-placeholder');
 
 /**
  * @fileOverview Optimized Product Card.
- * Pruned expensive animations to improve feed responsiveness for the Global Community.
- * Uses native CSS transitions for interaction states to reduce Main Thread blockage.
+ * Removed Framer Motion entry animations in favor of CSS-native transitions.
+ * This eliminates the main thread overhead of many IntersectionObservers in a long list.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -69,13 +68,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   }, [product.sellerName, product.seller]);
 
   return (
-    <motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true, margin: "50px" }}
-        transition={{ duration: 0.3 }}
-        className="h-full"
-    >
+    <div className="h-full animate-in fade-in duration-500 fill-mode-both">
         <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 border-2 relative bg-card active:scale-[0.98]">
             <Link href={`/phones/${product.id}`} className="flex-1 flex flex-col">
                 <CardHeader className="p-0 relative">
@@ -156,6 +149,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                 </CardFooter>
             </Link>
         </Card>
-    </motion.div>
+    </div>
   );
 });

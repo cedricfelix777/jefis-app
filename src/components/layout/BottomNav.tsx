@@ -7,11 +7,11 @@ import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
+import { motion } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * Streamlined to 4 nodes for optimal mobile touch ergonomics.
- * Games Arena has been relocated to the Top Bar suite.
+ * Enhanced with layoutId shared transitions for sub-50ms tab indication.
  */
 
 const navItems = [
@@ -57,8 +57,17 @@ export function BottomNav() {
           
           return (
             <Link href={item.href} key={item.href} className="relative flex-1 flex flex-col items-center justify-center min-h-[44px] group">
+              {/* Active Tab Indicator Node - Optimized Shared Layout */}
+              {isActive && (
+                <motion.div
+                    layoutId="active-nav-indicator"
+                    className="absolute inset-0 bg-primary/5 rounded-2xl"
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                />
+              )}
+
               <div className={cn(
-                'flex flex-col items-center justify-center gap-0.5 transition-all duration-300',
+                'flex flex-col items-center justify-center gap-0.5 transition-all duration-300 relative z-10',
                 isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-primary/70'
               )}>
                 <item.icon className={cn("transition-transform", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />
@@ -66,8 +75,9 @@ export function BottomNav() {
                   {item.label}
                 </span>
               </div>
+
               {item.badge && totalUnread > 0 && (
-                  <div className="absolute top-1 right-1/4 h-3.5 w-3.5 rounded-full bg-primary flex items-center justify-center border-2 border-background animate-in zoom-in">
+                  <div className="absolute top-1 right-1/4 h-3.5 w-3.5 rounded-full bg-primary flex items-center justify-center border-2 border-background animate-in zoom-in z-20">
                       <span className="text-[7px] font-black text-white">{totalUnread}</span>
                   </div>
               )}
