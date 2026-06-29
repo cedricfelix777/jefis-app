@@ -60,9 +60,10 @@ export function ChatbotWidget() {
         </Button>
       </PopoverTrigger>
       <PopoverContent 
-        className="w-[400px] h-[70vh] max-h-[calc(100vh-160px)] p-0 border-0 rounded-[2.5rem] overflow-hidden z-[200] shadow-2xl" 
+        className="w-[94vw] sm:w-[450px] h-[82vh] sm:h-[75vh] max-h-[calc(100vh-100px)] p-0 border-0 rounded-[2.5rem] overflow-hidden z-[200] shadow-2xl" 
         align="end" 
         sideOffset={12}
+        alignOffset={-4}
       >
         <div className="h-full w-full flex flex-col bg-card shadow-2xl overflow-hidden border-4 border-background">
            <div className="p-6 border-b bg-gradient-to-r from-primary to-[#9C27B0] text-white text-center space-y-1 shrink-0">
