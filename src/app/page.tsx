@@ -7,7 +7,7 @@ import { MarketplaceFeed } from "@/components/marketplace/MarketplaceFeed";
 import { Sparkles, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import Link from 'next/link';
+import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 

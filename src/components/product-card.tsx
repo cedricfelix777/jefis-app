@@ -2,7 +2,7 @@
 
 import React, { memo, useMemo } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
-import Link from "next/link";
+import { Link } from '@/navigation';
 import type { Product } from "@/lib/data";
 import {
   Card,
