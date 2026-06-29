@@ -10,13 +10,13 @@ import { FirebaseClientProvider, logFirebaseInfo } from '@/firebase';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { CategoryNav } from '@/components/category-nav';
 import { SubCategoryNav } from '@/components/sub-category-nav';
-import { CallProvider } from '@/components/call-provider';
 import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
+import { LazyMotion, domMax } from 'framer-motion';
 
 const ptSans = PT_Sans({
   subsets: ['latin'],
@@ -109,26 +109,28 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
-                <ShortcutProvider>
-                  <ComplianceProvider>
-                    <HydratedStateGuard>
-                        <DeferredBackgroundServices />
-                        <div className="relative flex min-h-screen flex-col overflow-hidden">
-                          <TopBar />
-                          <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
-                            <CategoryNav />
-                            <SubCategoryNav />
+                <LazyMotion features={domMax} strict>
+                  <ShortcutProvider>
+                    <ComplianceProvider>
+                      <HydratedStateGuard>
+                          <DeferredBackgroundServices />
+                          <div className="relative flex min-h-screen flex-col overflow-hidden">
+                            <TopBar />
+                            <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
+                              <CategoryNav />
+                              <SubCategoryNav />
+                            </div>
+                            <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
+                              {children}
+                            </main>
+                            <BottomNav />
                           </div>
-                          <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
-                            {children}
-                          </main>
-                          <BottomNav />
-                        </div>
-                    </HydratedStateGuard>
-                    <Toaster />
-                    <HotToaster position="top-center" reverseOrder={false} />
-                  </ComplianceProvider>
-                </ShortcutProvider>
+                      </HydratedStateGuard>
+                      <Toaster />
+                      <HotToaster position="top-center" reverseOrder={false} />
+                    </ComplianceProvider>
+                  </ShortcutProvider>
+                </LazyMotion>
               </GlobalErrorBoundary>
             </AuthLoadingBarrier>
           </FirebaseClientProvider>

@@ -8,18 +8,20 @@ import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCi
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
-import { useDoc, useFirebase, useMemoFirebase } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useFirebase } from "@/firebase";
 import { useChatStore, type ChatMessage } from "@/lib/store";
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * @fileOverview Hardened Chatbot Interface.
- * Features request deduplication, loading states, and resilient error UI.
+ * Optimized with atomic selectors and shallow store monitoring.
  */
 
 export function Chatbot() {
   const [isMounted, setIsMounted] = useState(false);
-  const { user, firestore } = useFirebase();
+  const { user } = useFirebase() || {};
+  
+  // Atomic Store Access: Prevent full-store re-renders
   const { 
     sessions, 
     currentSessionId, 
@@ -27,7 +29,14 @@ export function Chatbot() {
     updateSession, 
     deleteSession, 
     setCurrentSessionId 
-  } = useChatStore();
+  } = useChatStore(useShallow(state => ({
+    sessions: state.sessions,
+    currentSessionId: state.currentSessionId,
+    addSession: state.addSession,
+    updateSession: state.updateSession,
+    deleteSession: state.deleteSession,
+    setCurrentSessionId: state.setCurrentSessionId
+  })));
 
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -55,7 +64,7 @@ export function Chatbot() {
   const handleSubmit = async (e?: FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
     const trimmedInput = input.trim();
-    if (!trimmedInput || isLoading) return; // Deduplication logic
+    if (!trimmedInput || isLoading) return;
 
     setError(null);
     let sessionId = currentSessionId;
@@ -63,10 +72,7 @@ export function Chatbot() {
       sessionId = addSession(trimmedInput.substring(0, 30));
     }
 
-    const newUserMessage: ChatMessage = { 
-        role: "user", 
-        text: trimmedInput
-    };
+    const newUserMessage: ChatMessage = { role: "user", text: trimmedInput };
     const updatedMessages = [...messages, newUserMessage];
     updateSession(sessionId, updatedMessages);
     
@@ -84,15 +90,11 @@ export function Chatbot() {
         history: history as any
       });
       
-      const botMessage: ChatMessage = {
-        role: "bot",
-        text: response.response,
-      };
-      
+      const botMessage: ChatMessage = { role: "bot", text: response.response };
       updateSession(sessionId, [...updatedMessages, botMessage]);
     } catch (err: any) {
       console.error("Estel Sync Error:", err);
-      setError("Estel is currently synchronizing with the ecosystem. 🌿 Please wait a moment or retry your transmission.");
+      setError("Estel is currently synchronizing with the ecosystem. 🌿 Please wait a moment.");
     } finally {
       setIsLoading(false);
     }
@@ -169,12 +171,11 @@ export function Chatbot() {
               <div className="text-center text-muted-foreground pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div className="relative inline-block">
                   <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
-                  <span className="sr-only">Estel Bot</span>
                   <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
                 </div>
                 <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Jefis Intelligence</h2>
                 <p className="max-w-xs mx-auto mt-2 text-sm font-medium leading-relaxed italic">
-                  "I'm Estel, the intelligence core. I navigate the marketplace, manage your productivity suite, and verify ecosystem integrity." 🌿✨
+                  "I'm Estel, the intelligence core. I navigate the marketplace and manage your productivity suite." 🌿✨
                 </p>
               </div>
             )}
@@ -234,7 +235,7 @@ export function Chatbot() {
           </div>
         </ScrollArea>
 
-        <div className="border-t p-4 bg-background/95 backdrop-blur-sm shadow-[0_-5px_15px_rgba(0,0,0,0.02)]">
+        <div className="border-t p-4 bg-background/95 backdrop-blur-sm">
           <form onSubmit={handleSubmit} className="flex gap-2 max-w-3xl mx-auto">
               <Input
                   id="chatbot-input"
@@ -243,7 +244,7 @@ export function Chatbot() {
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask Estel about the marketplace..."
                   autoComplete="off"
-                  className="rounded-full bg-muted/50 border-none focus-visible:ring-1 h-11 px-6 font-medium shadow-inner"
+                  className="rounded-full bg-muted/50 border-none h-11 px-6 font-medium shadow-inner"
                   disabled={isLoading}
               />
               <Button 

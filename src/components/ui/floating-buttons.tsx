@@ -11,12 +11,13 @@ import {
     TooltipProvider, 
     TooltipTrigger 
 } from '@/components/ui/tooltip';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Zap } from 'lucide-react';
 
 /**
- * @fileOverview Optimized Floating Interface Controller.
- * Neural pulse animations are deferred until mount to preserve hydration performance.
+ * @fileOverview High-Performance Floating Interface Controller.
+ * Optimized with atomic selectors and LazyMotion compatible m.div nodes.
+ * Neural pulse animations are staggered via idle callbacks.
  */
 const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
     ssr: false,
@@ -25,11 +26,22 @@ const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(m
 
 export function FloatingButtons() {
     const [mounted, setMounted] = useState(false);
-    const { scrollY, isReelPlaying } = useInteractionStore();
+    const [isIdleReady, setIsIdleReady] = useState(false);
+
+    // Atomic Selectors: Component only updates when these specific properties change
+    const scrollY = useInteractionStore(state => state.scrollY);
+    const isReelPlaying = useInteractionStore(state => state.isReelPlaying);
+    
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);
 
     useEffect(() => {
         setMounted(true);
+        // Stagger activation: Only wake up neural pulses when the main thread is idle
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+            (window as any).requestIdleCallback(() => setIsIdleReady(true), { timeout: 2000 });
+        } else {
+            setTimeout(() => setIsIdleReady(true), 1500);
+        }
     }, []);
 
     if (!mounted) return null;
@@ -37,14 +49,14 @@ export function FloatingButtons() {
     return (
         <TooltipProvider>
             <div className="fixed inset-0 pointer-events-none z-[130]">
-                <AnimatePresence>
-                    {showChatbot && (
-                        <motion.div 
+                <AnimatePresence initial={false}>
+                    {showChatbot && isIdleReady && (
+                        <m.div 
                             initial={{ opacity: 0, scale: 0.5 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.5 }}
-                            layout="position" // Optimized layout property
-                            transition={{ duration: 0.2 }}
+                            layout="position"
+                            transition={{ type: "spring", damping: 20, stiffness: 300 }}
                             className="fixed bottom-24 right-4 pointer-events-auto"
                         >
                             <Tooltip delayDuration={300}>
@@ -60,7 +72,7 @@ export function FloatingButtons() {
                                     Consult Estel AI
                                 </TooltipContent>
                             </Tooltip>
-                        </motion.div>
+                        </m.div>
                     )}
                 </AnimatePresence>
             </div>

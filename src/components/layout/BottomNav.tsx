@@ -7,11 +7,11 @@ import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * Enhanced with prefetch deferral to eliminate Hydraulic Lag.
+ * Optimized with LazyMotion m.div nodes and prefetch deferral.
  */
 
 const navItems = [
@@ -59,14 +59,15 @@ export function BottomNav() {
             <Link 
               href={item.href} 
               key={item.href} 
-              prefetch={false} // Diagnostic: Disable pre-loading to prevent network saturation
+              prefetch={false}
               className="relative flex-1 flex flex-col items-center justify-center min-h-[44px] group"
             >
               {/* Active Tab Indicator Node - Optimized Shared Layout */}
               {isActive && (
-                <motion.div
+                <m.div
                     layoutId="active-nav-indicator"
                     className="absolute inset-0 bg-primary/5 rounded-2xl"
+                    initial={false}
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
                 />
               )}
