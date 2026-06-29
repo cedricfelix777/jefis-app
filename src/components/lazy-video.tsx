@@ -13,8 +13,7 @@ interface LazyVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
 
 /**
  * @fileOverview High-fidelity Lazy Loading Video Component.
- * Uses IntersectionObserver to prevent bandwidth consumption and memory exhaustion.
- * Implements safe play() protocols for mobile compatibility.
+ * Implements GPU Memory Recovery: Completely unmounts the <video> source when out of view.
  */
 export function LazyVideo({ 
   src, 
@@ -34,13 +33,12 @@ export function LazyVideo({
         if (entries[0].isIntersecting) {
           setIsInView(true);
         } else {
-          // Pause when out of view to save battery/RAM
-          if (videoRef.current && !videoRef.current.paused) {
-            videoRef.current.pause();
-          }
+          // Hardware Recovery: Clear source to free memory
+          setIsInView(false);
+          setIsLoaded(false);
         }
       },
-      { threshold: 0.1, rootMargin: '100px' } 
+      { threshold: 0.1, rootMargin: '200px' } 
     );
 
     if (containerRef.current) {
@@ -50,13 +48,11 @@ export function LazyVideo({
     return () => observer.disconnect();
   }, []);
 
-  // Handle safe autoplay when component becomes visible and source is ready
   useEffect(() => {
     if (isInView && autoPlayInView && videoRef.current && isLoaded) {
         const playPromise = videoRef.current.play();
         if (playPromise !== undefined) {
             playPromise.catch((error) => {
-                // Autoplay was prevented
                 console.warn("Autoplay blocked by browser policy:", error);
             });
         }

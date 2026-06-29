@@ -12,6 +12,7 @@ import { m } from 'framer-motion';
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
  * Optimized with LazyMotion m.div nodes and prefetch deferral.
+ * Uses initial={false} to prevent layout-shift calculations during hydration.
  */
 
 const navItems = [
@@ -23,7 +24,7 @@ const navItems = [
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
 
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
@@ -62,7 +63,7 @@ export function BottomNav() {
               prefetch={false}
               className="relative flex-1 flex flex-col items-center justify-center min-h-[44px] group"
             >
-              {/* Active Tab Indicator Node - Optimized Shared Layout */}
+              {/* Active Tab Indicator: Uses initial={false} to bypass Hydraulic Lock */}
               {isActive && (
                 <m.div
                     layoutId="active-nav-indicator"

@@ -109,6 +109,7 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
+                {/* LazyMotion: Defer Framer Motion to secondary chunk to fix Hydraulic Lock */}
                 <LazyMotion features={domMax} strict>
                   <ShortcutProvider>
                     <ComplianceProvider>

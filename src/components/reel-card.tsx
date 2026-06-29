@@ -37,8 +37,8 @@ interface ReelCardProps {
 }
 
 /**
- * @fileOverview Optimized Reel Card Node.
- * Uses native video and lazy buffer initialization to minimize TBT.
+ * @fileOverview High-Fidelity Reel Node with Virtualization.
+ * Completely unmounts the <video> and HLS buffer when not active to recover GPU memory.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -46,7 +46,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isReady, setIsReady] = useState(false);
     
-    const { firestore, database, user } = useFirebase();
+    const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
@@ -60,16 +60,19 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     }, [reel.likedBy, user]);
 
-    // HLS Synchronization Logic - strictly deferred until visible
+    // HLS Virtualization Protocol: Unmount everything when not active
     useEffect(() => {
-        const video = videoRef.current;
-        if (!video || !isActive) {
+        if (!isActive) {
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
             }
+            setIsReady(false);
             return;
         }
+
+        const video = videoRef.current;
+        if (!video) return;
 
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
@@ -144,48 +147,45 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     };
 
-    const handleShare = async () => {
-        const url = `${window.location.origin}/reels?id=${reel.id}`;
-        audioManager.vibrate(20);
-        try {
-            if (navigator.share) {
-                await navigator.share({ title: `Reel by ${reel.username}`, url });
-            } else {
-                await navigator.clipboard.writeText(url);
-                toast({ title: "Link Copied! 🔗" });
-            }
-        } catch (e) { console.warn("Share aborted"); }
-    };
-
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 overflow-hidden" onClick={() => setIsPlaying(!isPlaying)}>
-                {(!isReady || !isActive) && isActive && (
-                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                
+                {/* Hardware Recovery Placeholder: Rendered when not active */}
+                {!isActive && (
+                    <div className="absolute inset-0 z-0 bg-zinc-900 flex items-center justify-center">
+                        {reel.thumbnailUrl && <img src={reel.thumbnailUrl} alt="Preview" className="h-full w-full object-cover opacity-40 blur-lg" />}
+                        <Loader2 className="absolute h-8 w-8 animate-spin text-white/20" />
                     </div>
                 )}
 
                 {isActive && (
-                    <video
-                        ref={videoRef}
-                        loop
-                        muted={isMuted}
-                        playsInline
-                        className="h-full w-full object-cover"
-                        onLoadedData={() => setIsReady(true)}
-                    />
+                    <>
+                        <video
+                            ref={videoRef}
+                            loop
+                            muted={isMuted}
+                            playsInline
+                            className="h-full w-full object-cover relative z-10"
+                            onLoadedData={() => setIsReady(true)}
+                        />
+                        {!isReady && (
+                            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                            </div>
+                        )}
+                    </>
                 )}
 
-                {!isPlaying && isReady && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 bg-black/20">
+                {!isPlaying && isReady && isActive && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 bg-black/20">
                         <div className="h-20 w-20 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10">
                             <Play className="h-10 w-10 fill-current ml-1" />
                         </div>
                     </div>
                 )}
                 
-                <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(2rem+env(safe-area-inset-bottom))]">
+                <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none pb-[calc(2rem+env(safe-area-inset-bottom))]">
                     <div className="flex items-center gap-3 mb-4 pointer-events-auto">
                         <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()}>
                             <Avatar className="h-11 w-11 border-2 border-white shadow-xl">
@@ -204,7 +204,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </p>
                 </div>
 
-                <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-30" onClick={(e) => e.stopPropagation()}>
+                <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50" onClick={(e) => e.stopPropagation()}>
                     <div className="flex flex-col items-center gap-1">
                         <Button 
                             variant="ghost" 
