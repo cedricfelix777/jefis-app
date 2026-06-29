@@ -37,8 +37,8 @@ interface ReelCardProps {
 }
 
 /**
- * @fileOverview High-Fidelity Reel Card Node.
- * Optimized with Lazy Sync: Video buffer only establishes when card is visible.
+ * @fileOverview Optimized Reel Card Node.
+ * Uses native video and lazy buffer initialization to minimize TBT.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -51,11 +51,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
 
-    // 1. High-Frequency Counter Nodes (RTDB)
     const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
-    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
-    const liveShares = useRTDBCounter(reel.id, 'sharesCount', reel.sharesCount || 0);
-
     const [isLiked, setIsLiked] = useState(false);
 
     useEffect(() => {
@@ -64,11 +60,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     }, [reel.likedBy, user]);
 
-    // HLS Synchronization Logic - Lazy Guarded
+    // HLS Synchronization Logic - strictly deferred until visible
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !isActive) {
-            // Clean up HLS if inactive to free up CPU/Memory nodes
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
@@ -162,8 +157,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         } catch (e) { console.warn("Share aborted"); }
     };
 
-    const isPending = reel.status === 'pending';
-
     return (
         <div className="relative h-full w-full bg-black flex flex-col items-center justify-center overflow-hidden">
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 overflow-hidden" onClick={() => setIsPlaying(!isPlaying)}>
@@ -173,32 +166,18 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 )}
 
-                {isPending && isActive && (
-                    <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-md flex flex-col items-center justify-center text-white p-8 text-center gap-6 animate-in fade-in">
-                        <div className="h-20 w-20 rounded-[2rem] bg-primary/10 border-2 border-dashed border-primary/40 flex items-center justify-center shadow-2xl">
-                             <CloudRain className="h-10 w-10 text-primary animate-bounce" />
-                        </div>
-                        <div className="space-y-2">
-                             <h4 className="text-xl font-black italic uppercase tracking-tighter">Syncing Signal</h4>
-                             <p className="text-xs text-white/40 font-medium leading-relaxed italic">
-                                "High-fidelity buffer node processing."
-                             </p>
-                        </div>
-                    </div>
-                )}
-
                 {isActive && (
                     <video
                         ref={videoRef}
                         loop
                         muted={isMuted}
                         playsInline
-                        className="h-full w-full object-cover jefis-camera-preview"
+                        className="h-full w-full object-cover"
                         onLoadedData={() => setIsReady(true)}
                     />
                 )}
 
-                {!isPlaying && isReady && !isPending && (
+                {!isPlaying && isReady && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 bg-black/20">
                         <div className="h-20 w-20 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10">
                             <Play className="h-10 w-10 fill-current ml-1" />
@@ -215,16 +194,12 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             </Avatar>
                         </Link>
                         <div className="flex flex-col pointer-events-auto">
-                            <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()} className="text-white font-black italic uppercase tracking-tighter drop-shadow-lg">
+                            <Link href={`/profile/${reel.userId}`} onClick={(e) => e.stopPropagation()} className="text-white font-black italic uppercase tracking-tighter">
                                 {reel.username}
                             </Link>
-                            <div className="flex items-center gap-1 bg-primary/20 backdrop-blur-sm px-2 py-0.5 rounded-full border border-primary/40 w-fit mt-1">
-                                <Zap className="h-2 w-2 text-primary animate-pulse" />
-                                <span className="text-[7px] font-black text-white uppercase tracking-widest">Verified Signal</span>
-                            </div>
                         </div>
                     </div>
-                    <p className="text-white text-sm font-medium drop-shadow-lg line-clamp-3 pr-20 leading-relaxed italic">
+                    <p className="text-white text-sm font-medium line-clamp-3 pr-20 leading-relaxed italic">
                         "{reel.caption || 'Broadcast moment'}"
                     </p>
                 </div>
@@ -234,36 +209,24 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md transition-all active:scale-90", isLiked && "text-red-500 bg-red-500/10")}
+                            className={cn("h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md", isLiked && "text-red-500 bg-red-500/10")}
                             onClick={handleToggleLike}
                         >
                             <Heart className={cn("h-6 w-6", isLiked && "fill-current")} />
                         </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveLikes}</span>
+                        <span className="text-[10px] font-black text-white">{liveLikes}</span>
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md transition-all active:scale-90" 
+                            className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md" 
                             onClick={() => setIsCommentsOpen(true)}
                         >
                             <MessageCircle className="h-6 w-6" />
                         </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveComments}</span>
-                    </div>
-
-                    <div className="flex flex-col items-center gap-1">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-12 w-12 rounded-full bg-black/20 text-white border border-white/10 backdrop-blur-md transition-all active:scale-90" 
-                            onClick={handleShare}
-                        >
-                            <Share2 className="h-6 w-6" />
-                        </Button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveShares}</span>
+                        <span className="text-[10px] font-black text-white">{reel.commentsCount || 0}</span>
                     </div>
 
                     <Button 

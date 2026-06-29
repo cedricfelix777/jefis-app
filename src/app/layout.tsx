@@ -59,19 +59,6 @@ export const metadata: Metadata = {
       { url: '/apple-touch-icon.png', sizes: '180x180' }
     ],
     shortcut: ['/favicon.ico']
-  },
-  openGraph: {
-    type: 'website',
-    url: 'https://jefis.app',
-    title: 'JEFIS - Digital Lifestyle Ecosystem',
-    description: 'Commerce, social, gaming, and lifestyle tools for the GLOBAL DIGITAL COMMUNITY',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'JEFIS App Preview' }]
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'JEFIS - Digital Lifestyle Ecosystem',
-    description: 'All-in-one platform for the GLOBAL DIGITAL COMMUNITY',
-    images: ['/og-image.png']
   }
 };
 
@@ -104,7 +91,6 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="theme-color" content="#9C27B0" />
       </head>
       <body
         className={cn(

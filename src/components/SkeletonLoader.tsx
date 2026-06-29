@@ -11,7 +11,7 @@ interface SkeletonLoaderProps {
 
 /**
  * @fileOverview High-Fidelity Ecosystem Skeleton Loader.
- * Hardened to match exact component dimensions to eliminate Layout Shift (CLS).
+ * Matches the finalized ProductCard and SocialPostCard dimensions to eliminate Layout Shift (CLS).
  */
 export function SkeletonLoader({ count = 3, className, variant = 'card' }: SkeletonLoaderProps) {
   return (
@@ -25,7 +25,7 @@ export function SkeletonLoader({ count = 3, className, variant = 'card' }: Skele
             {variant === 'reel' ? (
                 <div className="aspect-[9/16] w-full rounded-[3rem] bg-muted/20 animate-pulse border-2 border-muted/10" />
             ) : variant === 'card' ? (
-                <div className="bg-card rounded-[2.5rem] border-2 border-muted/10 overflow-hidden shadow-sm">
+                <div className="bg-card rounded-[2.5rem] border-2 border-muted/10 overflow-hidden shadow-sm h-full">
                     {/* Fixed aspect square to match ProductCard */}
                     <div className="aspect-square bg-muted/20 animate-pulse" />
                     <div className="p-6 space-y-5">
@@ -43,7 +43,6 @@ export function SkeletonLoader({ count = 3, className, variant = 'card' }: Skele
                                 <div className="h-8 w-8 rounded-full bg-muted/20 animate-pulse" />
                                 <div className="h-3 w-20 rounded-full bg-muted/10 animate-pulse" />
                             </div>
-                            <div className="h-3 w-16 rounded-full bg-muted/10 animate-pulse" />
                         </div>
                     </div>
                 </div>

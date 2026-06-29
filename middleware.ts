@@ -9,8 +9,8 @@ import type { NextRequest } from 'next/request';
 
 // Simple in-memory rate limiter simulation for the prototype
 const rateLimitMap = new Map<string, { count: number; lastReset: number }>();
-const RATE_LIMIT_THRESHOLD = 25; // Max requests
-const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
+const RATE_LIMIT_THRESHOLD = 25; 
+const RATE_LIMIT_WINDOW = 60 * 1000;
 
 export function middleware(request: NextRequest) {
   const ip = request.ip || 'unknown';
@@ -31,7 +31,7 @@ export function middleware(request: NextRequest) {
     rateLimitMap.set(ip, rateData);
 
     if (rateData.count > RATE_LIMIT_THRESHOLD) {
-      return new NextResponse('Too many requests. Please try again in a minute.', { status: 429 });
+      return new NextResponse('Too many requests. Please try again in a moment.', { status: 429 });
     }
   }
 
@@ -53,5 +53,17 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/publish/:path*', '/messages/:path*', '/profile/:path*', '/lifestyle/:path*', '/onboarding', '/login', '/signup', '/admin/:path*'],
+  // Skip all internal paths (_next), static assets, and system files
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     * - images (public images)
+     * - api (api routes)
+     * - any file with an extension (.*\\..*)
+     */
+    '/((?!_next/static|_next/image|favicon.ico|images|api|.*\\..*).*)',
+  ],
 };

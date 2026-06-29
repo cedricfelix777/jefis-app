@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { useInteractionStore } from '@/lib/store';
 
 /**
- * @fileOverview High-Performance Background listener for global ecosystem interactions.
- * Optimized with requestAnimationFrame (rAF) to eliminate Main Thread blockage.
+ * @fileOverview Throttled background listener for global ecosystem interactions.
+ * Optimized with requestAnimationFrame (rAF) to eliminate Main Thread blockage (INP).
  */
 export function InteractionListener() {
     const setScrollY = useInteractionStore(state => state.setScrollY);
