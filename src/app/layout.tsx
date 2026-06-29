@@ -13,9 +13,9 @@ import { SubCategoryNav } from '@/components/sub-category-nav';
 import { CallProvider } from '@/components/call-provider';
 import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
-import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
+import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 
 const ptSans = PT_Sans({
@@ -125,18 +125,20 @@ export default function RootLayout({
               <GlobalErrorBoundary>
                 <ShortcutProvider>
                   <ComplianceProvider>
-                    <DeferredBackgroundServices />
-                    <div className="relative flex min-h-screen flex-col overflow-hidden">
-                      <TopBar />
-                      <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
-                        <CategoryNav />
-                        <SubCategoryNav />
-                      </div>
-                      <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
-                        {children}
-                      </main>
-                      <BottomNav />
-                    </div>
+                    <HydratedStateGuard>
+                        <DeferredBackgroundServices />
+                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                          <TopBar />
+                          <div className="fixed top-16 z-30 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
+                            <CategoryNav />
+                            <SubCategoryNav />
+                          </div>
+                          <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
+                            {children}
+                          </main>
+                          <BottomNav />
+                        </div>
+                    </HydratedStateGuard>
                     <Toaster />
                     <HotToaster position="top-center" reverseOrder={false} />
                   </ComplianceProvider>
