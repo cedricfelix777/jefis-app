@@ -12,7 +12,8 @@ import {
     MessageSquare,
     PlusCircle,
     Globe,
-    UserPlus
+    UserPlus,
+    Radio
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
@@ -33,7 +34,7 @@ const POSTS_PER_PAGE = 20;
 
 export default function SocializePage() {
     const router = useRouter();
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     
     const [posts, setPosts] = useState<any[]>([]);
     const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
@@ -128,13 +129,35 @@ export default function SocializePage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl">
                     <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-2">Interaction Hub</DropdownMenuLabel>
-                    <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/chatrooms')}>
-                        <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600"><MessageSquare className="h-5 w-5"/></div>
-                        <div><p className="font-black text-sm">Chatrooms</p><p className="text-[10px] opacity-60">Join discussions</p></div>
+                    
+                    <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/talkrooms')}>
+                        <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner">
+                            <Radio className="h-5 w-5"/>
+                        </div>
+                        <div>
+                            <p className="font-black text-sm">Live Talk</p>
+                            <p className="text-[10px] opacity-60">Join audio rooms</p>
+                        </div>
                     </DropdownMenuItem>
+
+                    <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/chatrooms')}>
+                        <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner">
+                            <MessageSquare className="h-5 w-5"/>
+                        </div>
+                        <div>
+                            <p className="font-black text-sm">Chatrooms</p>
+                            <p className="text-[10px] opacity-60">Join discussions</p>
+                        </div>
+                    </DropdownMenuItem>
+
                     <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/chatrooms?action=create')}>
-                        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary"><PlusCircle className="h-5 w-5"/></div>
-                        <div><p className="font-black text-sm">Start Topic</p><p className="text-[10px] opacity-60">Establish a group</p></div>
+                        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                            <PlusCircle className="h-5 w-5"/>
+                        </div>
+                        <div>
+                            <p className="font-black text-sm">Start Topic</p>
+                            <p className="text-[10px] opacity-60">Establish a group</p>
+                        </div>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
