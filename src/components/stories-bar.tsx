@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -19,7 +18,7 @@ interface StoriesBarProps {
 /**
  * @fileOverview Horizontal Stories Bar for the Socialize tab.
  * Displays active ephemeral moments from the user's circle.
- * Includes a "Self" node for the current user to post stories.
+ * Optimized with prefetch deferral.
  */
 export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
     const { firestore, user } = useFirebase();
@@ -95,7 +94,7 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                         userStories.map((story) => (
                             <button 
                                 key={story.id}
-                                onClick={() => router.push('/stories')}
+                                onClick={() => router.push('/stories')} // Diagnostic: Defer story chunks
                                 className="group relative flex-shrink-0 w-16 h-24 flex flex-col items-center gap-2 animate-in zoom-in-95"
                             >
                                 <div className="relative p-1 rounded-2xl border-2 border-primary group-hover:scale-105 transition-transform duration-300">

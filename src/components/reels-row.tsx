@@ -3,7 +3,7 @@
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { Card, CardHeader } from "./ui/card";
-import Link from "next/link";
+import { Link } from '@/navigation';
 import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 import { PlayCircle, Video, Users, Loader2 } from "lucide-react";
 import { useMemo } from "react";
@@ -12,8 +12,7 @@ import { LazyVideo } from "./lazy-video";
 
 /**
  * @fileOverview Dynamic Reels Row.
- * Fetches immersive 9:16 vertical cards from Firestore.
- * Uses LazyVideo to prevent memory crashes on mobile.
+ * Optimized with prefetch deferral to prevent heavy video engine pre-initialization.
  */
 export function ReelsRow({ type }: { type: 'business' | 'social' }) {
     const { firestore } = useFirebase();
@@ -52,13 +51,13 @@ export function ReelsRow({ type }: { type: 'business' | 'social' }) {
                     {icon}
                     {title}
                 </h2>
-                <Link href="/reels" className="text-[10px] font-black uppercase tracking-[0.2em] text-primary hover:underline">Watch All</Link>
+                <Link href="/reels" prefetch={false} className="text-[10px] font-black uppercase tracking-[0.2em] text-primary hover:underline">Watch All</Link>
             </div>
             
             <ScrollArea className="w-full whitespace-nowrap">
                 <div className="flex gap-5 pb-6 px-1">
                     {dbReels.map(reel => (
-                        <Link href="/reels" key={reel.id} className="w-[180px] flex-shrink-0 group">
+                        <Link href="/reels" key={reel.id} prefetch={false} className="w-[180px] flex-shrink-0 group">
                             <Card className="overflow-hidden border-2 border-transparent group-hover:border-primary/20 transition-all rounded-[1.8rem] shadow-md hover:shadow-xl bg-black">
                                 <CardHeader className="p-0 relative aspect-[9/16] w-full">
                                     <LazyVideo

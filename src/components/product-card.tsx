@@ -26,7 +26,7 @@ import { resolveSafeImageUrl } from "@/lib/placeholder-images";
 
 /**
  * @fileOverview Optimized Product Card.
- * Uses native CSS animations and memoization to prevent main thread hydration lag.
+ * Uses native CSS animations and prefetch deferral to minimize network saturation.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -63,7 +63,11 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   return (
     <div className="h-full animate-in fade-in duration-500 fill-mode-both">
         <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 border-2 relative bg-card active:scale-[0.98]">
-            <Link href={`/phones/${product.id}`} className="flex-1 flex flex-col">
+            <Link 
+              href={`/phones/${product.id}`} 
+              prefetch={false} // Defer loading detail chunks until member interacts
+              className="flex-1 flex flex-col"
+            >
                 <CardHeader className="p-0 relative">
                     <div className="relative aspect-square w-full bg-muted">
                         <Image 

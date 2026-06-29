@@ -34,7 +34,7 @@ import {
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Optimized with useMemo for high-performance routing configuration.
+ * Optimized with useMemo for high-performance routing configuration and prefetch deferral.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -140,7 +140,7 @@ export function TopBar() {
         ) : (
             <>
                 <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
-                   <Link href="/" className="flex items-center gap-2 shrink-0 group">
+                   <Link href="/" prefetch={false} className="flex items-center gap-2 shrink-0 group">
                       <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
                         <Image 
                           src="/logo.png" 
@@ -171,7 +171,7 @@ export function TopBar() {
                 <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
                   <nav className="flex items-center gap-1 md:gap-2">
                     <Button variant="ghost" size="icon" className={cn("rounded-full hidden sm:inline-flex", isReels ? "text-white/60 hover:text-white" : "text-primary/60 hover:text-primary")} asChild title="Security Protocol">
-                        <Link href="/security">
+                        <Link href="/security" prefetch={false}>
                             <ShieldCheck className="h-5 w-5" />
                         </Link>
                     </Button>
@@ -222,7 +222,7 @@ export function TopBar() {
                         config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
                     )}>
                         <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} asChild title="Publish Node">
-                            <Link href="/publish">
+                            <Link href="/publish" prefetch={false}>
                                 <CirclePlus className="h-6 w-6" />
                             </Link>
                         </Button>

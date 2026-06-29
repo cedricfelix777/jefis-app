@@ -11,7 +11,7 @@ import { motion } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation Controller.
- * Enhanced with layoutId shared transitions for sub-50ms tab indication.
+ * Enhanced with prefetch deferral to eliminate Hydraulic Lag.
  */
 
 const navItems = [
@@ -56,7 +56,12 @@ export function BottomNav() {
           const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
           
           return (
-            <Link href={item.href} key={item.href} className="relative flex-1 flex flex-col items-center justify-center min-h-[44px] group">
+            <Link 
+              href={item.href} 
+              key={item.href} 
+              prefetch={false} // Diagnostic: Disable pre-loading to prevent network saturation
+              className="relative flex-1 flex flex-col items-center justify-center min-h-[44px] group"
+            >
               {/* Active Tab Indicator Node - Optimized Shared Layout */}
               {isActive && (
                 <motion.div

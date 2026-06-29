@@ -1,7 +1,7 @@
 'use client';
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from '@/navigation';
 import {
   Card,
   CardContent,
@@ -20,11 +20,15 @@ interface EventCardProps {
 
 /**
  * @fileOverview Refined Event Card.
- * Now links to the unified Detail Page node.
+ * Now links to the unified Detail Page node with prefetch deferral.
  */
 export function EventCard({ event }: EventCardProps) {
   return (
-    <Link href={`/phones/${event.id}`} className="group">
+    <Link 
+      href={`/phones/${event.id}`} 
+      prefetch={false} // Diagnostic: defer event detail nodes
+      className="group"
+    >
       <Card className="h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1">
         <CardHeader className="p-0">
           <div className="relative h-40 w-full">
