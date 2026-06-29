@@ -17,7 +17,7 @@ export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    // Neural Pulse: Client-side hydration established after initial paint.
+    // Neural Pulse: Hydration established only after initial server paint is interactive.
     const timer = requestAnimationFrame(() => {
         setIsHydrated(true);
     });
@@ -27,7 +27,7 @@ export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
   if (!isHydrated) {
     /**
      * Stable Geometric Structural Placeholder.
-     * Matches the layout height and width with zero opacity to anchor the layout.
+     * Matches layout dimensions with zero opacity to anchor the DOM tree.
      */
     return (
       <div 

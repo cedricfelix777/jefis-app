@@ -4,19 +4,19 @@ import Image, { ImageProps } from 'next/image';
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-interface SafeImageProps extends Omit<ImageProps, 'alt'> {
-  alt?: string;
-}
-
 /**
- * @fileOverview Universal Safe Image Node for Jefis.
+ * @fileOverview Universal Safe Image Node.
  * Optimized with asynchronous decoding to prevent Main Thread blocking.
- * Features strict memory retention management via quality and format parameters.
  */
 
-const DEFAULT_BLUR_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
+const DEFAULT_BLUR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
 
-export const SafeImage: React.FC<SafeImageProps> = ({ alt = 'Ecosystem Node', className, priority = false, ...props }) => {
+export const SafeImage: React.FC<Omit<ImageProps, 'alt'> & { alt?: string }> = ({ 
+    alt = 'Ecosystem Node', 
+    className, 
+    priority = false, 
+    ...props 
+}) => {
   const [isLoading, setIsLoading] = useState(true);
 
   return (
@@ -24,9 +24,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({ alt = 'Ecosystem Node', cl
       <Image
         alt={alt}
         placeholder="blur"
-        blurDataURL={DEFAULT_BLUR_URL}
-        decoding="async" // CRITICAL: Offloads image decoding from the main thread
-        priority={priority} // Optimization: Use for above-the-fold content
+        blurDataURL={DEFAULT_BLUR}
+        decoding="async" // Offloads decoding from Main Thread
+        priority={priority}
         onLoad={() => setIsLoading(false)}
         className={cn(
           "transition-all duration-700 ease-out",
@@ -36,7 +36,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({ alt = 'Ecosystem Node', cl
         {...props}
       />
       {isLoading && (
-        <div className="absolute inset-0 bg-muted/20 animate-pulse pointer-events-none" />
+        <div className="absolute inset-0 bg-muted/10 animate-pulse pointer-events-none" />
       )}
     </div>
   );
