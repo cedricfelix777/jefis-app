@@ -8,7 +8,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { X, ChevronRight, Sparkles, Zap, ShieldCheck } from 'lucide-react';
 
 /**
@@ -169,7 +169,7 @@ export function FeatureTour() {
 
             {/* Tooltip Content */}
             <AnimatePresence mode="wait">
-                <motion.div
+                <m.div
                     key={currentStepIdx}
                     initial={{ opacity: 0, y: currentStep.position === 'top' ? 10 : -10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -221,7 +221,7 @@ export function FeatureTour() {
                             currentStep.position === 'top' ? "bottom-[-10px] border-t-[10px] border-t-card" : "top-[-10px] border-b-[10px] border-b-primary/5"
                         )}
                     />
-                </motion.div>
+                </m.div>
             </AnimatePresence>
 
             <div className="fixed bottom-24 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/40 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 opacity-60">

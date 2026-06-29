@@ -32,7 +32,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Live Audio Room.
@@ -269,7 +269,7 @@ export function LiveTalkRoom({ roomId }: { roomId: string }) {
                     <div className="h-20 relative">
                         <AnimatePresence>
                             {reactions.map((r, i) => (
-                                <motion.div
+                                <m.div
                                     key={i}
                                     initial={{ y: 20, opacity: 0, scale: 0.5 }}
                                     animate={{ y: -100, opacity: 1, scale: 1.5 }}
@@ -278,7 +278,7 @@ export function LiveTalkRoom({ roomId }: { roomId: string }) {
                                     style={{ marginLeft: `${Math.random() * 100 - 50}px` }}
                                 >
                                     {r.emoji}
-                                </motion.div>
+                                </m.div>
                             ))}
                         </AnimatePresence>
                     </div>

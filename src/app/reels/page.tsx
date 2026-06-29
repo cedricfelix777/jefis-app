@@ -7,7 +7,7 @@ import { Loader2, Video, Zap, Plus, ChevronDown, Sparkles, Radio, MessageSquare,
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 
 const REELS_PER_PAGE = 10;
 
@@ -115,7 +115,6 @@ export default function ReelsPage() {
                         const id = entry.target.getAttribute('data-reel-id');
                         if (id && id !== activeReelId) {
                           setActiveReelId(id);
-                          // Clear memory of non-active reels if needed (Advanced Node logic)
                         }
                     }
                 });
@@ -133,7 +132,7 @@ export default function ReelsPage() {
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col overflow-hidden">
-            <motion.div 
+            <m.div 
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="absolute top-20 right-4 z-40"
@@ -141,7 +140,7 @@ export default function ReelsPage() {
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md border border-white/10 shadow-2xl" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
                 </Button>
-            </motion.div>
+            </m.div>
 
             <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full bg-black">
                 {isLoading && reels.length === 0 ? (
@@ -177,7 +176,7 @@ export default function ReelsPage() {
                     </>
                 ) : (
                     <div className="h-full w-full flex items-center justify-center p-6 text-center text-white bg-zinc-950">
-                        <motion.div 
+                        <m.div 
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             className="max-w-sm w-full space-y-12"
@@ -213,7 +212,7 @@ export default function ReelsPage() {
                             >
                                 <Plus className="mr-2 h-7 w-7" /> Publish First Reel
                             </Button>
-                        </motion.div>
+                        </m.div>
                     </div>
                 )}
             </div>

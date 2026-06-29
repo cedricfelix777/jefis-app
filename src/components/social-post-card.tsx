@@ -33,7 +33,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 
@@ -232,7 +232,7 @@ export function SocialPostCard({ post }: { post: any }) {
                         </div>
                         
                         <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10 transition-colors", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
-                            <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
+                            <Bookmark className="h-5 w-5", isSaved && "fill-current")} />
                         </Button>
                     </CardFooter>
                 </Card>

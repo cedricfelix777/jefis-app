@@ -36,7 +36,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import Image from 'next/image';
 
 /**
@@ -216,7 +216,7 @@ export function PersonalisationFlow() {
 
         <AnimatePresence mode="wait">
           {currentStep === 1 && (
-            <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <m.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <StepCard title="Identity Setup" description="Configure your public persona in the ecosystem.">
                 <ScrollArea className="h-[40vh] pr-4">
                     <div className="space-y-8 py-4">
@@ -287,11 +287,11 @@ export function PersonalisationFlow() {
                   <Button disabled={!displayName || !city} onClick={() => setCurrentStep(2)} className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-tighter shadow-lg">Confirm Node</Button>
                 </div>
               </StepCard>
-            </motion.div>
+            </m.div>
           )}
 
           {currentStep === 2 && (
-            <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <m.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <StepCard title="Personalize Experience" description="Select 1-4 interests to prioritize your feed content.">
                 <div className="grid grid-cols-2 gap-3 py-6">
                   {INTERESTS.map(interest => (
@@ -306,11 +306,11 @@ export function PersonalisationFlow() {
                   <Button disabled={selectedInterests.length === 0} onClick={() => setCurrentStep(3)} className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-tighter shadow-lg">Sync Interests</Button>
                 </div>
               </StepCard>
-            </motion.div>
+            </m.div>
           )}
 
           {currentStep === 3 && (
-            <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <m.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <StepCard title="Alert Bandwidth" description="Choose how Jefis broadcasts alerts to your node.">
                 <div className="space-y-6 py-6">
                     <div className="grid gap-4">
@@ -330,11 +330,11 @@ export function PersonalisationFlow() {
                   <Button onClick={() => setCurrentStep(4)} className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-tighter shadow-lg">Set Bandwidth</Button>
                 </div>
               </StepCard>
-            </motion.div>
+            </m.div>
           )}
 
           {currentStep === 4 && (
-            <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <m.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <StepCard title="Ecosystem Role" description="Select your primary objective to optimize your dashboard.">
                 <div className="grid gap-4 py-8">
                   <RoleOption active={accountType === 'buyer'} onClick={() => setAccountType('buyer')} icon="🛍️" title="Buyer" desc="Finding deals and services." />
@@ -348,7 +348,7 @@ export function PersonalisationFlow() {
                   </Button>
                 </div>
               </StepCard>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>

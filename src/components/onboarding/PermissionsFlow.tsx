@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Bell, Camera, MapPin, CheckCircle2, Loader2, ShieldCheck, ArrowRight, X, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_KEY;
 
@@ -128,7 +128,7 @@ export function PermissionsFlow() {
 
         <AnimatePresence mode="wait">
           {step === 1 && (
-            <motion.div
+            <m.div
               key="notifications"
               initial={{ x: 100, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -142,11 +142,11 @@ export function PermissionsFlow() {
                 onAllow={requestNotifications}
                 onSkip={handleNext}
               />
-            </motion.div>
+            </m.div>
           )}
 
           {step === 2 && (
-            <motion.div
+            <m.div
               key="camera"
               initial={{ x: 100, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -160,11 +160,11 @@ export function PermissionsFlow() {
                 onAllow={requestCamera}
                 onSkip={handleNext}
               />
-            </motion.div>
+            </m.div>
           )}
 
           {step === 3 && (
-            <motion.div
+            <m.div
               key="location"
               initial={{ x: 100, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -178,7 +178,7 @@ export function PermissionsFlow() {
                 onAllow={requestLocation}
                 onSkip={executeFinalSync}
               />
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 

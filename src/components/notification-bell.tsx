@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 import { collection, query, where } from 'firebase/firestore';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 
 /**
@@ -44,7 +44,7 @@ export function NotificationBell() {
                 )} />
                 <AnimatePresence>
                     {unreadCount > 0 && (
-                        <motion.span 
+                        <m.span 
                             initial={{ scale: 0, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0, opacity: 0 }}
@@ -52,7 +52,7 @@ export function NotificationBell() {
                             className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-primary border-2 border-background flex items-center justify-center text-[8px] font-black text-white shadow-lg z-10"
                         >
                             {unreadCount > 9 ? '9+' : unreadCount}
-                        </motion.span>
+                        </m.span>
                     )}
                 </AnimatePresence>
                 <span className="sr-only">Ecosystem Activity Center</span>
