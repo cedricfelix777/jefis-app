@@ -8,8 +8,6 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { TopBar } from '@/components/layout/TopBar';
 import { FirebaseClientProvider, logFirebaseInfo } from '@/firebase';
 import { BottomNav } from '@/components/layout/BottomNav';
-import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
-import { SwipeWrapper } from '@/components/swipe-wrapper';
 import { CategoryNav } from '@/components/category-nav';
 import { SubCategoryNav } from '@/components/sub-category-nav';
 import { CallProvider } from '@/components/call-provider';
@@ -17,7 +15,6 @@ import { ShortcutProvider } from '@/components/shortcut-provider';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { LoginAlert } from '@/components/login-alert';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
-import { InteractionListener } from '@/components/interaction-listener';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 
@@ -128,10 +125,6 @@ export default function RootLayout({
               <GlobalErrorBoundary>
                 <ShortcutProvider>
                   <ComplianceProvider>
-                    <ServiceWorkerRegistrar />
-                    <CallProvider />
-                    <LoginAlert />
-                    <InteractionListener />
                     <DeferredBackgroundServices />
                     <div className="relative flex min-h-screen flex-col overflow-hidden">
                       <TopBar />
@@ -140,9 +133,7 @@ export default function RootLayout({
                         <SubCategoryNav />
                       </div>
                       <main className="flex-1 pb-24 pt-40 h-full overflow-y-auto overflow-x-hidden">
-                        <SwipeWrapper>
-                          {children}
-                        </SwipeWrapper>
+                        {children}
                       </main>
                       <BottomNav />
                     </div>
