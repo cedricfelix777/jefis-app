@@ -20,6 +20,7 @@ export default function DeferredBackgroundServices() {
             if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
                 (window as any).requestIdleCallback(() => setShouldLoad(true), { timeout: 3000 });
             } else {
+                // Fallback for browsers without requestIdleCallback
                 setTimeout(() => setShouldLoad(true), 1500);
             }
         };

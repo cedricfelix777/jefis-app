@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Hls from 'hls.js';
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Volume2, VolumeX, Play, Loader2, Share2 } from "lucide-react";
+import { Heart, MessageCircle, Loader2 } from "lucide-react";
 import { Link } from "@/navigation";
 import { useFirebase } from "@/firebase";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ interface ReelCardProps {
 /**
  * @fileOverview Memory-Efficient Reel Card.
  * Implements GPU Recovery: Unmounts HLS stream and <video> node when inactive.
+ * Uses strict conditional rendering to recover mobile hardware memory.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -31,9 +32,14 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<Hls | null>(null);
 
+    // 1. Hardware Recovery: Only initialize media if active
     useEffect(() => {
         if (!isActive) {
-            if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+            // Instant memory recovery for mobile nodes
+            if (hlsRef.current) { 
+                hlsRef.current.destroy(); 
+                hlsRef.current = null; 
+            }
             setIsReady(false);
             return;
         }
@@ -48,7 +54,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = src;
             } else if (Hls.isSupported()) {
-                const hls = new Hls({ capLevelToPlayerSize: true });
+                const hls = new Hls({ capLevelToPlayerSize: true, autoStartLoad: true });
                 hls.loadSource(src);
                 hls.attachMedia(video);
                 hlsRef.current = hls;
@@ -57,19 +63,29 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             video.src = src;
         }
 
-        return () => { if (hlsRef.current) hlsRef.current.destroy(); };
+        return () => { 
+            if (hlsRef.current) {
+                hlsRef.current.destroy();
+                hlsRef.current = null;
+            }
+        };
     }, [isActive, reel.hlsUrl, reel.videoUrl]);
 
+    // 2. Playback Control
     useEffect(() => {
         if (videoRef.current) {
-            if (isActive && isPlaying) videoRef.current.play().catch(() => setIsPlaying(false));
-            else videoRef.current.pause();
+            if (isActive && isPlaying) {
+                videoRef.current.play().catch(() => setIsPlaying(false));
+            } else {
+                videoRef.current.pause();
+            }
         }
     }, [isActive, isPlaying]);
 
     return (
         <div className="relative h-full w-full bg-black flex items-center justify-center overflow-hidden">
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950" onClick={() => setIsPlaying(!isPlaying)}>
+                {/* 3. Render Proxy: Skeleton if inactive, Video if active */}
                 {!isActive ? (
                     <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
                         {reel.thumbnailUrl && <img src={reel.thumbnailUrl} alt="Cover" className="h-full w-full object-cover opacity-30 blur-lg" />}
@@ -77,20 +93,31 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 ) : (
                     <>
-                        <video ref={videoRef} loop muted={isMuted} playsInline className="h-full w-full object-cover z-10" onLoadedData={() => setIsReady(true)} />
-                        {!isReady && <div className="absolute inset-0 z-20 flex items-center justify-center bg-black"><Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" /></div>}
+                        <video 
+                            ref={videoRef} 
+                            loop 
+                            muted={isMuted} 
+                            playsInline 
+                            className="h-full w-full object-cover z-10" 
+                            onLoadedData={() => setIsReady(true)} 
+                        />
+                        {!isReady && (
+                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                            </div>
+                        )}
                     </>
                 )}
 
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-24 bg-gradient-to-t from-black via-black/80 to-transparent pb-safe">
                     <div className="flex items-center gap-3 mb-4">
-                        <Link href={`/profile/${reel.userId}`}>
+                        <Link href={`/profile/${reel.userId}`} prefetch={false}>
                             <Avatar className="h-10 w-10 border-2 border-white shadow-xl">
                                 <AvatarImage src={reel.userPhoto} />
                                 <AvatarFallback className="bg-primary text-white font-black italic">{reel.username?.[0]}</AvatarFallback>
                             </Avatar>
                         </Link>
-                        <Link href={`/profile/${reel.userId}`} className="text-white font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">{reel.username}</Link>
+                        <Link href={`/profile/${reel.userId}`} prefetch={false} className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">{reel.username}</Link>
                     </div>
                     <p className="text-white text-sm font-medium line-clamp-3 italic opacity-90 pr-12">"{reel.caption}"</p>
                 </div>

@@ -34,7 +34,7 @@ import {
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Optimized with useMemo for high-performance routing configuration and prefetch deferral.
+ * Optimized with prefetch deferral to minimize background network saturation.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -87,7 +87,6 @@ export function TopBar() {
 
   const isReels = pathname === '/reels';
   
-  // High-performance route coordinate extraction
   const { config, pageTitle, isBackArrowMode, isDynamicGaming } = useMemo(() => {
     const segments = pathname.split('/');
     const baseRoute = '/' + segments[1];

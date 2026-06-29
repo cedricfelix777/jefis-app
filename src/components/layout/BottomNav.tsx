@@ -11,7 +11,7 @@ import { m } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with LazyMotion m.div nodes and atomic selectors.
+ * Optimized with LazyMotion m.div nodes and prefetch deferral.
  */
 
 const navItems = [
@@ -48,9 +48,19 @@ export function BottomNav() {
           const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
           
           return (
-            <Link href={item.href} key={item.href} prefetch={false} className="relative flex-1 flex flex-col items-center justify-center group">
+            <Link 
+              href={item.href} 
+              key={item.href} 
+              prefetch={false} // CRITICAL: Defer pre-loading of heavy feature fragments to reduce TBT
+              className="relative flex-1 flex flex-col items-center justify-center group"
+            >
               {isActive && (
-                <m.div layoutId="active-nav" className="absolute inset-0 bg-primary/5 rounded-2xl" initial={false} transition={{ type: "spring", stiffness: 350, damping: 30 }} />
+                <m.div 
+                  layoutId="active-nav" 
+                  initial={false}
+                  className="absolute inset-0 bg-primary/5 rounded-2xl" 
+                  transition={{ type: "spring", stiffness: 350, damping: 30 }} 
+                />
               )}
               <div className={cn('flex flex-col items-center gap-0.5 relative z-10 transition-colors', isActive ? 'text-primary' : 'text-muted-foreground')}>
                 <item.icon className={cn("transition-transform", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />

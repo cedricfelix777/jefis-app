@@ -14,10 +14,9 @@ import { EventCard } from "@/components/event-card";
 /**
  * @fileOverview Refined Marketplace Hub (Island Architecture).
  * Transformed into an RSC to eliminate heavy client-side monoblock hydration.
- * Optimized for high-fidelity paint speed.
+ * Prefetching is deferred for all navigation nodes.
  */
 
-// Client Islands: Strictly deferred to eliminate TBT
 const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
     loading: () => <div className="h-24 w-full bg-muted/5 rounded-[2.5rem] animate-pulse" />
 });
@@ -55,7 +54,7 @@ export default function MarketHub() {
             </h2>
           </div>
           
-          <Suspense fallback={<SkeletonLoader count={6} variant="card" />}>
+          <Suspense fallback={<SkeletonLoader count={6} variant="card" className="p-0" />}>
               <MarketplaceFeed />
           </Suspense>
       </section>
@@ -90,7 +89,7 @@ export default function MarketHub() {
                 <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Trading Protocol</h3>
                 <p className="text-white/60 font-medium italic">Every listing in our ecosystem undergoes an automated audit. Beware and report fake listings or prices.</p>
                 <Button className="rounded-full h-12 px-8 font-black uppercase italic tracking-widest" variant="secondary" asChild>
-                    <Link href="/security">Security Node</Link>
+                    <Link href="/security" prefetch={false}>Security Node</Link>
                 </Button>
             </div>
         </Card>

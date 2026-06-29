@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TopBar } from '@/components/layout/TopBar';
-import { FirebaseClientProvider, logFirebaseInfo } from '@/firebase';
+import { FirebaseClientProvider } from '@/firebase';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
