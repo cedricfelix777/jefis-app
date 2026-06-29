@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/request';
  * @fileOverview Middleware for Jefis Ecosystem.
  * - Route Protection: Redirects unauthenticated users from sensitive paths.
  * - Rate Limiting: Prevents brute-force attacks on auth endpoints.
+ * - RSC Guard: Ensures internal Next.js fetches are never intercepted to prevent "Failed to fetch" errors.
  */
 
 // Simple in-memory rate limiter simulation for the prototype
@@ -16,7 +17,8 @@ export function middleware(request: NextRequest) {
   const ip = request.ip || 'unknown';
   const pathname = request.nextUrl.pathname;
 
-  // 1. Skip middleware for internal Next.js paths and static assets to prevent fetch failures
+  // 1. CRITICAL: Skip all internal Next.js nodes, static assets, and API routes.
+  // This prevents the "Failed to fetch" error in fetch-server-response.js
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
@@ -63,15 +65,14 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Use a strictly exclusive matcher to ensure RSC fetches are never blocked
+  // Use a strictly exclusive matcher to ensure RSC fetches and static assets are never blocked
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - any file with an extension (.*\\..*)
+     * - _next (internal Next.js nodes)
+     * - api (serverless functions)
+     * - static files (favicon, manifest, etc.)
      */
-    '/((?!_next/static|_next/image|favicon.ico|images|api|.*\\..*).*)',
+    '/((?!_next|api|favicon.ico|logo.png|manifest.json|.*\\..*).*)',
   ],
 };

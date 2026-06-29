@@ -2,7 +2,7 @@
 
 /**
  * @fileOverview High-Fidelity Centralized Navigation Node.
- * Replaces default next/link to support high-performance ecosystem routing.
+ * Standardized proxy to ensure routing stability and support future localization.
  */
 
 import Link from 'next/link';
