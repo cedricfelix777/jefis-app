@@ -142,11 +142,11 @@ export default function ReelsPage() {
                 </Button>
             </m.div>
 
-            <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide h-full w-full bg-black">
+            <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black flex flex-col">
                 {isLoading && reels.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-white gap-6">
-                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Synchronizing Discovery Stream</p>
+                    <div className="flex-1 flex flex-col items-center justify-center text-white gap-6">
+                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-80" />
+                        <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60">Synchronizing Discovery Stream</p>
                     </div>
                 ) : reels.length > 0 ? (
                     <>
@@ -175,7 +175,7 @@ export default function ReelsPage() {
                         )}
                     </>
                 ) : (
-                    <div className="h-full w-full flex items-center justify-center p-6 text-center text-white bg-zinc-950">
+                    <div className="flex-1 flex items-center justify-center p-6 text-center text-white bg-zinc-950">
                         <m.div 
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
