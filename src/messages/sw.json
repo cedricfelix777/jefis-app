@@ -1,0 +1,27 @@
+{
+  "common": {
+    "welcome": "Karibu Jefis",
+    "market": "Soko",
+    "reels": "Reels",
+    "social": "Jamii",
+    "messages": "Ujumbe",
+    "publish": "Chapisha",
+    "search": "Tafuta au uliza Estel...",
+    "loading": "Inasawazisha...",
+    "error": "Hitilafu ya ishara",
+    "back": "Rudi"
+  },
+  "auth": {
+    "signIn": "Ingia",
+    "signUp": "Fungua Akaunti",
+    "logout": "Toka",
+    "verify": "Thibitisha Utambulisho"
+  },
+  "tools": {
+    "scheduler": "Ratiba",
+    "budgeting": "Bajeti",
+    "plans": "Mipango ya Kimkakati",
+    "notes": "Maelezo Mahiri",
+    "gaming": "Eneo la Michezo"
+  }
+}
