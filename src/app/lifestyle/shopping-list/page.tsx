@@ -42,7 +42,8 @@ import {
     FolderPlus,
     ChevronRight,
     Clock,
-    Bell
+    Bell,
+    PlusCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -221,7 +222,7 @@ export default function ShoppingListPage() {
     if (basketsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
     return (
-        <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-10 animate-in fade-in duration-500">
+        <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-10 animate-in fade-in duration-700">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-muted/20"><ArrowLeft className="h-5 w-5" /></Button>
@@ -246,11 +247,11 @@ export default function ShoppingListPage() {
                     </h3>
                     <Dialog open={isBasketDialogOpen} onOpenChange={setIsBasketDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 rounded-full gap-2 text-primary font-black uppercase text-[10px]">
+                            <Button variant="default" size="sm" className="h-9 rounded-full gap-2 bg-primary font-black uppercase text-[10px] shadow-lg shadow-primary/20 transition-transform active:scale-95">
                                 <FolderPlus className="h-4 w-4" /> New Basket
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl">
+                        <DialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl bg-card">
                             <DialogHeader>
                                 <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Initialize Basket</DialogTitle>
                                 <DialogDescription>Name your procurement folder (e.g. Monthly Home, Dec Office).</DialogDescription>
@@ -328,7 +329,7 @@ export default function ShoppingListPage() {
                                         <div className="space-y-2">
                                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Category</Label>
                                             <Select value={selectedCat} onValueChange={setSelectedCat}>
-                                                <SelectTrigger className="h-12 rounded-xl border-none bg-muted/30 shadow-inner font-bold"><SelectValue /></SelectTrigger>
+                                                <SelectTrigger className="h-12 rounded-xl border-none bg-muted/30 shadow-inner font-bold"><SelectValue placeholder="Select" /></SelectTrigger>
                                                 <SelectContent className="rounded-2xl">
                                                     {CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                                 </SelectContent>
@@ -401,7 +402,8 @@ export default function ShoppingListPage() {
                                                         placeholder={item.estimatedPrice?.toString()}
                                                         value={item.actualPrice || ''}
                                                         onChange={(e) => {
-                                                            const itemRef = doc(itemsRef!, item.id);
+                                                            if (!itemsRef) return;
+                                                            const itemRef = doc(itemsRef, item.id);
                                                             updateDocumentNonBlocking(itemRef, { actualPrice: parseFloat(e.target.value) || 0 });
                                                         }}
                                                         className="h-9 w-32 rounded-lg bg-background border-muted text-xs font-bold shadow-sm"
@@ -411,7 +413,7 @@ export default function ShoppingListPage() {
                                                 {item.completed && item.actualPrice > 0 && (
                                                     <div className={cn(
                                                         "flex items-center gap-2 px-3 py-1 rounded-full text-[9px] font-black uppercase",
-                                                        isOverBudget ? "bg-red-50 text-red-600 border border-red-100" : "bg-green-50 text-green-600 border border-green-100"
+                                                        isOverBudget ? "bg-red-50 text-red-600 border border-red-100" : "bg-green-50 text-green-600 border-green-100"
                                                     )}>
                                                         {isOverBudget ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                                                         {isOverBudget ? 'Over Budget:' : 'Savings:'} {Math.abs(diff).toLocaleString()} TZS
@@ -469,10 +471,19 @@ export default function ShoppingListPage() {
                     </div>
                 </>
             ) : (
-                <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-4 border-dashed opacity-40 space-y-4">
-                    <ShoppingBag className="h-20 w-20 mx-auto opacity-20" />
-                    <h3 className="text-2xl font-black italic uppercase tracking-tighter">No Active Basket</h3>
-                    <p className="text-sm font-medium italic">Create or select a shopping basket folder to begin.</p>
+                <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-4 border-dashed opacity-40 flex flex-col items-center gap-8 px-6">
+                    <ShoppingBag className="h-20 w-20 opacity-20" />
+                    <div className="space-y-2">
+                        <h3 className="text-3xl font-black italic uppercase tracking-tighter">No Active Basket</h3>
+                        <p className="text-sm font-medium italic max-w-sm mx-auto">Establish your shopping coordinates by creating or selecting a basket node.</p>
+                    </div>
+                    <Button 
+                        size="lg" 
+                        onClick={() => setIsBasketDialogOpen(true)}
+                        className="rounded-full h-16 px-10 font-black uppercase italic tracking-widest shadow-2xl bg-primary animate-pulse"
+                    >
+                        <PlusCircle className="mr-2 h-6 w-6" /> Initialize Your First Basket
+                    </Button>
                 </div>
             )}
 
