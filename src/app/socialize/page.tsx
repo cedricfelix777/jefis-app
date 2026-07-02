@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { 
     Users, 
@@ -9,7 +10,6 @@ import {
     Loader2, 
     Sparkles, 
     MessageSquare,
-    PlusCircle,
     Globe,
     UserPlus,
     Radio
@@ -35,13 +35,14 @@ const POSTS_PER_PAGE = 15;
 /**
  * @fileOverview Hybrid Sync Socialize Hub.
  * Optimized with useSWRInfinite for zero-latency paginated feed sync.
+ * Prevents main-thread blocking by isolating heavy feed components.
  */
 export default function SocializePage() {
     const router = useRouter();
     const { user, firestore } = useFirebase() || {};
     const [activeTab, setActiveTab] = useState('global');
 
-    // Hybrid Infinite Fetcher
+    // Hybrid Infinite Fetcher: Optimized Stale-While-Revalidate pattern
     const { data, size, setSize, isLoading, isValidating } = useSWRInfinite(
         (index, previousPageData) => {
             if (!firestore) return null;
@@ -53,12 +54,10 @@ export default function SocializePage() {
             let q = query(postsRef, orderBy('createdAt', 'desc'), limit(POSTS_PER_PAGE));
             
             if (index > 0) {
-                // For pagination, we still need to get the last doc from the previous set
-                // SWRInfinite makes this easier via the second arg, but Firestore needs the doc snapshot
                 const prevQ = query(postsRef, orderBy('createdAt', 'desc'), limit(index * POSTS_PER_PAGE));
                 const prevSnap = await getDocs(prevQ);
                 const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
-                q = query(q, startAfter(lastDoc));
+                if (lastDoc) q = query(q, startAfter(lastDoc));
             }
 
             const snap = await getDocs(q);
@@ -66,7 +65,8 @@ export default function SocializePage() {
         },
         { 
             revalidateFirstPage: false,
-            persistSize: true 
+            persistSize: true,
+            dedupingInterval: 60000
         }
     );
 
@@ -103,7 +103,7 @@ export default function SocializePage() {
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32">
         <header className="flex justify-between items-start mb-8">
             <div className="flex flex-col gap-1">
-                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">
+                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter text-primary">
                     Socialize
                     <Handshake className="h-8 w-8 text-primary/40" />
                 </h1>

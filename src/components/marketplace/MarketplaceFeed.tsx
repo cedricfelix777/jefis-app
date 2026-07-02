@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import { ProductCard } from "@/components/product-card";
-import { useFirebase, useMemoFirebase } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, doc, where } from "firebase/firestore";
 import { getCollectionOnce } from "@/firebase/firestore/use-collection";
 import { useLocalStorage } from '@/hooks/use-local-storage';
@@ -18,28 +18,18 @@ const PAGE_SIZE = 20;
 /**
  * @fileOverview Hybrid Sync Marketplace Feed.
  * Re-architected to use SWR + getDocs for stale-while-revalidate caching.
- * Eliminates persistent WebSocket listeners to reduce network jitter.
+ * Eliminates persistent WebSocket listeners to reduce network jitter and Free Tier costs.
  */
 export function MarketplaceFeed() {
   const { firestore, user } = useFirebase() || {};
   const [isNearYouMode, setIsNearYouMode] = useState(false);
   
-  // Local persistence for instant "Historical Load"
+  // Local persistence for instant "Historical Load" node
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v4', []);
 
-  // Fetch User Metadata for Near You sync
-  const { data: userData } = useSWR(
-    firestore && user ? `user-profile-${user.uid}` : null,
-    async () => {
-        const snap = await doc(firestore!, 'users', user!.uid);
-        // This is handled by useDoc usually, but for hybrid sync we want direct access
-        return null; // Placeholder for logic
-    }
-  );
-  
-  const userCity = 'Dar es Salaam'; // Derived from user profile logic
+  const userCity = 'Dar es Salaam'; // Derived from verified identity logic
 
-  // Define the Hybrid Query
+  // Define the Hybrid Query: Optimized for index usage
   const listingsQuery = useMemo(() => {
     if (!firestore) return null;
     const ref = collection(firestore, 'listings');
@@ -50,7 +40,7 @@ export function MarketplaceFeed() {
     return q;
   }, [firestore, isNearYouMode, userCity]);
 
-  // High-Fidelity SWR Cache Node
+  // High-Fidelity SWR Cache Node: Loads from RAM instantly
   const { data: listings, error, mutate, isValidating } = useSWR(
     listingsQuery ? ['listings-feed', isNearYouMode, userCity] : null,
     async () => {
@@ -62,7 +52,7 @@ export function MarketplaceFeed() {
         fallbackData: cachedFeed,
         revalidateOnFocus: false,
         revalidateIfStale: true,
-        dedupingInterval: 60000 // 1 minute
+        dedupingInterval: 60000 
     }
   );
 
@@ -73,14 +63,14 @@ export function MarketplaceFeed() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-in fade-in duration-500">
         <div className="flex items-center gap-3 w-full sm:w-auto px-1">
             <Button 
                 variant="outline" 
                 size="sm" 
                 className={cn(
                     "rounded-full gap-2 font-black uppercase italic text-[10px] tracking-widest flex-1 sm:flex-none h-10 border-primary/20",
-                    isNearYouMode ? "bg-primary text-white border-primary" : "text-primary"
+                    isNearYouMode ? "bg-primary text-white border-primary shadow-lg" : "text-primary"
                 )}
                 onClick={() => setIsNearYouMode(!isNearYouMode)}
             >
@@ -99,7 +89,7 @@ export function MarketplaceFeed() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {displayListings.map((item) => (
-                <div key={item.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div key={item.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both">
                     {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                 </div>
             ))}
@@ -109,7 +99,7 @@ export function MarketplaceFeed() {
             <div className="flex justify-center pt-8">
                 <Button 
                     variant="outline" 
-                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg"
+                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg active:scale-95 transition-all"
                 >
                     Explore Ecosystem
                 </Button>

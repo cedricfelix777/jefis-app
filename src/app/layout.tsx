@@ -17,7 +17,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Root Layout Architecture for Jefis.
- * Optimized for React 19 Concurrent rendering.
+ * Optimized for Next.js 15 and React 19 Concurrent rendering.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -46,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
+                {/* LazyMotion Node: Omit heavy animation logic from the main bundle */}
                 <LazyMotion features={domMax} strict>
                   <ComplianceProvider>
                     <HydratedStateGuard>

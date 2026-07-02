@@ -3,7 +3,6 @@ import dynamic from 'next/dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
-import { MarketplaceFeed } from "@/components/marketplace/MarketplaceFeed";
 import { Sparkles, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,13 +11,18 @@ import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
 /**
- * @fileOverview Refined Marketplace Hub (Island Architecture).
+ * @fileOverview Refined Marketplace Hub (Hybrid Sync Architecture).
  * Transformed into an RSC to eliminate heavy client-side monoblock hydration.
+ * All heavy interactive nodes are loaded strictly on demand via next/dynamic.
  * Prefetching is deferred for all navigation nodes.
  */
 
 const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
     loading: () => <div className="h-24 w-full bg-muted/5 rounded-[2.5rem] animate-pulse" />
+});
+
+const MarketplaceFeed = dynamic(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed), {
+    loading: () => <SkeletonLoader count={6} variant="card" className="p-0" />
 });
 
 const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
@@ -41,7 +45,7 @@ export default function MarketHub() {
 
       <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
         <SafetyBanner />
-        <Suspense fallback={<div className="h-24 w-full bg-muted/5 rounded-[2.5rem]" />}>
+        <Suspense fallback={<div className="h-24 w-full bg-muted/5 rounded-[2.5rem] animate-pulse" />}>
             <LiveMapPulse />
         </Suspense>
       </div>

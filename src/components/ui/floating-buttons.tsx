@@ -16,8 +16,8 @@ import { Zap } from 'lucide-react';
 
 /**
  * @fileOverview High-Performance Floating Interface Controller.
- * Optimized with atomic selectors and LazyMotion compatible m.div nodes.
- * Neural pulse animations are staggered via idle callbacks.
+ * Optimized with property-targeted atomic selectors.
+ * Non-critical widget mounting is deferred to a browser idle callback.
  */
 const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
     ssr: false,
@@ -28,7 +28,7 @@ export function FloatingButtons() {
     const [mounted, setMounted] = useState(false);
     const [isIdleReady, setIsIdleReady] = useState(false);
 
-    // Atomic Selectors: Component only updates when these specific properties change
+    // Atomic Selector Pattern: Bind only to specific numeric/boolean nodes to prevent full-tree re-renders
     const scrollY = useInteractionStore(state => state.scrollY);
     const isReelPlaying = useInteractionStore(state => state.isReelPlaying);
     
@@ -36,11 +36,15 @@ export function FloatingButtons() {
 
     useEffect(() => {
         setMounted(true);
-        // Stagger activation: Only wake up neural pulses when the main thread is idle
+        
+        // Stagger activation Protocol: Only wake up neural pulses when the main thread is idle
         if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-            (window as any).requestIdleCallback(() => setIsIdleReady(true), { timeout: 2000 });
+            (window as any).requestIdleCallback(() => {
+                setIsIdleReady(true);
+            }, { timeout: 4000 });
         } else {
-            setTimeout(() => setIsIdleReady(true), 1500);
+            const timer = setTimeout(() => setIsIdleReady(true), 2000);
+            return () => clearTimeout(timer);
         }
     }, []);
 

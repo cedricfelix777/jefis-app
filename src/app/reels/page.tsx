@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import useSWRInfinite from 'swr/infinite';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
-import { Loader2, Video, Zap, Plus, ChevronDown } from "lucide-react";
+import { Loader2, ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -17,7 +17,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
   ssr: false,
   loading: () => (
     <div className="h-full w-full flex flex-col items-center justify-center bg-black">
-        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-80" />
         <p className="text-[8px] font-black uppercase tracking-widest text-white/20 mt-4">Syncing Video Buffer</p>
     </div>
   )
@@ -26,7 +26,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview Hybrid Sync Reels Hub.
  * Re-architected with useSWRInfinite for stateless, memory-efficient infinite scrolling.
- * Implements GPU Recovery Protocol via IntersectionObserver.
+ * Implements GPU Recovery Protocol via IntersectionObserver and Stale-While-Revalidate caching.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -34,7 +34,7 @@ export default function ReelsPage() {
     const containerRef = useRef<HTMLDivElement>(null);
     const [activeReelId, setActiveReelId] = useState<string | null>(null);
 
-    // Hybrid Infinite Data Node
+    // Hybrid Infinite Data Node: Swap onSnapshot for SWR to prevent mobile network jitter
     const { data, size, setSize, isValidating } = useSWRInfinite(
         (index, previousPageData) => {
             if (!firestore) return null;
@@ -49,19 +49,23 @@ export default function ReelsPage() {
                 const prevQ = query(reelsRef, where('status', 'in', ['ready', 'pending']), orderBy('createdAt', 'desc'), limit(index * REELS_PER_PAGE));
                 const prevSnap = await getDocs(prevQ);
                 const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
-                q = query(q, startAfter(lastDoc));
+                if (lastDoc) q = query(q, startAfter(lastDoc));
             }
 
             const snap = await getDocs(q);
             return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         },
-        { revalidateFirstPage: false }
+        { 
+            revalidateFirstPage: false,
+            persistSize: true,
+            dedupingInterval: 30000 
+        }
     );
 
     const reels = useMemo(() => data ? data.flat() : [], [data]);
     const hasMore = data && data[data.length - 1]?.length === REELS_PER_PAGE;
 
-    // Active Focus Detection
+    // Active Focus Detection: Precise hardware management
     useEffect(() => {
         if (!reels.length) return;
         const observer = new IntersectionObserver((entries) => {
@@ -78,7 +82,7 @@ export default function ReelsPage() {
     }, [reels]);
 
     return (
-        <div className="fixed inset-0 bg-black z-0 flex flex-col overflow-hidden">
+        <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden">
             <m.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="absolute top-20 right-4 z-40">
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md border border-white/10" onClick={() => router.push('/publish/reel')}>
                     <Plus className="h-5 w-5" />
@@ -88,7 +92,7 @@ export default function ReelsPage() {
             <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black">
                 {!reels.length && isValidating ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-white gap-6">
-                        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                        <Loader2 className="h-12 w-12 animate-spin text-primary opacity-80" />
                         <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60">Syncing Discovery Stream</p>
                     </div>
                 ) : (
@@ -104,6 +108,11 @@ export default function ReelsPage() {
                                     {isValidating ? <Loader2 className="animate-spin h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                                     Sync More Nodes
                                 </Button>
+                            </div>
+                        )}
+                        {!hasMore && reels.length > 0 && (
+                            <div className="h-full w-full snap-start flex items-center justify-center text-white/20 italic text-xs uppercase font-black tracking-widest">
+                                Archive End Reached
                             </div>
                         )}
                     </>

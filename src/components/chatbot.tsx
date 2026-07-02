@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, type FormEvent } from "react";
 import { askEstel } from "@/ai/flows/assistant-flow";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Send, Bot, User as UserIcon, Loader2, Sparkles, History, Trash2, PlusCircle, ChevronLeft, AlertCircle, X } from "lucide-react";
+import { Send, Bot, Loader2, Sparkles, History, Trash2, PlusCircle, AlertCircle, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { cn } from "@/lib/utils";
@@ -14,14 +14,15 @@ import { useShallow } from 'zustand/react/shallow';
 
 /**
  * @fileOverview Hardened Chatbot Interface.
- * Optimized with atomic selectors and shallow store monitoring.
+ * Optimized with React 19-compliant atomic selectors via useShallow.
+ * Eradicates full-store re-renders during high-frequency message sync.
  */
 
 export function Chatbot() {
   const [isMounted, setIsMounted] = useState(false);
   const { user } = useFirebase() || {};
   
-  // Atomic Store Access: Prevent full-store re-renders
+  // Atomic Store Access: Prevents board re-renders on unrelated interaction pulses
   const { 
     sessions, 
     currentSessionId, 
@@ -114,7 +115,7 @@ export function Chatbot() {
 
   return (
     <div className="h-full flex flex-row bg-background relative overflow-hidden">
-      {/* History Sidebar */}
+      {/* History Sidebar: Staged for progressive visibility */}
       <div className={cn(
         "absolute inset-y-0 left-0 z-30 w-64 bg-muted/95 backdrop-blur-md border-r transition-transform duration-300 transform",
         showHistory ? "translate-x-0" : "-translate-x-full"
@@ -154,7 +155,6 @@ export function Chatbot() {
         </div>
       </div>
 
-      {/* Main Chat Area */}
       <div className="flex-1 flex flex-col h-full">
         <div className="border-b p-2 flex items-center gap-2 bg-background/50">
             <Button variant="ghost" size="sm" onClick={() => setShowHistory(!showHistory)} className="gap-2">
@@ -173,7 +173,7 @@ export function Chatbot() {
                   <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
                   <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
                 </div>
-                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter">Jefis Intelligence</h2>
+                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter text-primary">Jefis Intelligence</h2>
                 <p className="max-w-xs mx-auto mt-2 text-sm font-medium leading-relaxed italic">
                   "I'm Estel, the intelligence core. I navigate the marketplace and manage your productivity suite." 🌿✨
                 </p>
