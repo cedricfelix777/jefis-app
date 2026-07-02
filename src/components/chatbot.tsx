@@ -12,17 +12,11 @@ import { useFirebase } from "@/firebase";
 import { useChatStore, type ChatMessage } from "@/lib/store";
 import { useShallow } from 'zustand/react/shallow';
 
-/**
- * @fileOverview Hardened Chatbot Interface.
- * Optimized with React 19-compliant atomic selectors via useShallow.
- * Eradicates full-store re-renders during high-frequency message sync.
- */
-
 export function Chatbot() {
   const [isMounted, setIsMounted] = useState(false);
   const { user } = useFirebase() || {};
   
-  // Atomic Store Access: Prevents board re-renders on unrelated interaction pulses
+  // Atomic Store Selector: Prevents broad reactive broadcasts
   const { 
     sessions, 
     currentSessionId, 
@@ -115,7 +109,6 @@ export function Chatbot() {
 
   return (
     <div className="h-full flex flex-row bg-background relative overflow-hidden">
-      {/* History Sidebar: Staged for progressive visibility */}
       <div className={cn(
         "absolute inset-y-0 left-0 z-30 w-64 bg-muted/95 backdrop-blur-md border-r transition-transform duration-300 transform",
         showHistory ? "translate-x-0" : "-translate-x-full"

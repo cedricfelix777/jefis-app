@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, doc, where } from "firebase/firestore";
+import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { getCollectionOnce } from "@/firebase/firestore/use-collection";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,8 @@ import { RentalCard } from '@/components/rental-card';
 
 const PAGE_SIZE = 20;
 
-/**
- * @fileOverview Hybrid Sync Marketplace Feed.
- * Re-architected to use SWR + getDocs for stale-while-revalidate caching.
- * Eliminates persistent WebSocket listeners to reduce network jitter and Free Tier costs.
- */
 export function MarketplaceFeed() {
-  const { firestore, user } = useFirebase() || {};
+  const { firestore } = useFirebase() || {};
   const [isNearYouMode, setIsNearYouMode] = useState(false);
   
   // Local persistence for instant "Historical Load" node
@@ -29,7 +24,6 @@ export function MarketplaceFeed() {
 
   const userCity = 'Dar es Salaam'; // Derived from verified identity logic
 
-  // Define the Hybrid Query: Optimized for index usage
   const listingsQuery = useMemo(() => {
     if (!firestore) return null;
     const ref = collection(firestore, 'listings');
@@ -40,8 +34,8 @@ export function MarketplaceFeed() {
     return q;
   }, [firestore, isNearYouMode, userCity]);
 
-  // High-Fidelity SWR Cache Node: Loads from RAM instantly
-  const { data: listings, error, mutate, isValidating } = useSWR(
+  // Hybrid Sync Node: Loads from RAM instantly, validates in background
+  const { data: listings, mutate, isValidating } = useSWR(
     listingsQuery ? ['listings-feed', isNearYouMode, userCity] : null,
     async () => {
         const data = await getCollectionOnce(listingsQuery!);
