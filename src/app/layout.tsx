@@ -18,10 +18,8 @@ import { Suspense } from 'react';
 /**
  * @fileOverview Root Layout Architecture for Jefis.
  * Optimized for Next.js 15 and React 19 Concurrent rendering.
- * PPR Engine Enabled: export const experimental_ppr = true;
+ * PPR Engine Disabled due to environment compatibility requirements.
  */
-
-export const experimental_ppr = true;
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });

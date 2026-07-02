@@ -1,11 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // 1. Performance Protocol: Enable Incremental Partial Prerendering
-  experimental: {
-    ppr: 'incremental',
-  },
-
   // Optimize images for the Jefis Ecosystem
   images: {
     formats: ['image/avif', 'image/webp'],
