@@ -13,12 +13,16 @@ import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 import { LazyMotion, domMax } from 'framer-motion';
+import { Suspense } from 'react';
 
 /**
  * @fileOverview Root Layout Architecture for Jefis.
  * Optimized for React 19 Concurrent rendering.
- * Implements LazyMotion code-splitting to reduce initial Hydraulic Lock.
+ * Enabled Partial Prerendering (PPR) for instant static shell delivery.
  */
+
+// Opt into Partial Prerendering
+export const experimental_ppr = true;
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
@@ -46,17 +50,23 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
-                {/* LazyMotion Boundary: Eradicates hydration blocking by deferring animation physics */}
                 <LazyMotion features={domMax} strict>
                   <ComplianceProvider>
                     <HydratedStateGuard>
                         <DeferredBackgroundServices />
                         <div className="relative flex min-h-screen flex-col overflow-hidden">
-                          <TopBar />
+                          {/* Navigation nodes wrapped in Suspense for PPR static shell support */}
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                            <TopBar />
+                          </Suspense>
+                          
                           <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
                             {children}
                           </main>
-                          <BottomNav />
+                          
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                            <BottomNav />
+                          </Suspense>
                         </div>
                     </HydratedStateGuard>
                     <Toaster />

@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 1. Enable Next.js 15 Partial Prerendering (PPR)
+  experimental: {
+    ppr: 'incremental',
+  },
+
   // Optimize images for the Jefis Ecosystem
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -48,7 +53,7 @@ const nextConfig: NextConfig = {
     tsconfigPath: './tsconfig.json',
   },
   
-  // High-Fidelity Security & CORS Headers for Cloud Workstations
+  // High-Fidelity Security & CORS Headers
   async headers() {
     return [
       {
@@ -56,8 +61,6 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Access-Control-Allow-Origin",
-            // Dynamically allow cloud workstations to resolve internal nodes
-            // Note: In production, this should be restricted to your specific domain
             value: "*", 
           },
           {

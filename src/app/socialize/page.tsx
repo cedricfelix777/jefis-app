@@ -1,9 +1,8 @@
 'use client';
 
-import { SocialPostCard } from "@/components/social-post-card";
-import { ReelsRow } from "@/components/reels-row";
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import React, { useMemo, useState } from 'react';
+import useSWRInfinite from 'swr/infinite';
+import { useRouter } from 'next/navigation';
 import { 
     Users, 
     Handshake, 
@@ -16,7 +15,7 @@ import {
     Radio
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, getDocs, startAfter, DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, getDocs, startAfter } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -29,65 +28,56 @@ import {
 import { UserCard } from "@/components/UserCard";
 import { StoriesBar } from "@/components/stories-bar";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
+import { SocialPostCard } from "@/components/social-post-card";
 
-const POSTS_PER_PAGE = 20;
+const POSTS_PER_PAGE = 15;
 
+/**
+ * @fileOverview Hybrid Sync Socialize Hub.
+ * Optimized with useSWRInfinite for zero-latency paginated feed sync.
+ */
 export default function SocializePage() {
     const router = useRouter();
     const { user, firestore } = useFirebase() || {};
-    
-    const [posts, setPosts] = useState<any[]>([]);
-    const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isFetchingMore, setIsFetchingMore] = useState(false);
-    const [hasMore, setHasMore] = useState(true);
     const [activeTab, setActiveTab] = useState('global');
 
-    const fetchPosts = useCallback(async (isInitial = false) => {
-        if (!firestore) return;
-        
-        try {
-            if (isInitial) setIsLoading(true);
-            else setIsFetchingMore(true);
-
-            const postsRef = collection(firestore, 'socialPosts');
+    // Hybrid Infinite Fetcher
+    const { data, size, setSize, isLoading, isValidating } = useSWRInfinite(
+        (index, previousPageData) => {
+            if (!firestore) return null;
+            if (previousPageData && !previousPageData.length) return null;
+            return [`social-posts-${activeTab}`, index];
+        },
+        async ([_, index]) => {
+            const postsRef = collection(firestore!, 'socialPosts');
             let q = query(postsRef, orderBy('createdAt', 'desc'), limit(POSTS_PER_PAGE));
-
-            if (!isInitial && lastVisible) {
-                q = query(q, startAfter(lastVisible));
-            }
-
-            const snapshot = await getDocs(q);
             
-            if (snapshot.empty) {
-                if (isInitial) setPosts([]);
-                setHasMore(false);
-            } else {
-                const newItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                if (isInitial) setPosts(newItems);
-                else setPosts(prev => [...prev, ...newItems]);
-                
-                setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
-                setHasMore(snapshot.docs.length === POSTS_PER_PAGE);
+            if (index > 0) {
+                // For pagination, we still need to get the last doc from the previous set
+                // SWRInfinite makes this easier via the second arg, but Firestore needs the doc snapshot
+                const prevQ = query(postsRef, orderBy('createdAt', 'desc'), limit(index * POSTS_PER_PAGE));
+                const prevSnap = await getDocs(prevQ);
+                const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
+                q = query(q, startAfter(lastDoc));
             }
-        } catch (err) {
-            console.error("Social Sync Error:", err);
-        } finally {
-            setIsLoading(false);
-            setIsFetchingMore(false);
-        }
-    }, [firestore, lastVisible]);
 
-    useEffect(() => {
-        fetchPosts(true);
-    }, [fetchPosts]);
+            const snap = await getDocs(q);
+            return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        },
+        { 
+            revalidateFirstPage: false,
+            persistSize: true 
+        }
+    );
+
+    const posts = useMemo(() => data ? data.flat() : [], [data]);
+    const hasMore = data && data[data.length - 1]?.length === POSTS_PER_PAGE;
 
     const followingCollectionRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'following');
     }, [firestore, user]);
     const { data: followingList } = useCollection(followingCollectionRef);
-
     const followingIds = useMemo(() => followingList?.map(f => f.id) || [], [followingList]);
 
     const suggestionsQuery = useMemoFirebase(() => {
@@ -111,7 +101,7 @@ export default function SocializePage() {
 
     return (
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32">
-        <div className="flex justify-between items-start mb-8">
+        <header className="flex justify-between items-start mb-8">
             <div className="flex flex-col gap-1">
                 <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">
                     Socialize
@@ -129,39 +119,17 @@ export default function SocializePage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl">
                     <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-2">Interaction Hub</DropdownMenuLabel>
-                    
                     <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/talkrooms')}>
-                        <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner">
-                            <Radio className="h-5 w-5"/>
-                        </div>
-                        <div>
-                            <p className="font-black text-sm">Live Talk</p>
-                            <p className="text-[10px] opacity-60">Join audio rooms</p>
-                        </div>
+                        <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Radio className="h-5 w-5"/></div>
+                        <div><p className="font-black text-sm">Live Talk</p><p className="text-[10px] opacity-60">Join audio rooms</p></div>
                     </DropdownMenuItem>
-
                     <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/chatrooms')}>
-                        <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner">
-                            <MessageSquare className="h-5 w-5"/>
-                        </div>
-                        <div>
-                            <p className="font-black text-sm">Chatrooms</p>
-                            <p className="text-[10px] opacity-60">Join discussions</p>
-                        </div>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/chatrooms?action=create')}>
-                        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-                            <PlusCircle className="h-5 w-5"/>
-                        </div>
-                        <div>
-                            <p className="font-black text-sm">Start Topic</p>
-                            <p className="text-[10px] opacity-60">Establish a group</p>
-                        </div>
+                        <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><MessageSquare className="h-5 w-5"/></div>
+                        <div><p className="font-black text-sm">Chatrooms</p><p className="text-[10px] opacity-60">Join discussions</p></div>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-        </div>
+        </header>
 
         {user && <StoriesBar currentUserId={user.uid} followingIds={followingIds} />}
 
@@ -172,7 +140,7 @@ export default function SocializePage() {
             </TabsList>
 
             <TabsContent value="global" className="space-y-8 m-0">
-                {isLoading ? (
+                {isLoading && !posts.length ? (
                     <SkeletonLoader count={3} variant="card" className="p-0" />
                 ) : (
                     <>
@@ -181,10 +149,10 @@ export default function SocializePage() {
                             <Button 
                                 variant="ghost" 
                                 className="w-full h-14 rounded-full font-black uppercase italic tracking-widest opacity-40 hover:opacity-100" 
-                                onClick={() => fetchPosts(false)}
-                                disabled={isFetchingMore}
+                                onClick={() => setSize(size + 1)}
+                                disabled={isValidating}
                             >
-                                {isFetchingMore ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                                {isValidating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                                 Load More Archives
                             </Button>
                         )}
@@ -194,7 +162,7 @@ export default function SocializePage() {
 
             <TabsContent value="community" className="space-y-8 m-0">
                 <div className="py-16 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
-                    <UserPlus className="h-16 w-16 mx-auto opacity-10 mb-4" />
+                    <UserPlus className="h-16 w-16 auto opacity-10 mb-4" />
                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Feed</h3>
                     <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Transmissions from people you follow will appear here.</p>
                 </div>
