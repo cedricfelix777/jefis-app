@@ -36,7 +36,20 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  const hidePaths = ['/onboarding', '/login', '/signup', '/messages/'];
+  /**
+   * Immersive Shield Protocol: 
+   * Hides the navigation node on coordinates that require maximum visual immersion 
+   * or utilize specialized room-based controls.
+   */
+  const hidePaths = [
+    '/onboarding', 
+    '/login', 
+    '/signup', 
+    '/messages/', 
+    '/talkrooms/', 
+    '/reels', 
+    '/gaming/'
+  ];
   const shouldHide = hidePaths.some(p => pathname.startsWith(p));
 
   if (shouldHide) return null;
