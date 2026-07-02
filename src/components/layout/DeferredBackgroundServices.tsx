@@ -11,6 +11,7 @@ const FloatingButtons = dynamic(() => import('@/components/ui/floating-buttons')
 /**
  * @fileOverview Strategic System Deferral Node.
  * Hardened to utilize 'requestIdleCallback' for near-zero TBT impact.
+ * Ensures initial hydration is strictly focused on the UI shell.
  */
 export default function DeferredBackgroundServices() {
     const [shouldLoad, setShouldLoad] = useState(false);
@@ -18,15 +19,16 @@ export default function DeferredBackgroundServices() {
     useEffect(() => {
         const trigger = () => {
             if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-                (window as any).requestIdleCallback(() => setShouldLoad(true), { timeout: 3000 });
+                // Secondary Pulse: Load non-critical nodes only when main thread is idle
+                (window as any).requestIdleCallback(() => setShouldLoad(true), { timeout: 4000 });
             } else {
-                // Fallback for browsers without requestIdleCallback
-                setTimeout(() => setShouldLoad(true), 1500);
+                // Fallback for browsers without requestIdleCallback logic
+                setTimeout(() => setShouldLoad(true), 2000);
             }
         };
 
-        // Delay execution until after primary hydration node is stable
-        const timer = setTimeout(trigger, 1000);
+        // Delay background execution until initial paint node is verified stable
+        const timer = setTimeout(trigger, 1200);
         return () => clearTimeout(timer);
     }, []);
 

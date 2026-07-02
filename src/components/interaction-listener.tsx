@@ -6,8 +6,10 @@ import { useInteractionStore } from '@/lib/store';
 /**
  * @fileOverview Throttled background listener for global ecosystem interactions.
  * Optimized with requestAnimationFrame (rAF) to eliminate Main Thread blockage (INP).
+ * Prevents "Neural Pulse Stalling" during heavy scroll events.
  */
 export function InteractionListener() {
+    // Atomic Selector: Bind only to the setter node
     const setScrollY = useInteractionStore(state => state.setScrollY);
     const ticking = useRef(false);
 
@@ -16,7 +18,7 @@ export function InteractionListener() {
 
         const handleScroll = () => {
             if (!ticking.current) {
-                // Request a frame for the update to ensure it doesn't block user input
+                // High-Fidelity Sync: Update state during the next frame calculation
                 window.requestAnimationFrame(() => {
                     setScrollY(window.scrollY);
                     ticking.current = false;
@@ -25,9 +27,10 @@ export function InteractionListener() {
             }
         };
 
+        // Passive listener ensures the scroll thread remains unblocked
         window.addEventListener('scroll', handleScroll, { passive: true });
         
-        // Initial sync
+        // Immediate Node Sync
         setScrollY(window.scrollY);
 
         return () => window.removeEventListener('scroll', handleScroll);

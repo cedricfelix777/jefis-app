@@ -11,7 +11,8 @@ import { m } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with LazyMotion m.div nodes and prefetch deferral.
+ * Optimized with Atomic Selectors and prefetch deferral.
+ * Implements the Immersive Shield Protocol for room-based features.
  */
 
 const navItems = [
@@ -23,8 +24,11 @@ const navItems = [
 
 export function BottomNav() {
   const pathname = usePathname();
-  const { user, firestore } = useFirebase() || {};
+  const firebase = useFirebase();
+  const user = firebase?.user;
+  const firestore = firebase?.firestore;
 
+  // Atomic Query Selector: Maintains a stable reference to unread state
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -32,14 +36,13 @@ export function BottomNav() {
           where('participants', 'array-contains', user.uid),
           where('unreadCount', '>', 0)
       );
-  }, [user, firestore]);
+  }, [user?.uid, firestore]);
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
   /**
    * Immersive Shield Protocol: 
-   * Hides the navigation node on coordinates that require maximum visual immersion 
-   * or utilize specialized room-based controls.
+   * Hides the navigation node on coordinates that require maximum visual immersion.
    */
   const hidePaths = [
     '/onboarding', 
@@ -64,19 +67,19 @@ export function BottomNav() {
             <Link 
               href={item.href} 
               key={item.href} 
-              prefetch={false} // CRITICAL: Defer pre-loading of heavy feature fragments to reduce TBT
+              prefetch={false} // Defer background prefetching to prioritize UI interaction
               className="relative flex-1 flex flex-col items-center justify-center group"
             >
               {isActive && (
                 <m.div 
-                  layoutId="active-nav" 
+                  layoutId="active-nav-node" 
                   initial={false}
                   className="absolute inset-0 bg-primary/5 rounded-2xl" 
-                  transition={{ type: "spring", stiffness: 350, damping: 30 }} 
+                  transition={{ type: "spring", stiffness: 400, damping: 35 }} 
                 />
               )}
               <div className={cn('flex flex-col items-center gap-0.5 relative z-10 transition-colors', isActive ? 'text-primary' : 'text-muted-foreground')}>
-                <item.icon className={cn("transition-transform", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />
+                <item.icon className={cn("transition-transform duration-300", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />
                 <span className="text-[8px] font-black uppercase tracking-tighter whitespace-nowrap">{item.label}</span>
               </div>
               {item.badge && unreadChats && unreadChats.length > 0 && (
