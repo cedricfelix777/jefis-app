@@ -19,6 +19,7 @@ import { Suspense } from 'react';
 /**
  * @fileOverview Root Layout Architecture for Jefis.
  * Optimized with React 19 LazyMotion and LiveKit Global Styles.
+ * Implements Selective Hydration via Suspense boundaries.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
