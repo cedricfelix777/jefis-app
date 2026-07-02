@@ -18,11 +18,7 @@ import { Suspense } from 'react';
 /**
  * @fileOverview Root Layout Architecture for Jefis.
  * Optimized for React 19 Concurrent rendering.
- * Enabled Partial Prerendering (PPR) for instant static shell delivery.
  */
-
-// Opt into Partial Prerendering
-export const experimental_ppr = true;
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
@@ -55,7 +51,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <HydratedStateGuard>
                         <DeferredBackgroundServices />
                         <div className="relative flex min-h-screen flex-col overflow-hidden">
-                          {/* Navigation nodes wrapped in Suspense for PPR static shell support */}
                           <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                             <TopBar />
                           </Suspense>
