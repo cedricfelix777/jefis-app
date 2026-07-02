@@ -1,60 +1,61 @@
 'use client';
 
 import React from 'react';
-import { useAudioRoomStore } from '@/lib/audio-room-store';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { 
+    useParticipants, 
+    useRemoteParticipants, 
+    useLocalParticipant,
+    ParticipantContext,
+    ParticipantTile,
+    AudioVisualizer,
+    TrackLoop,
+    AudioTrack
+} from '@livekit/components-react';
+import { Track } from 'livekit-client';
 import { m, AnimatePresence } from 'framer-motion';
-import { MicOff, Crown, Zap } from 'lucide-react';
+import { MicOff, Zap, User } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview Neural Audio Stage.
- * Visualizes active speakers with dynamic scaling based on audio levels.
+ * Optimized with official @livekit/components-react for peak SFU performance.
+ * Visualizes active speakers with dynamic scaling nodes.
  */
 
 export function AudioStage() {
-    const participants = useAudioRoomStore(state => state.participants);
-    const activeSpeakers = useAudioRoomStore(state => state.activeSpeakers);
-    const audioLevels = useAudioRoomStore(state => state.audioLevels);
-    const role = useAudioRoomStore(state => state.role);
+    const participants = useParticipants();
 
     return (
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-8 justify-items-center py-12">
-            {/* Stage Grid: Speakers and Hosts */}
             <AnimatePresence>
-                {participants.map((p) => {
-                    const isSpeaking = activeSpeakers.includes(p.identity);
-                    const level = audioLevels[p.identity] || 0;
-                    const scale = 1 + (level * 2); // Dynamic scaling node
-
-                    return (
-                        <m.div 
-                            key={p.sid}
-                            layout
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.5 }}
-                            className="flex flex-col items-center gap-3 group"
-                        >
-                            <div className="relative">
-                                {/* Neural Pulse Ring */}
-                                <m.div 
-                                    animate={{ 
-                                        scale: isSpeaking ? scale : 1,
-                                        opacity: isSpeaking ? 0.6 : 0 
-                                    }}
-                                    className="absolute -inset-2 rounded-[2.5rem] bg-primary/20 blur-md pointer-events-none"
-                                />
-                                
-                                <div className={cn(
-                                    "rounded-[2.5rem] p-1 transition-all duration-500 relative z-10",
-                                    isSpeaking ? "bg-primary shadow-[0_0_30px_rgba(var(--primary),0.4)]" : "bg-white/5"
-                                )}>
-                                    <Avatar className="h-20 w-20 rounded-[2.2rem] border-4 border-background">
-                                        <AvatarImage src={(p as any).metadata?.avatar} className="object-cover" />
+                {participants.map((p) => (
+                    <m.div 
+                        key={p.sid}
+                        layout
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.5 }}
+                        className="flex flex-col items-center gap-3 group"
+                    >
+                        <div className="relative">
+                            <ParticipantContext.Provider value={p}>
+                                <div className="rounded-[2.5rem] p-1 transition-all duration-500 relative z-10 bg-white/5">
+                                    <Avatar className="h-20 w-20 rounded-[2.2rem] border-4 border-background overflow-hidden relative">
+                                        <AvatarImage src={(p as any).metadata ? JSON.parse((p as any).metadata).avatar : ''} className="object-cover" />
                                         <AvatarFallback className="bg-zinc-800 text-white font-black italic">
                                             {p.name?.[0] || 'U'}
                                         </AvatarFallback>
+                                        
+                                        {/* Integrated Audio Visualizer for local feedback */}
+                                        <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary/20">
+                                            <AudioVisualizer 
+                                                participant={p}
+                                                className="w-full h-full text-primary"
+                                                barWidth={2}
+                                                gap={1}
+                                            />
+                                        </div>
                                     </Avatar>
                                 </div>
 
@@ -69,20 +70,30 @@ export function AudioStage() {
                                         <MicOff className="h-3 w-3 text-white" />
                                     </div>
                                 )}
-                            </div>
-                            
-                            <div className="text-center">
-                                <p className="text-[11px] font-black italic uppercase tracking-tighter truncate w-24">
-                                    {p.name || 'Member'}
-                                </p>
-                                {(p as any).metadata?.isHost && (
-                                    <p className="text-[8px] font-bold text-primary uppercase tracking-widest leading-none mt-0.5">Host</p>
-                                )}
-                            </div>
-                        </m.div>
-                    );
-                })}
+
+                                {/* Ensure audio track is mounted */}
+                                <AudioTrack participant={p} source={Track.Source.Microphone} />
+                            </ParticipantContext.Provider>
+                        </div>
+                        
+                        <div className="text-center">
+                            <p className="text-[11px] font-black italic uppercase tracking-tighter truncate w-24">
+                                {p.name || 'Member'}
+                            </p>
+                            {(p as any).metadata && JSON.parse((p as any).metadata).isHost && (
+                                <p className="text-[8px] font-bold text-primary uppercase tracking-widest leading-none mt-0.5">Host</p>
+                            )}
+                        </div>
+                    </m.div>
+                ))}
             </AnimatePresence>
+            
+            {participants.length === 0 && (
+                <div className="col-span-full py-20 text-center opacity-20">
+                    <User className="h-12 w-12 mx-auto mb-4" />
+                    <p className="text-[10px] font-black uppercase tracking-widest">Awaiting Stage Personnel</p>
+                </div>
+            )}
         </div>
     );
 }

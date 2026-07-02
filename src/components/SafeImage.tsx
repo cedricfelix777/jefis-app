@@ -3,27 +3,31 @@
 import Image, { ImageProps } from 'next/image';
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { resolveSafeImageUrl } from '@/lib/placeholder-images';
 
 /**
  * @fileOverview Universal Safe Image Node.
- * Optimized with asynchronous decoding to prevent Main Thread blocking.
+ * Optimized with asynchronous decoding and CDN-aware resolution.
  * Integrated Media Purging: Unmounts node when scrolled out of view.
  */
 
 const DEFAULT_BLUR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
 
-export const SafeImage: React.FC<Omit<ImageProps, 'alt'> & { alt?: string }> = ({ 
+export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: string; src: any }> = ({ 
     alt = 'Ecosystem Node', 
     className, 
     priority = false, 
+    src,
     ...props 
 }) => {
   const [isLoading, setIsLoading] = useState(true);
-  const [isInView, setIsInView] = useState(priority); // Priority images (heros) are in-view by default
+  const [isInView, setIsInView] = useState(priority); 
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // High-Fidelity Sync: Resolve URL through the CDN-Aware protocol
+  const safeUrl = resolveSafeImageUrl(src);
+
   useEffect(() => {
-    // If priority is true, we don't virtualize this specific node to prevent flicker
     if (priority) return;
 
     const observer = new IntersectionObserver(
@@ -31,7 +35,7 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt'> & { alt?: string }> = (
         setIsInView(entry.isIntersecting);
       },
       { 
-        rootMargin: '200px', // Pre-hydrate 200px before entry
+        rootMargin: '400px', // Increased buffer for aggressive pre-hydration
         threshold: 0.01 
       }
     );
@@ -47,10 +51,11 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt'> & { alt?: string }> = (
     <div ref={containerRef} className={cn("relative overflow-hidden bg-muted/5", className)}>
       {isInView ? (
         <Image
+          src={safeUrl}
           alt={alt}
           placeholder="blur"
           blurDataURL={DEFAULT_BLUR}
-          decoding="async" // Offloads decoding from Main Thread
+          decoding="async" 
           priority={priority}
           onLoad={() => setIsLoading(false)}
           className={cn(
@@ -61,7 +66,7 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt'> & { alt?: string }> = (
           {...props}
         />
       ) : (
-        /* Structural Placeholder Node: Zero weight, prevents CLS */
+        /* Structural Placeholder Box: Zero weight, maintains CLS stability */
         <div className="absolute inset-0 bg-muted/5 pointer-events-none" />
       )}
       {isLoading && isInView && (

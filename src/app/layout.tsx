@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
+import '@livekit/components-styles';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -14,6 +15,11 @@ import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
+
+/**
+ * @fileOverview Root Layout Architecture for Jefis.
+ * Optimized with React 19 LazyMotion and LiveKit Global Styles.
+ */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
@@ -41,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
+                {/* LazyMotion: Animation logic is deferred to background chunks */}
                 <LazyMotion features={domMax} strict>
                   <ComplianceProvider>
                     <HydratedStateGuard>
