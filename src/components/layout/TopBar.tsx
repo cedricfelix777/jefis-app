@@ -34,7 +34,7 @@ import {
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
- * Optimized with prefetch deferral to minimize background network saturation.
+ * Optimized with prefetch deferral and integrated Ecosystem Menu.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {

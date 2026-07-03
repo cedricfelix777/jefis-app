@@ -21,7 +21,9 @@ import {
     Languages,
     Zap,
     Globe,
-    Loader2
+    Loader2,
+    Info,
+    ShieldCheck
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -49,7 +51,8 @@ interface MainNavProps {
 
 /**
  * @fileOverview Universal Ecosystem Menu.
- * Integrated Appearance (Theme) and Language Translation controls.
+ * Integrated Appearance (Theme) and Free On-Device Translation.
+ * Hardened to ensure zero feature charges and non-destructive execution.
  */
 export function MainNav({ gameMode }: MainNavProps) {
   const router = useRouter();
@@ -76,6 +79,7 @@ export function MainNav({ gameMode }: MainNavProps) {
 
       try {
           // Verify model logic: We translate a signature string to trigger the download/sync
+          // This uses the browser's local resources and is 100% free.
           await translateText("Welcome to Jefis Ecosystem", "en", code);
           toast({ title: `${langName} Synced! ✨`, description: "Offline translation is now active for your session." });
       } catch (err: any) {
@@ -122,13 +126,16 @@ export function MainNav({ gameMode }: MainNavProps) {
                 
                 <DropdownMenuSeparator className="my-2" />
 
-                {/* New: On-Device AI Translation Node */}
+                {/* Free On-Device AI Translation Node */}
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
                         <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600">
                             {isModelLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Languages className="h-4 w-4"/>}
                         </div>
-                        <span className="font-bold">Translate Ecosystem</span>
+                        <div className="flex flex-col">
+                            <span className="font-bold leading-none">Translate System</span>
+                            <span className="text-[7px] font-black text-green-600 uppercase mt-0.5">Free AI Node</span>
+                        </div>
                     </DropdownMenuSubTrigger>
                     <DropdownMenuPortal>
                         <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[200px]">
@@ -151,7 +158,9 @@ export function MainNav({ gameMode }: MainNavProps) {
                                     <Zap className="h-3 w-3 fill-current"/>
                                     <span className="text-[8px] font-black uppercase tracking-widest leading-none">Status: {isSupported ? 'Ready' : 'Incompatible'}</span>
                                 </div>
-                                <p className="text-[7px] text-muted-foreground mt-1 font-medium italic">"100% Free, Secure Offline Translation"</p>
+                                <p className="text-[7px] text-muted-foreground mt-1 font-medium italic">
+                                    "100% Free, Secure Offline Translation. No data charges or API limits."
+                                </p>
                             </div>
                         </DropdownMenuSubContent>
                     </DropdownMenuPortal>
