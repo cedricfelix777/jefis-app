@@ -311,7 +311,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                         </div>
                     </div>
                     <div className="flex items-center gap-2 bg-green-500/10 px-4 py-1.5 rounded-full border border-green-500/20">
-                        <ShieldCheck className="h-4 w-4 text-green-600" />
+                        <ShieldCheck className="h-5 w-5 text-green-500" />
                         <span className="text-[10px] font-black uppercase text-green-600 tracking-widest">Secured Link</span>
                     </div>
                 </div>
