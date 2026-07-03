@@ -47,10 +47,12 @@ import {
 import { audioManager } from '@/lib/audio-manager';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
+import { Link } from '@/navigation';
 
 /**
  * @fileOverview Unified Listing Detail Page.
  * Normalizes both physical products and virtual event nodes for high-fidelity rendering.
+ * Utilizes Hybrid Sync (SWR) for instantaneous data retrieval.
  */
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = React.use(params);
@@ -58,7 +60,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
 
-  // 1. Fetch Product Node (Firestore or Mocks)
+  // 1. Fetch Product Node (SWR-powered useDoc)
   const productDocRef = useMemoFirebase(() => (firestore && id && !id.startsWith('evt-') ? doc(firestore, 'listings', id) : null), [firestore, id]);
   const { data: dbProduct, isLoading: isProductLoading } = useDoc<any>(productDocRef);
   
@@ -101,7 +103,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [commentText, setCommentText] = useState("");
   const sellerId = product?.userId || product?.seller?.id;
   
-  // Follow logic
+  // Follow logic (Hybrid Sync)
   const followRef = useMemoFirebase(() => {
     if (!user || !firestore || !sellerId || user.uid === sellerId) return null;
     return doc(firestore, 'users', user.uid, 'following', sellerId);
@@ -109,7 +111,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { data: followRecord } = useDoc(followRef);
   const isFollowing = !!followRecord;
 
-  // Comments Feed
+  // Comments Feed (Hybrid Sync useCollection)
   const commentsQuery = useMemoFirebase(() => {
     if (!id || !firestore) return null;
     return query(collection(firestore, 'listings', id, 'comments'), orderBy('datePublished', 'desc'));
