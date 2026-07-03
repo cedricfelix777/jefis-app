@@ -8,35 +8,33 @@ import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { getCollectionOnce } from "@/firebase/firestore/use-collection";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Button } from "@/components/ui/button";
-import { Loader2, MapPin, RefreshCw } from "lucide-react";
+import { Loader2, MapPin, RefreshCw, Zap } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { RentalCard } from '@/components/rental-card';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 24;
 
+/**
+ * @fileOverview High-Performance Marketplace Feed.
+ * Pattern: Local Memory -> Hybrid Sync -> Stale-While-Revalidate.
+ */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
   const [isNearYouMode, setIsNearYouMode] = useState(false);
   
-  // Local persistence for instant "Historical Load" node
-  const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-home-cache-v4', []);
-
-  const userCity = 'Dar es Salaam'; // Derived from verified identity logic
+  // Local persistence for instant "Cold Boot" load
+  const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
 
   const listingsQuery = useMemo(() => {
     if (!firestore) return null;
     const ref = collection(firestore, 'listings');
-    let q = query(ref, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
-    if (isNearYouMode && userCity) {
-      q = query(q, where('location.city', '==', userCity));
-    }
-    return q;
-  }, [firestore, isNearYouMode, userCity]);
+    return query(ref, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
+  }, [firestore]);
 
-  // Hybrid Sync Node: Loads from RAM instantly, validates in background
+  // Hybrid Sync Node: Loads from RAM instantly
   const { data: listings, mutate, isValidating } = useSWR(
-    listingsQuery ? ['listings-feed', isNearYouMode, userCity] : null,
+    listingsQuery ? ['listings-hybrid-feed', isNearYouMode] : null,
     async () => {
         const data = await getCollectionOnce(listingsQuery!);
         setCachedFeed(data);
@@ -46,59 +44,58 @@ export function MarketplaceFeed() {
         fallbackData: cachedFeed,
         revalidateOnFocus: false,
         revalidateIfStale: true,
-        dedupingInterval: 60000 
+        dedupingInterval: 300000 // 5 mins
     }
   );
 
-  const displayListings = listings || cachedFeed;
+  const displayListings = listings && listings.length > 0 ? listings : cachedFeed;
 
   if (!displayListings || (displayListings.length === 0 && isValidating)) {
       return <SkeletonLoader count={6} variant="card" className="p-0" />;
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-        <div className="flex items-center gap-3 w-full sm:w-auto px-1">
-            <Button 
-                variant="outline" 
-                size="sm" 
-                className={cn(
-                    "rounded-full gap-2 font-black uppercase italic text-[10px] tracking-widest flex-1 sm:flex-none h-10 border-primary/20",
-                    isNearYouMode ? "bg-primary text-white border-primary shadow-lg" : "text-primary"
-                )}
-                onClick={() => setIsNearYouMode(!isNearYouMode)}
-            >
-                <MapPin className="h-4 w-4" /> 
-                {isNearYouMode ? `In ${userCity || 'Region'}` : "Near You"}
-            </Button>
-
+    <div className="space-y-8 animate-in fade-in duration-700">
+        <div className="flex items-center justify-between px-2">
+            <div className="flex items-center gap-3">
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className={cn(
+                        "rounded-full gap-2 font-black uppercase italic text-[10px] h-10 border-primary/20",
+                        isNearYouMode ? "bg-primary text-white" : "text-primary"
+                    )}
+                    onClick={() => setIsNearYouMode(!isNearYouMode)}
+                >
+                    <MapPin className="h-3.5 w-3.5" /> Near You
+                </Button>
+                <div className="flex items-center gap-1.5 opacity-30">
+                    <Zap className={cn("h-3 w-3", isValidating && "animate-pulse")} />
+                    <span className="text-[8px] font-black uppercase tracking-widest">{isValidating ? 'Syncing Node' : 'Archives Ready'}</span>
+                </div>
+            </div>
+            
             <button 
                 onClick={() => mutate()} 
-                className="rounded-full gap-2 text-[10px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 transition-all flex items-center bg-primary/5 px-4 py-2.5 border border-primary/10 shadow-sm"
+                className="text-[9px] font-black uppercase text-primary/40 hover:opacity-100 transition-opacity"
             >
-                <RefreshCw className={cn("h-3 w-3", isValidating && "animate-spin")} /> 
-                {isValidating ? "Validating Node" : "Manual Sync"}
+                Force Sync
             </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {displayListings.map((item) => (
-                <div key={item.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both">
+                <div key={item.id}>
                     {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                 </div>
             ))}
         </div>
 
-        {displayListings.length > 0 && (
-            <div className="flex justify-center pt-8">
-                <Button 
-                    variant="outline" 
-                    className="rounded-full px-12 h-14 font-black uppercase italic tracking-widest border-primary/20 text-primary shadow-lg active:scale-95 transition-all"
-                >
-                    Explore Ecosystem
-                </Button>
-            </div>
-        )}
+        <div className="flex justify-center pt-10">
+            <Button variant="ghost" className="rounded-full font-black uppercase italic text-xs opacity-40">
+                End of Transmission
+            </Button>
+        </div>
     </div>
   );
 }

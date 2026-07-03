@@ -179,7 +179,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   };
 
   return (
-    <div className="container max-w-6xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-700">
+    <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-700">
         <header className="flex items-center justify-between">
             <Button variant="ghost" onClick={() => router.back()} className="rounded-full gap-2 text-muted-foreground hover:text-primary">
                 <ArrowLeft className="h-4 w-4" /> Back
