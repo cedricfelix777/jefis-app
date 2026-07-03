@@ -29,7 +29,8 @@ import {
   UserCheck,
   CheckCircle2,
   Calendar,
-  Ticket
+  Ticket,
+  ShieldCheck
 } from "lucide-react";
 import { SafeImage as Image } from "@/components/SafeImage";
 import { notFound, useRouter } from "next/navigation";
