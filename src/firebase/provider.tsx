@@ -51,7 +51,6 @@ export interface UserHookResult {
   userError: Error | null;
 }
 
-export const memoizedFirebaseObjects = new WeakSet<object>();
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
 export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
@@ -116,8 +115,11 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 export const useFirebase = (): FirebaseServicesAndUser | null => {
   const context = useContext(FirebaseContext);
   
-  // Return null instead of throwing to allow barriers to handle loading state gracefully
-  if (!context || !context.areServicesAvailable) {
+  if (!context) {
+    throw new Error("useFirebase must be used inside a <FirebaseProvider>. Ensure your layout anchors the service node.");
+  }
+
+  if (!context.areServicesAvailable) {
     return null;
   }
 
@@ -140,11 +142,7 @@ export const useStorage = (): FirebaseStorage | null => useFirebase()?.storage |
 export const useDatabase = (): Database | null => useFirebase()?.database || null;
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
-  const memoized = useMemo(factory, deps);
-  if (memoized && typeof memoized === 'object') {
-    memoizedFirebaseObjects.add(memoized);
-  }
-  return memoized;
+  return useMemo(factory, deps);
 }
 
 export const useUser = (): UserHookResult => {
