@@ -1,16 +1,25 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase';
+import { TopBar } from '@/components/layout/TopBar';
+import { BottomNav } from '@/components/layout/BottomNav';
+import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
+import { GlobalErrorBoundary } from '@/components/error-boundary';
+import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
+import { Toaster } from '@/components/ui/toaster';
+import { LazyMotion, domMax } from 'framer-motion';
+import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
+import { ComplianceProvider } from '@/components/compliance-provider';
 
 /**
  * @fileOverview Absolute Root Base Shell for Jefis.
- * Consolidates document markers to eliminate Hydraulic Lock and hydration lag.
- * Establish core service providers globally.
+ * Consolidates document markers and primary navigation to ensure 
+ * visibility and high performance across all ecosystem coordinates.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -28,7 +37,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       )}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
-            {children}
+            <AuthLoadingBarrier>
+              <GlobalErrorBoundary>
+                <LazyMotion features={domMax} strict>
+                  <ComplianceProvider>
+                    <HydratedStateGuard>
+                      <DeferredBackgroundServices />
+                      <div className="relative flex min-h-screen flex-col overflow-hidden">
+                        <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                          <TopBar />
+                        </Suspense>
+                        
+                        <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                          {children}
+                        </main>
+                        
+                        <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                          <BottomNav />
+                        </Suspense>
+                      </div>
+                    </HydratedStateGuard>
+                    <Toaster />
+                  </ComplianceProvider>
+                </LazyMotion>
+              </GlobalErrorBoundary>
+            </AuthLoadingBarrier>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>

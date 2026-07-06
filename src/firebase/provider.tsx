@@ -116,7 +116,7 @@ export const useFirebase = (): FirebaseServicesAndUser | null => {
   const context = useContext(FirebaseContext);
   
   if (!context) {
-    throw new Error("useFirebase must be used inside a <FirebaseProvider>. Ensure your layout anchors the service node.");
+    throw new Error("useFirebase must be used inside a <FirebaseProvider>. Ensure your absolute root layout anchors the service node.");
   }
 
   if (!context.areServicesAvailable) {

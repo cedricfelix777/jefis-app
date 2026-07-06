@@ -17,7 +17,7 @@ import { firebaseConfig } from './config';
 /**
  * @fileOverview Jefis Core Firebase Node.
  * Hardened with Persistent Local Cache, RTDB, and Long-Polling Auto-Detection.
- * Addressing Firestore backend reachability issues via experimentalAutoDetectLongPolling.
+ * Resolves Firestore backend timeout errors by allowing automatic fallback from WebSockets.
  */
 
 // 1. Initialize App Singleton
@@ -26,11 +26,10 @@ const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) 
 // 2. Initialize Firestore with Resilience Settings
 let db: Firestore;
 try {
-  // Use initializeFirestore to apply specific settings (Long-Polling & Persistence)
+  // High-Fidelity Resilience: Automatically switch to long-polling if WebSockets are blocked.
+  // This resolves the "@firebase/firestore: Backend didn't respond within 10 seconds" error.
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    // High-Fidelity Resilience: Automatically switch to long-polling if WebSockets are blocked.
-    // This resolves the "@firebase/firestore: Backend didn't respond within 10 seconds" error.
     experimentalAutoDetectLongPolling: true,
   });
 } catch (e) {
