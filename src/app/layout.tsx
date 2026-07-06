@@ -3,7 +3,6 @@
 import React from 'react';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
-import '@livekit/components-styles';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase';

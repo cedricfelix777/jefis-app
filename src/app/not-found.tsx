@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 /**
  * @fileOverview Global Catch-All Not-Found Boundary.
  * Provides a self-contained HTML document for requests outside the ecosystem map.
+ * This handles invalid URLs without crashing the primary localized layout.
  */
 export default function GlobalNotFound() {
   const router = useRouter();

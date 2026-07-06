@@ -14,7 +14,7 @@ import { Toaster } from '@/components/ui/toaster';
 
 /**
  * @fileOverview Localized UI Framework Wrapper.
- * Restores navigation nodes and essential ecosystem guards.
+ * Restores navigation nodes (TopBar/BottomNav) and essential ecosystem guards.
  * Standardized for Next.js 15 async params.
  */
 
