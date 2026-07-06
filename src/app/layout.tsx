@@ -11,6 +11,7 @@ import { FirebaseClientProvider } from '@/firebase';
 /**
  * @fileOverview Absolute Root Base Shell for Jefis.
  * Consolidates document markers to eliminate Hydraulic Lock and hydration lag.
+ * Establish core service providers globally.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

@@ -13,8 +13,9 @@ import { LazyMotion, domMax } from 'framer-motion';
 import { Toaster } from '@/components/ui/toaster';
 
 /**
- * @fileOverview Localized UI Framework for Jefis.
+ * @fileOverview Localized UI Framework Wrapper.
  * Restores navigation nodes and essential ecosystem guards.
+ * Standardized for Next.js 15 async params.
  */
 
 export default function LocaleLayout({
@@ -22,10 +23,10 @@ export default function LocaleLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  // Synchronizing with awaited locale context for Next.js 15
-  const locale = params.locale;
+  // Unwrap params Promise as per Next.js 15 standard
+  const { locale } = React.use(params);
 
   return (
     <NextIntlClientProvider locale={locale} messages={{}}>

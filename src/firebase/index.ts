@@ -12,39 +12,28 @@ import {
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
-import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
 import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened with Persistent Local Cache, RTDB, and App Check protection.
+ * Hardened with Persistent Local Cache, RTDB, and Long-Polling Fallback.
  */
 
 // 1. Initialize App Singleton
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// 2. Initialize Firestore with Persistent Cache Node
+// 2. Initialize Firestore with Resilience Settings
 let db: Firestore;
 try {
-  db = getFirestore(app);
-} catch (e) {
+  // Use initializeFirestore to apply specific settings (Long-Polling & Persistence)
   db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    // High-Fidelity Resilience: Detect and bypass WebSocket blocks automatically
+    experimentalAutoDetectLongPolling: true,
   });
-}
-
-// 3. Initialize App Check (Blocking automated scrapers)
-let appCheck: AppCheck | null = null;
-if (typeof window !== 'undefined') {
-    const appCheckKey = process.env.NEXT_PUBLIC_APP_CHECK_KEY || '6Ld-example-key'; 
-    try {
-        appCheck = initializeAppCheck(app, {
-            provider: new ReCaptchaV3Provider(appCheckKey),
-            isTokenAutoRefreshEnabled: true
-        });
-    } catch (e) {
-        console.warn("App Check initialization node failed or already active:", e);
-    }
+} catch (e) {
+  // Catch "already initialized" error and retrieve the existing instance
+  db = getFirestore(app);
 }
 
 // Set global log level to prevent console noise
@@ -60,8 +49,7 @@ export function initializeFirebase() {
     auth,
     firestore: db,
     storage,
-    database,
-    appCheck
+    database
   };
 }
 
@@ -71,8 +59,7 @@ export {
   db,
   db as firestore,
   storage,
-  database,
-  appCheck
+  database
 };
 
 export type {
@@ -80,8 +67,7 @@ export type {
   Firestore,
   Auth,
   FirebaseStorage,
-  Database,
-  AppCheck
+  Database
 };
 
 export * from './provider';
