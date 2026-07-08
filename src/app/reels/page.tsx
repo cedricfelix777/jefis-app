@@ -24,14 +24,13 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 });
 
 /**
- * @fileOverview AUDIT: Hybrid Sync Reels Hub.
+ * @fileOverview Hybrid Sync Reels Hub.
  * Re-architected with useSWRInfinite for stateless, memory-efficient infinite scrolling.
  * Implements GPU Recovery Protocol via IntersectionObserver and Stale-While-Revalidate caching.
  * 
  * AUDIT LOG:
- * - Filtered to status 'ready' to ensure only transcoded media reaches the discovery feed.
- * - Maintained hardware focus tracking for mobile optimization.
- * - FIXED: Added missing Video icon import from lucide-react.
+ * - Resolved ReferenceError by adding missing Video icon import.
+ * - Filtered to status 'ready' to ensure only transcoded media reaches discovery.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};

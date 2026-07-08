@@ -16,8 +16,8 @@ import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened with Persistent Local Cache, RTDB, and Long-Polling Auto-Detection.
- * Resolves Firestore backend timeout errors by allowing automatic fallback from WebSockets.
+ * Hardened with Long-Polling Auto-Detection and Persistent Cache.
+ * Resolves "Backend didn't respond within 10 seconds" by bypassing potential WebSocket blocks.
  */
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();

@@ -18,8 +18,7 @@ import { ComplianceProvider } from '@/components/compliance-provider';
 
 /**
  * @fileOverview Absolute Root Base Shell for Jefis.
- * Consolidates document markers and primary navigation.
- * Resolves 'Hydraulic Lock' by ensuring only ONE html/body exists at the root.
+ * Consolidates document markers and primary navigation to eliminate Hydraulic Lock.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -43,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <HydratedStateGuard>
                     <DeferredBackgroundServices />
                     <div className="relative flex min-h-screen flex-col overflow-hidden">
-                      {/* Navigation bars are anchored at the root for zero-lag visibility */}
+                      {/* Navigation bars are anchored at the root for zero-lag visibility across all route segments */}
                       <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                         <TopBar />
                       </Suspense>
