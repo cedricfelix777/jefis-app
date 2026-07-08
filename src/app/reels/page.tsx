@@ -12,7 +12,6 @@ import { m } from 'framer-motion';
 
 const REELS_PER_PAGE = 10;
 
-// Optimized Dynamic Import for the heavy video engine
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
   ssr: false,
   loading: () => (
@@ -26,11 +25,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview Hybrid Sync Reels Hub.
  * Re-architected with useSWRInfinite for stateless, memory-efficient infinite scrolling.
- * Implements GPU Recovery Protocol via IntersectionObserver and Stale-While-Revalidate caching.
- * 
- * AUDIT LOG:
- * - Resolved ReferenceError by adding missing Video icon import.
- * - Filtered to status 'ready' to ensure only transcoded media reaches discovery.
+ * Implements GPU Recovery Protocol via IntersectionObserver and SWR caching.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -38,7 +33,6 @@ export default function ReelsPage() {
     const containerRef = useRef<HTMLDivElement>(null);
     const [activeReelId, setActiveReelId] = useState<string | null>(null);
 
-    // Hybrid Infinite Data Node: Swap onSnapshot for SWR to prevent mobile network jitter
     const { data, size, setSize, isValidating } = useSWRInfinite(
         (index, previousPageData) => {
             if (!firestore) return null;
@@ -47,7 +41,6 @@ export default function ReelsPage() {
         },
         async ([_, index]) => {
             const reelsRef = collection(firestore!, 'reels');
-            // AUDIT: Only fetch reels that have successfully completed the cloud transcoding protocol
             let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
@@ -70,7 +63,6 @@ export default function ReelsPage() {
     const reels = useMemo(() => data ? data.flat() : [], [data]);
     const hasMore = data && data[data.length - 1]?.length === REELS_PER_PAGE;
 
-    // Active Focus Detection: Precise hardware management
     useEffect(() => {
         if (!reels.length) return;
         const observer = new IntersectionObserver((entries) => {
@@ -116,7 +108,7 @@ export default function ReelsPage() {
                             </div>
                         )}
                         {!hasMore && reels.length > 0 && (
-                            <div className="h-full w-full snap-start flex items-center justify-center text-white/20 italic text-xs uppercase font-black tracking-widest">
+                            <div className="h-full w-full snap-start flex items-center justify-center text-white/20 italic text-xs uppercase font-black tracking-widest p-20">
                                 Archive End Reached
                             </div>
                         )}

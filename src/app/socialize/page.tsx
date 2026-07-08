@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { 
     Users, 
@@ -35,14 +34,12 @@ const POSTS_PER_PAGE = 15;
 /**
  * @fileOverview Hybrid Sync Socialize Hub.
  * Optimized with useSWRInfinite for zero-latency paginated feed sync.
- * Prevents main-thread blocking by isolating heavy feed components.
  */
 export default function SocializePage() {
     const router = useRouter();
     const { user, firestore } = useFirebase() || {};
     const [activeTab, setActiveTab] = useState('global');
 
-    // Hybrid Infinite Fetcher: Optimized Stale-While-Revalidate pattern
     const { data, size, setSize, isLoading, isValidating } = useSWRInfinite(
         (index, previousPageData) => {
             if (!firestore) return null;

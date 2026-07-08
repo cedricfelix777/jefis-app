@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, where } from "firebase/firestore";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 import { getCollectionOnce } from "@/firebase/firestore/use-collection";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,7 @@ export function MarketplaceFeed() {
     }
   );
 
-  const displayListings = listings && listings.length > 0 ? listings : cachedFeed;
+  const displayListings = (listings && listings.length > 0) ? listings : cachedFeed;
 
   if (!displayListings || (displayListings.length === 0 && isValidating)) {
       return <SkeletonLoader count={6} variant="card" className="p-0" />;
@@ -90,6 +90,10 @@ export function MarketplaceFeed() {
                 </div>
             ))}
         </div>
+
+        {displayListings.length === 0 && (
+            <div className="py-32 text-center opacity-30 italic">No listings found in this sector.</div>
+        )}
 
         <div className="flex justify-center pt-10">
             <Button variant="ghost" className="rounded-full font-black uppercase italic text-xs opacity-40">
