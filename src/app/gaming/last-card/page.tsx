@@ -11,9 +11,9 @@ import {
     HelpCircle, 
     Zap, 
     Trophy, 
-    CheckCircle2,
-    Lock,
-    Settings2
+    CheckCircle2, 
+    Lock, 
+    Settings2 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -239,7 +239,7 @@ function InstructionsModal() {
                 </div>
                 <DialogFooter className="p-6 pt-0">
                     <DialogClose asChild>
-                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600">Got It</Button>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-teal-600 text-white">Got It</Button>
                     </DialogClose>
                 </DialogFooter>
             </DialogContent>

@@ -65,7 +65,6 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
 
   const [selectedListingIds, setSelectedListingIds] = useState<string[]>([]);
 
-  // Fetch user's own listings to attach
   const myListingsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'listings'), where('userId', '==', user.uid));
@@ -134,7 +133,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="max-w-3xl max-h-[90vh] p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl">
+      <DialogContent className="max-w-3xl max-h-[90vh] p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl bg-card">
         <DialogHeader className="bg-primary p-8 text-white">
           <div className="flex items-center gap-3">
              <div className="h-12 w-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
@@ -270,7 +269,7 @@ export function RFQRequestModal({ product, children }: RFQRequestModalProps) {
 
         <DialogFooter className="p-8 border-t bg-muted/10">
           <Button variant="ghost" onClick={() => setIsOpen(false)} className="rounded-xl uppercase font-black tracking-tighter">Cancel</Button>
-          <Button onClick={handleSend} disabled={isLoading} className="rounded-xl h-14 px-10 font-black uppercase italic tracking-widest shadow-xl bg-primary gap-2">
+          <Button onClick={handleSend} disabled={isLoading} className="rounded-xl h-14 px-10 font-black uppercase italic tracking-widest shadow-xl bg-primary gap-2 text-white">
             {isLoading ? <Loader2 className="animate-spin" /> : <><Send className="h-5 w-5" /> Send Quotation Request</>}
           </Button>
         </DialogFooter>

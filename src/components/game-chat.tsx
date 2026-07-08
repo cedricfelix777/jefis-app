@@ -27,7 +27,6 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
     const [isSending, setIsSending] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    // requirement: Chat path matches games/{gameType}/{roomCode}/chat
     const chatRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return collection(firestore, 'games', gameType, roomCode, 'chat');
@@ -75,7 +74,7 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
                 <Button 
                     variant="outline" 
                     size="icon" 
-                    className="fixed bottom-24 right-4 rounded-full h-14 w-14 shadow-2xl bg-primary text-primary-foreground border-none hover:bg-primary/90 z-[100] active:scale-95 transition-transform"
+                    className="fixed bottom-24 right-4 rounded-full h-14 w-14 shadow-2xl bg-primary text-white border-none hover:bg-primary/90 z-[100] active:scale-95 transition-transform"
                 >
                     <MessageSquare className="h-6 w-6" />
                     {messages && messages.length > 0 && (
@@ -92,8 +91,8 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
                             <Zap className="h-6 w-6" />
                         </div>
                         <div>
-                            <SheetTitle className="text-left font-black italic uppercase tracking-tighter uppercase text-white">Battle Comms</SheetTitle>
-                            <SheetDescription className="text-[10px] font-bold uppercase tracking-widest opacity-80">Room: {roomCode}</SheetDescription>
+                            <SheetTitle className="text-left font-black italic uppercase tracking-tighter text-white">Battle Comms</SheetTitle>
+                            <SheetDescription className="text-[10px] font-bold uppercase tracking-widest opacity-80">Real-time tactical strategy channel for Room: {roomCode}</SheetDescription>
                         </div>
                     </div>
                 </SheetHeader>
@@ -120,12 +119,6 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
                             </div>
                         ))}
                         <div ref={scrollRef} />
-                        {(!messages || messages.length === 0) && (
-                            <div className="py-20 text-center opacity-20 italic space-y-3">
-                                <Users className="h-10 w-10 mx-auto" />
-                                <p className="text-xs font-bold uppercase tracking-widest">Awaiting tactical chat...</p>
-                            </div>
-                        )}
                     </div>
                 </ScrollArea>
 
@@ -138,7 +131,7 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
                             disabled={isSending}
                             className="rounded-full bg-background border-none shadow-inner h-12 px-6"
                         />
-                        <Button type="submit" size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg bg-primary" disabled={!msg.trim() || isSending}>
+                        <Button type="submit" size="icon" className="rounded-full h-12 w-12 shrink-0 shadow-lg bg-primary text-white" disabled={!msg.trim() || isSending}>
                             {isSending ? <Loader2 className="h-4 w-4 animate-spin"/> : <Send className="h-4 w-4" />}
                         </Button>
                     </form>

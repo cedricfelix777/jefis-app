@@ -3,11 +3,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Lock, ArrowLeft, Settings2, Check } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Lock, ArrowLeft, Settings2, Check, AlertTriangle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -323,10 +323,11 @@ function InstructionsModal() {
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
             <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
-                <div className="bg-blue-600 p-6 text-white text-center">
+                <DialogHeader className="bg-blue-600 p-6 text-white text-center">
                     <Brain className="h-10 w-10 mx-auto mb-2" />
-                    <h2 className="text-3xl font-black italic uppercase tracking-tighter">How to Play</h2>
-                </div>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium italic">Rules and tactical guidance for mastering the Recall Race arena.</DialogDescription>
+                </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
                         <p className="text-sm font-bold uppercase tracking-widest text-blue-600">Simple Steps:</p>
@@ -355,7 +356,9 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-blue-600" onClick={() => {}}>Understood</Button>
+                    <DialogClose asChild>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-blue-600 text-white">Understood</Button>
+                    </DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

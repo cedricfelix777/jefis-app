@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { audioManager } from '@/lib/audio-manager';
+import { DialogClose } from '@radix-ui/react-dialog';
 
 type ViewState = 'mode-selection' | 'level-selection';
 

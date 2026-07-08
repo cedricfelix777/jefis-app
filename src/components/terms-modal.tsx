@@ -75,7 +75,6 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
         deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : 'unknown',
       };
 
-      // Use setDoc with userId to ensure uniqueness per member
       const agreementRef = doc(firestore, 'userAgreements', user.uid);
       setDocumentNonBlocking(agreementRef, agreementData, {});
       
@@ -150,7 +149,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
               <Button 
                 onClick={handleAcceptTerms}
                 disabled={!termsChecked}
-                className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary gap-2"
+                className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white gap-2"
               >
                 Continue to Disclaimer <ArrowRight className="h-4 w-4" />
               </Button>
@@ -203,7 +202,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
               <Button 
                 onClick={handleFinalAccept}
                 disabled={!disclaimerChecked || loading}
-                className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-[#A32D2D] hover:bg-[#8B2626] gap-2"
+                className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-[#A32D2D] hover:bg-[#8B2626] text-white gap-2"
               >
                 {loading ? <Loader2 className="animate-spin" /> : <><CheckCircle2 className="h-5 w-5" /> Confirm & Enter Jefis</>}
               </Button>

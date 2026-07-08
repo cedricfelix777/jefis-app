@@ -58,11 +58,6 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { triggerNotification } from '@/lib/notifications';
 
-/**
- * @fileOverview Refined Chatrooms Hub.
- * Enhanced with Audience Visibility Controls and Protocol Guards.
- */
-
 const CATEGORIES = [
     { id: 'all', label: 'All Chats', icon: <Flame className="h-3.5 w-3.5" />, topics: [] },
     { id: 'arena', label: 'News & Sports', icon: <Zap className="h-3.5 w-3.5" />, topics: ["Politics", "Football", "Other Sports"] },
@@ -108,7 +103,6 @@ export default function ChatroomsHub() {
         return collection(firestore, 'chatrooms');
     }, [firestore]);
 
-    // Discovery Feed: Only Public nodes. Private and Circle nodes are hidden from discovery.
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!roomsRef) return null;
         
@@ -216,7 +210,6 @@ export default function ChatroomsHub() {
 
             const docRef = await addDocumentNonBlocking(roomsRef!, newRoom);
             if (docRef) {
-                // If visibility is circle, notify followers
                 if (visibility === 'circle' && user.uid) {
                     const followersSnap = await getDocs(collection(firestore, 'users', user.uid, 'followers'));
                     followersSnap.forEach(fDoc => {
@@ -293,7 +286,7 @@ export default function ChatroomsHub() {
                                                 </SelectTrigger>
                                                 <SelectContent className="rounded-2xl z-[3000]">
                                                     <SelectItem value="public" className="rounded-xl font-bold"><Globe className="h-3 w-3 inline mr-2 text-blue-500" /> Public</SelectItem>
-                                                    <SelectItem value="circle" className="rounded-xl font-bold"><UserPlus className="h-3 w-3 inline mr-2 text-green-600" /> Circle Only (my followers and following)</SelectItem>
+                                                    <SelectItem value="circle" className="rounded-xl font-bold"><UserPlus className="h-3 w-3 inline mr-2 text-green-600" /> Circle Only</SelectItem>
                                                     <SelectItem value="private" className="rounded-xl font-bold"><Lock className="h-3 w-3 inline mr-2 text-red-500" /> Private (Link)</SelectItem>
                                                 </SelectContent>
                                             </Select>
@@ -312,7 +305,7 @@ export default function ChatroomsHub() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
-                                            <p className="text-[11px] text-foreground/70 font-medium mt-1.5 px-1 italic leading-tight">Transmission node vanishes after this duration. Members receive expiry alerts.</p>
+                                            <p className="text-[11px] text-foreground/70 font-medium mt-1.5 px-1 italic leading-tight">Transmission node vanishes after this duration.</p>
                                         </div>
                                     </div>
 

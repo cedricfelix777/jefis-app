@@ -208,7 +208,7 @@ function InstructionsModal() {
                 </div>
                 <DialogFooter className="p-8 pt-0">
                     <DialogClose asChild>
-                        <Button className="w-full h-14 rounded-2xl uppercase font-black tracking-widest bg-primary hover:bg-primary/90">Understood</Button>
+                        <Button className="w-full h-14 rounded-2xl uppercase font-black tracking-widest bg-primary hover:bg-primary/90 text-white">Understood</Button>
                     </DialogClose>
                 </DialogFooter>
             </DialogContent>

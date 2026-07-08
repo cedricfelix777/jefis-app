@@ -69,16 +69,11 @@ const PRIORITIES = [
     { label: "Low", value: "low", color: "bg-blue-500" }
 ];
 
-/**
- * @fileOverview Refined Strategic Shopping List with Baskets & Scheduler Sync.
- * Features: Basket Folders, Estimated vs Actual Pricing, and Scheduler Bridges.
- */
 export default function ShoppingListPage() {
     const { user, firestore } = useFirebase();
     const { toast } = useToast();
     const router = useRouter();
     
-    // UI State
     const [newItem, setNewItem] = useState('');
     const [estPrice, setEstPrice] = useState('');
     const [quantity, setQuantity] = useState('1');
@@ -88,13 +83,11 @@ export default function ShoppingListPage() {
     const [newBasketName, setNewBasketName] = useState('');
     const [selectedBasketId, setSelectedBasketId] = useState<string | null>(null);
     
-    // Scheduler Bridge State
     const [isScheduleOpen, setIsScheduleOpen] = useState(false);
     const [schedulingItem, setSchedulingItem] = useState<any>(null);
     const [scheduleDate, setScheduleDate] = useState('');
     const [scheduleTime, setScheduleTime] = useState('10:00');
 
-    // 1. Fetch Baskets (Folders)
     const basketsRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'lifestyle', 'shoppingBaskets');
@@ -104,14 +97,12 @@ export default function ShoppingListPage() {
         basketsRef ? query(basketsRef, orderBy('createdAt', 'desc')) : null
     );
 
-    // 2. Initial Basket Sync
     useEffect(() => {
         if (!selectedBasketId && baskets && baskets.length > 0) {
             setSelectedBasketId(baskets[0].id);
         }
     }, [baskets, selectedBasketId]);
 
-    // 3. Fetch Items for selected Basket
     const itemsRef = useMemoFirebase(() => {
         if (!user || !firestore || !selectedBasketId) return null;
         return collection(firestore, 'users', user.uid, 'lifestyle', 'shoppingBaskets', selectedBasketId, 'items');
@@ -239,7 +230,6 @@ export default function ShoppingListPage() {
                 </div>
             </header>
 
-            {/* Basket Selection Node */}
             <div className="space-y-4">
                 <div className="flex items-center justify-between px-2">
                     <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
@@ -247,7 +237,7 @@ export default function ShoppingListPage() {
                     </h3>
                     <Dialog open={isBasketDialogOpen} onOpenChange={setIsBasketDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button variant="default" size="sm" className="h-9 rounded-full gap-2 bg-primary font-black uppercase text-[10px] shadow-lg shadow-primary/20 transition-transform active:scale-95">
+                            <Button variant="default" size="sm" className="h-9 rounded-full gap-2 bg-primary text-white font-black uppercase text-[10px] shadow-lg shadow-primary/20 transition-transform active:scale-95">
                                 <FolderPlus className="h-4 w-4" /> New Basket
                             </Button>
                         </DialogTrigger>
@@ -261,7 +251,7 @@ export default function ShoppingListPage() {
                                 <Input value={newBasketName} onChange={e => setNewBasketName(e.target.value)} placeholder="e.g. Monthly Groceries" className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
                             </div>
                             <DialogFooter>
-                                <Button onClick={handleAddBasket} className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl">Establish Node</Button>
+                                <Button onClick={handleAddBasket} className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl text-white">Establish Node</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -283,9 +273,6 @@ export default function ShoppingListPage() {
                                 {b.name}
                             </button>
                         ))}
-                        {(!baskets || baskets.length === 0) && (
-                            <div className="px-6 py-3 rounded-full bg-muted/20 border-2 border-dashed border-muted text-[10px] font-bold uppercase opacity-30">No baskets archived</div>
-                        )}
                     </div>
                     <ScrollBar orientation="horizontal" className="hidden" />
                 </ScrollArea>
@@ -346,7 +333,7 @@ export default function ShoppingListPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <Button type="submit" className="w-full h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-xl text-lg" disabled={!newItem.trim()}>
+                                <Button type="submit" className="w-full h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-xl text-lg text-white" disabled={!newItem.trim()}>
                                     <Plus className="h-6 w-6 mr-2" /> Add to {baskets?.find(b => b.id === selectedBasketId)?.name || 'List'}
                                 </Button>
                             </form>
@@ -423,71 +410,12 @@ export default function ShoppingListPage() {
                                         </div>
                                     );
                                 })}
-                                {(!items || items.length === 0) && !itemsLoading && (
-                                    <div className="py-40 text-center opacity-30 italic flex flex-col items-center gap-4">
-                                        <ShoppingBag className="h-16 w-16 mb-2" />
-                                        <div className="space-y-1">
-                                            <p className="font-black italic uppercase text-xl tracking-tighter">Basket Silent</p>
-                                            <p className="text-xs uppercase font-bold tracking-widest">Establish your first procurement node in this basket.</p>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </CardContent>
                     </Card>
-
-                    <div className="grid sm:grid-cols-2 gap-6">
-                        <Card className="rounded-[2.5rem] bg-indigo-950 text-white p-8 border-none shadow-2xl relative overflow-hidden group">
-                            <div className="absolute top-0 right-0 p-6 opacity-10 rotate-12 transition-transform group-hover:scale-110"><BarChart3 className="h-24 w-24" /></div>
-                            <div className="relative z-10 space-y-4">
-                                <div className="flex items-center gap-2">
-                                    <ShieldCheck className="h-4 w-4 text-primary" />
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-indigo-300">Procurement Audit</p>
-                                </div>
-                                <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Basket Efficiency</h4>
-                                <div className="pt-2">
-                                    <p className={cn(
-                                        "text-4xl font-black italic tracking-tighter",
-                                        stats.savings >= 0 ? "text-green-400" : "text-red-400"
-                                    )}>
-                                        {stats.savings >= 0 ? '+' : ''}{stats.savings.toLocaleString()} TZS
-                                    </p>
-                                    <p className="text-[9px] font-bold uppercase opacity-40 mt-1">Variance from Estimates</p>
-                                </div>
-                            </div>
-                        </Card>
-
-                        <Card className="rounded-[2.5rem] border-2 border-dashed border-primary/20 bg-primary/5 p-8 flex flex-col justify-center">
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-2 text-primary">
-                                    <Zap className="h-5 w-5 fill-current animate-pulse" />
-                                    <h4 className="font-black italic uppercase tracking-tighter text-sm">Scheduler Bridge</h4>
-                                </div>
-                                <p className="text-xs text-muted-foreground font-medium leading-relaxed italic">
-                                    "Tap the calendar icon on any item to set a timed procurement reminder. This synchronizes with your global Jefis Scheduler node." 🌿
-                                </p>
-                            </div>
-                        </Card>
-                    </div>
                 </>
-            ) : (
-                <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-4 border-dashed opacity-40 flex flex-col items-center gap-8 px-6">
-                    <ShoppingBag className="h-20 w-20 opacity-20" />
-                    <div className="space-y-2">
-                        <h3 className="text-3xl font-black italic uppercase tracking-tighter">No Active Basket</h3>
-                        <p className="text-sm font-medium italic max-w-sm mx-auto">Establish your shopping coordinates by creating or selecting a basket node.</p>
-                    </div>
-                    <Button 
-                        size="lg" 
-                        onClick={() => setIsBasketDialogOpen(true)}
-                        className="rounded-full h-16 px-10 font-black uppercase italic tracking-widest shadow-2xl bg-primary animate-pulse"
-                    >
-                        <PlusCircle className="mr-2 h-6 w-6" /> Initialize Your First Basket
-                    </Button>
-                </div>
-            )}
+            ) : null}
 
-            {/* Scheduler Bridge Dialog */}
             <Dialog open={isScheduleOpen} onOpenChange={setIsScheduleOpen}>
                 <DialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl bg-card">
                     <DialogHeader>
@@ -512,15 +440,9 @@ export default function ShoppingListPage() {
                                 <Input type="time" value={scheduleTime} onChange={e => setScheduleTime(e.target.value)} className="h-12 rounded-xl" />
                             </div>
                         </div>
-                        <div className="bg-primary/5 p-4 rounded-xl flex items-start gap-3 border border-primary/10">
-                            <Bell className="h-5 w-5 text-primary mt-0.5" />
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed italic">
-                                "The ecosystem ticker will broadcast a gentle reminder 15 minutes before the scheduled procurement time."
-                            </p>
-                        </div>
                     </div>
                     <DialogFooter>
-                        <Button onClick={handleScheduleBridge} disabled={!scheduleDate} className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest shadow-xl">Deploy Reminder</Button>
+                        <Button onClick={handleScheduleBridge} disabled={!scheduleDate} className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest shadow-xl text-white bg-primary">Deploy Reminder</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
