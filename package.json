@@ -63,7 +63,6 @@
     "framer-motion": "^11.11.17",
     "hls.js": "^1.5.20",
     "html5-qrcode": "^2.3.8",
-    "konva": "^9.3.18",
     "lucide-react": "^0.475.0",
     "next-themes": "^0.4.0",
     "next-intl": "^3.26.3",
@@ -103,7 +102,8 @@
     "autoprefixer": "^10.4.17",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
-    "@types/react-window": "^1.8.8"
+    "@types/react-window": "^1.8.8",
+    "@types/fabric": "^5.3.6"
   },
   "overrides": {
     "react": "19.0.0",
