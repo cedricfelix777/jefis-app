@@ -18,6 +18,18 @@
         "workCity": { "type": "string", "description": "City of work or study" }
       }
     },
+    "Call": {
+      "title": "Call",
+      "type": "object",
+      "properties": {
+        "callerId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "status": { "type": "string", "enum": ["offered", "answered", "rejected", "ended"] },
+        "type": { "type": "string", "enum": ["audio", "video"] },
+        "offer": { "type": "object" },
+        "answer": { "type": "object" }
+      }
+    },
     "BusinessGroup": {
       "title": "BusinessGroup",
       "type": "object",
@@ -61,7 +73,10 @@
       { "path": "/phoneListings/{listingId}", "definition": { "entityName": "Listing" } },
       { "path": "/announcements/{id}", "description": "Global broadcast messages" },
       { "path": "/reports/{id}", "description": "Safety violation logs" },
-      { "path": "/chatrooms/{roomId}", "description": "72-hour community topics" }
+      { "path": "/chatrooms/{roomId}", "description": "72-hour community topics" },
+      { "path": "/calls/{callId}", "definition": { "entityName": "Call" } },
+      { "path": "/calls/{callId}/offerCandidates/{id}", "description": "WebRTC Caller ICE candidates" },
+      { "path": "/calls/{callId}/answerCandidates/{id}", "description": "WebRTC Callee ICE candidates" }
     ]
   }
 }
