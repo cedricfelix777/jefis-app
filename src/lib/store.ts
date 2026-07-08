@@ -44,9 +44,9 @@ export type ChatSession = {
 type ChatStore = {
   sessions: ChatSession[];
   currentSessionId: string | null;
-  activeThemeId: string;
   addSession: (title: string) => string;
   updateSession: (id: string, messages: ChatMessage[]) => void;
+  deleteSession: (id: string) => void;
   setCurrentSessionId: (id: string | null) => void;
 };
 
@@ -56,7 +56,6 @@ export const useChatStore = create<ChatStore>()(
       (set) => ({
         sessions: [],
         currentSessionId: null,
-        activeThemeId: 'default',
         addSession: (title) => {
           const id = Math.random().toString(36).substring(7);
           set((state) => ({
@@ -70,15 +69,40 @@ export const useChatStore = create<ChatStore>()(
             sessions: state.sessions.map((s) => s.id === id ? { ...s, messages } : s),
           }), false, 'chat/updateSession');
         },
+        deleteSession: (id) => {
+          set((state) => ({
+            sessions: state.sessions.filter((s) => s.id !== id),
+            currentSessionId: state.currentSessionId === id ? null : state.currentSessionId,
+          }), false, 'chat/deleteSession');
+        },
         setCurrentSessionId: (id) => set({ currentSessionId: id }, false, 'chat/setCurrentSessionId'),
       }),
       { name: 'jefis-ai-vault' }
     ),
-    { name: 'jefis-chat' }
+    { name: 'jefis-chat-logic' }
   )
 );
 
-// 3. Life-Sync & Task Store
+// 3. Chat Theme Store (UI Presentation)
+type ChatThemeState = {
+  activeThemeId: string;
+  setActiveThemeId: (id: string) => void;
+};
+
+export const useChatThemeStore = create<ChatThemeState>()(
+  devtools(
+    persist(
+      (set) => ({
+        activeThemeId: 'default',
+        setActiveThemeId: (activeThemeId) => set({ activeThemeId }, false, 'chat/setActiveThemeId'),
+      }),
+      { name: 'jefis-chat-theme' }
+    ),
+    { name: 'jefis-theme' }
+  )
+);
+
+// 4. Life-Sync & Task Store
 type LifeSyncState = {
   noteFromTask: { title: string; folderId: string; content: string } | null;
   setNoteFromTask: (note: { title: string; folderId: string; content: string } | null) => void;
@@ -94,7 +118,7 @@ export const useLifeSyncStore = create<LifeSyncState>()(
   )
 );
 
-// 4. Calling & Transmission Store
+// 5. Calling & Transmission Store
 type CallingState = {
     activeCallId: string | null;
     setActiveCallId: (id: string | null) => void;

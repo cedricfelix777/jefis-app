@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { useChatStore } from '@/lib/store';
+import { useChatThemeStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { audioManager } from '@/lib/audio-manager';
 import { MediaPicker } from '@/components/MediaPicker';
@@ -52,7 +52,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const { firestore, user: currentUser } = useFirebase();
 
     // Atomic State Selector: Only re-render when the specific theme ID changes
-    const activeThemeId = useChatStore(state => state.activeThemeId);
+    const activeThemeId = useChatThemeStore(state => state.activeThemeId);
     const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     
     const [messageText, setMessageText] = useState('');
