@@ -15,6 +15,7 @@ export function logFirebaseInfo() {
     console.log('🎥 Media Node: Hardware Recovery Protocol (0.6 Threshold)');
     console.log('📍 GIS Node: Broad Spatial Bounding Active');
     console.log('🌐 Nav Node: Hover-Intent & Idle Prefetching Deployed');
+    console.log('🔥 Interaction Node: RTDB Pulse (<20ms feedback)');
     console.groupEnd();
   }
 }
