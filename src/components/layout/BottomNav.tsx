@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Link } from '@/navigation';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -11,7 +11,7 @@ import { m } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Atomic Selectors and localized path matching.
+ * Optimized with Atomic Selectors, localized path matching, and Hover-Intent Prefetching.
  */
 
 const navItems = [
@@ -23,6 +23,7 @@ const navItems = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const firebase = useFirebase();
   const user = firebase?.user;
   const firestore = firebase?.firestore;
@@ -54,7 +55,6 @@ export function BottomNav() {
     <footer id="bottom-nav-bar" className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe">
       <div className="container flex h-16 items-center justify-around px-1">
         {navItems.map((item) => {
-          // AUDIT: Support localized path matching (e.g. /en/reels matches /reels)
           const isActive = item.href === '/' 
             ? (pathname === '/' || pathname === '/en' || pathname === '/sw')
             : pathname.includes(item.href);
@@ -64,6 +64,7 @@ export function BottomNav() {
               href={item.href} 
               key={item.href} 
               prefetch={false}
+              onMouseEnter={() => router.prefetch(item.href)}
               className="relative flex-1 flex flex-col items-center justify-center group"
             >
               {isActive && (
