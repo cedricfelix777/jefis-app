@@ -2,48 +2,87 @@
 
 import React, { useState, useMemo } from 'react';
 import useSWR from 'swr';
+import { useSearchParams } from 'next/navigation';
 import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit } from "firebase/firestore";
-import { getCollectionOnce } from "@/firebase/firestore/use-collection";
+import { collection, query, orderBy, limit, where, getDocs, startAt, endAt } from "firebase/firestore";
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Button } from "@/components/ui/button";
-import { Loader2, MapPin, RefreshCw, Zap } from "lucide-react";
+import { MapPin, Zap, Loader2 } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { RentalCard } from '@/components/rental-card';
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
+import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 
 const PAGE_SIZE = 48;
 
 /**
- * @fileOverview High-Performance Virtualized Marketplace Feed.
- * Implements react-window to maintain 0ms jitter during heavy scrolls.
+ * @fileOverview High-Performance Geohash-Enabled Marketplace Feed.
+ * Implements SWR caching with background revalidation.
+ * Uses GeoPoint/Geohash bounds for zero-cost regional filtering.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
-  const [isNearYouMode, setIsNearYouMode] = useState(false);
+  const searchParams = useSearchParams();
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
 
-  const listingsQuery = useMemo(() => {
-    if (!firestore) return null;
-    const ref = collection(firestore, 'listings');
-    return query(ref, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
-  }, [firestore]);
+  // 1. Extract Active Coordinates (Category & City)
+  const category = searchParams.get('category') || '';
+  const cityQuery = searchParams.get('city') || '';
+  const isNearYouMode = !!cityQuery;
 
-  const { data: listings, mutate, isValidating } = useSWR(
-    listingsQuery ? ['listings-hybrid-feed', isNearYouMode] : null,
-    async () => {
-        const data = await getCollectionOnce(listingsQuery!);
-        setCachedFeed(data);
-        return data;
-    },
+  // 2. Fetcher Protocol: Geohash Range Implementation
+  const fetcher = async () => {
+    if (!firestore) return [];
+    const listingsRef = collection(firestore, 'listings');
+    let baseQuery = query(listingsRef);
+
+    // Filter by Category Node
+    if (category) {
+        baseQuery = query(baseQuery, where('category', '==', category));
+    }
+
+    // Spatial Node Sync: Geohash range queries
+    if (cityQuery && CITY_COORDINATES[cityQuery]) {
+        const bounds = getBroadSpatialBounds(CITY_COORDINATES[cityQuery]);
+        const promises = bounds.map(b => {
+            const q = query(
+                baseQuery,
+                orderBy('geohash'),
+                startAt(b[0]),
+                endAt(b[1]),
+                limit(PAGE_SIZE)
+            );
+            return getDocs(q);
+        });
+
+        const snapshots = await Promise.all(promises);
+        const results = snapshots.flatMap(snap => snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        
+        // Sorting result by recency as geohash query requires geohash sorting first
+        return results.sort((a: any, b: any) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+    }
+
+    // Default Chronological Sync
+    const q = query(baseQuery, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
+    const snap = await getDocs(q);
+    const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    setCachedFeed(data);
+    return data;
+  };
+
+  // 3. Hybrid Sync with SWR
+  const { data: listings, isValidating } = useSWR(
+    firestore ? ['marketplace-feed', category, cityQuery] : null,
+    fetcher,
     {
         fallbackData: cachedFeed,
         revalidateOnFocus: false,
         revalidateIfStale: true,
-        dedupingInterval: 300000 
+        dedupingInterval: 300000 // 5-minute cooldown
     }
   );
 
@@ -63,7 +102,7 @@ export function MarketplaceFeed() {
     return (
         <div style={style} className="px-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {rowItems.map((item) => (
+                {rowItems.map((item: any) => (
                     <div key={item.id}>
                         {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                     </div>
@@ -81,39 +120,44 @@ export function MarketplaceFeed() {
     <div className="space-y-8 animate-in fade-in duration-700 min-h-[600px] flex flex-col">
         <div className="flex items-center justify-between px-2 shrink-0">
             <div className="flex items-center gap-3">
-                <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className={cn(
-                        "rounded-full gap-2 font-black uppercase italic text-[10px] h-10 border-primary/20",
-                        isNearYouMode ? "bg-primary text-white" : "text-primary"
-                    )}
-                    onClick={() => setIsNearYouMode(!isNearYouMode)}
-                >
-                    <MapPin className="h-3.5 w-3.5" /> Near You
-                </Button>
+                <div className={cn(
+                    "bg-primary/10 px-4 py-2 rounded-full flex items-center gap-2 border border-primary/20",
+                    isNearYouMode ? "opacity-100" : "opacity-30 grayscale"
+                )}>
+                    <MapPin className="h-3.5 w-3.5 text-primary" />
+                    <span className="text-[10px] font-black uppercase tracking-tighter text-primary">
+                        {isNearYouMode ? `Discovery: ${cityQuery.replace(/-/g, ' ')}` : 'Regional Discovery Off'}
+                    </span>
+                </div>
             </div>
             <div className="flex items-center gap-1.5 opacity-30">
-                <Zap className={cn("h-3 w-3", isValidating && "animate-pulse")} />
-                <span className="text-[8px] font-black uppercase tracking-widest">{isValidating ? 'Syncing' : 'Ready'}</span>
+                <Zap className={cn("h-3 w-3", isValidating && "animate-pulse text-primary")} />
+                <span className="text-[8px] font-black uppercase tracking-widest">{isValidating ? 'Synchronizing' : 'Verified'}</span>
             </div>
         </div>
 
         <div className="flex-1 min-h-[800px]">
-            <AutoSizer>
-                {({ height, width }) => (
-                    <List
-                        height={height}
-                        width={width}
-                        itemCount={rows.length}
-                        itemSize={480}
-                        overscanCount={2}
-                        className="scrollbar-hide"
-                    >
-                        {Row}
-                    </List>
-                )}
-            </AutoSizer>
+            {rows.length > 0 ? (
+                <AutoSizer>
+                    {({ height, width }) => (
+                        <List
+                            height={height}
+                            width={width}
+                            itemCount={rows.length}
+                            itemSize={480}
+                            overscanCount={2}
+                            className="scrollbar-hide"
+                        >
+                            {Row}
+                        </List>
+                    )}
+                </AutoSizer>
+            ) : (
+                <div className="py-40 text-center space-y-4 opacity-20">
+                    <MapPin className="h-16 w-16 mx-auto" />
+                    <p className="font-black uppercase tracking-widest text-sm">No Listings in this Coordinate</p>
+                </div>
+            )}
         </div>
     </div>
   );

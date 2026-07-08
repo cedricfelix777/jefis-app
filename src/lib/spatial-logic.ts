@@ -6,10 +6,19 @@ import { geohashForLocation, geohashQueryBounds, distanceBetween } from 'geofire
  * Hardened with validation logic for the global ecosystem.
  */
 
+// Central coordinates for primary Jefis Hubs (Tanzania)
+export const CITY_COORDINATES: Record<string, [number, number]> = {
+    'dar-es-salaam': [-6.7924, 39.2083],
+    'mwanza': [-2.5167, 32.9000],
+    'arusha': [-3.3731, 36.6858],
+    'dodoma': [-6.1731, 35.7419],
+    'zanzibar': [-6.1659, 39.2026],
+    'mbeya': [-8.9000, 33.4500],
+};
+
 /**
  * Truncates latitude and longitude to 3 decimal places.
  * Provides a "broad spatial bounding box" (~110m accuracy) to protect privacy.
- * This ensures public maps show neighborhood-level data rather than exact pins.
  */
 export function truncateCoordinates(lat: number, lng: number): [number, number] {
     return [
@@ -20,7 +29,6 @@ export function truncateCoordinates(lat: number, lng: number): [number, number] 
 
 /**
  * Generates a geohash for a given location.
- * Used for Firestore spatial indices.
  */
 export function generateGeohash(lat: number, lng: number): string {
     const [safeLat, safeLng] = truncateCoordinates(lat, lng);
@@ -28,8 +36,17 @@ export function generateGeohash(lat: number, lng: number): string {
 }
 
 /**
+ * Provides broad bounding box bounds for spatial queries.
+ * @param center [lat, lng]
+ * @param radiusInMeters Default 50km for regional discovery
+ */
+export function getBroadSpatialBounds(center: [number, number], radiusInMeters: number = 50000) {
+    const [safeLat, safeLng] = truncateCoordinates(center[0], center[1]);
+    return geohashQueryBounds([safeLat, safeLng], radiusInMeters);
+}
+
+/**
  * Calculates if a scanned QR code contains a valid Jefis Spatial Node.
- * Signature format: jefis_node://{geohash}/{nodeId}
  */
 export function parseSpatialNode(scannedText: string): { geohash: string, nodeId: string } | null {
     if (scannedText.startsWith('jefis_node://')) {
@@ -39,22 +56,4 @@ export function parseSpatialNode(scannedText: string): { geohash: string, nodeId
         }
     }
     return null;
-}
-
-/**
- * Provides broad bounding box bounds for spatial queries.
- * @param center [lat, lng]
- * @param radiusInMeters
- */
-export function getBroadSpatialBounds(center: [number, number], radiusInMeters: number) {
-    const [safeLat, safeLng] = truncateCoordinates(center[0], center[1]);
-    return geohashQueryBounds([safeLat, safeLng], radiusInMeters);
-}
-
-/**
- * Validates that coordinates meet the Jefis Privacy Standard.
- */
-export function validateCoordinatePrivacy(lat: number, lng: number): boolean {
-    const [tLat, tLng] = truncateCoordinates(lat, lng);
-    return lat === tLat && lng === tLng;
 }
