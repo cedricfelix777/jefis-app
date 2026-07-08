@@ -33,7 +33,7 @@ type TransactionFormValues = z.infer<typeof transactionSchema>;
 
 export default function NewTransactionPage() {
   const { toast } = useToast();
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
@@ -43,7 +43,7 @@ export default function NewTransactionPage() {
 
   const transactionsCollectionRef = useMemo(() => {
     if (!user || !firestore) return null;
-    return collection(firestore, 'users', user.uid, 'transactions');
+    return collection(firestore, 'users', user.uid, 'lifestyle', 'budgeting', 'entries');
   }, [firestore, user]);
 
   const form = useForm<TransactionFormValues>({

@@ -23,10 +23,6 @@ import { SkeletonLoader } from '@/components/SkeletonLoader';
 
 const CHART_COLORS = ['#d9480f', '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e', '#06b6d4', '#64748b'];
 
-/**
- * Strict Dynamic Import: Defer charting library (Recharts) until data is ready.
- * Reduces hydraulic lag on initial budget node load.
- */
 const BudgetAnalytics = dynamic(() => import('@/components/lifestyle/budget-analytics').then(mod => mod.BudgetAnalytics), {
   ssr: false,
   loading: () => <div className="h-64 flex flex-col items-center justify-center opacity-10 gap-4 bg-muted/20 rounded-[2.5rem] animate-pulse">
@@ -56,7 +52,7 @@ export default function BudgetingPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [displayCurrency, setDisplayCurrency] = useState('TZS');
   const [mounted, setMounted] = useState(false);
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
 
   useEffect(() => {
     setMounted(true);
@@ -68,14 +64,13 @@ export default function BudgetingPage() {
     }
   }, [searchParams]);
 
+  // Standardized Lifestyle Path
   const transactionsCollectionRef = useMemoFirebase(() => {
-    const uid = user?.uid || 'guest-user';
-    if (!firestore) return null;
-    return collection(firestore, 'users', uid, 'transactions');
+    if (!user || !firestore) return null;
+    return collection(firestore, 'users', user.uid, 'lifestyle', 'budgeting', 'entries');
   }, [firestore, user]);
   
   const { data: rawTransactions, isLoading: isSyncing } = useCollection<Transaction>(transactionsCollectionRef);
-  
   const transactions = useMemo(() => rawTransactions || [], [rawTransactions]);
 
   const convertValue = (amount: number, from: string, to: string) => {

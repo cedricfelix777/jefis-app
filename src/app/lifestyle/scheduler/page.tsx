@@ -35,10 +35,6 @@ type Task = {
 
 const taskTimeouts = new Map<string, NodeJS.Timeout[]>();
 
-/**
- * @fileOverview Refined Scheduler Page.
- * Optimized with atomic selectors to prevent over-broadcasting from global stores.
- */
 export default function SchedulerPage() {
     const [date, setDate] = useState<Date | undefined>(undefined);
     const [taskTitle, setTaskTitle] = useState('');
@@ -50,10 +46,9 @@ export default function SchedulerPage() {
     const [mounted, setMounted] = useState(false);
     
     const { toast } = useToast();
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const router = useRouter();
 
-    // Atomic State Selector: Only grab the specific setter needed
     const setNoteFromTask = useLifeSyncStore(state => state.setNoteFromTask);
 
     useEffect(() => {
@@ -61,14 +56,13 @@ export default function SchedulerPage() {
         setDate(new Date());
     }, []);
 
+    // Standardized Lifestyle Path
     const tasksCollectionRef = useMemoFirebase(() => {
-        const uid = user?.uid || 'guest-user';
-        if (!firestore) return null;
-        return collection(firestore, 'users', uid, 'tasks');
+        if (!user || !firestore) return null;
+        return collection(firestore, 'users', user.uid, 'lifestyle', 'scheduler');
     }, [firestore, user]);
     
     const { data: fetchedTasks, isLoading } = useCollection<Task>(tasksCollectionRef);
-    
     const tasks = useMemo(() => fetchedTasks || [], [fetchedTasks]);
 
     useEffect(() => {
@@ -83,7 +77,6 @@ export default function SchedulerPage() {
             tasks.forEach(scheduleNotificationsForTask);
         }
     }, [tasks]);
-
 
     const dailyTasks = useMemo(() => {
         if (!date || !tasks) return [];
@@ -227,17 +220,8 @@ export default function SchedulerPage() {
 
   if (!mounted) return null;
 
-  if (isLoading && tasks.length === 0) {
-      return (
-          <div className="h-screen flex flex-col items-center justify-center gap-4">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Connecting to Timeline</p>
-          </div>
-      );
-  }
-
   return (
-    <div className="container max-w-6xl mx-auto py-8 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
+    <div className="container max-w-6xl mx-auto py-8 px-4 pb-24 space-y-8 animate-in fade-in duration-700">
         <div className="-mx-4">
             <TickerTape items={tickerItems} variant="accent" />
         </div>
