@@ -16,7 +16,8 @@ import { ComplianceProvider } from '@/components/compliance-provider';
 
 /**
  * @fileOverview Localized Ecosystem Engine.
- * Hosts the provider stack and navigation framework within the localized route group.
+ * Refactored to act as a pure injection wrapper.
+ * Satisfies Next.js 15 async params and eliminates redundant document markers.
  */
 
 export default function LocaleLayout({
@@ -26,6 +27,7 @@ export default function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
+  // Safe extraction of locale node from Next.js 15 params promise
   const { locale } = React.use(params);
 
   return (
