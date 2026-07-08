@@ -51,7 +51,7 @@ export function BottomNav() {
   if (shouldHide) return null;
 
   return (
-    <footer className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe">
+    <footer id="bottom-nav-bar" className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe">
       <div className="container flex h-16 items-center justify-around px-1">
         {navItems.map((item) => {
           // AUDIT: Support localized path matching (e.g. /en/reels matches /reels)

@@ -15,7 +15,7 @@ import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 /**
  * @fileOverview Absolute Root Layout for Jefis.
  * This is the ONLY file that renders <html> and <body>.
- * Anchors the global service providers and navigation framework.
+ * Anchors global service providers and the primary navigation framework.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

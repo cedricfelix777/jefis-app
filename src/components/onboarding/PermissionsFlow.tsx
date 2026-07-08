@@ -34,7 +34,6 @@ export function PermissionsFlow() {
 
   const { data: record, isLoading: isChecking } = useDoc(permissionsRef);
 
-  // Check bypass at the very start of the function body
   if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
     return null;
   }

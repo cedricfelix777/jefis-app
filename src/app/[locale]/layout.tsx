@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from 'next-intl';
 
 /**
  * @fileOverview Localized UI Injection Node.
- * Manages translation dictionaries while inheriting the global shell from root.
+ * Manages translation dictionaries while inheriting the document shell from root.
  * Satisfies Next.js 15 async params requirement.
  */
 
