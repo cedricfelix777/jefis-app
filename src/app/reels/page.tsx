@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import useSWRInfinite from 'swr/infinite';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
-import { Loader2, ChevronDown, Plus } from "lucide-react";
+import { Loader2, ChevronDown, Plus, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
