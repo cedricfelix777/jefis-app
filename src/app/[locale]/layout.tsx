@@ -16,7 +16,6 @@ export default function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  // Safe extraction of locale node from Next.js 15 params promise
   const { locale } = React.use(params);
 
   return (

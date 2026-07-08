@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -21,12 +20,10 @@ const PAGE_SIZE = 48;
 /**
  * @fileOverview High-Performance Virtualized Marketplace Feed.
  * Implements react-window to maintain 0ms jitter during heavy scrolls.
- * Only renders rows currently in the viewport.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
   const [isNearYouMode, setIsNearYouMode] = useState(false);
-  
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
 
   const listingsQuery = useMemo(() => {
@@ -52,20 +49,14 @@ export function MarketplaceFeed() {
 
   const displayListings = (listings && listings.length > 0) ? listings : cachedFeed;
 
-  // Group items into rows for virtualization (3 columns on desktop, 2 on tablet, 1 on mobile)
-  // For standard virtualization with unknown widths, we'll aim for a safe average row count
   const rows = useMemo(() => {
     const chunked = [];
-    const itemsPerRow = 3; // Optimized for standard desktop grid
+    const itemsPerRow = 3; 
     for (let i = 0; i < displayListings.length; i += itemsPerRow) {
         chunked.push(displayListings.slice(i, i + itemsPerRow));
     }
     return chunked;
   }, [displayListings]);
-
-  if (!displayListings || (displayListings.length === 0 && isValidating)) {
-      return <SkeletonLoader count={6} variant="card" className="p-0" />;
-  }
 
   const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
     const rowItems = rows[index];
@@ -82,8 +73,12 @@ export function MarketplaceFeed() {
     );
   };
 
+  if (!displayListings.length && isValidating) {
+      return <SkeletonLoader count={6} variant="card" className="p-0" />;
+  }
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 h-[800px] flex flex-col">
+    <div className="space-y-8 animate-in fade-in duration-700 min-h-[600px] flex flex-col">
         <div className="flex items-center justify-between px-2 shrink-0">
             <div className="flex items-center gap-3">
                 <Button 
@@ -97,28 +92,21 @@ export function MarketplaceFeed() {
                 >
                     <MapPin className="h-3.5 w-3.5" /> Near You
                 </Button>
-                <div className="flex items-center gap-1.5 opacity-30">
-                    <Zap className={cn("h-3 w-3", isValidating && "animate-pulse")} />
-                    <span className="text-[8px] font-black uppercase tracking-widest">{isValidating ? 'Syncing Node' : 'Archives Ready'}</span>
-                </div>
             </div>
-            
-            <button 
-                onClick={() => mutate()} 
-                className="text-[9px] font-black uppercase text-primary/40 hover:opacity-100 transition-opacity"
-            >
-                Force Sync
-            </button>
+            <div className="flex items-center gap-1.5 opacity-30">
+                <Zap className={cn("h-3 w-3", isValidating && "animate-pulse")} />
+                <span className="text-[8px] font-black uppercase tracking-widest">{isValidating ? 'Syncing' : 'Ready'}</span>
+            </div>
         </div>
 
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-[800px]">
             <AutoSizer>
                 {({ height, width }) => (
                     <List
                         height={height}
                         width={width}
                         itemCount={rows.length}
-                        itemSize={480} // Based on high-fidelity ProductCard height
+                        itemSize={480}
                         overscanCount={2}
                         className="scrollbar-hide"
                     >
