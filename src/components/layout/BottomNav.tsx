@@ -11,8 +11,7 @@ import { m } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Atomic Selectors and prefetch deferral.
- * Implements the Immersive Shield Protocol for room-based features.
+ * Optimized with Atomic Selectors and localized path matching.
  */
 
 const navItems = [
@@ -28,7 +27,7 @@ export function BottomNav() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
-  // Atomic Query Selector: Maintains a stable reference to unread state
+  // Atomic Query Selector for unread state
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -40,20 +39,14 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  /**
-   * Immersive Shield Protocol: 
-   * Hides the navigation node on coordinates that require maximum visual immersion.
-   */
   const hidePaths = [
     '/onboarding', 
     '/login', 
     '/signup', 
-    '/messages/', 
-    '/talkrooms/', 
-    '/reels', 
-    '/gaming/'
+    '/talkrooms/',
   ];
-  const shouldHide = hidePaths.some(p => pathname.startsWith(p));
+  
+  const shouldHide = hidePaths.some(p => pathname.includes(p));
 
   if (shouldHide) return null;
 
@@ -61,13 +54,16 @@ export function BottomNav() {
     <footer className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe">
       <div className="container flex h-16 items-center justify-around px-1">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+          // AUDIT: Optimized matching for localized routes (e.g. /en/reels matches /reels)
+          const isActive = item.href === '/' 
+            ? (pathname === '/' || pathname === '/en' || pathname === '/sw')
+            : pathname.includes(item.href);
           
           return (
             <Link 
               href={item.href} 
               key={item.href} 
-              prefetch={false} // Defer background prefetching to prioritize UI interaction
+              prefetch={false}
               className="relative flex-1 flex flex-col items-center justify-center group"
             >
               {isActive && (
@@ -78,7 +74,10 @@ export function BottomNav() {
                   transition={{ type: "spring", stiffness: 400, damping: 35 }} 
                 />
               )}
-              <div className={cn('flex flex-col items-center gap-0.5 relative z-10 transition-colors', isActive ? 'text-primary' : 'text-muted-foreground')}>
+              <div className={cn(
+                'flex flex-col items-center gap-0.5 relative z-10 transition-colors',
+                isActive ? 'text-primary' : 'text-muted-foreground'
+              )}>
                 <item.icon className={cn("transition-transform duration-300", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />
                 <span className="text-[8px] font-black uppercase tracking-tighter whitespace-nowrap">{item.label}</span>
               </div>

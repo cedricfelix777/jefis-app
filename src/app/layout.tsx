@@ -18,8 +18,8 @@ import { ComplianceProvider } from '@/components/compliance-provider';
 
 /**
  * @fileOverview Absolute Root Base Shell for Jefis.
- * Consolidates document markers and primary navigation to ensure 
- * visibility and high performance across all ecosystem coordinates.
+ * Consolidates document markers and primary navigation.
+ * Bars are rendered here to ensure visibility across all route segments.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -37,31 +37,32 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       )}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
-            <AuthLoadingBarrier>
-              <GlobalErrorBoundary>
-                <LazyMotion features={domMax} strict>
-                  <ComplianceProvider>
-                    <HydratedStateGuard>
-                      <DeferredBackgroundServices />
-                      <div className="relative flex min-h-screen flex-col overflow-hidden">
-                        <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
-                          <TopBar />
-                        </Suspense>
-                        
-                        <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+            <GlobalErrorBoundary>
+              <LazyMotion features={domMax} strict>
+                <ComplianceProvider>
+                  <HydratedStateGuard>
+                    <DeferredBackgroundServices />
+                    <div className="relative flex min-h-screen flex-col overflow-hidden">
+                      {/* Navigation bars are rendered outside the barrier to prevent "Flash of No Nav" */}
+                      <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                        <TopBar />
+                      </Suspense>
+                      
+                      <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                        <AuthLoadingBarrier>
                           {children}
-                        </main>
-                        
-                        <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
-                          <BottomNav />
-                        </Suspense>
-                      </div>
-                    </HydratedStateGuard>
-                    <Toaster />
-                  </ComplianceProvider>
-                </LazyMotion>
-              </GlobalErrorBoundary>
-            </AuthLoadingBarrier>
+                        </AuthLoadingBarrier>
+                      </main>
+                      
+                      <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                        <BottomNav />
+                      </Suspense>
+                    </div>
+                  </HydratedStateGuard>
+                  <Toaster />
+                </ComplianceProvider>
+              </LazyMotion>
+            </GlobalErrorBoundary>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
