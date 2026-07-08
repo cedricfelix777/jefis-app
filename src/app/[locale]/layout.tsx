@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 /**
  * @fileOverview Localized Route Group Wrapper.
  * Injects internationalized dictionaries while inheriting the global 
- * navigation framework from the absolute root layout.
+ * document markers from the absolute root layout.
  */
 
 export default function LocaleLayout({
@@ -16,7 +16,6 @@ export default function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  // Unwrap params Promise as per Next.js 15 standard
   const { locale } = React.use(params);
 
   return (

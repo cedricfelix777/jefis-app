@@ -18,13 +18,9 @@ interface ReelCardProps {
 }
 
 /**
- * @fileOverview AUDIT: Memory-Efficient Reel Card.
- * Implements GPU Recovery: Unmounts HLS stream and <video> node when inactive.
- * Uses strict conditional rendering to recover mobile hardware memory.
- * 
- * AUDIT LOG:
- * - Added webkit-playsinline and playsInline for consistent mobile safari delivery.
- * - Adjusted hls.js config for faster initial buffering.
+ * @fileOverview Memory-Efficient Reel Card.
+ * Implements Hardware Recovery: Unmounts HLS stream and <video> node when inactive.
+ * This ensures mobile hardware resources are recovered immediately.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -39,7 +35,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     // 1. Hardware Recovery: Only initialize media if active
     useEffect(() => {
         if (!isActive) {
-            // Instant memory recovery for mobile nodes
             if (hlsRef.current) { 
                 hlsRef.current.destroy(); 
                 hlsRef.current = null; 
@@ -51,19 +46,17 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const video = videoRef.current;
         if (!video) return;
 
-        // Use HLS URL if ready, otherwise fallback to source MP4 (though feed filters for ready)
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
 
         if (src.includes('.m3u8')) {
             if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // Native Safari HLS
                 video.src = src;
             } else if (Hls.isSupported()) {
                 const hls = new Hls({ 
                     capLevelToPlayerSize: true, 
                     autoStartLoad: true,
-                    maxBufferLength: 30, // Optimized for vertical scrolling
+                    maxBufferLength: 30,
                 });
                 hls.loadSource(src);
                 hls.attachMedia(video);
@@ -96,7 +89,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     return (
         <div className="relative h-full w-full bg-black flex items-center justify-center overflow-hidden">
             <div className="relative h-full w-full aspect-[9/16] bg-zinc-950" onClick={() => { setIsPlaying(!isPlaying); if (videoRef.current) isPlaying ? videoRef.current.pause() : videoRef.current.play(); }}>
-                {/* 3. Render Proxy: Skeleton if inactive, Video if active */}
                 {!isActive ? (
                     <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
                         {reel.thumbnailUrl && <img src={reel.thumbnailUrl} alt="Cover" className="h-full w-full object-cover opacity-30 blur-lg" />}

@@ -20,24 +20,18 @@ import { firebaseConfig } from './config';
  * Resolves Firestore backend timeout errors by allowing automatic fallback from WebSockets.
  */
 
-// 1. Initialize App Singleton
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// 2. Initialize Firestore with Resilience Settings
 let db: Firestore;
 try {
-  // High-Fidelity Resilience: Automatically switch to long-polling if WebSockets are blocked.
-  // This resolves the "@firebase/firestore: Backend didn't respond within 10 seconds" error.
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     experimentalAutoDetectLongPolling: true,
   });
 } catch (e) {
-  // Catch "already initialized" error and retrieve the existing instance
   db = getFirestore(app);
 }
 
-// Set global log level to prevent console noise
 setLogLevel('error');
 
 const auth: Auth = getAuth(app);
@@ -57,18 +51,9 @@ export function initializeFirebase() {
 export {
   app,
   auth,
-  db,
   db as firestore,
   storage,
   database
-};
-
-export type {
-  FirebaseApp,
-  Firestore,
-  Auth,
-  FirebaseStorage,
-  Database
 };
 
 export * from './provider';

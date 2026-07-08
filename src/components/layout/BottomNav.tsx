@@ -54,7 +54,7 @@ export function BottomNav() {
     <footer className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe">
       <div className="container flex h-16 items-center justify-around px-1">
         {navItems.map((item) => {
-          // AUDIT: Optimized matching for localized routes (e.g. /en/reels matches /reels)
+          // AUDIT: Support localized path matching (e.g. /en/reels matches /reels)
           const isActive = item.href === '/' 
             ? (pathname === '/' || pathname === '/en' || pathname === '/sw')
             : pathname.includes(item.href);
