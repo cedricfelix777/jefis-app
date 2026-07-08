@@ -1,4 +1,5 @@
 const { onObjectFinalized } = require("firebase-functions/v2/storage");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const admin = require("firebase-admin");
@@ -9,7 +10,9 @@ const ffmpeg = require("ffmpeg-static");
 const ffprobe = require("ffprobe-static");
 const spawn = require("child-process-promise").spawn;
 
-admin.initializeApp();
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
 
 /**
  * @fileOverview Jefis Adaptive Video Transcoding Engine (HLS).
@@ -24,7 +27,6 @@ exports.transcodeReel = onObjectFinalized({
   const fileBucket = event.data.bucket;
   const filePath = event.data.name;
 
-  // 1. Path Guard: Strictly anchored to 'reels/' to avoid processing other media nodes
   if (!filePath.startsWith("reels/") || !filePath.endsWith(".mp4")) {
     return console.log("Not a reel MP4 source. Node ignored.");
   }
@@ -35,7 +37,6 @@ exports.transcodeReel = onObjectFinalized({
   const videoId = filename.split(".")[0];
 
   const db = getFirestore();
-  // Find the corresponding document in reels collection
   const reelDocRef = db.collection("reels").doc(videoId);
 
   const tempDir = path.join(os.tmpdir(), videoId);
@@ -46,12 +47,8 @@ exports.transcodeReel = onObjectFinalized({
 
   try {
     const bucket = getStorage().bucket(fileBucket);
-
-    // 2. Download source MP4
     await bucket.file(filePath).download({ destination: localFilePath });
-    console.log("Downloaded reel source:", filename);
 
-    // 3. Extract Metadata (Duration)
     const { stdout } = await spawn(ffprobe.path, [
       "-v", "error",
       "-show_entries", "format=duration",
@@ -60,7 +57,6 @@ exports.transcodeReel = onObjectFinalized({
     ]);
     const duration = parseFloat(stdout.toString());
 
-    // 4. Generate High-Fidelity Thumbnail (at 0.5s mark)
     await spawn(ffmpeg, [
       "-i", localFilePath,
       "-ss", "00:00:00.500",
@@ -68,8 +64,6 @@ exports.transcodeReel = onObjectFinalized({
       thumbnailPath
     ]);
 
-    // 5. Transcode to HLS (3 Tiers: 360p, 480p, 720p)
-    // Tiers optimized for mobile data efficiency and HD visual fidelity.
     const hlsArgs = [
       "-i", localFilePath,
       "-filter_complex",
@@ -89,11 +83,8 @@ exports.transcodeReel = onObjectFinalized({
       path.join(tempDir, "stream_%v.m3u8")
     ];
 
-    console.log("Establishing HLS Adaptive Transcoding Node...");
     await spawn(ffmpeg, hlsArgs);
-    console.log("Transcoding Protocol Fulfilled.");
 
-    // 6. Upload HLS Artifacts (Segments & Playlists)
     const hlsBaseDir = `reels-hls/${userId}/${videoId}/`;
     const files = fs.readdirSync(tempDir);
     
@@ -107,10 +98,7 @@ exports.transcodeReel = onObjectFinalized({
       });
     }));
 
-    // 7. Sync Identity and Status in Firestore
     const masterPlaylistUrl = `https://firebasestorage.googleapis.com/v0/b/${fileBucket}/o/${encodeURIComponent(hlsBaseDir + "master.m3u8")}?alt=media`;
-    
-    // Upload Thumbnail to separate index
     const thumbDestination = `reels-thumbnails/${userId}/${videoId}.jpg`;
     await bucket.upload(thumbnailPath, { destination: thumbDestination });
     const thumbUrl = `https://firebasestorage.googleapis.com/v0/b/${fileBucket}/o/${encodeURIComponent(thumbDestination)}?alt=media`;
@@ -123,15 +111,12 @@ exports.transcodeReel = onObjectFinalized({
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
 
-    // 8. GPU Recovery & Storage Cleanup: Delete source MP4
     await bucket.file(filePath).delete();
-    console.log("Source node purged. Adaptive delivery active.");
 
   } catch (error) {
     console.error("Transcoding Failure:", error);
     await reelDocRef.set({ status: "error", error: error.message }, { merge: true });
   } finally {
-    // Cleanup local OS temporary nodes
     if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath);
     if (fs.existsSync(thumbnailPath)) fs.unlinkSync(thumbnailPath);
     if (fs.existsSync(tempDir)) {
@@ -139,5 +124,31 @@ exports.transcodeReel = onObjectFinalized({
       files.forEach(f => fs.unlinkSync(path.join(tempDir, f)));
       fs.rmdirSync(tempDir);
     }
+  }
+});
+
+/**
+ * Scheduled Cleanup: Story Archival Nodes (24h TTL)
+ * Runs every hour to purge expired transmission logs.
+ */
+exports.cleanupExpiredStories = onSchedule("every 1 hours", async (event) => {
+  const db = getFirestore();
+  const now = admin.firestore.Timestamp.now();
+  
+  const storiesQuery = db.collectionGroup("stories")
+    .where("expiresAt", "<", now)
+    .where("status", "==", "active");
+
+  const snapshot = await storiesQuery.get();
+  const batch = db.batch();
+
+  snapshot.docs.forEach(doc => {
+    // Soft delete: Mark as expired to keep data for analytics/audit
+    batch.update(doc.ref, { status: "expired", expiredAt: now });
+  });
+
+  if (snapshot.size > 0) {
+    await batch.commit();
+    console.log(`Jefis Signal: Purged ${snapshot.size} expired story nodes.`);
   }
 });

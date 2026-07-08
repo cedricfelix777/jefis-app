@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collectionGroup, query, where, orderBy, limit } from 'firebase/firestore';
+import { collectionGroup, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -17,53 +17,58 @@ interface StoriesBarProps {
 
 /**
  * @fileOverview Horizontal Stories Bar for the Socialize tab.
- * Displays active ephemeral moments from the user's circle.
- * Optimized with prefetch deferral.
+ * Uses Firestore with a 24h TTL filter via expiresAt.
  */
 export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
     const { firestore, user } = useFirebase();
     const router = useRouter();
 
-    // Fetch active stories from people the user follows
     const storiesQuery = useMemoFirebase(() => {
-        if (!firestore || !followingIds || followingIds.length === 0) return null;
+        if (!firestore) return null;
         
-        // Note: Firestore 'in' query supports up to 30 items.
-        return query(
+        const now = Timestamp.now();
+        
+        // Fetch all active stories across the ecosystem
+        let q = query(
             collectionGroup(firestore, 'stories'),
-            where('userId', 'in', followingIds.slice(0, 30)),
             where('status', '==', 'active'),
-            where('expiresAt', '>', new Date()),
+            where('expiresAt', '>', now),
             orderBy('expiresAt', 'desc'),
-            limit(20)
+            limit(40)
         );
-    }, [firestore, followingIds]);
+
+        return q;
+    }, [firestore]);
 
     const { data: stories, isLoading } = useCollection<any>(storiesQuery);
 
-    // Group by user so each member only appears once in the bar
     const userStories = useMemo(() => {
         if (!stories) return [];
         const uniqueUsers = new Map();
-        stories.forEach(s => {
+        
+        // Filter locally for "circle" logic if followingIds are present
+        const filtered = followingIds.length > 0 
+            ? stories.filter(s => followingIds.includes(s.userId) || s.userId === currentUserId)
+            : stories.filter(s => s.userId === currentUserId);
+
+        filtered.forEach(s => {
             if (!uniqueUsers.has(s.userId)) {
                 uniqueUsers.set(s.userId, s);
             }
         });
         return Array.from(uniqueUsers.values());
-    }, [stories]);
+    }, [stories, followingIds, currentUserId]);
 
     return (
         <div className="space-y-3 mb-8">
             <div className="flex items-center justify-between px-1">
                 <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
-                    <Sparkles className="h-3 w-3 text-primary" /> Recent Moments
+                    <Sparkles className="h-3 w-3 text-primary" /> Circle Moments
                 </h3>
             </div>
             
             <ScrollArea className="w-full whitespace-nowrap">
                 <div className="flex gap-4 pb-4">
-                    {/* Self Node - Always first */}
                     <div className="flex flex-col items-center gap-2 shrink-0 group">
                         <button 
                             onClick={() => router.push('/publish/story')}
@@ -81,31 +86,25 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                                 <Plus className="h-3 w-3" />
                             </div>
                         </button>
-                        <span className="text-[8px] font-black uppercase tracking-tighter opacity-60">My Story</span>
+                        <span className="text-[8px] font-black uppercase tracking-tighter opacity-60">My Moment</span>
                     </div>
 
                     {isLoading ? (
                         <div className="flex gap-4">
                             {[1, 2, 3].map(i => (
-                                <div key={i} className="w-16 h-20 rounded-2xl bg-muted animate-pulse shrink-0" />
+                                <div key={i} className="w-16 h-24 rounded-2xl bg-muted animate-pulse shrink-0" />
                             ))}
                         </div>
                     ) : userStories.length > 0 ? (
                         userStories.map((story) => (
                             <button 
                                 key={story.id}
-                                onClick={() => router.push('/stories')} // Diagnostic: Defer story chunks
+                                onClick={() => router.push('/stories')}
                                 className="group relative flex-shrink-0 w-16 h-24 flex flex-col items-center gap-2 animate-in zoom-in-95"
                             >
                                 <div className="relative p-1 rounded-2xl border-2 border-primary group-hover:scale-105 transition-transform duration-300">
                                     <div className="w-14 h-16 relative rounded-xl overflow-hidden shadow-md">
-                                        <Image 
-                                            src={story.mediaUrl} 
-                                            alt={story.userName} 
-                                            fill
-                                            sizes="64px"
-                                            className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 transition-all"
-                                        />
+                                        <Image src={story.mediaUrl} alt={story.userName} fill sizes="64px" className="w-full h-full object-cover" />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                                     </div>
                                     <div className="absolute -bottom-1 left-1/2 -translate-x-1/2">
@@ -122,7 +121,7 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                         ))
                     ) : (
                         <div className="flex items-center gap-4 px-2 py-4 opacity-20">
-                            <p className="text-[10px] font-black uppercase tracking-widest italic">No circle moments yet</p>
+                            <p className="text-[10px] font-black uppercase tracking-widest italic">No moments in your circle</p>
                         </div>
                     )}
                 </div>

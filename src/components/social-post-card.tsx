@@ -24,7 +24,7 @@ import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
 import { doc, updateDoc, arrayUnion, arrayRemove, increment as fsIncrement, setDoc, serverTimestamp } from 'firebase/firestore';
-import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
+import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
 import { CommentsPanel } from './CommentsPanel';
 import {
@@ -59,17 +59,15 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview Optimized Social Post Card.
- * Uses atomic selectors and LazyMotion for zero-latency UI interaction.
+ * Uses RTDB for high-frequency Reaction Node emoji pulses.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    // 1. High-Frequency Counter Node (RTDB)
     const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
 
-    // 2. Optimistic User State
     const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
@@ -103,27 +101,33 @@ export function SocialPostCard({ post }: { post: any }) {
             });
         } catch (err) {
             setIsLikedLocally(wasLiked);
-            toast({ variant: 'destructive', title: "Ecosystem Re-sync required" });
         }
     };
 
-    const handleReaction = async (label: string) => {
+    const handleReaction = async (label: string, emoji: string) => {
         if (!user || !database) return router.push('/login');
+        
         audioManager.vibrate(30);
+        
+        // RTDB Reaction Pulse: Built for exactly this high-frequency pattern
+        const pulseRef = ref(database, `talkRoomStates/${post.id}/reactions`);
+        const counterRef = ref(database, `counters/${post.id}/reactions/${label}`);
+        
         try {
-            const rtdbPath = `counters/${post.id}`;
-            await rtdbUpdate(ref(database), {
-                [`${rtdbPath}/likesCount`]: rtdbIncrement(1),
-                [`${rtdbPath}/reactions/${label}`]: rtdbIncrement(1)
-            });
+            await Promise.all([
+                push(pulseRef, { emoji, userId: user.uid, userName: user.displayName, timestamp: Date.now() }),
+                rtdbUpdate(ref(database), {
+                    [`counters/${post.id}/reactions/${label}`]: rtdbIncrement(1),
+                    [`counters/${post.id}/likesCount`]: rtdbIncrement(1)
+                })
+            ]);
 
+            // Background Firestore Sync (Lazy)
             const postRef = doc(firestore!, 'socialPosts', post.id);
             updateDocumentNonBlocking(postRef, { 
                 likes: fsIncrement(1), 
-                likedBy: arrayUnion(user.uid),
                 [`reactions.${label}`]: fsIncrement(1)
             });
-            toast({ title: `Reacted with ${label}! ✨` });
         } catch (error) { 
             console.warn("Reaction node skipped server sync", error);
         }
@@ -216,7 +220,7 @@ export function SocialPostCard({ post }: { post: any }) {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background shadow-2xl border-none">
                                     {REACTION_EMOJIS.map(r => (
-                                        <button key={r.label} onClick={() => handleReaction(r.label)} className="text-xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
+                                        <button key={r.label} onClick={() => handleReaction(r.label, r.emoji)} className="text-xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>

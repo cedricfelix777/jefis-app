@@ -37,8 +37,8 @@
       ".read": "true",
       ".write": "auth != null"
     },
-    "active_streams": {
-      "$streamId": {
+    "talkRoomStates": {
+      "$roomId": {
         ".read": "true",
         ".write": "auth != null"
       }
