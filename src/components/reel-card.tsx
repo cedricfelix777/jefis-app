@@ -18,9 +18,13 @@ interface ReelCardProps {
 }
 
 /**
- * @fileOverview Memory-Efficient Reel Card.
+ * @fileOverview AUDIT: Memory-Efficient Reel Card.
  * Implements GPU Recovery: Unmounts HLS stream and <video> node when inactive.
  * Uses strict conditional rendering to recover mobile hardware memory.
+ * 
+ * AUDIT LOG:
+ * - Added webkit-playsinline and playsInline for consistent mobile safari delivery.
+ * - Adjusted hls.js config for faster initial buffering.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -47,14 +51,20 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const video = videoRef.current;
         if (!video) return;
 
+        // Use HLS URL if ready, otherwise fallback to source MP4 (though feed filters for ready)
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
 
         if (src.includes('.m3u8')) {
             if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // Native Safari HLS
                 video.src = src;
             } else if (Hls.isSupported()) {
-                const hls = new Hls({ capLevelToPlayerSize: true, autoStartLoad: true });
+                const hls = new Hls({ 
+                    capLevelToPlayerSize: true, 
+                    autoStartLoad: true,
+                    maxBufferLength: 30, // Optimized for vertical scrolling
+                });
                 hls.loadSource(src);
                 hls.attachMedia(video);
                 hlsRef.current = hls;
@@ -74,17 +84,18 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     // 2. Playback Control
     useEffect(() => {
         if (videoRef.current) {
-            if (isActive && isPlaying) {
-                videoRef.current.play().catch(() => setIsPlaying(false));
+            if (isActive) {
+                videoRef.current.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
             } else {
                 videoRef.current.pause();
+                setIsPlaying(false);
             }
         }
-    }, [isActive, isPlaying]);
+    }, [isActive]);
 
     return (
         <div className="relative h-full w-full bg-black flex items-center justify-center overflow-hidden">
-            <div className="relative h-full w-full aspect-[9/16] bg-zinc-950" onClick={() => setIsPlaying(!isPlaying)}>
+            <div className="relative h-full w-full aspect-[9/16] bg-zinc-950" onClick={() => { setIsPlaying(!isPlaying); if (videoRef.current) isPlaying ? videoRef.current.pause() : videoRef.current.play(); }}>
                 {/* 3. Render Proxy: Skeleton if inactive, Video if active */}
                 {!isActive ? (
                     <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
@@ -98,12 +109,20 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                             loop 
                             muted={isMuted} 
                             playsInline 
+                            webkit-playsinline="true"
                             className="h-full w-full object-cover z-10" 
                             onLoadedData={() => setIsReady(true)} 
                         />
                         {!isReady && (
                             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black">
                                 <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                            </div>
+                        )}
+                        {!isPlaying && isReady && (
+                            <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/20">
+                                <div className="h-16 w-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center">
+                                    <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[15px] border-l-white border-b-[10px] border-b-transparent ml-1" />
+                                </div>
                             </div>
                         )}
                     </>

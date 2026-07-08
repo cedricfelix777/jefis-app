@@ -24,9 +24,13 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 });
 
 /**
- * @fileOverview Hybrid Sync Reels Hub.
+ * @fileOverview AUDIT: Hybrid Sync Reels Hub.
  * Re-architected with useSWRInfinite for stateless, memory-efficient infinite scrolling.
  * Implements GPU Recovery Protocol via IntersectionObserver and Stale-While-Revalidate caching.
+ * 
+ * AUDIT LOG:
+ * - Filtered to status 'ready' to ensure only transcoded media reaches the discovery feed.
+ * - Maintained hardware focus tracking for mobile optimization.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -39,14 +43,15 @@ export default function ReelsPage() {
         (index, previousPageData) => {
             if (!firestore) return null;
             if (previousPageData && !previousPageData.length) return null;
-            return ['reels-stream', index];
+            return ['reels-stream-ready', index]; // Key updated to reflect 'ready' filter
         },
         async ([_, index]) => {
             const reelsRef = collection(firestore!, 'reels');
-            let q = query(reelsRef, where('status', 'in', ['ready', 'pending']), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
+            // AUDIT: Only fetch reels that have successfully completed the cloud transcoding protocol
+            let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
-                const prevQ = query(reelsRef, where('status', 'in', ['ready', 'pending']), orderBy('createdAt', 'desc'), limit(index * REELS_PER_PAGE));
+                const prevQ = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(index * REELS_PER_PAGE));
                 const prevSnap = await getDocs(prevQ);
                 const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
                 if (lastDoc) q = query(q, startAfter(lastDoc));
@@ -113,6 +118,13 @@ export default function ReelsPage() {
                         {!hasMore && reels.length > 0 && (
                             <div className="h-full w-full snap-start flex items-center justify-center text-white/20 italic text-xs uppercase font-black tracking-widest">
                                 Archive End Reached
+                            </div>
+                        )}
+                        {!reels.length && !isValidating && (
+                            <div className="h-full w-full flex flex-col items-center justify-center text-white/40 gap-4">
+                                <Video className="h-12 w-12 opacity-10" />
+                                <p className="text-xs font-black uppercase tracking-widest">No active reels discovered</p>
+                                <Button variant="link" className="text-primary font-black uppercase italic" onClick={() => router.push('/publish/reel')}>Publish First Reel</Button>
                             </div>
                         )}
                     </>
