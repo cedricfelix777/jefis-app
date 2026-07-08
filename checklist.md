@@ -4,7 +4,9 @@ Before you push your Jefis Ecosystem node to production, complete these critical
 
 ### 1. 🔑 SECRETS & ENVIRONMENT NODES
 - [ ] **NEXT_PUBLIC_VAPID_KEY**: Generate a Web Push Key Pair in Firebase Console > Settings > Cloud Messaging and add to your hosting environment variables.
-- [ ] **NEXT_PUBLIC_AGORA_APP_ID**: Obtain from Agora.io Console and add to env for Live Streaming features.
+- [ ] **LIVEKIT_API_KEY**: Obtain from LiveKit Cloud and add to env for Live Streaming/Calling.
+- [ ] **LIVEKIT_API_SECRET**: Obtain from LiveKit Cloud and add to env.
+- [ ] **NEXT_PUBLIC_LIVEKIT_URL**: Set to your LiveKit host URL (wss://...).
 - [ ] **GEMINI_API_KEY**: Required for Estel AI Assistant and semantic search intent detection.
 - [ ] **NEXT_PUBLIC_APP_URL**: Set this to your production domain (e.g., `https://jefis.app`).
 

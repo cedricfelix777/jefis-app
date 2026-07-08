@@ -25,8 +25,7 @@ This is a premium Digital Lifestyle Ecosystem designed for the **GLOBAL DIGITAL 
   - **Functions**: Cloud Transcoding Engine (MP4 -> HLS).
 
 ### Immersive Media
-- **Streaming**: [Agora RTC](https://www.agora.io/) - High-fidelity live video nodes.
-- **Audio Stages**: [LiveKit SFU](https://livekit.io/) - Mass-concurrency community talk rooms.
+- **Streaming & Calling**: [LiveKit SFU](https://livekit.io/) - Mass-concurrency community talk rooms and high-fidelity video transmission.
 - **Neural Studio**: [Google MediaPipe](https://mediapipe.dev/) - AR facial landmarking and sticker pinning.
 
 ## 🛠️ Feature Modules
