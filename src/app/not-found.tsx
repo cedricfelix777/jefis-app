@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Compass, Home, ArrowLeft, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import './globals.css';
 
 /**
  * @fileOverview Global Catch-All Not-Found Boundary.
@@ -18,6 +19,7 @@ export default function GlobalNotFound() {
     <html lang="en">
       <body className="bg-[#1a0a2e] text-white font-sans antialiased">
         <div className="fixed inset-0 z-[2000] flex flex-col items-center justify-center p-6 overflow-hidden">
+          {/* Background FX - Neural Glow */}
           <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[800px] w-[800px] bg-primary rounded-full blur-[120px]" />
           </div>
