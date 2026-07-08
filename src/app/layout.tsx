@@ -11,11 +11,12 @@ import { TopBar } from '@/components/layout/TopBar';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { Suspense } from 'react';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
+import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 
 /**
  * @fileOverview Absolute Root Layout for Jefis.
- * This is the ONLY file that renders <html> and <body>.
- * Anchors global service providers and the primary navigation framework.
+ * Optimized for Static Navigation: The shell loads instantly while content segments 
+ * are deferred to the Auth and Hydration barriers.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -47,26 +48,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       )}>
         <FirebaseClientProvider>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-            <HydratedStateGuard>
-              <GlobalErrorBoundary>
-                <AuthLoadingBarrier>
-                  <div className="relative flex min-h-screen flex-col overflow-hidden">
-                    <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
-                      <TopBar />
-                    </Suspense>
-                    
-                    <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+            <GlobalErrorBoundary>
+              {/* Strategic System Deferral: Interactive services load in idle time */}
+              <DeferredBackgroundServices />
+              
+              <div className="relative flex min-h-screen flex-col overflow-hidden">
+                {/* 1. Static Shell: Loads instantly without waiting for data or auth */}
+                <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                  <TopBar />
+                </Suspense>
+                
+                <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                  {/* 2. Guarded Content: Only the segment content waits for hydration and auth */}
+                  <HydratedStateGuard>
+                    <AuthLoadingBarrier>
                       {children}
-                    </main>
-                    
-                    <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
-                      <BottomNav />
-                    </Suspense>
-                  </div>
-                  <Toaster />
-                </AuthLoadingBarrier>
-              </GlobalErrorBoundary>
-            </HydratedStateGuard>
+                    </AuthLoadingBarrier>
+                  </HydratedStateGuard>
+                </main>
+                
+                <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                  <BottomNav />
+                </Suspense>
+              </div>
+              <Toaster />
+            </GlobalErrorBoundary>
           </ThemeProvider>
         </FirebaseClientProvider>
       </body>
