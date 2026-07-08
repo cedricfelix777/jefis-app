@@ -8,7 +8,9 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   setLogLevel,
-  type Firestore
+  type Firestore,
+  enableNetwork,
+  disableNetwork
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
@@ -16,21 +18,41 @@ import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened with Long-Polling Auto-Detection and Persistent Cache.
- * Resolves "Backend didn't respond within 10 seconds" by bypassing potential WebSocket blocks.
+ * Hardened with Persistent Local Cache (IndexedDB) and Reconnection Backoff.
+ * Resolves "Backend didn't respond" by leveraging the local archival node for first paint.
  */
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 let db: Firestore;
 try {
-  // Resilience Node: Enable auto-detect long polling to bypass potential WebSocket blocks
+  // Resilience Node: Enable persistent local cache with multi-tab management.
+  // This allows the app to load instantly from IndexedDB while offline.
   db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    localCache: persistentLocalCache({ 
+        tabManager: persistentMultipleTabManager() 
+    }),
     experimentalAutoDetectLongPolling: true,
   });
 } catch (e) {
   db = getFirestore(app);
+}
+
+// Global Connection Backoff Strategy
+export async function resilientConnect(firestore: Firestore, retryCount = 0) {
+    const MAX_RETRIES = 3;
+    const START_DELAY = 500;
+    const MAX_DELAY = 5000;
+
+    try {
+        await enableNetwork(firestore);
+    } catch (err) {
+        if (retryCount < MAX_RETRIES) {
+            const delay = Math.min(START_DELAY * Math.pow(2, retryCount), MAX_DELAY);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            return resilientConnect(firestore, retryCount + 1);
+        }
+    }
 }
 
 setLogLevel('error');
