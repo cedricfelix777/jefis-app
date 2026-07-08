@@ -24,6 +24,7 @@ const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) 
 
 let db: Firestore;
 try {
+  // Resilience Node: Enable auto-detect long polling to bypass potential WebSocket blocks
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     experimentalAutoDetectLongPolling: true,

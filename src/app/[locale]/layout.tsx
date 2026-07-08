@@ -5,9 +5,8 @@ import { NextIntlClientProvider } from 'next-intl';
 
 /**
  * @fileOverview Localized Route Group Wrapper.
- * Injects internationalized dictionaries while inheriting the global 
- * document markers from the absolute root layout.
- * Resolves 'Hydraulic Lock' by removing nested html/body tags.
+ * Converted to a pure Injection Wrapper to prevent Hydraulic Lock.
+ * Document markers (html, body) are anchored at the root layout.
  */
 
 export default function LocaleLayout({
