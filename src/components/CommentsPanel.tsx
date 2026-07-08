@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -14,7 +15,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { 
   doc, 
@@ -35,6 +35,8 @@ import { moderateContent } from '@/ai/flows/moderation-flow';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { audioManager } from '@/lib/audio-manager';
 import { triggerNotification } from '@/lib/notifications';
+import { FixedSizeList as List } from 'react-window';
+import AutoSizer from 'react-virtualized-auto-sizer';
 
 interface CommentsPanelProps {
     postId: string;
@@ -46,8 +48,8 @@ interface CommentsPanelProps {
 }
 
 /**
- * @fileOverview High-Fidelity Slide-in Comments Panel.
- * Synchronized with RTDB for high-frequency counter tracking.
+ * @fileOverview High-Fidelity Virtualized Comments Panel.
+ * Uses react-window to handle 100+ comments with zero CPU spikes.
  */
 export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCount = 0, ownerId }: CommentsPanelProps) {
     const { firestore, database, user } = useFirebase();
@@ -107,12 +109,10 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
             const parentCollection = isReel ? 'reels' : (contentType === 'listing' ? 'listings' : 'socialPosts');
             const parentDocRef = doc(firestore, parentCollection, postId);
             
-            // 1. RTDB High-Frequency Update
             await rtdbUpdate(ref(database), {
                 [`counters/${postId}/commentsCount`]: rtdbIncrement(1)
             });
 
-            // 2. Firestore Archival Sync
             await Promise.all([
                 addDocumentNonBlocking(collection(firestore, commentsPath), commentObj),
                 updateDoc(parentDocRef, { 
@@ -147,7 +147,6 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         const parentDocRef = doc(firestore, isReel ? 'reels' : (contentType === 'listing' ? 'listings' : 'socialPosts'), postId);
 
         try {
-            // Decrement counters
             await rtdbUpdate(ref(database), {
                 [`counters/${postId}/commentsCount`]: rtdbIncrement(-1)
             });
@@ -162,6 +161,41 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         } catch (e) {
             toast({ variant: 'destructive', title: "Removal Failed" });
         }
+    };
+
+    const CommentRow = ({ index, style }: { index: number, style: React.CSSProperties }) => {
+        const comment = comments![index];
+        return (
+            <div style={style} className="px-6 py-3">
+                <div className={cn(
+                    "flex gap-4 group animate-in fade-in slide-in-from-bottom-2",
+                    comment.replyTo && "ml-8 opacity-90 scale-[0.98]"
+                )}>
+                    <Avatar className="h-9 w-9 shrink-0 border-2 border-primary/5">
+                        <AvatarImage src={comment.userAvatar} />
+                        <AvatarFallback className="bg-muted text-[10px] font-black">{comment.userName?.[0]}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center justify-between">
+                            <p className="text-sm font-bold truncate pr-2">{comment.userName}</p>
+                            <div className="flex items-center gap-3">
+                                <span className="text-[9px] font-black uppercase opacity-30">
+                                    <RelativeTime date={comment.datePublished} />
+                                </span>
+                                {(user?.uid === comment.userId) && (
+                                    <button onClick={() => handleDelete(comment.id)} className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <Trash2 className="h-3 w-3" />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                        <p className="text-sm leading-relaxed font-medium text-foreground/80 break-words">
+                            {comment.text}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
     };
 
     if (!isMounted) return null;
@@ -188,7 +222,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                     <div className="w-12 h-1.5 rounded-full bg-muted cursor-pointer" />
                 </div>
 
-                <header className="p-6 border-b flex items-center justify-between">
+                <header className="p-6 border-b flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2">
                         <MessageCircle className="h-5 w-5 text-primary" />
                         <h2 className="font-black italic uppercase tracking-tighter text-xl">
@@ -200,57 +234,39 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                     </Button>
                 </header>
 
-                <ScrollArea className="flex-1">
-                    <div className="p-6 space-y-6">
-                        {isLoading ? (
-                            <div className="flex justify-center py-10">
-                                <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                <div className="flex-1 min-h-0">
+                    {isLoading ? (
+                        <div className="flex justify-center py-10">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                        </div>
+                    ) : comments && comments.length > 0 ? (
+                        <AutoSizer>
+                            {({ height, width }) => (
+                                <List
+                                    height={height}
+                                    width={width}
+                                    itemCount={comments.length}
+                                    itemSize={90}
+                                    className="scrollbar-hide"
+                                >
+                                    {CommentRow}
+                                </List>
+                            )}
+                        </AutoSizer>
+                    ) : (
+                        <div className="py-20 text-center space-y-4">
+                            <div className="h-16 w-16 bg-muted/40 rounded-full flex items-center justify-center mx-auto">
+                                <MessageCircle className="h-8 w-8 opacity-10" />
                             </div>
-                        ) : comments && comments.length > 0 ? (
-                            comments.map((comment: any) => (
-                                <div key={comment.id} className={cn(
-                                    "flex gap-4 group animate-in fade-in slide-in-from-bottom-2",
-                                    comment.replyTo && "ml-8 opacity-90 scale-[0.98]"
-                                )}>
-                                    <Avatar className="h-9 w-9 shrink-0 border-2 border-primary/5">
-                                        <AvatarImage src={comment.userAvatar} />
-                                        <AvatarFallback className="bg-muted text-[10px] font-black">{comment.userName?.[0]}</AvatarFallback>
-                                    </Avatar>
-                                    <div className="flex-1 space-y-1">
-                                        <div className="flex items-center justify-between">
-                                            <p className="text-sm font-bold">{comment.userName}</p>
-                                            <div className="flex items-center gap-3">
-                                                <span className="text-[9px] font-black uppercase opacity-30">
-                                                    <RelativeTime date={comment.datePublished} />
-                                                </span>
-                                                {(user?.uid === comment.userId) && (
-                                                    <button onClick={() => handleDelete(comment.id)} className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <Trash2 className="h-3 w-3" />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <p className="text-sm leading-relaxed font-medium text-foreground/80">
-                                            {comment.text}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))
-                        ) : (
-                            <div className="py-20 text-center space-y-4">
-                                <div className="h-16 w-16 bg-muted/40 rounded-full flex items-center justify-center mx-auto">
-                                    <MessageCircle className="h-8 w-8 opacity-10" />
-                                </div>
-                                <div className="space-y-1">
-                                    <h4 className="font-black italic uppercase tracking-tighter opacity-40">Live Talk</h4>
-                                    <p className="text-xs text-muted-foreground italic">Be the first to share your vibe. 🌿</p>
-                                </div>
+                            <div className="space-y-1">
+                                <h4 className="font-black italic uppercase tracking-tighter opacity-40">Live Talk</h4>
+                                <p className="text-xs text-muted-foreground italic">Be the first to share your vibe. 🌿</p>
                             </div>
-                        )}
-                    </div>
-                </ScrollArea>
+                        </div>
+                    )}
+                </div>
 
-                <footer className="p-4 border-t bg-background pb-10 md:pb-6">
+                <footer className="p-4 border-t bg-background pb-10 md:pb-6 shrink-0">
                     {showQuickReplies && <CommentQuickReplies onSelect={(text) => setCommentText(prev => prev + text)} />}
                     
                     <form onSubmit={handleSend} className="flex gap-2 items-center mt-2">

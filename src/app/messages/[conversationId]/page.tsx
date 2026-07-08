@@ -1,10 +1,10 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,8 @@ import { audioManager } from '@/lib/audio-manager';
 import { MediaPicker } from '@/components/MediaPicker';
 import { uploadMedia } from '@/lib/media-upload';
 import { triggerNotification } from '@/lib/notifications';
+import { FixedSizeList as List } from 'react-window';
+import AutoSizer from 'react-virtualized-auto-sizer';
 
 type Message = {
     id: string;
@@ -43,7 +45,7 @@ type Message = {
 
 /**
  * @fileOverview Individual Conversation Node.
- * Optimized with atomic selectors to prevent over-broadcasting from the chat store.
+ * Re-architected with react-window for infinite message virtualization.
  */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
@@ -51,7 +53,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const { toast } = useToast();
     const { firestore, user: currentUser } = useFirebase();
 
-    // Atomic State Selector: Only re-render when the specific theme ID changes
     const activeThemeId = useChatThemeStore(state => state.activeThemeId);
     const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
     
@@ -59,7 +60,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
 
-    const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<List>(null);
     const myId = currentUser?.uid || 'current';
 
     const convoDocRef = useMemoFirebase(() => (firestore && conversationId ? doc(firestore, 'chats', conversationId) : null), [firestore, conversationId]);
@@ -75,9 +76,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const { data: allMessages } = useCollection<Message>(messagesQuery);
 
     useEffect(() => {
-        if (scrollAreaRef.current) {
-            const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-            if (viewport) setTimeout(() => viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' }), 100);
+        if (listRef.current && allMessages && allMessages.length > 0) {
+            listRef.current.scrollToItem(allMessages.length - 1, 'end');
         }
     }, [allMessages?.length]);
 
@@ -99,7 +99,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 unreadCount: increment(1) 
             });
 
-            // Trigger Cloud Message to recipient
             if (otherParticipantId) {
                 triggerNotification({
                     receiverId: otherParticipantId,
@@ -116,7 +115,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const handleMediaReady = async (file: File, type: 'image' | 'video') => {
         if (!currentUser) return;
         setIsUploading(true);
-        toast({ title: "Archiving Media... 🌿" });
         try {
             const url = await uploadMedia(file, currentUser.uid, type, () => {});
             await handleSend({ mediaUrl: url, mediaType: type });
@@ -125,6 +123,32 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         } finally {
             setIsUploading(false);
         }
+    };
+
+    const MessageRow = ({ index, style }: { index: number, style: React.CSSProperties }) => {
+        const msg = allMessages![index];
+        const isMe = msg.senderId === myId;
+
+        return (
+            <div style={style} className={cn("px-6 py-2 flex flex-col gap-1", isMe ? "items-end" : "items-start")}>
+                <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", isMe ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
+                    {msg.mediaUrl && (
+                        <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[120px] border bg-muted">
+                            {msg.mediaType === 'video' ? (
+                                <video src={msg.mediaUrl} className="w-full h-full object-cover" controls />
+                            ) : (
+                                <img src={msg.mediaUrl} alt="Shared media" className="w-full h-full object-cover" />
+                            )}
+                        </div>
+                    )}
+                    {msg.text && <p className="font-medium whitespace-pre-wrap">{msg.text}</p>}
+                    <div className="flex justify-end mt-2 opacity-60 text-[8px] font-black uppercase">
+                        {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
+                        {isMe && (msg.status === 'read' ? <CheckCheck className="h-3 w-3 ml-1 text-blue-400" /> : <Check className="h-3 w-3 ml-1" />)}
+                    </div>
+                </div>
+            </div>
+        );
     };
 
     if (isConvoLoading) return <div className="h-full flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary opacity-20" /></div>;
@@ -145,30 +169,22 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <Button variant="ghost" size="icon" onClick={() => router.push(`/messages/${conversationId}/info`)}><Settings className={cn("h-5 w-5", currentTheme.textMain)} /></Button>
             </header>
 
-            <ScrollArea className="flex-1" ref={scrollAreaRef}>
-                <div className="space-y-6 p-6 pb-12">
-                    {allMessages?.map(msg => (
-                        <div key={msg.id} className={cn("flex flex-col gap-1", msg.senderId === myId ? "items-end" : "items-start")}>
-                            <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", msg.senderId === myId ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
-                                {msg.mediaUrl && (
-                                    <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[200px] border bg-muted">
-                                        {msg.mediaType === 'video' ? (
-                                            <video src={msg.mediaUrl} className="w-full h-full object-cover" controls />
-                                        ) : (
-                                            <img src={msg.mediaUrl} alt="Shared media" className="w-full h-full object-cover" />
-                                        )}
-                                    </div>
-                                )}
-                                {msg.text && <p className="font-medium whitespace-pre-wrap">{msg.text}</p>}
-                                <div className="flex justify-end mt-2 opacity-60 text-[8px] font-black uppercase">
-                                    {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
-                                    {msg.senderId === myId && (msg.status === 'read' ? <CheckCheck className="h-3 w-3 ml-1 text-blue-400" /> : <Check className="h-3 w-3 ml-1" />)}
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </ScrollArea>
+            <div className="flex-1 min-h-0">
+                <AutoSizer>
+                    {({ height, width }) => (
+                        <List
+                            ref={listRef}
+                            height={height}
+                            width={width}
+                            itemCount={allMessages?.length || 0}
+                            itemSize={120} // Approximated high-fidelity message height
+                            className="scrollbar-hide"
+                        >
+                            {MessageRow}
+                        </List>
+                    )}
+                </AutoSizer>
+            </div>
 
             <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-8 transition-all", currentTheme.header)}>
                 <div className="p-4 flex items-center gap-2 max-w-3xl mx-auto">
