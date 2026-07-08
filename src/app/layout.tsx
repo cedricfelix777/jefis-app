@@ -43,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <HydratedStateGuard>
                     <DeferredBackgroundServices />
                     <div className="relative flex min-h-screen flex-col overflow-hidden">
+                      {/* Navigation bars are rendered at the root to ensure global visibility */}
                       <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                         <TopBar />
                       </Suspense>

@@ -31,6 +31,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
  * AUDIT LOG:
  * - Filtered to status 'ready' to ensure only transcoded media reaches the discovery feed.
  * - Maintained hardware focus tracking for mobile optimization.
+ * - FIXED: Added missing Video icon import from lucide-react.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -43,7 +44,7 @@ export default function ReelsPage() {
         (index, previousPageData) => {
             if (!firestore) return null;
             if (previousPageData && !previousPageData.length) return null;
-            return ['reels-stream-ready', index]; // Key updated to reflect 'ready' filter
+            return ['reels-stream-ready', index];
         },
         async ([_, index]) => {
             const reelsRef = collection(firestore!, 'reels');
