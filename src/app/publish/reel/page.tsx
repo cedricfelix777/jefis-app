@@ -4,7 +4,7 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,15 +17,12 @@ import { audioManager } from '@/lib/audio-manager';
 import { cn } from '@/lib/utils';
 
 /**
- * @fileOverview AUDIT: Professional Reel Deployment Node.
- * Manages the high-fidelity upload and archival of vertical video loops.
- * 
- * AUDIT LOG:
- * - Storage path strictly anchored to /reels/{userId} to trigger cloud transcoder.
- * - Enforces status: 'pending' to trigger the HLS generation engine.
+ * @fileOverview High-Fidelity Reel Deployment Portal.
+ * Manages the capture and archival of vertical video loops.
+ * Triggered path: /reels/{userId}/{docId}.mp4
  */
 export default function PublishReelPage() {
-    const { user, firestore, storage } = useFirebase();
+    const { user, firestore, storage } = useFirebase() || {};
     const router = useRouter();
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -43,7 +40,7 @@ export default function PublishReelPage() {
                 return;
             }
             if (file.size > 100 * 1024 * 1024) {
-                resolve("Size Alert: 100MB capacity reached.");
+                resolve("Capacity Alert: 100MB maximum reached.");
                 return;
             }
 
@@ -51,7 +48,7 @@ export default function PublishReelPage() {
             video.preload = 'metadata';
             video.onloadedmetadata = () => {
                 window.URL.revokeObjectURL(video.src);
-                if (video.duration > 90) resolve("Duration Alert: 90s limit exceeded.");
+                if (video.duration > 90) resolve("Duration Alert: 90s ecosystem limit.");
                 else resolve(null);
             };
             video.src = URL.createObjectURL(file);
@@ -81,8 +78,13 @@ export default function PublishReelPage() {
         audioManager.vibrate(30);
 
         try {
-            const timestamp = Date.now();
-            const storagePath = `reels/${user.uid}/${timestamp}.mp4`;
+            // 1. Establish the document node first to get a stable ID
+            const reelsCollection = collection(firestore, 'reels');
+            const newReelRef = doc(reelsCollection);
+            const videoId = newReelRef.id;
+
+            // 2. Storage path is anchored to doc ID to trigger the Cloud Transcoder
+            const storagePath = `reels/${user.uid}/${videoId}.mp4`;
             const storageRef = ref(storage, storagePath);
             
             const uploadTask = uploadBytesResumable(storageRef, mediaFile);
@@ -93,22 +95,21 @@ export default function PublishReelPage() {
                     setUploadProgress(progress);
                 },
                 (error) => {
-                    console.error("Storage upload node failure:", error);
-                    toast({ variant: 'destructive', title: "Archive Failure", description: "Check your connection." });
+                    console.error("Storage upload failure:", error);
+                    toast({ variant: 'destructive', title: "Archive Failure" });
                     setIsUploading(false);
                 },
                 async () => {
-                    const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+                    const sourceUrl = await getDownloadURL(uploadTask.snapshot.ref);
                     
-                    // AUDIT: Document entry established in 'reels' collection.
-                    // Status 'pending' triggers the cloud transcoder for HLS adaptive delivery.
-                    await addDocumentNonBlocking(collection(firestore, 'reels'), {
+                    // 3. Finalize document with 'pending' status
+                    // This tells the Discovery Feed to hide it until HLS is ready.
+                    await setDoc(newReelRef, {
+                        id: videoId,
                         userId: user.uid,
                         username: user.displayName || "Member",
                         userPhoto: user.photoURL || "",
-                        videoUrl: downloadUrl, // Source MP4
-                        hlsUrl: '', // To be populated by transcoder
-                        thumbnailUrl: '', // To be populated by transcoder
+                        videoUrl: sourceUrl, // Initial source
                         caption: caption.trim(),
                         likesCount: 0,
                         commentsCount: 0,
@@ -118,7 +119,10 @@ export default function PublishReelPage() {
                         status: 'pending'
                     });
 
-                    toast({ title: "Signal Synced ✨", description: "Your reel is being optimized for delivery." });
+                    toast({ 
+                        title: "Transmission Received! ✨", 
+                        description: "Your reel is being optimized for adaptive delivery." 
+                    });
                     router.push('/reels');
                 }
             );
@@ -131,31 +135,33 @@ export default function PublishReelPage() {
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
             <Button variant="ghost" onClick={() => router.back()} className="mb-8 rounded-full gap-2">
-                <ArrowLeft className="h-4 w-4" /> Back
+                <ArrowLeft className="h-4 w-4" /> Exit Studio
             </Button>
 
             <form onSubmit={handlePublish}>
                 <Card className="rounded-[3rem] shadow-2xl overflow-hidden border-none bg-card">
-                    <CardHeader className="bg-primary text-white p-10 text-center relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Video className="h-32 w-32" /></div>
-                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter relative z-10">Deploy Reel</CardTitle>
-                        <CardDescription className="text-white/80 font-medium relative z-10 italic">"90 seconds to capture the community vibe."</CardDescription>
+                    <CardHeader className="bg-zinc-950 text-white p-10 text-center relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-8 opacity-20 rotate-12 transition-transform group-hover:scale-110">
+                            <Video className="h-32 w-32" />
+                        </div>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter relative z-10">Broadcast Reel</CardTitle>
+                        <CardDescription className="text-white/60 font-medium relative z-10 italic">"Join the Discovery Stream."</CardDescription>
                     </CardHeader>
                     
                     <CardContent className="p-10 space-y-10">
                         <div className="space-y-6">
-                            <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Video Source (MP4 / Max 100MB)</Label>
+                            <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Video Node (Vertical / Max 100MB)</Label>
                             {!previewUrl ? (
                                 <Button 
                                     type="button" 
                                     onClick={() => fileInputRef.current?.click()} 
-                                    className="h-64 w-full rounded-[3rem] border-4 border-dashed bg-muted/20 text-muted-foreground flex-col gap-4"
+                                    className="h-64 w-full rounded-[3rem] border-4 border-dashed bg-muted/20 text-muted-foreground flex-col gap-4 hover:bg-muted/30 transition-all"
                                 >
                                     <Plus className="h-12 w-12 opacity-20" />
-                                    <span className="font-black uppercase tracking-widest text-xs">Establish Video Node</span>
+                                    <span className="font-black uppercase tracking-widest text-xs">Ingest Media Node</span>
                                 </Button>
                             ) : (
-                                <div className="relative aspect-[9/16] max-w-[280px] mx-auto rounded-[2.5rem] overflow-hidden border-8 shadow-2xl bg-black group border-background">
+                                <div className="relative aspect-[9/16] max-w-[260px] mx-auto rounded-[2.5rem] overflow-hidden border-8 shadow-2xl bg-black group border-background">
                                     <video src={previewUrl} className="w-full h-full object-cover" autoPlay loop muted />
                                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                         <Button 
@@ -176,7 +182,7 @@ export default function PublishReelPage() {
                         {isUploading && (
                             <div className="space-y-4 animate-in slide-in-from-bottom-2">
                                 <div className="flex justify-between items-end">
-                                    <span className="text-[10px] font-black uppercase text-primary italic">Syncing Node...</span>
+                                    <span className="text-[10px] font-black uppercase text-primary italic">Broadcasting Node...</span>
                                     <span className="text-[10px] font-mono font-black">{Math.round(uploadProgress)}%</span>
                                 </div>
                                 <Progress value={uploadProgress} className="h-1.5 bg-primary/10" />
@@ -188,7 +194,7 @@ export default function PublishReelPage() {
                             <Input 
                                 value={caption} 
                                 onChange={e => setCaption(e.target.value.substring(0, 150))} 
-                                placeholder="Describe the moment..." 
+                                placeholder="Establish the context..." 
                                 className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold px-6" 
                             />
                             <div className="flex justify-between px-1">
@@ -200,15 +206,15 @@ export default function PublishReelPage() {
 
                     <CardFooter className="p-10 bg-muted/10 flex flex-col gap-6">
                         <Button 
-                            className="w-full h-16 rounded-[1.8rem] text-xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20" 
+                            className="w-full h-18 rounded-[1.8rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 bg-primary text-white" 
                             type="submit" 
                             disabled={isUploading || !mediaFile}
                         >
                             {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-6 w-6" /> Deploy Broadcast</>}
                         </Button>
-                        <div className="flex items-center gap-2 opacity-40 justify-center">
+                        <div className="flex items-center gap-2 opacity-30 justify-center">
                             <ShieldCheck className="h-4 w-4" />
-                            <span className="text-[9px] font-black uppercase tracking-widest">Protocol V1.2 Verified</span>
+                            <span className="text-[9px] font-black uppercase tracking-widest">SFU Ready Protocol</span>
                         </div>
                     </CardFooter>
                 </Card>
