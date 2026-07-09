@@ -23,6 +23,7 @@ export default async function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
+  // Next.js 15: Await params before using unstable_setRequestLocale
   const { locale } = await params;
   
   // Enable static pre-rendering for the localized layout node

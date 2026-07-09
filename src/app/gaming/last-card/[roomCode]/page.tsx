@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -16,6 +15,10 @@ import { GameChat } from '@/components/game-chat';
 import { GameLoading } from '@/components/game-loading';
 import Link from 'next/link';
 import { audioManager } from '@/lib/audio-manager';
+
+export async function generateStaticParams() {
+    return [{ roomCode: 'solo' }];
+}
 
 export default function LastCardGameRoom({ params: paramsPromise }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(paramsPromise);

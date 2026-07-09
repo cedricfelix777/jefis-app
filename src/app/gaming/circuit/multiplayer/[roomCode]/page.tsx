@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -13,6 +12,10 @@ import { cn } from '@/lib/utils';
 import { Grid, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
 import { Progress } from '@/components/ui/progress';
 import { GameChat } from '@/components/game-chat';
+
+export async function generateStaticParams() {
+    return [{ roomCode: 'lobby' }];
+}
 
 export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(params);

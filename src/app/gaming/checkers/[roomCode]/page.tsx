@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -26,6 +25,10 @@ import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
 import { GameLoading } from '@/components/game-loading';
 import Link from 'next/link';
+
+export async function generateStaticParams() {
+    return [{ roomCode: 'solo' }];
+}
 
 export default function CheckersRoomPage({ params: paramsPromise }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(paramsPromise);

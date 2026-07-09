@@ -16,6 +16,10 @@ import { getNatureBg } from '@/lib/sensory-utils';
 import { GameLoading } from '@/components/game-loading';
 import Link from 'next/link';
 
+export async function generateStaticParams() {
+    return [{ levelId: '1' }];
+}
+
 export default function CircuitLevelPage({ params }: { params: Promise<{ levelId: string }> }) {
     const { levelId: levelIdStr } = React.use(params);
     const levelId = parseInt(levelIdStr);

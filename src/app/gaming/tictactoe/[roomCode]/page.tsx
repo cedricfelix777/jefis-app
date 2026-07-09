@@ -14,6 +14,10 @@ import { GameLoading } from '@/components/game-loading';
 
 type Symbol = 'X' | 'O' | null;
 
+export async function generateStaticParams() {
+    return [{ roomCode: 'lobby' }];
+}
+
 export default function TicTacToeRoomPage({ params }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(params);
     const router = useRouter();
