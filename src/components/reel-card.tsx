@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Hls from 'hls.js';
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Heart, MessageCircle, Loader2, Share2, Music2 } from "lucide-react";
@@ -22,7 +21,7 @@ const REACTION_EMOJIS = ["❤️", "🔥", "😂", "💯", "🙌"];
 
 /**
  * @fileOverview High-Fidelity Adaptive Reel Node.
- * Uses RTDB for high-frequency Reaction Node emoji pulses.
+ * Optimized with Dynamic HLS.js loading to minimize initial main-thread lag.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const { database, user } = useFirebase() || {};
@@ -34,7 +33,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
 
     const videoRef = useRef<HTMLVideoElement>(null);
-    const hlsRef = useRef<Hls | null>(null);
+    const hlsRef = useRef<any>(null);
 
     useEffect(() => {
         if (!isActive) {
@@ -52,25 +51,32 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
 
-        if (src.includes('.m3u8')) {
-            if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = src;
-            } else if (Hls.isSupported()) {
-                const hls = new Hls({
-                    capLevelToPlayerSize: true,
-                    autoStartLoad: true,
-                    startLevel: 0,
-                    abrEwmaDefaultEstimate: 500000,
-                });
-                hls.loadSource(src);
-                hls.attachMedia(video);
-                hlsRef.current = hls;
-            }
-        } else {
-            video.src = src;
-        }
+        // Dynamic Engine Load: Only import HLS logic when a reel is actively in view
+        const initHls = async () => {
+            const Hls = (await import('hls.js')).default;
 
-        video.play().catch(() => {});
+            if (src.includes('.m3u8')) {
+                if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                    video.src = src;
+                } else if (Hls.isSupported()) {
+                    const hls = new Hls({
+                        capLevelToPlayerSize: true,
+                        autoStartLoad: true,
+                        startLevel: 0,
+                        abrEwmaDefaultEstimate: 500000,
+                    });
+                    hls.loadSource(src);
+                    hls.attachMedia(video);
+                    hlsRef.current = hls;
+                }
+            } else {
+                video.src = src;
+            }
+
+            video.play().catch(() => {});
+        };
+
+        initHls();
 
         return () => {
             if (hlsRef.current) {
@@ -160,29 +166,25 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
                     <div className="flex flex-col items-center gap-1">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <button 
                             className={cn(
-                                "h-14 w-14 rounded-full bg-black/20 text-white backdrop-blur-md border border-white/10 transition-all",
+                                "h-14 w-14 rounded-full bg-black/20 text-white backdrop-blur-md border border-white/10 transition-all flex items-center justify-center",
                                 isLiked && "text-red-500 border-red-500/20 bg-red-500/10"
                             )} 
                             onClick={handleLike}
                         >
                             <Heart className={cn("h-7 w-7", isLiked && "fill-current")} />
-                        </Button>
+                        </button>
                         <span className="text-[10px] font-black text-white drop-shadow-md">{liveLikes}</span>
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-14 w-14 rounded-full bg-black/20 text-white backdrop-blur-md border border-white/10" 
+                        <button 
+                            className="h-14 w-14 rounded-full bg-black/20 text-white backdrop-blur-md border border-white/10 flex items-center justify-center" 
                             onClick={() => setIsCommentsOpen(true)}
                         >
                             <MessageCircle className="h-7 w-7" />
-                        </Button>
+                        </button>
                         <span className="text-[10px] font-black text-white drop-shadow-md">{liveComments}</span>
                     </div>
 

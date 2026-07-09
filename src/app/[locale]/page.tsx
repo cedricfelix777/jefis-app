@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
@@ -9,14 +10,27 @@ import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
-// High-Fidelity Injection: Normal imports for progressive streaming
-import { LiveMapPulse } from '@/components/live-map-pulse';
-import { MarketplaceFeed } from '@/components/marketplace/MarketplaceFeed';
-import { ReelsRow } from '@/components/reels-row';
+// High-Fidelity Dynamic Deferral: Move heavy components to background compilation
+// Note: ssr: false is removed here because this is a Server Component. 
+// The underlying components are 'use client' so hydration is still deferred correctly.
+const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
+    loading: () => <div className="h-48 w-full bg-muted/5 rounded-[2.5rem] animate-pulse border-2 border-dashed flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Syncing Spatial Node</div>
+});
+
+const MarketplaceFeed = dynamic(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed), {
+    loading: () => <SkeletonLoader count={6} variant="card" className="p-0" />
+});
+
+const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
+    loading: () => <div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
+        <Rocket className="h-5 w-5 opacity-10 animate-bounce" />
+        <span className="text-[9px] font-black uppercase tracking-widest opacity-20">Syncing Media Row</span>
+    </div>
+});
 
 /**
  * @fileOverview High-Performance Async Marketplace Hub.
- * Optimized with Streaming SSR and Browser Layout Isolation (content-visibility).
+ * Optimized with Dynamic Code Splitting and Browser Layout Isolation.
  */
 
 async function getInitialEcosystemPulse() {
@@ -40,9 +54,7 @@ export default async function MarketHub() {
 
       <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
         <SafetyBanner />
-        <Suspense fallback={<div className="h-48 w-full bg-muted/5 rounded-[2.5rem] animate-pulse border-2 border-dashed flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Syncing Spatial Node</div>}>
-            <LiveMapPulse />
-        </Suspense>
+        <LiveMapPulse />
       </div>
 
       <section className="space-y-6">
@@ -52,9 +64,7 @@ export default async function MarketHub() {
               Unified Marketplace
             </h2>
           </div>
-          <Suspense fallback={<SkeletonLoader count={6} variant="card" className="p-0" />}>
-              <MarketplaceFeed />
-          </Suspense>
+          <MarketplaceFeed />
       </section>
 
       <section className="space-y-8 pt-12 border-t border-dashed layout-isolate">
@@ -76,12 +86,7 @@ export default async function MarketHub() {
       </section>
 
       <div className="py-8 border-y border-dashed border-primary/10 layout-isolate">
-        <Suspense fallback={<div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
-            <Rocket className="h-5 w-5 opacity-10 animate-bounce" />
-            <span className="text-[9px] font-black uppercase tracking-widest opacity-20">Syncing Media Row</span>
-        </div>}>
-            <ReelsRow type="social" />
-        </Suspense>
+        <ReelsRow type="social" />
       </div>
       
       <div className="py-8 layout-isolate">

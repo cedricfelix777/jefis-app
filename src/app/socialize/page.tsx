@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { 
     Users, 
@@ -25,15 +26,23 @@ import {
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { UserCard } from "@/components/UserCard";
-import { StoriesBar } from "@/components/stories-bar";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
-import { SocialPostCard } from "@/components/social-post-card";
+
+// Dynamic Deferral Node: split heavy social components
+const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
+  ssr: false,
+  loading: () => <div className="h-24 w-full bg-muted/10 animate-pulse rounded-2xl mb-8" />
+});
+
+const SocialPostCard = dynamic(() => import('@/components/social-post-card').then(mod => mod.SocialPostCard), {
+  loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem] mb-8" />
+});
 
 const POSTS_PER_PAGE = 15;
 
 /**
  * @fileOverview Hybrid Sync Socialize Hub.
- * Optimized with useSWRInfinite for zero-latency paginated feed sync.
+ * Optimized with next/dynamic and useSWRInfinite for zero-latency hub navigation.
  */
 export default function SocializePage() {
     const router = useRouter();
