@@ -9,7 +9,7 @@ import {
     deleteDocumentNonBlocking, 
     updateDocumentNonBlocking 
 } from '@/firebase';
-import { collection, query, orderBy, where, doc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, query, orderBy, where, doc, serverTimestamp, setDoc, Timestamp, increment } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,7 +44,11 @@ import {
     Clock,
     Bell,
     PlusCircle,
-    X
+    X,
+    Share2,
+    Send,
+    MessageSquare,
+    Users
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -63,6 +67,7 @@ import {
     DialogClose
 } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const CATEGORIES = ["Food", "Electronics", "Fashion", "Household", "Health", "Office", "Other"];
 const PRIORITIES = [
@@ -89,6 +94,8 @@ export default function ShoppingListPage() {
     const [schedulingItem, setSchedulingItem] = useState<any>(null);
     const [scheduleDate, setScheduleDate] = useState('');
     const [scheduleTime, setScheduleTime] = useState('10:00');
+
+    const [isShareOpen, setIsShareOpen] = useState(false);
 
     // 1. Basket Node Sync
     const basketsRef = useMemoFirebase(() => {
@@ -129,11 +136,15 @@ export default function ShoppingListPage() {
                 createdAt: serverTimestamp(),
                 itemCount: 0
             });
-            // We don't await the document ID here for non-blocking, 
-            // the listener will provide the new basket in the UI list shortly.
+            
+            // Wait for node establishment and auto-select
+            if (res) {
+                setSelectedBasketId(res.id);
+            }
+            
             setNewBasketName('');
             setIsBasketDialogOpen(false);
-            toast({ title: "Basket Node Deployed! 🧺" });
+            toast({ title: "Basket Node Deployed! 🧺", description: "You can now fill in your shopping details." });
         } catch (e) {
             toast({ variant: 'destructive', title: "Sync Failed" });
         }
@@ -233,6 +244,8 @@ export default function ShoppingListPage() {
 
     if (basketsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
+    const currentBasket = baskets?.find(b => b.id === selectedBasketId);
+
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-10 animate-in fade-in duration-700">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -260,7 +273,7 @@ export default function ShoppingListPage() {
                     <Dialog open={isBasketDialogOpen} onOpenChange={setIsBasketDialogOpen}>
                         <DialogTrigger asChild>
                             <Button variant="default" size="sm" className="h-9 rounded-full gap-2 bg-primary text-white font-black uppercase text-[10px] shadow-lg shadow-primary/20 transition-transform active:scale-95">
-                                <FolderPlus className="h-4 w-4" /> New Basket
+                                <PlusCircle className="h-4 w-4" /> New Basket
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl bg-card">
@@ -280,11 +293,11 @@ export default function ShoppingListPage() {
                 </div>
 
                 <ScrollArea className="w-full whitespace-nowrap">
-                    <div className="flex gap-3 pb-4">
+                    <div className="flex gap-3 pb-4 px-1">
                         {baskets?.map(b => (
                             <div key={b.id} className="relative group">
                                 <button
-                                    onClick={() => setSelectedBasketId(b.id)}
+                                    onClick={() => { audioManager.playSFX('click'); setSelectedBasketId(b.id); }}
                                     className={cn(
                                         "px-6 py-3 rounded-full text-xs font-black uppercase italic tracking-tighter transition-all border-2 flex items-center gap-2",
                                         selectedBasketId === b.id 
@@ -313,6 +326,21 @@ export default function ShoppingListPage() {
             {/* Items Grid Node */}
             {selectedBasketId ? (
                 <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+                    <div className="flex items-center justify-between px-2">
+                        <div className="flex items-center gap-3">
+                            <h2 className="text-2xl font-black italic uppercase tracking-tighter">{currentBasket?.name}</h2>
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-10 w-10 rounded-full bg-primary/5 text-primary"
+                                onClick={() => setIsShareOpen(true)}
+                            >
+                                <Share2 className="h-5 w-5" />
+                            </Button>
+                        </div>
+                        <p className="text-[10px] font-black uppercase tracking-widest opacity-40">{items?.length || 0} Items Archived</p>
+                    </div>
+
                     <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card overflow-hidden">
                         <CardHeader className="bg-primary/5 p-8 border-b">
                             <form onSubmit={handleAddItem} className="space-y-6">
@@ -367,7 +395,7 @@ export default function ShoppingListPage() {
                                     </div>
                                 </div>
                                 <Button type="submit" className="w-full h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-xl text-lg text-white" disabled={!newItem.trim()}>
-                                    <Plus className="h-6 w-6 mr-2" /> Add to {baskets?.find(b => b.id === selectedBasketId)?.name || 'List'}
+                                    <Plus className="h-6 w-6 mr-2" /> Add to {currentBasket?.name || 'List'}
                                 </Button>
                             </form>
                         </CardHeader>
@@ -494,7 +522,113 @@ export default function ShoppingListPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Share Basket Dialog */}
+            {isShareOpen && (
+                <ShareBasketDialog 
+                    isOpen={isShareOpen} 
+                    onClose={() => setIsShareOpen(false)} 
+                    basketName={currentBasket?.name || ''}
+                    items={items || []}
+                    stats={stats}
+                />
+            )}
         </div>
+    );
+}
+
+function ShareBasketDialog({ isOpen, onClose, basketName, items, stats }: { isOpen: boolean, onClose: () => void, basketName: string, items: any[], stats: any }) {
+    const { firestore, user } = useFirebase();
+    const { toast } = useToast();
+    const [isSending, setIsSending] = useState(false);
+
+    const convoQuery = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        return query(collection(firestore, 'chats'), where('participants', 'array-contains', user.uid), orderBy('lastMessageTimestamp', 'desc'));
+    }, [user, firestore]);
+
+    const { data: conversations } = useCollection<any>(convoQuery);
+
+    const handleShareToConvo = async (convoId: string) => {
+        if (!user || !firestore) return;
+        setIsSending(true);
+        audioManager.vibrate(50);
+
+        try {
+            const itemsList = items.map(i => `- ${i.text} (${i.quantity})`).join('\n');
+            const shareText = `🛒 Shared Shopping Basket: "${basketName}"\n\nItems:\n${itemsList}\n\nEst. Total: ${stats.estimated.toLocaleString()} TZS`;
+
+            const msgRef = collection(firestore, 'chats', convoId, 'messages');
+            await addDocumentNonBlocking(msgRef, {
+                text: shareText,
+                senderId: user.uid,
+                timestamp: serverTimestamp(),
+                status: 'sent'
+            });
+
+            await updateDocumentNonBlocking(doc(firestore, 'chats', convoId), {
+                lastMessage: `Shared basket: ${basketName}`,
+                lastMessageTimestamp: serverTimestamp(),
+                unreadCount: increment(1)
+            });
+
+            toast({ title: "Basket Shared! 🚀", description: "Node transmission successfully anchored to chat." });
+            onClose();
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Signal Error" });
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="rounded-[2.5rem] p-0 border-none shadow-2xl bg-background max-w-md overflow-hidden">
+                <DialogHeader className="bg-primary p-8 text-white text-center space-y-2">
+                    <Share2 className="mx-auto h-12 w-12 mb-2 animate-pulse" />
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Share Basket</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium">Broadcast this procurement node to your circle.</DialogDescription>
+                </DialogHeader>
+                
+                <div className="p-8">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-4 ml-1">Select Target Signal (Chat or Group)</p>
+                    <ScrollArea className="h-64 rounded-2xl border bg-muted/20 p-2">
+                        <div className="space-y-2">
+                            {conversations?.map((c: any) => {
+                                const otherId = c.participants.find((p: string) => p !== user?.uid);
+                                const name = c.isGroup ? c.groupName : c.participantDetails[otherId]?.displayName;
+                                return (
+                                    <button 
+                                        key={c.id} 
+                                        onClick={() => handleShareToConvo(c.id)}
+                                        disabled={isSending}
+                                        className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-background transition-all border border-transparent hover:border-primary/10 group"
+                                    >
+                                        <Avatar className="h-10 w-10 border shadow-sm">
+                                            <AvatarImage src={c.isGroup ? c.groupAvatar : c.participantDetails[otherId]?.profilePictureUrl} />
+                                            <AvatarFallback className="font-bold bg-muted">{name?.[0]}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 text-left">
+                                            <p className="font-bold text-sm truncate">{name}</p>
+                                            <p className="text-[8px] font-black uppercase opacity-40">{c.isGroup ? 'Group Node' : 'Direct Signal'}</p>
+                                        </div>
+                                        <Send className="h-4 w-4 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
+                                    </button>
+                                );
+                            })}
+                            {(!conversations || conversations.length === 0) && (
+                                <div className="py-20 text-center opacity-30 italic text-xs">No active signals detected.</div>
+                            )}
+                        </div>
+                    </ScrollArea>
+                    
+                    <div className="mt-8 flex items-center gap-2 justify-center opacity-40">
+                        <ShieldCheck className="h-4 w-4 text-primary" />
+                        <span className="text-[8px] font-black uppercase tracking-widest">End-to-End Archival</span>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -508,3 +642,4 @@ function StatNode({ label, value, color }: { label: string, value: number, color
         </div>
     );
 }
+
