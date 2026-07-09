@@ -1,6 +1,6 @@
 import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
  * @fileOverview Localized UI Injection Node.
@@ -8,7 +8,7 @@ import { getMessages } from 'next-intl/server';
  * Optimized for Static Export with generateStaticParams.
  */
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
   return [
     { locale: 'en' },
     { locale: 'fr' },
@@ -24,6 +24,9 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  
+  // Enable static pre-rendering for the localized layout node
+  unstable_setRequestLocale(locale);
   
   // Provide messages to the client-side provider for hydration safety
   const messages = await getMessages();
