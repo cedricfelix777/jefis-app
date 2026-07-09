@@ -1,23 +1,23 @@
-import React from 'react';
+import { unstable_setRequestLocale } from 'next-intl/server';
 import LocalePageView from './LocalePageView';
 
-/**
- * @fileOverview Jefis Marketplace Hub (Server Entry Node)
- * Next.js executes this function exclusively during 'npm run build'
- * to generate the static shell for each locale coordinate.
- */
-
+// 1. Tell Next.js exactly what pages to pre-build for mobile
 export async function generateStaticParams() {
-  // Define our supported language paths for the mobile static export
   return [
     { locale: 'en' },
     { locale: 'fr' },
-    { locale: 'sw' }
+    { locale: 'sw' } // Swahili support for your Tanzanian environment
   ];
 }
 
-export default async function Page() {
-  // This executes on the server (or build machine) and returns the client-side view.
-  // The resulting /out directory will contain pre-rendered HTML for each locale.
+// 2. Main Page component handling Next.js 15 Async Params safely
+export default async function Page(props: { params: Promise<{ locale: string }> }) {
+  // Await the parameters to comply with Next.js 15 rules
+  const { locale } = await props.params;
+  
+  // Force next-intl to use the route parameter instead of looking for server headers
+  unstable_setRequestLocale(locale);
+
+  // Render your interactive client-side app layout view safely
   return <LocalePageView />;
 }
