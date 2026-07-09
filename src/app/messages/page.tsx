@@ -216,7 +216,7 @@ export default function MessagesPage() {
                         <Briefcase className="h-3.5 w-3.5" /> Groups
                     </TabsTrigger>
                     <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
-                        <Zap className="h-3.5 w-3.5" /> Log
+                        <Phone className="h-3.5 w-3.5" /> Calls
                     </TabsTrigger>
                 </TabsList>
 
