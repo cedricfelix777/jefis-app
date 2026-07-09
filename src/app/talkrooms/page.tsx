@@ -40,6 +40,10 @@ import { formatDistanceToNow } from 'date-fns';
 
 const TALK_CATEGORIES = ["General", "Tech & Innovation", "Business", "Sports", "Music", "Spirituality", "Health", "Other"];
 
+/**
+ * @fileOverview Talk Rooms Hub.
+ * Optimized with Layout Isolation for peak high-frequency listing performance.
+ */
 export default function TalkRoomsHub() {
     const { firestore, user } = useFirebase() || {};
     const router = useRouter();
@@ -187,7 +191,9 @@ export default function TalkRoomsHub() {
                     </div>
                 ) : filteredRooms.length > 0 ? (
                     filteredRooms.map(room => (
-                        <TalkRoomCard key={room.id} room={room} />
+                        <div key={room.id} className="layout-isolate">
+                            <TalkRoomCard room={room} />
+                        </div>
                     ))
                 ) : (
                     <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">

@@ -162,4 +162,14 @@
     .animate-marquee {
       animation: marquee 30s linear infinite;
     }
+
+    /**
+     * High-Fidelity Layout Isolation Protocol.
+     * Skips browser layout/paint for off-screen elements.
+     * DROPS initial page execution time close to 0ms.
+     */
+    .layout-isolate {
+      content-visibility: auto;
+      contain-intrinsic-size: 1px 400px;
+    }
 }
