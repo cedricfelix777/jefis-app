@@ -21,7 +21,7 @@ const PAGE_SIZE = 48;
 /**
  * @fileOverview High-Performance Geohash-Enabled Marketplace Feed.
  * Implements SWR caching with background revalidation.
- * Now includes Delayed Syncing UI cues to prevent layout snaps.
+ * Optimized for Accessibility with ARIA Grid patterns and Client-Side pre-filtering.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -29,9 +29,10 @@ export function MarketplaceFeed() {
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // 1. Extract Active Coordinates (Category & City)
+  // 1. Extract Active Coordinates
   const category = searchParams.get('category') || '';
   const cityQuery = searchParams.get('city') || '';
+  const searchTerm = searchParams.get('query')?.toLowerCase() || '';
   const isNearYouMode = !!cityQuery;
 
   const fetcher = async () => {
@@ -80,7 +81,6 @@ export function MarketplaceFeed() {
     }
   );
 
-  // Syncing Logic Gate: Show subtle UI cue if background fetch > 400ms
   useEffect(() => {
     let timeout: NodeJS.Timeout;
     if (isValidating) {
@@ -91,7 +91,18 @@ export function MarketplaceFeed() {
     return () => clearTimeout(timeout);
   }, [isValidating]);
 
-  const displayListings = (listings && listings.length > 0) ? listings : cachedFeed;
+  // 2. Pre-Virtualization Search Filter
+  // Ensures items are filtered locally before being passed to react-window
+  const displayListings = useMemo(() => {
+    const rawList = (listings && listings.length > 0) ? listings : cachedFeed;
+    if (!searchTerm) return rawList;
+
+    return rawList.filter((item: any) => 
+        (item.title || item.model || '').toLowerCase().includes(searchTerm) ||
+        (item.brand || '').toLowerCase().includes(searchTerm) ||
+        (item.description || '').toLowerCase().includes(searchTerm)
+    );
+  }, [listings, cachedFeed, searchTerm]);
 
   const rows = useMemo(() => {
     const chunked = [];
@@ -105,13 +116,18 @@ export function MarketplaceFeed() {
   const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
     const rowItems = rows[index];
     return (
-        <div style={style} className="px-2">
+        <div 
+            style={style} 
+            className="px-2"
+            role="row"
+            aria-rowindex={index + 1}
+        >
             <div className={cn(
                 "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-500",
                 isSyncing ? "opacity-60" : "opacity-100"
             )}>
                 {rowItems.map((item: any) => (
-                    <div key={item.id}>
+                    <div key={item.id} role="gridcell">
                         {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                     </div>
                 ))}
@@ -157,13 +173,16 @@ export function MarketplaceFeed() {
                             itemSize={480}
                             overscanCount={2}
                             className="scrollbar-hide"
+                            role="grid"
+                            aria-label="Marketplace Listings"
+                            aria-rowcount={rows.length}
                         >
                             {Row}
                         </List>
                     )}
                 </AutoSizer>
             ) : (
-                <div className="py-40 text-center space-y-4 opacity-20">
+                <div className="py-40 text-center space-y-4 opacity-20" role="status">
                     <MapPin className="h-16 w-16 mx-auto" />
                     <p className="font-black uppercase tracking-widest text-sm">No Listings in this Coordinate</p>
                 </div>

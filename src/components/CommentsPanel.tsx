@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -49,7 +48,7 @@ interface CommentsPanelProps {
 
 /**
  * @fileOverview High-Fidelity Virtualized Comments Panel.
- * Uses react-window to handle 100+ comments with zero CPU spikes.
+ * Uses react-window for peak performance. Optimized with ARIA roles for accessibility.
  */
 export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCount = 0, ownerId }: CommentsPanelProps) {
     const { firestore, database, user } = useFirebase();
@@ -166,7 +165,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
     const CommentRow = ({ index, style }: { index: number, style: React.CSSProperties }) => {
         const comment = comments![index];
         return (
-            <div style={style} className="px-6 py-3">
+            <div style={style} className="px-6 py-3" role="listitem">
                 <div className={cn(
                     "flex gap-4 group animate-in fade-in slide-in-from-bottom-2",
                     comment.replyTo && "ml-8 opacity-90 scale-[0.98]"
@@ -217,6 +216,8 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                     "md:top-0 md:right-0 md:left-auto md:h-full md:w-[380px] md:rounded-none",
                     isOpen ? "translate-y-0 md:translate-x-0" : "translate-y-full md:translate-x-full"
                 )}
+                role="dialog"
+                aria-label="Comments section"
             >
                 <div className="flex justify-center pt-3 pb-1 md:hidden" onClick={onClose}>
                     <div className="w-12 h-1.5 rounded-full bg-muted cursor-pointer" />
@@ -236,7 +237,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
 
                 <div className="flex-1 min-h-0">
                     {isLoading ? (
-                        <div className="flex justify-center py-10">
+                        <div className="flex justify-center py-10" role="status">
                             <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
                         </div>
                     ) : comments && comments.length > 0 ? (
@@ -248,13 +249,14 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                                     itemCount={comments.length}
                                     itemSize={90}
                                     className="scrollbar-hide"
+                                    role="list"
                                 >
                                     {CommentRow}
                                 </List>
                             )}
                         </AutoSizer>
                     ) : (
-                        <div className="py-20 text-center space-y-4">
+                        <div className="py-20 text-center space-y-4" role="status">
                             <div className="h-16 w-16 bg-muted/40 rounded-full flex items-center justify-center mx-auto">
                                 <MessageCircle className="h-8 w-8 opacity-10" />
                             </div>

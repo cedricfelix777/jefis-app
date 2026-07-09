@@ -39,6 +39,10 @@ type Message = {
     mediaType?: 'image' | 'video';
 };
 
+/**
+ * @fileOverview High-Fidelity Conversation Node.
+ * Uses react-window for high-speed archival scrolling. Optimized with ARIA log patterns.
+ */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
     const router = useRouter();
@@ -97,7 +101,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         const msg = realtimeMessages[index];
         const isMe = msg.senderId === myId;
         return (
-            <div style={style} className={cn("px-6 py-2 flex flex-col gap-1", isMe ? "items-end" : "items-start")}>
+            <div style={style} className={cn("px-6 py-2 flex flex-col gap-1", isMe ? "items-end" : "items-start")} role="listitem">
                 <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", isMe ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
                     {msg.mediaUrl && (
                         <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[120px] border bg-muted">
@@ -139,6 +143,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             itemCount={realtimeMessages.length}
                             itemSize={120}
                             className="scrollbar-hide"
+                            role="log"
+                            aria-live="polite"
+                            aria-label="Chat messages"
                         >
                             {MessageRow}
                         </List>
