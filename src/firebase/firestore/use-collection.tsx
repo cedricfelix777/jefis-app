@@ -18,11 +18,14 @@ export type WithId<T> = T & { id: string };
  * @fileOverview Hybrid Sync Real-time Collection Hook.
  * Implements SWR with Persistent Local Cache (Offline First).
  * Renders from IndexedDB immediately (0ms), revalidates in the background.
+ * Now includes a 400ms delay-gate on isSyncing to prevent UI flickering.
  */
 export function useCollection<T = any>(
     memoizedQuery: Query<DocumentData> | null | undefined,
     cacheTime: number = 300000 
 ) {
+  const [isSyncing, setIsSyncing] = useState(false);
+
   const fetcher = async (q: Query<DocumentData>) => {
     try {
         const snap = await getDocs(q);
@@ -55,10 +58,22 @@ export function useCollection<T = any>(
     }
   );
 
+  // Sync State Pulse: Only alert UI if background validation > 400ms
+  useEffect(() => {
+    let timeout: NodeJS.Timeout;
+    if (isValidating) {
+        timeout = setTimeout(() => setIsSyncing(true), 400);
+    } else {
+        setIsSyncing(false);
+    }
+    return () => clearTimeout(timeout);
+  }, [isValidating]);
+
   return { 
     data: cachedData || [], 
-    isLoading: !cachedData,
-    isSyncing: isValidating,
+    isLoading: !cachedData && !isValidating,
+    isSyncing,
+    isValidating, // Raw state for internal nodes
     mutate
   };
 }

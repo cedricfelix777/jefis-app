@@ -15,7 +15,8 @@ import {
     Check, 
     Loader2, 
     Filter,
-    X
+    X,
+    Zap
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { countries } from '@/lib/filterConfig';
+import { Badge } from '@/components/ui/badge';
 
 type SortOption = 'newest' | 'price-low' | 'price-high';
 
@@ -71,7 +73,7 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
         return query(q, limit(40));
     }, [firestore, groupInfo, subCategoryFilter, sortBy]);
 
-    const { data: listings, isLoading } = useCollection(listingsQuery);
+    const { data: listings, isLoading, isSyncing } = useCollection(listingsQuery);
 
     const filteredResults = useMemo(() => {
         if (!listings) return [];
@@ -114,11 +116,18 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
                     <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">
                         {groupInfo.name}
                     </h1>
-                    <div className="flex items-center gap-2">
-                        <Badge variant="outline" className={cn("transition-colors", (isLoading || isPending) ? "text-amber-500 border-amber-200" : "text-green-600 border-green-200")}>
-                            {(isLoading || isPending) ? "Syncing..." : "Signal Active"}
+                    <div className="flex items-center gap-3">
+                        <Badge variant="outline" className={cn(
+                            "transition-all duration-300", 
+                            (isLoading || isSyncing || isPending) ? "text-amber-500 border-amber-200 bg-amber-50/50" : "text-green-600 border-green-200"
+                        )}>
+                            {(isLoading || isSyncing || isPending) ? (
+                                <span className="flex items-center gap-1.5"><Loader2 className="h-2.5 w-2.5 animate-spin" /> Syncing Signal</span>
+                            ) : (
+                                <span className="flex items-center gap-1.5"><Zap className="h-2.5 w-2.5 fill-current" /> Node Verified</span>
+                            )}
                         </Badge>
-                        <p className="text-muted-foreground font-medium italic">
+                        <p className="text-muted-foreground font-medium italic text-sm">
                             {subCategoryFilter ? `Browsing verified ${subCategoryFilter} nodes.` : `Synchronizing ${groupInfo.name} collection.`}
                         </p>
                     </div>
@@ -214,7 +223,10 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
                     <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning Category Signal</p>
                 </div>
             ) : filteredResults.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <div className={cn(
+                    "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 transition-opacity duration-500",
+                    isSyncing ? "opacity-50" : "opacity-100"
+                )}>
                     {filteredResults.map((product) => (
                         <ProductCard key={product.id} product={product} />
                     ))}

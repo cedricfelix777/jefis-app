@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import useSWR from 'swr';
 import { useSearchParams } from 'next/navigation';
 import { ProductCard } from "@/components/product-card";
@@ -21,30 +21,28 @@ const PAGE_SIZE = 48;
 /**
  * @fileOverview High-Performance Geohash-Enabled Marketplace Feed.
  * Implements SWR caching with background revalidation.
- * Uses GeoPoint/Geohash bounds for zero-cost regional filtering.
+ * Now includes Delayed Syncing UI cues to prevent layout snaps.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
   const searchParams = useSearchParams();
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // 1. Extract Active Coordinates (Category & City)
   const category = searchParams.get('category') || '';
   const cityQuery = searchParams.get('city') || '';
   const isNearYouMode = !!cityQuery;
 
-  // 2. Fetcher Protocol: Geohash Range Implementation
   const fetcher = async () => {
     if (!firestore) return [];
     const listingsRef = collection(firestore, 'listings');
     let baseQuery = query(listingsRef);
 
-    // Filter by Category Node
     if (category) {
         baseQuery = query(baseQuery, where('category', '==', category));
     }
 
-    // Spatial Node Sync: Geohash range queries
     if (cityQuery && CITY_COORDINATES[cityQuery]) {
         const bounds = getBroadSpatialBounds(CITY_COORDINATES[cityQuery]);
         const promises = bounds.map(b => {
@@ -60,12 +58,9 @@ export function MarketplaceFeed() {
 
         const snapshots = await Promise.all(promises);
         const results = snapshots.flatMap(snap => snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        
-        // Sorting result by recency as geohash query requires geohash sorting first
         return results.sort((a: any, b: any) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
     }
 
-    // Default Chronological Sync
     const q = query(baseQuery, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
     const snap = await getDocs(q);
     const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -74,7 +69,6 @@ export function MarketplaceFeed() {
     return data;
   };
 
-  // 3. Hybrid Sync with SWR
   const { data: listings, isValidating } = useSWR(
     firestore ? ['marketplace-feed', category, cityQuery] : null,
     fetcher,
@@ -82,9 +76,20 @@ export function MarketplaceFeed() {
         fallbackData: cachedFeed,
         revalidateOnFocus: false,
         revalidateIfStale: true,
-        dedupingInterval: 300000 // 5-minute cooldown
+        dedupingInterval: 300000 
     }
   );
+
+  // Syncing Logic Gate: Show subtle UI cue if background fetch > 400ms
+  useEffect(() => {
+    let timeout: NodeJS.Timeout;
+    if (isValidating) {
+        timeout = setTimeout(() => setIsSyncing(true), 400);
+    } else {
+        setIsSyncing(false);
+    }
+    return () => clearTimeout(timeout);
+  }, [isValidating]);
 
   const displayListings = (listings && listings.length > 0) ? listings : cachedFeed;
 
@@ -101,7 +106,10 @@ export function MarketplaceFeed() {
     const rowItems = rows[index];
     return (
         <div style={style} className="px-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className={cn(
+                "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-500",
+                isSyncing ? "opacity-60" : "opacity-100"
+            )}>
                 {rowItems.map((item: any) => (
                     <div key={item.id}>
                         {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
@@ -121,7 +129,7 @@ export function MarketplaceFeed() {
         <div className="flex items-center justify-between px-2 shrink-0">
             <div className="flex items-center gap-3">
                 <div className={cn(
-                    "bg-primary/10 px-4 py-2 rounded-full flex items-center gap-2 border border-primary/20",
+                    "bg-primary/10 px-4 py-2 rounded-full flex items-center gap-2 border border-primary/20 transition-all",
                     isNearYouMode ? "opacity-100" : "opacity-30 grayscale"
                 )}>
                     <MapPin className="h-3.5 w-3.5 text-primary" />
@@ -130,9 +138,11 @@ export function MarketplaceFeed() {
                     </span>
                 </div>
             </div>
-            <div className="flex items-center gap-1.5 opacity-30">
-                <Zap className={cn("h-3 w-3", isValidating && "animate-pulse text-primary")} />
-                <span className="text-[8px] font-black uppercase tracking-widest">{isValidating ? 'Synchronizing' : 'Verified'}</span>
+            <div className="flex items-center gap-1.5 transition-opacity duration-300">
+                <Zap className={cn("h-3 w-3", isSyncing && "animate-pulse text-primary")} />
+                <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                    {isSyncing ? 'Synchronizing Ecosystem...' : 'Signal Verified'}
+                </span>
             </div>
         </div>
 

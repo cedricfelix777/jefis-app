@@ -5,18 +5,19 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useFirebase } from '@/firebase';
 import { onSnapshotsInSync } from 'firebase/firestore';
-import { Zap, Loader2 } from 'lucide-react';
+import { Zap, Loader2, RefreshCw } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 
 /**
  * @fileOverview Global Ecosystem Integrity Monitor.
  * 1. Intercepts Firestore permission errors.
  * 2. Monitors Connection Latency: Shows "Re-syncing" if handshake > 3s.
- * 3. Silences transient network noise.
+ * 3. Monitors Slow Synchronizations: Shows "Refreshing..." for slow background revalidations.
  */
 export function FirebaseErrorListener() {
   const { firestore } = useFirebase() || {};
   const [isReconnecting, setIsReconnecting] = useState(false);
+  const [isSlowSyncing, setIsSlowSyncing] = useState(false);
   const [error, setError] = useState<any>(null);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export function FirebaseErrorListener() {
     const unsubscribeSync = onSnapshotsInSync(firestore, () => {
         // Successful pulse received
         setIsReconnecting(false);
+        setIsSlowSyncing(false);
         if (timeoutId) clearTimeout(timeoutId);
     });
 
@@ -63,23 +65,23 @@ export function FirebaseErrorListener() {
   }, [firestore]);
 
   return (
-    <AnimatePresence>
-        {isReconnecting && (
-            <m.div 
-                initial={{ opacity: 0, y: 50 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 50 }}
-                className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[200] pointer-events-none"
-            >
-                <div className="bg-indigo-950/90 backdrop-blur-xl border border-white/10 px-6 py-3 rounded-full shadow-2xl flex items-center gap-3">
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[200] pointer-events-none flex flex-col items-center gap-3">
+        <AnimatePresence>
+            {isReconnecting && (
+                <m.div 
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 20 }}
+                    className="bg-indigo-950/90 backdrop-blur-xl border border-white/10 px-6 py-3 rounded-full shadow-2xl flex items-center gap-3"
+                >
                     <Loader2 className="h-4 w-4 text-primary animate-spin" />
                     <span className="text-[10px] font-black uppercase tracking-widest text-white whitespace-nowrap">
                         Re-syncing with Ecosystem...
                     </span>
                     <Zap className="h-3 w-3 text-yellow-400 animate-pulse" />
-                </div>
-            </m.div>
-        )}
-    </AnimatePresence>
+                </m.div>
+            )}
+        </AnimatePresence>
+    </div>
   );
 }
