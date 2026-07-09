@@ -38,8 +38,6 @@ import { LazyMotion, domMax } from 'framer-motion';
  *    - Features: 24h Stories (TTL filter via expiresAt), 72h Chatrooms (Topic Pulse), AI-Moderated Feeds.
  *    - Components: StoriesBar (Staggered Loader), StoryViewer (Slide Interval), SocialPostCard (Hybrid Sync), Live Talk (SFU stages).
  *    - Logic: Atomic Follow Handshake, Gemini Safety Engine (Flash-Lite), requestIdleCallback background synchronization.
- *    - Navigation: Intent-based prefetching, high-performance vertical swipe-flow.
- *    - Assets: Icons (Users, Sparkles, Radio, MessageSquare). Keys (S).
  * 
  * 4. MESSAGES NODE: 
  *    - End-to-End Encrypted P2P Transmissions.
@@ -47,7 +45,13 @@ import { LazyMotion, domMax } from 'framer-motion';
  * 
  * 5. LIFESTYLE SUITE: 
  *    - Private Deterministic Productivity Tools.
- *    - Nodes: Budget Ledger, Precision Scheduler, Strategic Plans (Audit Flow), Smart Notes.
+ *    - Nodes: Budget Ledger, Precision Scheduler, Strategic Plans (Audit Flow), Smart Notes, Shopping List, Appraisal Engine.
+ * 
+ * 6. GAMING ARENA:
+ *    - Tactical Solo and Multiplayer Combat Node.
+ *    - Games: Checkers (Mandatory Jumps), Last Card (Stacked Penalties), Circuit Connect (Engineering), Recall Race (Neural), TicTacToe.
+ *    - Components: GamingZoneHub (Adaptive Lobby), GameChat (RTDB Tactical), LevelConfig (Campaign Maps).
+ *    - Mechanisms: Deterministic Local Compute (0ms Solo lag), RTDB Multi-seat Sync (<20ms Multi-seat), audioManager (Sensory SFX/BGM).
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

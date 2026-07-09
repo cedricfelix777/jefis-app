@@ -31,10 +31,17 @@ import {
     DropdownMenuSeparator,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
  * Optimized with Intent-based prefetching and integrated Ecosystem Menu.
+ * Now featuring exhaustive architectural documentation for the Gaming Arena and Lifestyle Suite.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -180,6 +187,7 @@ export function TopBar() {
                         </Link>
                     </Button>
 
+                    <TooltipProvider>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} title="Ecosystem Suite">
@@ -188,42 +196,74 @@ export function TopBar() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-72 rounded-[1.5rem] p-2 shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Hub</DropdownMenuLabel>
-                            <DropdownMenuItem 
-                                className="rounded-xl gap-3 py-4" 
-                                onClick={() => router.push('/gaming')}
-                                onMouseEnter={() => router.prefetch('/gaming')}
-                            >
-                                <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-5 w-5"/></div>
-                                <span className="font-bold text-sm">Games Arena</span>
-                            </DropdownMenuItem>
+                            
+                            <Tooltip delayDuration={300}>
+                                <TooltipTrigger asChild>
+                                    <DropdownMenuItem 
+                                        className="rounded-xl gap-3 py-4" 
+                                        onClick={() => router.push('/gaming')}
+                                        onMouseEnter={() => router.prefetch('/gaming')}
+                                    >
+                                        <div className="h-9 w-9 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Gamepad2 className="h-5 w-5"/></div>
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-sm">Games Arena</span>
+                                            <span className="text-[7px] font-black text-orange-600 uppercase">Keys: G</span>
+                                        </div>
+                                    </DropdownMenuItem>
+                                </TooltipTrigger>
+                                <TooltipContent side="left" className="max-w-[240px] rounded-xl font-bold text-[9px] uppercase bg-indigo-950 text-white border-none shadow-2xl p-3 italic">
+                                    Tactical Solo & Multiplayer Arena. Primary: GamingZoneHub (Adaptive Lobby). Features: 30-level Campaigns, Battle Comms (RTDB), Global Leaderboards. Mechanisms: Deterministic Local Compute (0ms Solo lag), RTDB Sync (&lt;20ms Multi-seat), audioManager (Sensory feedback). Icons: Gamepad2, Trophy, Brain, Zap.
+                                </TooltipContent>
+                            </Tooltip>
+
                             <DropdownMenuSeparator />
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Lifestyle Tools</DropdownMenuLabel>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/scheduler')} onMouseEnter={() => router.prefetch('/lifestyle/scheduler')}>
-                                <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shadow-inner"><CalendarCheck2 className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Scheduler</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/shopping-list')} onMouseEnter={() => router.prefetch('/lifestyle/shopping-list')}>
-                                <div className="h-8 w-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-600 shadow-inner"><ShoppingBag className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Shopping List</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/budgeting')} onMouseEnter={() => router.prefetch('/lifestyle/budgeting')}>
-                                <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><Wallet className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Budgeting</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/investment-appraisal')} onMouseEnter={() => router.prefetch('/lifestyle/investment-appraisal')}>
-                                <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 shadow-inner"><TrendingUp className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Appraisal Engine</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/notes')} onMouseEnter={() => router.prefetch('/lifestyle/notes')}>
-                                <div className="h-8 w-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600 shadow-inner"><FileText className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Smart Notes</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/lifestyle/plans')} onMouseEnter={() => router.prefetch('/lifestyle/plans')}>
-                                <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shadow-inner"><LayoutList className="h-4 w-4"/></div>
-                                <span className="font-bold text-sm">Strategic Plans</span>
-                            </DropdownMenuItem>
+                            
+                            <ToolMenuItem 
+                                label="Scheduler" 
+                                icon={<CalendarCheck2 className="h-4 w-4"/>} 
+                                color="bg-blue-500/10 text-blue-600" 
+                                onClick={() => router.push('/lifestyle/scheduler')}
+                                desc="Timeline & Task Node. Features Lead-Time Alarms & Life-Sync bridges to notes. Components: Calendar, TaskCard. Icons: Bell, Clock."
+                            />
+                            <ToolMenuItem 
+                                label="Shopping List" 
+                                icon={<ShoppingBag className="h-4 w-4"/>} 
+                                color="bg-pink-500/10 text-pink-600" 
+                                onClick={() => router.push('/lifestyle/shopping-list')}
+                                desc="Procurement Node. Strategic Baskets with Savings logic & Social Sharing protocols. Components: BasketSelector, ItemGrid. Icons: ShoppingBag, Coin."
+                            />
+                            <ToolMenuItem 
+                                label="Budgeting" 
+                                icon={<Wallet className="h-4 w-4"/>} 
+                                color="bg-green-500/10 text-green-600" 
+                                onClick={() => router.push('/lifestyle/budgeting')}
+                                desc="High-Precision Ledger. Multi-Currency tracking (TZS/USD) & Recharts analytics. Components: LedgerTable, BudgetAnalytics. Icons: Wallet, TrendingUp."
+                            />
+                            <ToolMenuItem 
+                                label="Appraisal Engine" 
+                                icon={<TrendingUp className="h-4 w-4"/>} 
+                                color="bg-emerald-500/10 text-emerald-600" 
+                                onClick={() => router.push('/lifestyle/investment-appraisal')}
+                                desc="Investment Auditor. Deterministic NPV/IRR/PI math logic for verified decisions. Components: InvestmentCalculator, HistoryArchive. Icons: TrendingUp, Shield."
+                            />
+                            <ToolMenuItem 
+                                label="Smart Notes" 
+                                icon={<FileText className="h-4 w-4"/>} 
+                                color="bg-purple-500/10 text-purple-600" 
+                                onClick={() => router.push('/lifestyle/notes')}
+                                desc="Idea Vault. Folder-based encrypted archival & Life-Sync auto-drafting from tasks. Components: FolderList, NoteEditor. Icons: BookOpen, FileText."
+                            />
+                            <ToolMenuItem 
+                                label="Strategic Plans" 
+                                icon={<LayoutList className="h-4 w-4"/>} 
+                                color="bg-primary/10 text-primary" 
+                                onClick={() => router.push('/lifestyle/plans')}
+                                desc="Vision Management. Tactical subdivisions, Progress bars & Performance Audit flow. Components: PlanCard, StrategyChecklist. Icons: LayoutList, Target."
+                            />
                         </DropdownMenuContent>
                     </DropdownMenu>
+                    </TooltipProvider>
 
                     <div className={cn(
                         "transition-all duration-500 overflow-hidden flex items-center gap-1",
@@ -256,4 +296,20 @@ export function TopBar() {
       </div>
     </header>
   );
+}
+
+function ToolMenuItem({ label, icon, color, onClick, desc }: { label: string, icon: React.ReactNode, color: string, onClick: () => void, desc: string }) {
+    return (
+        <Tooltip delayDuration={300}>
+            <TooltipTrigger asChild>
+                <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={onClick}>
+                    <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center shadow-inner", color)}>{icon}</div>
+                    <span className="font-bold text-sm">{label}</span>
+                </DropdownMenuItem>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="max-w-[200px] rounded-xl font-bold text-[8px] uppercase bg-indigo-950 text-white border-none shadow-2xl p-2 italic text-center">
+                {desc}
+            </TooltipContent>
+        </Tooltip>
+    );
 }
