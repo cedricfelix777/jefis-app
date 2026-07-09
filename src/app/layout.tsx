@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -22,12 +21,31 @@ import { LazyMotion, domMax } from 'framer-motion';
  * Optimized for Static Navigation: The shell loads instantly while content segments 
  * are deferred to the Auth and Hydration barriers.
  * 
- * CORE FEATURE NODES:
- * 1. Market Hub: Virtualized 60FPS grid with Real-time Spatial Map (RTDB).
- * 2. Reels Node: Adaptive HLS Vertical Stream with Hardware Recovery (0.6 Threshold).
- * 3. Socialize Hub: 24h Ephemeral Stories (TTL) and 72h Discussion Chatrooms.
- * 4. Messages Node: End-to-End Encrypted P2P Transmissions.
- * 5. Lifestyle Suite: Private Deterministic Productivity Tools (Budget, Schedule, Plans).
+ * CORE FEATURE NODES & MECHANISMS:
+ * 
+ * 1. MARKET HUB (Home): 
+ *    - Virtualized 60FPS grid with Real-time Spatial Map (RTDB).
+ *    - Components: MarketplaceFeed (react-window), LiveMapPulse (RTDB).
+ *    - Logic: Geohash Bounding (50km), Vector-Search Intent Redirection.
+ * 
+ * 2. REELS NODE: 
+ *    - Adaptive HLS Vertical Stream with Hardware Recovery (0.6 Threshold).
+ *    - Components: ReelCard (HLS.js), LazyVideo (Unmounting).
+ *    - Support: Cloud Transcoding (FFmpeg), RTDB Atomic Counters.
+ * 
+ * 3. SOCIALIZE HUB: 
+ *    - Ephemeral Moments & Discussion Nodes.
+ *    - Features: 24h Stories (TTL filter), 72h Chatrooms, AI Moderation.
+ *    - Components: StoriesBar, SocialPostCard (Hybrid Sync), Live Talk (SFU).
+ *    - Logic: Atomic Follow Handshake, Gemini Safety Engine (Flash-Lite).
+ * 
+ * 4. MESSAGES NODE: 
+ *    - End-to-End Encrypted P2P Transmissions.
+ *    - Features: Real-time Chat, Group Nodes, WebRTC P2P Calling.
+ * 
+ * 5. LIFESTYLE SUITE: 
+ *    - Private Deterministic Productivity Tools.
+ *    - Nodes: Budget Ledger, Precision Scheduler, Strategic Plans (Audit Flow), Smart Notes.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

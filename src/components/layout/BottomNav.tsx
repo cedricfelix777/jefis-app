@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -39,14 +38,14 @@ const navItems = [
     href: '/socialize', 
     icon: Users, 
     label: 'Socialize',
-    description: 'Community Hub for Moments, Stories, and Discussion Chatrooms.'
+    description: 'Community Hub & Identity Discovery Node. Features: 24h Moments (TTL Bar), Global Feed (Hybrid Sync), Live Talk Rooms (SFU), Discussion Chatrooms (Topic Pulse). Subcomponents: StoriesBar (Staggered), SocialPostCard (AI Moderated), UserCard (Atomic Follow). Keys: S. Icons: Users, Sparkles, Radio.'
   },
   { 
     href: '/messages', 
     icon: MessagesSquare, 
     label: 'Messages', 
     badge: true,
-    description: 'Encrypted P2P Communication & Professional Toolbox.'
+    description: 'Encrypted P2P Communication & Professional Toolbox. Direct/Group Nodes, WebRTC Calling, Strategic Ledger bridge. Keys: M. Icons: MessagesSquare, Shield, Briefcase.'
   },
 ];
 
