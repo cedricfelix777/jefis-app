@@ -1,4 +1,12 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from 'next-intl/plugin';
+
+/**
+ * @fileOverview Hardened Next.js Configuration for Jefis.
+ * Optimized for Static Export and Capacitor Deployment.
+ */
+
+const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   // 1. Capacitor Mobilization: Enable static export node
@@ -42,4 +50,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

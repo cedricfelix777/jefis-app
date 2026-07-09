@@ -1,0 +1,27 @@
+{
+  "common": {
+    "welcome": "Bienvenue chez Jefis",
+    "market": "Marché",
+    "reels": "Reels",
+    "social": "Socialiser",
+    "messages": "Messages",
+    "publish": "Publier",
+    "search": "Rechercher dans les archives...",
+    "loading": "Synchronisation...",
+    "error": "Erreur de signal",
+    "back": "Retour"
+  },
+  "auth": {
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "logout": "Se déconnecter",
+    "verify": "Vérifier l'identité"
+  },
+  "tools": {
+    "scheduler": "Planificateur",
+    "budgeting": "Livre de budget",
+    "plans": "Plans stratégiques",
+    "notes": "Notes intelligentes",
+    "gaming": "Zone de jeu"
+  }
+}
