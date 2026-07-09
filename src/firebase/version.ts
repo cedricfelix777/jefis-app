@@ -10,6 +10,7 @@ export function logFirebaseInfo() {
   if (typeof window !== 'undefined') {
     console.group('🌿 Jefis Ecosystem Sync');
     console.log('📦 Core Node:', getFirebaseVersion());
+    console.log('💻 Primary Language: TypeScript (TS)');
     console.log('⚡ Latency Node: Hybrid SWR/IndexedDB (0ms Cache-Read)');
     console.log('🖼️ Render Node: react-window Virtualization Active');
     console.log('🎥 Media Node: Hardware Recovery Protocol (0.6 Threshold)');
