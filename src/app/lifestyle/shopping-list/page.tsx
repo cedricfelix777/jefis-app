@@ -43,7 +43,8 @@ import {
     ChevronRight,
     Clock,
     Bell,
-    PlusCircle
+    PlusCircle,
+    X
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -58,7 +59,8 @@ import {
     DialogTitle, 
     DialogTrigger,
     DialogFooter,
-    DialogDescription 
+    DialogDescription,
+    DialogClose
 } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -70,7 +72,7 @@ const PRIORITIES = [
 ];
 
 export default function ShoppingListPage() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
@@ -88,6 +90,7 @@ export default function ShoppingListPage() {
     const [scheduleDate, setScheduleDate] = useState('');
     const [scheduleTime, setScheduleTime] = useState('10:00');
 
+    // 1. Basket Node Sync
     const basketsRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'lifestyle', 'shoppingBaskets');
@@ -103,6 +106,7 @@ export default function ShoppingListPage() {
         }
     }, [baskets, selectedBasketId]);
 
+    // 2. Items Node Sync
     const itemsRef = useMemoFirebase(() => {
         if (!user || !firestore || !selectedBasketId) return null;
         return collection(firestore, 'users', user.uid, 'lifestyle', 'shoppingBaskets', selectedBasketId, 'items');
@@ -117,15 +121,22 @@ export default function ShoppingListPage() {
 
     const handleAddBasket = async () => {
         if (!newBasketName.trim() || !basketsRef) return;
-        const res = await addDocumentNonBlocking(basketsRef, {
-            name: newBasketName.trim(),
-            createdAt: serverTimestamp(),
-            itemCount: 0
-        });
-        if (res) setSelectedBasketId(res.id);
-        setNewBasketName('');
-        setIsBasketDialogOpen(false);
-        toast({ title: "Basket Deployed! 🧺" });
+        
+        audioManager.vibrate(50);
+        try {
+            const res = await addDocumentNonBlocking(basketsRef, {
+                name: newBasketName.trim(),
+                createdAt: serverTimestamp(),
+                itemCount: 0
+            });
+            // We don't await the document ID here for non-blocking, 
+            // the listener will provide the new basket in the UI list shortly.
+            setNewBasketName('');
+            setIsBasketDialogOpen(false);
+            toast({ title: "Basket Node Deployed! 🧺" });
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Sync Failed" });
+        }
     };
 
     const handleAddItem = async (e: React.FormEvent) => {
@@ -148,9 +159,9 @@ export default function ShoppingListPage() {
             setNewItem('');
             setEstPrice('');
             setQuantity('1');
-            toast({ title: "Item Archived ✨" });
+            toast({ title: "Entry Archived ✨" });
         } catch (e) {
-            toast({ variant: 'destructive', title: "Sync Failed" });
+            toast({ variant: 'destructive', title: "Archive Failure" });
         }
     };
 
@@ -159,7 +170,7 @@ export default function ShoppingListPage() {
         
         audioManager.vibrate(50);
         try {
-            const taskRef = collection(firestore, 'users', user.uid, 'tasks');
+            const taskRef = collection(firestore, 'users', user.uid, 'lifestyle', 'scheduler');
             const [hours, minutes] = scheduleTime.split(':').map(Number);
             const dateObj = new Date(scheduleDate);
             dateObj.setHours(hours, minutes, 0, 0);
@@ -175,7 +186,7 @@ export default function ShoppingListPage() {
                 createdAt: serverTimestamp()
             });
 
-            toast({ title: "Reminder Synced! 🗓️", description: "Scheduled in your Jefis Timeline." });
+            toast({ title: "Timeline Synced! 🗓️", description: "Scheduled in your Jefis Scheduler." });
             setIsScheduleOpen(false);
             setSchedulingItem(null);
         } catch (e) {
@@ -210,7 +221,17 @@ export default function ShoppingListPage() {
         deleteDocumentNonBlocking(doc(itemsRef, id));
     };
 
-    if (basketsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+    const handleDeleteBasket = async (e: React.MouseEvent, id: string) => {
+        e.stopPropagation();
+        if (!basketsRef) return;
+        if (confirm("Verify Deletion: This will purge the entire basket and all its items. Proceed?")) {
+            deleteDocumentNonBlocking(doc(basketsRef, id));
+            if (selectedBasketId === id) setSelectedBasketId(null);
+            toast({ title: "Basket Purged" });
+        }
+    };
+
+    if (basketsLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-10 animate-in fade-in duration-700">
@@ -230,6 +251,7 @@ export default function ShoppingListPage() {
                 </div>
             </header>
 
+            {/* Basket Selection Node */}
             <div className="space-y-4">
                 <div className="flex items-center justify-between px-2">
                     <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
@@ -244,7 +266,7 @@ export default function ShoppingListPage() {
                         <DialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl bg-card">
                             <DialogHeader>
                                 <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Initialize Basket</DialogTitle>
-                                <DialogDescription>Name your procurement folder (e.g. Monthly Home, Dec Office).</DialogDescription>
+                                <DialogDescription className="text-sm font-medium italic opacity-60">Name your procurement folder (e.g. Monthly Home, Dec Office).</DialogDescription>
                             </DialogHeader>
                             <div className="py-6 space-y-2">
                                 <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Basket Identity</Label>
@@ -260,26 +282,37 @@ export default function ShoppingListPage() {
                 <ScrollArea className="w-full whitespace-nowrap">
                     <div className="flex gap-3 pb-4">
                         {baskets?.map(b => (
-                            <button
-                                key={b.id}
-                                onClick={() => setSelectedBasketId(b.id)}
-                                className={cn(
-                                    "px-6 py-3 rounded-full text-xs font-black uppercase italic tracking-tighter transition-all border-2",
-                                    selectedBasketId === b.id 
-                                        ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-105" 
-                                        : "bg-muted/30 text-muted-foreground border-transparent hover:bg-muted/50"
-                                )}
-                            >
-                                {b.name}
-                            </button>
+                            <div key={b.id} className="relative group">
+                                <button
+                                    onClick={() => setSelectedBasketId(b.id)}
+                                    className={cn(
+                                        "px-6 py-3 rounded-full text-xs font-black uppercase italic tracking-tighter transition-all border-2 flex items-center gap-2",
+                                        selectedBasketId === b.id 
+                                            ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-105" 
+                                            : "bg-muted/30 text-muted-foreground border-transparent hover:bg-muted/50"
+                                    )}
+                                >
+                                    {b.name}
+                                </button>
+                                <button 
+                                    onClick={(e) => handleDeleteBasket(e, b.id)}
+                                    className="absolute -top-1 -right-1 bg-red-600 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                >
+                                    <X className="h-2.5 w-2.5" />
+                                </button>
+                            </div>
                         ))}
+                        {(!baskets || baskets.length === 0) && (
+                            <p className="text-[10px] font-bold uppercase opacity-30 italic py-3 px-4">Establishing first basket node...</p>
+                        )}
                     </div>
                     <ScrollBar orientation="horizontal" className="hidden" />
                 </ScrollArea>
             </div>
 
+            {/* Items Grid Node */}
             {selectedBasketId ? (
-                <>
+                <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
                     <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card overflow-hidden">
                         <CardHeader className="bg-primary/5 p-8 border-b">
                             <form onSubmit={handleAddItem} className="space-y-6">
@@ -341,7 +374,7 @@ export default function ShoppingListPage() {
                         <CardContent className="p-0">
                             <div className="divide-y divide-muted/50">
                                 {itemsLoading ? (
-                                    <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary opacity-20" /></div>
+                                    <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-primary h-8 w-8 opacity-20" /></div>
                                 ) : items?.map(item => {
                                     const diff = (item.estimatedPrice || 0) - (item.actualPrice || 0);
                                     const isOverBudget = diff < 0 && item.completed;
@@ -410,12 +443,27 @@ export default function ShoppingListPage() {
                                         </div>
                                     );
                                 })}
+                                {(!items || items.length === 0) && (
+                                    <div className="py-24 text-center opacity-20 italic space-y-4">
+                                        <ShoppingBag className="h-12 w-12 mx-auto" />
+                                        <p className="text-sm font-black uppercase tracking-widest">Basket Empty</p>
+                                    </div>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
-                </>
-            ) : null}
+                </div>
+            ) : (
+                <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-4 border-dashed space-y-6">
+                    <ShoppingBag className="h-20 w-20 mx-auto opacity-10 animate-pulse" />
+                    <div className="space-y-1">
+                        <h3 className="text-2xl font-black italic uppercase tracking-tighter opacity-30">Procurement Node Required</h3>
+                        <p className="text-sm text-muted-foreground font-medium italic">Create or select a basket to manage your items.</p>
+                    </div>
+                </div>
+            )}
 
+            {/* Bridge to Scheduler Dialog */}
             <Dialog open={isScheduleOpen} onOpenChange={setIsScheduleOpen}>
                 <DialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl bg-card">
                     <DialogHeader>
@@ -423,7 +471,7 @@ export default function ShoppingListPage() {
                             <Clock className="h-8 w-8 text-primary" />
                             Schedule Reminder
                         </DialogTitle>
-                        <DialogDescription className="text-sm italic">Establish a timed notification for procurement.</DialogDescription>
+                        <DialogDescription className="text-sm italic">Establish a timed notification for procurement in your Jefis Scheduler.</DialogDescription>
                     </DialogHeader>
                     <div className="py-8 space-y-6">
                         <div className="p-4 rounded-2xl bg-muted/30 border-2 border-dashed flex items-center justify-between">
