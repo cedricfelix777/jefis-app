@@ -38,7 +38,7 @@ const navItems = [
     href: '/socialize', 
     icon: Users, 
     label: 'Socialize',
-    description: 'Community Hub & Identity Discovery Node. Features: 24h Moments (TTL Bar), Global Feed (Hybrid Sync), Live Talk Rooms (SFU), Discussion Chatrooms (Topic Pulse). Subcomponents: StoriesBar (Staggered), SocialPostCard (AI Moderated), UserCard (Atomic Follow). Keys: S. Icons: Users, Sparkles, Radio.'
+    description: 'Community Hub & Identity Discovery Node. FEATURES: 24h Moments (Ephemeral TTL), Global/Circle Feeds (Hybrid Sync), Live Talk Rooms (SFU Audio), Topic Chatrooms (72h Pulse). COMPONENTS: StoriesBar (Staggered), SocialPostCard (AI Moderated), UserCard (Atomic Follow). LAYOUT: Tabbed Feed with Horizontal Discovery. MECHANISMS: Gemini Safety Engine, useSWRInfinite Pagination, Intent Prefetch. KEYS: S. ICONS: Users, Sparkles, Radio, MessageSquare.'
   },
   { 
     href: '/messages', 

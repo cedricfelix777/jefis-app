@@ -34,10 +34,11 @@ import { LazyMotion, domMax } from 'framer-motion';
  *    - Support: Cloud Transcoding (FFmpeg), RTDB Atomic Counters.
  * 
  * 3. SOCIALIZE HUB: 
- *    - Ephemeral Moments & Discussion Nodes.
- *    - Features: 24h Stories (TTL filter), 72h Chatrooms, AI Moderation.
- *    - Components: StoriesBar, SocialPostCard (Hybrid Sync), Live Talk (SFU).
- *    - Logic: Atomic Follow Handshake, Gemini Safety Engine (Flash-Lite).
+ *    - Ephemeral Moments & Community Identity Discovery Node.
+ *    - Features: 24h Stories (TTL filter via expiresAt), 72h Chatrooms (Topic Pulse), AI-Moderated Feeds.
+ *    - Components: StoriesBar (Staggered Loader), StoryViewer (Slide Interval), SocialPostCard (Hybrid Sync), Live Talk (SFU stages).
+ *    - Logic: Atomic Follow Handshake, Gemini Safety Engine (Flash-Lite), requestIdleCallback background synchronization.
+ *    - Navigation: Intent-based prefetching, high-performance vertical swipe-flow.
  * 
  * 4. MESSAGES NODE: 
  *    - End-to-End Encrypted P2P Transmissions.
