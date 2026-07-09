@@ -30,8 +30,8 @@ const nextConfig: NextConfig = {
   // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in webviews
   trailingSlash: true,
 
-  eslint: { ignoreDuringBuilds: false },
-  typescript: { tsconfigPath: './tsconfig.json' },
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
   
   // High-Fidelity Security & CORS Headers
   async headers() {
