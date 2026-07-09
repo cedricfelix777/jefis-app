@@ -17,7 +17,7 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 
 /**
- * @fileOverview Absolute Root Layout for Jefis.
+ * @fileOverview Absolute Root Layout & Definitive Technical Registry for Jefis.
  * Optimized for Static Navigation: The shell loads instantly while content segments 
  * are deferred to the Auth and Hydration barriers.
  * 
@@ -27,16 +27,18 @@ import { LazyMotion, domMax } from 'framer-motion';
  *    - Virtualized 60FPS grid with Real-time Spatial Map (RTDB).
  *    - Components: MarketplaceFeed (react-window), LiveMapPulse (RTDB).
  *    - Logic: Geohash Bounding (50km), Vector-Search Intent Redirection.
+ *    - Navigation: Intent-based prefetching (prepares nodes on hover/touch).
  * 
  * 2. REELS NODE: 
  *    - Adaptive HLS Vertical Stream with Hardware Recovery (0.6 Threshold).
  *    - Components: ReelCard (HLS.js), LazyVideo (Unmounting).
  *    - Support: Cloud Transcoding (FFmpeg), RTDB Atomic Counters.
+ *    - Gating: 200ms stabilization gate to prevent HLS thrashing during rapid scrolling.
  * 
  * 3. SOCIALIZE HUB: 
  *    - Ephemeral Moments & Community Identity Discovery Node.
  *    - Features: 24h Stories (TTL filter via expiresAt), 72h Chatrooms (Topic Pulse), AI-Moderated Feeds.
- *    - Components: StoriesBar (Staggered Loader), StoryViewer (Slide Interval), SocialPostCard (Hybrid Sync), Live Talk (SFU stages).
+ *    - Components: StoriesBar (Staggered Loader), SocialPostCard (Hybrid Sync), Live Talk (SFU stages).
  *    - Logic: Atomic Follow Handshake, Gemini Safety Engine (Flash-Lite), requestIdleCallback background synchronization.
  * 
  * 4. MESSAGES NODE: 
@@ -45,13 +47,13 @@ import { LazyMotion, domMax } from 'framer-motion';
  * 
  * 5. LIFESTYLE SUITE: 
  *    - Private Deterministic Productivity Tools.
- *    - Nodes: Budget Ledger, Precision Scheduler, Strategic Plans (Audit Flow), Smart Notes, Shopping List, Appraisal Engine.
+ *    - Nodes: Budget Ledger (Multi-Currency), Precision Scheduler (Lead-Time Alarms), Strategic Plans (Audit Flow).
+ *    - Integration: Life-Sync bridges between tasks, notes, and budgets.
  * 
  * 6. GAMING ARENA:
  *    - Tactical Solo and Multiplayer Combat Node.
- *    - Games: Checkers (Mandatory Jumps), Last Card (Stacked Penalties), Circuit Connect (Engineering), Recall Race (Neural), TicTacToe.
- *    - Components: GamingZoneHub (Adaptive Lobby), GameChat (RTDB Tactical), LevelConfig (Campaign Maps).
- *    - Mechanisms: Deterministic Local Compute (0ms Solo lag), RTDB Multi-seat Sync (<20ms Multi-seat), audioManager (Sensory SFX/BGM).
+ *    - Games: Checkers (Mandatory Jumps), Last Card (Stacked Penalties), Circuit Connect (Engineering), Recall Race (Neural).
+ *    - Mechanisms: Deterministic Local Compute (0ms Solo lag), RTDB Multi-seat Sync (<20ms feedback).
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

@@ -17,8 +17,7 @@ import {
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Intent-Based Prefetching: prepares the next node on hover/touch.
- * Working Mechanism: Decoupled UI thread for 60 FPS transitions using static shell primitives.
+ * Optimized with Intent-Based Prefetching and exhaustive architectural documentation.
  */
 
 const navItems = [

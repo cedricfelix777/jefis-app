@@ -41,7 +41,7 @@ import {
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
  * Optimized with Intent-based prefetching and integrated Ecosystem Menu.
- * Now featuring exhaustive architectural documentation for the Gaming Arena and Lifestyle Suite.
+ * Features exhaustive architectural documentation for the Gaming Arena and Lifestyle Suite.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -94,7 +94,7 @@ export function TopBar() {
 
   const isReels = pathname === '/reels';
   
-  const { config, pageTitle, isBackArrowMode, isDynamicGaming } = useMemo(() => {
+  const data = useMemo(() => {
     const segments = pathname.split('/');
     const baseRoute = '/' + segments[1];
     const isDynamicRoute = segments.length > 2;
@@ -123,6 +123,8 @@ export function TopBar() {
 
     return { config: cfg, pageTitle: title, isBackArrowMode, isDynamicGaming };
   }, [pathname]);
+
+  const { config, pageTitle, isBackArrowMode, isDynamicGaming } = data;
 
   return (
     <header className={cn(

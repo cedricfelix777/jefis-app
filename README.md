@@ -2,6 +2,16 @@
 
 This is a premium Digital Lifestyle Ecosystem designed for the **GLOBAL DIGITAL COMMUNITY**.
 
+## 🔄 GitHub Synchronization Protocol
+To synchronize your local node with the single Master Repository, execute the following:
+```bash
+# 1. Point your local workspace to your single Master GitHub URL
+git remote set-url origin https://github.com/cedricfelix777/studio.git
+
+# 2. Verify that both 'fetch' and 'push' point to the same master URL
+git remote -v
+```
+
 ## 🚀 Technical Architecture
 
 ### Core Stack
