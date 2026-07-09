@@ -27,13 +27,13 @@ const navItems = [
     href: '/', 
     icon: Home, 
     label: 'Market',
-    description: 'Virtualized High-Speed Trading Hub & Real-time Spatial Pulse.'
+    description: 'Virtualized High-Speed Trading Hub & Real-time Spatial Pulse. Primary: MarketplaceFeed (react-window). Subnodes: ProductCard (Isolation). Layout: 3-Column Responsive Grid. Logic: Geohash Bounding (50km). Navigation: Intent Prefetch. Keys: H. Icons: Home, MapPin, Zap.'
   },
   { 
     href: '/reels', 
     icon: Video, 
     label: 'Reels',
-    description: 'Adaptive HLS Vertical Video discovery engine.'
+    description: 'Adaptive HLS Vertical Streaming Node. Primary: ReelCard (Gate control), CommentsPanel (Inquiry). Subnodes: LazyVideo (GPU recovery), RTDBCounters (Live sync). Layout: 9:16 Snap-Mandatory Grid. Supporting: Cloud Transcoding (MP4->HLS), Predictive Observer. Navigation: Vertical Swipe. Keys: R. Icons: Video, Heart, Message, Share.'
   },
   { 
     href: '/socialize', 
@@ -112,7 +112,7 @@ export function BottomNav() {
                             )}
                         </Link>
                     </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={10} className="rounded-xl font-bold text-[9px] uppercase bg-indigo-950 text-white border-none shadow-2xl px-4 py-2 italic max-w-[200px] text-center">
+                    <TooltipContent side="top" sideOffset={10} className="rounded-xl font-bold text-[9px] uppercase bg-indigo-950 text-white border-none shadow-2xl px-4 py-2 italic max-w-[240px] text-center">
                         {item.description}
                     </TooltipContent>
                 </Tooltip>

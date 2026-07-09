@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -20,6 +21,13 @@ import { LazyMotion, domMax } from 'framer-motion';
  * @fileOverview Absolute Root Layout for Jefis.
  * Optimized for Static Navigation: The shell loads instantly while content segments 
  * are deferred to the Auth and Hydration barriers.
+ * 
+ * CORE FEATURE NODES:
+ * 1. Market Hub: Virtualized 60FPS grid with Real-time Spatial Map (RTDB).
+ * 2. Reels Node: Adaptive HLS Vertical Stream with Hardware Recovery (0.6 Threshold).
+ * 3. Socialize Hub: 24h Ephemeral Stories (TTL) and 72h Discussion Chatrooms.
+ * 4. Messages Node: End-to-End Encrypted P2P Transmissions.
+ * 5. Lifestyle Suite: Private Deterministic Productivity Tools (Budget, Schedule, Plans).
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
