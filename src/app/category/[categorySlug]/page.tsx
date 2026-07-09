@@ -35,7 +35,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { countries } from '@/lib/filterConfig';
 import { Badge } from '@/components/ui/badge';
 
-type SortOption = 'newest' | 'price-low' | 'price-high';
+/**
+ * Static Export Protocol: Define core category coordinates.
+ */
+export function generateStaticParams() {
+  return [
+    { categorySlug: 'electronics-motors' },
+    { categorySlug: 'fashion-home' },
+    { categorySlug: 'trade-services' },
+    { categorySlug: 'life-events' }
+  ];
+}
 
 export default function CategoryGroupPage({ params: paramsPromise }: { params: Promise<{ categorySlug: string }> }) {
     const { categorySlug } = React.use(paramsPromise);
@@ -44,7 +54,7 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
     const { firestore } = useFirebase();
 
     const [isPending, startTransition] = useTransition();
-    const [sortBy, setSortBy] = useState<SortOption>('newest');
+    const [sortBy, setSortBy] = useState<SortOption | any>('newest');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [priceRange, setPriceRange] = useState({ min: '', max: '' });
     const [selectedCities, setSelectedCities] = useState<string[]>([]);
@@ -89,7 +99,7 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
         setSelectedCities(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
     };
 
-    const handleSortChange = (newSort: SortOption) => {
+    const handleSortChange = (newSort: any) => {
         startTransition(() => {
             setSortBy(newSort);
         });

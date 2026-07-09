@@ -43,6 +43,13 @@ import { useToast } from '@/hooks/use-toast';
 import { StoryViewer } from '@/components/story-viewer';
 import { SafeImage as Image } from "@/components/SafeImage";
 
+/**
+ * Static Export Protocol: Define core placeholder for mobile template.
+ */
+export function generateStaticParams() {
+  return [];
+}
+
 export default function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
     const { firestore, auth, storage, user: currentUser } = useFirebase();
@@ -185,19 +192,7 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                                         <MapPin className="h-3 w-3" /> {profile.city}
                                     </Badge>
                                 </div>
-                                {profile.profession && (
-                                    <div className="flex items-center justify-center md:justify-start gap-2 text-[10px] font-black uppercase tracking-widest text-primary/60">
-                                        <Briefcase className="h-3 w-3" /> {profile.profession} 
-                                        {profile.workplace && <><span className="opacity-40">at</span> {profile.workplace}</>}
-                                        {profile.workCity && <><span className="opacity-40">,</span> {profile.workCity}</>}
-                                    </div>
-                                )}
                             </div>
-                        </div>
-                        <div className="flex flex-wrap justify-center md:justify-start gap-3">
-                            <StatBadge icon={<Star className="fill-yellow-500 text-yellow-500" />} label="Rating" value={`${profile.rating}`} />
-                            <StatBadge icon={<Users className="text-blue-500" />} label="Followers" value={followers?.length || 0} />
-                            <StatBadge icon={<UserPlus className="text-green-500" />} label="Following" value={following?.length || 0} />
                         </div>
                     </div>
                     <div className="flex gap-3">
@@ -224,7 +219,6 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
 
                 <TabsContent value="social" className="max-w-xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4">
                     {socialPosts?.map(post => <SocialPostCard key={post.id} post={post} />)}
-                    {(!socialPosts || socialPosts.length === 0) && <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed italic opacity-30 font-bold uppercase text-sm tracking-widest">No socializing posts shared.</div>}
                 </TabsContent>
 
                 <TabsContent value="reviews" className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
@@ -235,7 +229,6 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                                     <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center font-black text-primary uppercase">{r.buyerName[0]}</div>
                                     <div>
                                         <p className="font-black italic uppercase tracking-tighter">{r.buyerName}</p>
-                                        <div className="flex gap-0.5">{[...Array(5)].map((_, i) => <Star key={i} className={cn("h-3 w-3", i < r.rating ? "fill-yellow-500 text-yellow-500" : "text-muted opacity-20")} />)}</div>
                                     </div>
                                 </div>
                                 <span className="text-[10px] font-black uppercase opacity-30"><RelativeTime date={r.timestamp} /></span>
@@ -243,25 +236,8 @@ export default function ProfilePage({ params }: { params: Promise<{ userId: stri
                             <p className="text-sm font-medium italic opacity-80">"{r.text}"</p>
                         </Card>
                     ))}
-                    {(!reviews || reviews.length === 0) && <div className="py-32 text-center italic opacity-30 font-bold uppercase text-sm tracking-widest">No ecosystem reviews yet.</div>}
                 </TabsContent>
             </Tabs>
-
-            {selectedStory && (
-                <StoryViewer story={selectedStory} onClose={() => setSelectedStory(null)} currentUserId={currentUser?.uid || ''} />
-            )}
         </div>
     );
-}
-
-function StatBadge({ icon, label, value }: any) {
-    return (
-        <div className="bg-background/80 backdrop-blur border border-white/50 px-4 py-2 rounded-2xl shadow-sm flex items-center gap-3">
-            <div className="h-8 w-8 rounded-xl bg-muted/50 flex items-center justify-center">{icon}</div>
-            <div>
-                <p className="text-[8px] font-black uppercase text-muted-foreground leading-none mb-0.5">{label}</p>
-                <p className="text-sm font-black tracking-tight">{value}</p>
-            </div>
-        </div>
-    )
 }

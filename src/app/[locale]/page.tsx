@@ -1,4 +1,3 @@
-
 import { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { TickerTape } from "@/components/ticker-tape";
@@ -13,23 +12,12 @@ import { EventCard } from "@/components/event-card";
 
 /**
  * @fileOverview Jefis Marketplace Hub (Primary Node)
- * 
- * FEATURES:
- * - Unified Marketplace: Multi-category high-fidelity commerce grid.
- * - Live Map Pulse: Real-time spatial member synchronization via RTDB.
- * - Safety Protocol: Integrated reporting and fraud-prevention banner.
- * - Event Exchange: Verified community ticket and session node exchange.
- * - Visual Discovery: Vertical reel row for immersive business loops.
- * 
- * ARCHITECTURE & LAYOUT:
- * - Layout Isolation: Uses .layout-isolate (content-visibility: auto) for zero-cost background rendering.
- * - Static Root Shell: Primary nav nodes (TopBar/BottomNav) are static for sub-50ms initial paint.
- * - Dynamic Deferral: Heavy widgets (Maps, Feeds, Reels) are split into background chunks using next/dynamic.
- * 
- * MECHANISMS:
- * - Navigation: Intent-based prefetching (prepares nodes on hover/touch).
- * - Sync: Hybrid SWR/IndexedDB ensures 0ms retrieval of cached archives.
+ * Optimized for Static Export with generateStaticParams.
  */
+
+export function generateStaticParams() {
+  return [{ locale: 'en' }, { locale: 'sw' }];
+}
 
 const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
     loading: () => <div className="h-48 w-full bg-muted/5 rounded-[2.5rem] animate-pulse border-2 border-dashed flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Syncing Spatial Node</div>
@@ -47,7 +35,6 @@ const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.
 });
 
 async function getInitialEcosystemPulse() {
-    await new Promise(resolve => setTimeout(resolve, 800));
     return [
         "Jefis Ecosystem: Strategic branding unified. 🌿",
         "Estel AI: Real-time marketplace reasoning active. ✨",

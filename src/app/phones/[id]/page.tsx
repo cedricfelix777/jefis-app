@@ -51,10 +51,13 @@ import { Input } from '@/components/ui/input';
 import { Link } from '@/navigation';
 
 /**
- * @fileOverview Unified Listing Detail Page.
- * Normalizes both physical products and virtual event nodes for high-fidelity rendering.
- * Utilizes Hybrid Sync (SWR) for instantaneous data retrieval.
+ * Static Export Protocol: Define one fallback coordinate for the build engine.
+ * In Capacitor, this page hydrates dynamically from the URL param on the client.
  */
+export function generateStaticParams() {
+  return [];
+}
+
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = React.use(params);
   const router = useRouter();
@@ -100,11 +103,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       return null;
   }, [dbProduct, id]);
 
-  // 2. State & Status
   const [commentText, setCommentText] = useState("");
   const sellerId = product?.userId || product?.seller?.id;
   
-  // Follow logic (Hybrid Sync)
   const followRef = useMemoFirebase(() => {
     if (!user || !firestore || !sellerId || user.uid === sellerId) return null;
     return doc(firestore, 'users', user.uid, 'following', sellerId);
@@ -112,7 +113,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const { data: followRecord } = useDoc(followRef);
   const isFollowing = !!followRecord;
 
-  // Comments Feed (Hybrid Sync useCollection)
   const commentsQuery = useMemoFirebase(() => {
     if (!id || !firestore) return null;
     return query(collection(firestore, 'listings', id, 'comments'), orderBy('datePublished', 'desc'));
@@ -196,7 +196,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-            {/* Left: Immersive Media Stage */}
             <div className="lg:col-span-7 space-y-6">
                 <Card className="rounded-[3rem] overflow-hidden border-none shadow-2xl bg-zinc-950 aspect-square md:aspect-video relative group border-4 border-muted/20">
                     <Carousel className="w-full h-full">
@@ -228,7 +227,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 </Card>
             </div>
 
-            {/* Right: Core Specs & Actions */}
             <div className="lg:col-span-5 space-y-8">
                 <div className="space-y-4">
                     <div className="flex justify-between items-start">
@@ -247,16 +245,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                         <Badge variant="outline" className="rounded-full px-5 py-2 font-black uppercase italic tracking-tighter bg-primary/5 border-primary/20 text-primary">
                             {product.condition || 'Used'}
                         </Badge>
-                        {product.storage && (
-                            <Badge variant="outline" className="rounded-full px-5 py-2 font-black uppercase border-muted-foreground/10 text-muted-foreground">
-                                {product.storage}
-                            </Badge>
-                        )}
-                        {product.color && (
-                            <Badge variant="outline" className="rounded-full px-5 py-2 font-black uppercase border-muted-foreground/10 text-muted-foreground">
-                                {product.color}
-                            </Badge>
-                        )}
                     </div>
                 </div>
 
@@ -318,7 +306,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             </div>
         </div>
 
-        {/* Public Discussion Portal */}
         <section className="mt-24 space-y-8 max-w-4xl mx-auto">
             <div className="flex items-center gap-4 px-2">
                 <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
@@ -349,9 +336,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                                         </div>
                                         <div className="p-6 rounded-[1.8rem] rounded-tl-none bg-muted/30 relative">
                                             <p className="text-sm font-medium italic leading-relaxed">"{c.text}"</p>
-                                            <div className="absolute top-2 right-4 flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button className="text-[9px] font-black uppercase text-primary/60 hover:text-primary">Helpful</button>
-                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -371,7 +355,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                     <div className="p-8 border-t bg-muted/20">
                         <form onSubmit={(e) => { e.preventDefault(); handlePostComment(e); }} className="flex gap-4">
                             <Input 
-                                placeholder="Establish inquiry node... (e.g. Is price negotiable?)" 
+                                placeholder="Establish inquiry node..." 
                                 value={commentText}
                                 onChange={e => setCommentText(e.target.value)}
                                 className="h-16 rounded-[1.5rem] border-none bg-background shadow-inner px-8 font-medium text-lg" 
