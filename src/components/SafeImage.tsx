@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 import { resolveSafeImageUrl } from '@/lib/placeholder-images';
 
 /**
- * @fileOverview Universal Safe Image Node with Hardware Recovery.
- * Implements strict memory purging: Unmounts the <img> node when off-screen.
- * Eliminates GPU and RAM saturation in heavy scroll feeds.
+ * @fileOverview Universal Safe Image Node with Predictive Pre-loading.
+ * Implements Hardware Recovery: Unmounts the <img> node when far off-screen.
+ * Uses a defensive rootMargin to pre-hydrate before the member reaches the node.
  */
 
 const DEFAULT_BLUR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
@@ -29,14 +29,13 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
   useEffect(() => {
     if (priority) return;
 
+    // Defensive Root Margin: Pre-hydrate when 400px away from viewport
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // GPU Recovery: strictly mount/unmount based on viewport visibility
-        // threshold 0.01 means if even a sliver is visible, we start hydration
         setIsInView(entry.isIntersecting);
       },
       { 
-        rootMargin: '400px', // Pre-hydrate buffer to prevent white flash
+        rootMargin: '400px', 
         threshold: 0.01 
       }
     );
@@ -67,7 +66,6 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
           {...props}
         />
       ) : (
-        /* Geometric Structural Placeholder: 0ms render time, stabilizes CLS */
         <div className="absolute inset-0 bg-muted/5 flex items-center justify-center">
             <div className="h-1/3 w-1/3 border-2 border-primary/5 rounded-full opacity-10" />
         </div>

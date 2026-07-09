@@ -13,47 +13,74 @@ interface LazyVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
 }
 
 /**
- * @fileOverview High-Fidelity Lazy Video Hub.
- * Implements Hardware Recovery: Physically unmounts the <video> tag when not active.
- * Prevents GPU saturation and interaction lag.
+ * @fileOverview High-Fidelity Lazy Video Hub with Anti-Thrash Logic.
+ * 1. Pre-mounts (metadata only) when 300px off-screen.
+ * 2. Playback logic only stabilizes at 0.6 threshold with a 150ms scroll-velocity check.
  */
 export function LazyVideo({ src, poster, className, autoPlayInView = false, ...props }: LazyVideoProps) {
-  const [isActive, setIsActive] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
+    // Stage 1: Pre-loading Observer (Healthy Margin)
+    const preloadObserver = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setIsActive(true);
+          setIsMounted(true);
         } else {
-          // GPU Recovery: Immediate physical unmount of the media stream
-          setIsActive(false);
+          setIsMounted(false);
           setIsLoaded(false);
         }
       },
-      { 
-        threshold: 0.6, 
-        rootMargin: '100px 0px' 
-      } 
+      { rootMargin: '300px 0px', threshold: 0.01 }
     );
 
-    if (containerRef.current) observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    // Stage 2: Playback Observer (Strict Visibility)
+    const playObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          // Anti-Thrash: Only consider "visible" if user stops on the node for 150ms
+          debounceTimer.current = setTimeout(() => {
+            setIsVisible(true);
+          }, 150);
+        } else {
+          setIsVisible(false);
+        }
+      },
+      { threshold: 0.6 }
+    );
+
+    if (containerRef.current) {
+        preloadObserver.observe(containerRef.current);
+        playObserver.observe(containerRef.current);
+    }
+
+    return () => {
+        preloadObserver.disconnect();
+        playObserver.disconnect();
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    };
   }, []);
 
   useEffect(() => {
-    if (isActive && autoPlayInView && videoRef.current) {
+    if (isVisible && autoPlayInView && videoRef.current && isLoaded) {
         videoRef.current.play().catch(() => {});
+    } else if (!isVisible && videoRef.current) {
+        videoRef.current.pause();
     }
-  }, [isActive, autoPlayInView]);
+  }, [isVisible, autoPlayInView, isLoaded]);
 
   return (
     <div ref={containerRef} className={cn("relative overflow-hidden bg-zinc-900 h-full w-full", className)}>
       <AnimatePresence mode="wait">
-        {isActive ? (
+        {isMounted ? (
           <m.video
             key="video-node"
             ref={videoRef}
@@ -94,7 +121,7 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
         )}
       </AnimatePresence>
       
-      {!isLoaded && isActive && (
+      {!isLoaded && isMounted && (
         <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/20">
           <Loader2 className="h-8 w-8 animate-spin text-primary opacity-40" />
         </div>

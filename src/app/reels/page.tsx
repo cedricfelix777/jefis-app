@@ -24,8 +24,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview Hybrid Sync Reels Hub.
- * Re-architected with useSWRInfinite for stateless, memory-efficient infinite scrolling.
- * Implements GPU Recovery Protocol via IntersectionObserver and SWR caching.
+ * Optimized with Predictive Scroll Handlers and HLS pre-hydration.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -65,18 +64,24 @@ export default function ReelsPage() {
 
     useEffect(() => {
         if (!reels.length) return;
+
+        // Predictive Active Node Observer
+        // rootMargin '50% 0px' ensures we start detecting the next reel early for metadata pre-load
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
-                if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+                if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
                     const id = entry.target.getAttribute('data-reel-id');
-                    if (id) setActiveReelId(id);
+                    if (id && id !== activeReelId) {
+                        setActiveReelId(id);
+                    }
                 }
             });
-        }, { threshold: 0.6 });
+        }, { threshold: 0.5, rootMargin: '50% 0px' });
+
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
         elements?.forEach((el) => observer.observe(el));
         return () => observer.disconnect();
-    }, [reels]);
+    }, [reels, activeReelId]);
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden">

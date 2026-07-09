@@ -21,7 +21,8 @@ const REACTION_EMOJIS = ["❤️", "🔥", "😂", "💯", "🙌"];
 
 /**
  * @fileOverview High-Fidelity Adaptive Reel Node.
- * Optimized with Dynamic HLS.js loading to minimize initial main-thread lag.
+ * Optimized with Dynamic HLS.js loading and a 200ms "Stabilization Gate" 
+ * to prevent HLS thrashing during rapid vertical flicking.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const { database, user } = useFirebase() || {};
@@ -34,9 +35,11 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<any>(null);
+    const initTimer = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         if (!isActive) {
+            if (initTimer.current) clearTimeout(initTimer.current);
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
@@ -51,8 +54,9 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
 
-        // Dynamic Engine Load: Only import HLS logic when a reel is actively in view
-        const initHls = async () => {
+        // Anti-Thrash Protocol: Delay HLS initialization by 200ms
+        // If user continues scrolling before 200ms, the effect cleans up and prevents CPU spike.
+        initTimer.current = setTimeout(async () => {
             const Hls = (await import('hls.js')).default;
 
             if (src.includes('.m3u8')) {
@@ -63,7 +67,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         capLevelToPlayerSize: true,
                         autoStartLoad: true,
                         startLevel: 0,
-                        abrEwmaDefaultEstimate: 500000,
                     });
                     hls.loadSource(src);
                     hls.attachMedia(video);
@@ -74,11 +77,10 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             }
 
             video.play().catch(() => {});
-        };
-
-        initHls();
+        }, 200);
 
         return () => {
+            if (initTimer.current) clearTimeout(initTimer.current);
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
