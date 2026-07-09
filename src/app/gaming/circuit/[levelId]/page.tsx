@@ -215,11 +215,11 @@ export default function CircuitLevelPage({ params }: { params: Promise<{ levelId
                         isComplete ? "bg-purple-900/40 border-purple-500/50 shadow-purple-500/20" : "bg-slate-900/40 border-slate-800 shadow-black"
                     )}
                     style={{ 
-                        gridTemplateColumns: `repeat(${grid[0].length}, minmax(0, 1fr))`,
+                        gridTemplateColumns: `repeat(${grid![0].length}, minmax(0, 1fr))`,
                         width: 'min(90vw, 450px)'
                     }}
                 >
-                    {grid.map((row, r) => row.map((tile, c) => (
+                    {grid!.map((row, r) => row.map((tile, c) => (
                         <TileComponent 
                             key={`${r}-${c}`} 
                             tile={tile} 

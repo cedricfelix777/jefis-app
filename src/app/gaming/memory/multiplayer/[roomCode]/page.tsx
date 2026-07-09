@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
@@ -12,6 +11,10 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 import { getGridSize, getFlashSpeed, generateNextTile, GRID_COLORS } from '@/lib/memory-game-logic';
+
+export async function generateStaticParams() {
+    return [{ roomCode: 'lobby' }];
+}
 
 export default function MemoryMultiplayerRoom({ params }: { params: Promise<{ roomCode: string }> }) {
     const { roomCode } = React.use(params);
@@ -256,7 +259,7 @@ function DuelStat({ name, round, isAlive, isMe = false }: any) {
             </div>
             <div className="flex items-center justify-between">
                 <span className="text-lg font-black">RD {round}</span>
-                <span className={cn("text-[8px] px-2 py-0.5 rounded-full font-bold uppercase", isAlive ? "bg-green-500 text-white" : "bg-red-500 text-white")}>
+                <span className={cn("text-[8px] px-2 py-0.5 rounded-full font-bold uppercase", isAlive ? "bg-green-50 text-white" : "bg-red-500 text-white")}>
                     {isAlive ? 'Alive' : 'Out'}
                 </span>
             </div>
