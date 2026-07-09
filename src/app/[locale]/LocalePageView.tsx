@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { TickerTape } from "@/components/ticker-tape";
@@ -29,15 +29,22 @@ const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.
     </div>
 });
 
+const DEFAULT_NEWS = [
+    "Jefis Ecosystem: Strategic branding unified. 🌿",
+    "Estel AI: Real-time marketplace reasoning active. ✨",
+    "Security: Verification Badge protocol hardened. 🛡️",
+    "GIS Engine: Broad spatial bounding boxes deployed. 📍",
+];
+
 interface LocalePageViewProps {
-    newsItems: string[];
+    newsItems?: string[];
 }
 
 /**
  * @fileOverview High-Fidelity Marketplace Hub Client View.
- * Orchestrates the primary UI layout and real-time interaction nodes.
+ * Orchestrates the primary UI layout and real-time interaction nodes on-device.
  */
-export default function LocalePageView({ newsItems }: LocalePageViewProps) {
+export default function LocalePageView({ newsItems = DEFAULT_NEWS }: LocalePageViewProps) {
     const params = useParams();
     const locale = params?.locale || 'en';
 

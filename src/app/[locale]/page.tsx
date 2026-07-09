@@ -2,32 +2,22 @@ import React from 'react';
 import LocalePageView from './LocalePageView';
 
 /**
- * @fileOverview Jefis Marketplace Hub (Entry Node)
- * Optimized for Static Export with generateStaticParams.
- * Next.js executes this node exclusively at build-time.
+ * @fileOverview Jefis Marketplace Hub (Server Entry Node)
+ * Next.js executes this function exclusively during 'npm run build'
+ * to generate the static shell for each locale coordinate.
  */
 
-export function generateStaticParams() {
-  // Define supported language routes for pre-rendering
+export async function generateStaticParams() {
+  // Define our supported language paths for the mobile static export
   return [
     { locale: 'en' },
     { locale: 'fr' },
-    { locale: 'sw' } // Swahili target for Tanzanian environments
+    { locale: 'sw' }
   ];
 }
 
-async function getInitialEcosystemPulse() {
-    // This executes at build time to output zero-hydration static data
-    return [
-        "Jefis Ecosystem: Strategic branding unified. 🌿",
-        "Estel AI: Real-time marketplace reasoning active. ✨",
-        "Security: Verification Badge protocol hardened. 🛡️",
-        "GIS Engine: Broad spatial bounding boxes deployed. 📍",
-    ];
-}
-
 export default async function Page() {
-  const newsItems = await getInitialEcosystemPulse();
-
-  return <LocalePageView newsItems={newsItems} />;
+  // This executes on the server (or build machine) and returns the client-side view.
+  // The resulting /out directory will contain pre-rendered HTML for each locale.
+  return <LocalePageView />;
 }
