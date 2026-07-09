@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -13,14 +11,14 @@ export function generateStaticParams() {
   return [{ locale: 'en' }, { locale: 'sw' }];
 }
 
-export default function LocaleLayout({
+export default async function LocaleLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = React.use(params);
+  const { locale } = await params;
 
   return (
     <NextIntlClientProvider locale={locale} messages={{}}>
