@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Loader2, Play } from 'lucide-react';
+import { m, AnimatePresence } from 'framer-motion';
 
 interface LazyVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
   src: string;
@@ -14,7 +15,7 @@ interface LazyVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
 /**
  * @fileOverview High-Fidelity Lazy Video Hub.
  * Implements Hardware Recovery: Physically unmounts the <video> tag when not active.
- * Uses IntersectionObserver at 0.6 threshold to determine playback focus.
+ * Prevents GPU saturation and interaction lag.
  */
 export function LazyVideo({ src, poster, className, autoPlayInView = false, ...props }: LazyVideoProps) {
   const [isActive, setIsActive] = useState(false);
@@ -34,8 +35,8 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
         }
       },
       { 
-        threshold: 0.6, // Higher threshold for playback focus 
-        rootMargin: '10% 0px' // Hydrate slightly early
+        threshold: 0.6, 
+        rootMargin: '100px 0px' 
       } 
     );
 
@@ -45,10 +46,7 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
 
   useEffect(() => {
     if (isActive && autoPlayInView && videoRef.current) {
-        // Manual Play Protocol
-        videoRef.current.play().catch(() => {
-            // Silenced: browser often blocks autoplay until interaction
-        });
+        videoRef.current.play().catch(() => {});
     }
   }, [isActive, autoPlayInView]);
 
@@ -74,7 +72,6 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
             {...props}
           />
         ) : (
-          /* Structural Placeholder: Ensures scroll position is maintained */
           <m.div 
             key="poster-node"
             initial={{ opacity: 0 }}
@@ -86,7 +83,6 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
                 src={poster} 
                 alt="Video placeholder" 
                 className="absolute inset-0 h-full w-full object-cover opacity-60 grayscale-[0.3]" 
-                loading="eager" // Preload next nodes in scroll direction
               />
             ) : (
               <div className="absolute inset-0 bg-muted/10 animate-pulse" />
@@ -106,6 +102,3 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
     </div>
   );
 }
-
-// Ensure framer-motion is available for smooth unmounting transitions
-import { m, AnimatePresence } from 'framer-motion';

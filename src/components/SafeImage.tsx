@@ -31,11 +31,12 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // High-Fidelity Sync: strictly mount/unmount based on viewport coordinates
+        // GPU Recovery: strictly mount/unmount based on viewport visibility
+        // threshold 0.01 means if even a sliver is visible, we start hydration
         setIsInView(entry.isIntersecting);
       },
       { 
-        rootMargin: '400px', // Pre-hydrate buffer
+        rootMargin: '400px', // Pre-hydrate buffer to prevent white flash
         threshold: 0.01 
       }
     );

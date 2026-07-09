@@ -11,7 +11,7 @@ import { m } from 'framer-motion';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Atomic Selectors, localized path matching, and Hover-Intent Prefetching.
+ * Optimized with Intent-Based Prefetching: prepares the next node on hover/touch.
  */
 
 const navItems = [
@@ -28,7 +28,7 @@ export function BottomNav() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
-  // Atomic Query Selector for unread state
+  // Unread badge query
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -40,13 +40,7 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  const hidePaths = [
-    '/onboarding', 
-    '/login', 
-    '/signup', 
-    '/talkrooms/',
-  ];
-  
+  const hidePaths = ['/onboarding', '/login', '/signup', '/talkrooms/'];
   const shouldHide = hidePaths.some(p => pathname.includes(p));
 
   if (shouldHide) return null;
@@ -65,6 +59,7 @@ export function BottomNav() {
               key={item.href} 
               prefetch={false}
               onMouseEnter={() => router.prefetch(item.href)}
+              onTouchStart={() => router.prefetch(item.href)} // Intent-Based Prefetch for mobile
               className="relative flex-1 flex flex-col items-center justify-center group"
             >
               {isActive && (
