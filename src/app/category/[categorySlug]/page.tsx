@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useTransition } from 'react';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { ProductCard } from '@/components/product-card';
@@ -15,12 +15,11 @@ import {
     Check, 
     Loader2, 
     Filter,
-    X,
-    Zap
+    X
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -39,8 +38,10 @@ type SortOption = 'newest' | 'price-low' | 'price-high';
 export default function CategoryGroupPage({ params: paramsPromise }: { params: Promise<{ categorySlug: string }> }) {
     const { categorySlug } = React.use(paramsPromise);
     const searchParams = useSearchParams();
+    const router = useRouter();
     const { firestore } = useFirebase();
 
+    const [isPending, startTransition] = useTransition();
     const [sortBy, setSortBy] = useState<SortOption>('newest');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [priceRange, setPriceRange] = useState({ min: '', max: '' });
@@ -57,11 +58,9 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
         
         let q = query(collection(firestore, 'listings'));
 
-        // High-Fidelity Filtering: Use group subcategories or specific sub-category
         if (subCategoryFilter) {
             q = query(q, where('category', '==', subCategoryFilter));
-        } else if (groupInfo.subCategories.length > 0) {
-            // Firestore 'in' query supports up to 30 items
+        } else if (groupInfo.subCategories && groupInfo.subCategories.length > 0) {
             q = query(q, where('category', 'in', groupInfo.subCategories));
         }
 
@@ -88,6 +87,12 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
         setSelectedCities(prev => prev.includes(city) ? prev.filter(c => c !== city) : [...prev, city]);
     };
 
+    const handleSortChange = (newSort: SortOption) => {
+        startTransition(() => {
+            setSortBy(newSort);
+        });
+    };
+
     return (
         <div className="container py-8 space-y-8 animate-in fade-in duration-500">
             <nav className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">
@@ -105,34 +110,39 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
             </nav>
 
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b pb-8">
-                <div>
+                <div className="space-y-1">
                     <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">
                         {groupInfo.name}
                     </h1>
-                    <p className="text-muted-foreground mt-1 font-medium italic">
-                        {subCategoryFilter ? `Browsing verified ${subCategoryFilter} nodes.` : `Synchronizing ${groupInfo.name} collection.`}
-                    </p>
+                    <div className="flex items-center gap-2">
+                        <Badge variant="outline" className={cn("transition-colors", (isLoading || isPending) ? "text-amber-500 border-amber-200" : "text-green-600 border-green-200")}>
+                            {(isLoading || isPending) ? "Syncing..." : "Signal Active"}
+                        </Badge>
+                        <p className="text-muted-foreground font-medium italic">
+                            {subCategoryFilter ? `Browsing verified ${subCategoryFilter} nodes.` : `Synchronizing ${groupInfo.name} collection.`}
+                        </p>
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="rounded-full h-11 px-6 gap-2 border-primary/20 flex-1 md:flex-none">
-                                <ArrowUpDown className="h-4 w-4" />
+                            <Button variant="outline" disabled={isPending} className="rounded-full h-11 px-6 gap-2 border-primary/20 flex-1 md:flex-none">
+                                {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpDown className="h-4 w-4" />}
                                 <span className="font-bold text-xs uppercase tracking-tighter">Sort</span>
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2 shadow-2xl">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-1">Sort Strategy</DropdownMenuLabel>
-                            <SortItem label="Newest First" active={sortBy === 'newest'} onClick={() => setSortBy('newest')} />
-                            <SortItem label="Price: Low to High" active={sortBy === 'price-low'} onClick={() => setSortBy('price-low')} />
-                            <SortItem label="Price: High to Low" active={sortBy === 'price-high'} onClick={() => setSortBy('price-high')} />
+                            <SortItem label="Newest First" active={sortBy === 'newest'} onClick={() => handleSortChange('newest')} />
+                            <SortItem label="Price: Low to High" active={sortBy === 'price-low'} onClick={() => handleSortChange('price-low')} />
+                            <SortItem label="Price: High to Low" active={sortBy === 'price-high'} onClick={() => handleSortChange('price-high')} />
                         </DropdownMenuContent>
                     </DropdownMenu>
 
                     <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
                         <SheetTrigger asChild>
-                            <Button variant="outline" className={cn(
+                            <Button variant="outline" disabled={isPending} className={cn(
                                 "rounded-full h-11 px-6 gap-2 border-primary/20 flex-1 md:flex-none",
                                 (priceRange.min || priceRange.max || selectedCities.length > 0) && "bg-primary/5 border-primary"
                             )}>
@@ -142,7 +152,7 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
                         </SheetTrigger>
                         <SheetContent className="w-full sm:max-w-md rounded-l-[3rem] p-0 flex flex-col">
                             <SheetHeader className="p-8 border-b bg-muted/20">
-                                <div className="flex items-center justify-between">
+                                <div className="flex justify-between items-center">
                                     <div className="flex items-center gap-3">
                                         <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                                             <Filter className="h-5 w-5" />
@@ -198,7 +208,7 @@ export default function CategoryGroupPage({ params: paramsPromise }: { params: P
                 </div>
             </div>
 
-            {isLoading ? (
+            {(isLoading || isPending) ? (
                 <div className="flex flex-col items-center justify-center py-32 gap-4">
                     <Loader2 className="h-10 w-10 animate-spin text-primary" />
                     <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tuning Category Signal</p>

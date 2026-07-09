@@ -202,8 +202,8 @@ export default function BudgetingPage() {
               Budgeting Hub
             </h1>
             <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-bold uppercase tracking-widest">
-              <Badge variant="outline" className={cn("transition-colors", isSyncing ? "text-amber-500 border-amber-200" : "text-green-600 border-green-200")}>
-                {isSyncing ? "Syncing Archives..." : "Sync Active"}
+              <Badge variant="outline" className={cn("transition-colors", isSyncing || isPending ? "text-amber-500 border-amber-200" : "text-green-600 border-green-200")}>
+                {isSyncing || isPending ? "Syncing Archives..." : "Sync Active"}
               </Badge>
               <span>Multi-Currency High Precision</span>
             </div>
@@ -347,7 +347,7 @@ export default function BudgetingPage() {
             <Table>
                 <TableHeader><TableRow className="bg-muted/10 border-none"><TableHead className="py-6 pl-10 uppercase text-[10px] font-black tracking-widest">Description</TableHead><TableHead className="uppercase text-[10px] font-black tracking-widest">Category/Status</TableHead><TableHead className="text-right uppercase text-[10px] font-black tracking-widest">Native Value</TableHead><TableHead className="text-right pr-10 uppercase text-[10px] font-black tracking-widest">Position Adjustment</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                 <TableBody>
-                    {isSyncing && transactions.length === 0 ? (
+                    {(isSyncing || isPending) && transactions.length === 0 ? (
                         <TableRow><TableCell colSpan={5} className="py-20 text-center"><SkeletonLoader count={3} variant="list" /></TableCell></TableRow>
                     ) : dailyTransactions.length === 0 ? (
                         <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground h-64 flex flex-col items-center justify-center gap-4">

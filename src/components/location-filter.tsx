@@ -13,23 +13,23 @@ import {
   SheetDescription
 } from '@/components/ui/sheet';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight, X, Zap, User } from 'lucide-react';
+import { Globe, MapPin, SlidersHorizontal, Check, ChevronRight, X, Zap, User, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 /**
- * @fileOverview High-Fidelity Regional Filter.
- * Features a high-priority bottom sheet with User Identity synchronization.
+ * @fileOverview High-Fidelity Regional Filter with Transition Deferral.
+ * Optimized with useTransition to ensure a 60FPS fluid UI during route shifts.
  */
 export function LocationFilter() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, firestore } = useFirebase();
   const [isOpen, setIsOpen] = React.useState(false);
+  const [isPending, startTransition] = React.useTransition();
   
-  // 1. Fetch User Identity for Default Node
   const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
   const { data: userData } = useDoc<any>(userRef);
   const userHomeCity = userData?.workCity || userData?.city;
@@ -41,42 +41,49 @@ export function LocationFilter() {
 
   const handleSelectCountry = (countryCode: string) => {
     audioManager.playSFX('click');
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('country', countryCode);
-    params.delete('city'); // Reset city when country changes
-    router.push(`?${params.toString()}`, { scroll: false });
+    startTransition(() => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set('country', countryCode);
+        params.delete('city');
+        router.push(`?${params.toString()}`, { scroll: false });
+    });
   };
 
   const handleSelectCity = (cityQuery: string) => {
     audioManager.playSFX('pop');
-    const params = new URLSearchParams(searchParams.toString());
-    if (cityQuery) {
-      params.set('city', cityQuery);
-    } else {
-      params.delete('city');
-    }
-    router.push(`?${params.toString()}`, { scroll: false });
-    setIsOpen(false);
+    startTransition(() => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (cityQuery) {
+          params.set('city', cityQuery);
+        } else {
+          params.delete('city');
+        }
+        router.push(`?${params.toString()}`, { scroll: false });
+        setIsOpen(false);
+    });
   };
 
   const handleSyncToIdentity = () => {
       if (!userHomeCity) return;
       audioManager.vibrate(50);
-      const params = new URLSearchParams(searchParams.toString());
-      // Default to Tanzania for identity sync as it's the primary hub
-      params.set('country', 'TZ');
-      params.set('city', userHomeCity.toLowerCase().replace(/\s+/g, '-'));
-      router.push(`?${params.toString()}`, { scroll: false });
-      setIsOpen(false);
-      audioManager.playSFX('victory');
+      startTransition(() => {
+          const params = new URLSearchParams(searchParams.toString());
+          params.set('country', 'TZ');
+          params.set('city', userHomeCity.toLowerCase().replace(/\s+/g, '-'));
+          router.push(`?${params.toString()}`, { scroll: false });
+          setIsOpen(false);
+          audioManager.playSFX('victory');
+      });
   };
 
   const handleClearAll = () => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('country');
-    params.delete('city');
-    router.push(`?${params.toString()}`, { scroll: false });
-    setIsOpen(false);
+    startTransition(() => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete('country');
+        params.delete('city');
+        router.push(`?${params.toString()}`, { scroll: false });
+        setIsOpen(false);
+    });
   };
 
   return (
@@ -87,10 +94,14 @@ export function LocationFilter() {
           size="icon" 
           className="shrink-0 h-10 w-10 rounded-full hover:bg-primary/5 transition-all active:scale-90"
         >
-          <SlidersHorizontal className={cn(
-            "h-5 w-5 transition-colors", 
-            (currentCountryCode || currentCityQuery) ? "text-primary" : "text-muted-foreground"
-          )} />
+          {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          ) : (
+              <SlidersHorizontal className={cn(
+                "h-5 w-5 transition-colors", 
+                (currentCountryCode || currentCityQuery) ? "text-primary" : "text-muted-foreground"
+              )} />
+          )}
         </Button>
       </SheetTrigger>
       <SheetContent 
@@ -122,7 +133,6 @@ export function LocationFilter() {
           </SheetHeader>
           
           <div className="flex flex-1 overflow-hidden divide-x">
-            {/* Country Selection Node */}
             <ScrollArea className="w-1/2 h-full bg-muted/5">
               <div className="p-4 space-y-1">
                 <p className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Global Countries</p>
@@ -130,6 +140,7 @@ export function LocationFilter() {
                   <button
                     key={c.code}
                     onClick={() => handleSelectCountry(c.code)}
+                    disabled={isPending}
                     className={cn(
                       "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between group",
                       currentCountryCode === c.code ? "bg-primary text-white shadow-lg shadow-primary/20 scale-[1.02] z-10" : "hover:bg-muted text-foreground/70"
@@ -147,7 +158,6 @@ export function LocationFilter() {
               <ScrollBar orientation="vertical" />
             </ScrollArea>
 
-            {/* City Selection Node */}
             <ScrollArea className="w-1/2 h-full bg-background">
               <div className="p-4 space-y-1">
                 {!selectedCountry ? (
@@ -162,10 +172,10 @@ export function LocationFilter() {
                   <>
                     <p className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-50">Local Cities</p>
                     
-                    {/* User Identity Quick Sync */}
                     {userHomeCity && selectedCountry.code === 'TZ' && (
                         <button
                             onClick={handleSyncToIdentity}
+                            disabled={isPending}
                             className="w-full text-left px-4 py-3.5 mb-2 rounded-2xl text-sm font-black italic uppercase tracking-tighter bg-primary/5 text-primary border border-primary/20 flex items-center justify-between animate-in zoom-in-95"
                         >
                             <span className="flex items-center gap-2">
@@ -177,6 +187,7 @@ export function LocationFilter() {
 
                     <button
                       onClick={() => handleSelectCity('')}
+                      disabled={isPending}
                       className={cn(
                         "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between",
                         !currentCityQuery ? "bg-primary/10 text-primary border border-primary/20" : "hover:bg-muted"
@@ -194,6 +205,7 @@ export function LocationFilter() {
                         <button
                           key={city.query}
                           onClick={() => handleSelectCity(city.query)}
+                          disabled={isPending}
                           className={cn(
                             "w-full text-left px-4 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-between",
                             currentCityQuery === city.query ? "bg-primary/10 text-primary border border-primary/20" : "hover:bg-muted",
@@ -229,8 +241,9 @@ export function LocationFilter() {
                   <Button 
                     className="rounded-full px-10 h-12 font-black uppercase italic tracking-widest shadow-xl"
                     onClick={() => setIsOpen(false)}
+                    disabled={isPending}
                   >
-                    Apply Sync
+                    {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply Sync"}
                   </Button>
               </div>
           </footer>

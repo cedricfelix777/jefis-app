@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
@@ -9,9 +8,8 @@ import { LocationFilter } from "./location-filter";
 import { useToast } from "@/hooks/use-toast";
 
 /**
- * @fileOverview Debounced Global Search.
- * Optimized with useTransition to prevent UI thread blocks during complex filtering.
- * Adjusted debounce to 600ms for high-performance node processing.
+ * @fileOverview Debounced Global Search with Concurrent Rendering.
+ * Optimized with useTransition to decouple UI feedback from route compilation.
  */
 
 export function SearchForm() {
@@ -34,7 +32,7 @@ export function SearchForm() {
     setLocalLoading(true);
     const handler = setTimeout(() => {
       executeSearch(searchTerm);
-    }, 600); // Ttuned for ecosystem archival sync
+    }, 600); 
 
     return () => clearTimeout(handler);
   }, [searchTerm]);
@@ -49,6 +47,7 @@ export function SearchForm() {
 
       const result = await response.json();
 
+      // Start Transition: Decouple the navigation from the UI thread
       startTransition(() => {
           if (result.type === 'redirect') {
             toast({ 
@@ -92,7 +91,7 @@ export function SearchForm() {
           className="pl-10 rounded-full bg-muted/50 border-none h-11 focus-visible:ring-1"
           value={searchTerm}
           onChange={(e) => setSearchQuery(e.target.value)}
-          disabled={localLoading}
+          disabled={localLoading || isPending}
           autoComplete="off"
         />
       </form>

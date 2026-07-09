@@ -303,9 +303,9 @@ export default function PlansPage() {
                             <Button 
                                 className="w-full h-16 rounded-[1.5rem] text-xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 bg-primary text-white" 
                                 onClick={handleCreatePlan}
-                                disabled={isLoading || !newPlan.title}
+                                disabled={isLoading || isPending || !newPlan.title}
                             >
-                                {isLoading ? <Loader2 className="animate-spin h-6 w-6" /> : "Deploy Strategic Vision"}
+                                {isLoading || isPending ? <Loader2 className="animate-spin h-6 w-6" /> : "Deploy Strategic Vision"}
                             </Button>
                         </div>
                     </DialogContent>
@@ -367,14 +367,14 @@ export default function PlansPage() {
                     </div>
                 </div>
 
-                {isLoading && plans?.length === 0 ? (
+                {(isLoading || isPending) && plans?.length === 0 ? (
                     <SkeletonLoader count={3} variant="card" />
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {filteredPlans.map(plan => (
                             <PlanCard key={plan.id} plan={plan} />
                         ))}
-                        {filteredPlans.length === 0 && !isLoading && (
+                        {filteredPlans.length === 0 && !isLoading && !isPending && (
                             <div className="col-span-full py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed">
                                 <LayoutList className="h-12 w-12 mx-auto opacity-10 mb-4" />
                                 <p className="text-sm font-bold uppercase tracking-widest opacity-30 italic">No plans match your current filter coordinate.</p>
@@ -456,8 +456,4 @@ function StatusBadge({ status, overdue, approval }: any) {
     if (overdue) return <Badge variant="destructive" className="rounded-full animate-pulse">OVERDUE</Badge>;
     if (status === 'completed') return <Badge className="bg-green-500 text-white rounded-full">Completed</Badge>;
     return <Badge className="bg-yellow-500 text-white rounded-full">In Progress</Badge>;
-}
-
-function User({ className }: { className?: string }) {
-    return <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
 }
