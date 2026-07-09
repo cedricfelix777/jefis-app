@@ -15,6 +15,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
+/**
+ * @fileOverview High-Fidelity Auction Node.
+ * Static Export Node: Synchronized with build-time coordinate fallback.
+ */
+
+export async function generateStaticParams() {
+    return [{ auctionId: 'live' }];
+}
+
 function CountdownTimer({ endTime }: { endTime: number }) {
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
@@ -58,7 +67,6 @@ function CountdownTimer({ endTime }: { endTime: number }) {
     );
 }
 
-
 export default function AuctionPage({ params }: { params: Promise<{ auctionId: string }> }) {
     const { auctionId } = React.use(params);
     const { toast } = useToast();
@@ -69,7 +77,6 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
     const [bidAmount, setBidAmount] = useState<number>(0);
     const [isBidding, setIsBidding] = useState(false);
     
-    // Sync Animation State
     const [showSyncAlert, setShowSyncAlert] = useState(false);
     const prevBid = useRef<number | undefined>(undefined);
 
@@ -80,10 +87,8 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
 
     const { data: highestBidder } = useDoc(highestBidderRef);
 
-    // Effect to trigger synchronized animation when current_bid updates
     useEffect(() => {
         if (auction?.current_bid !== undefined) {
-            // Only trigger if the bid has actually increased (not on first load)
             if (prevBid.current !== undefined && auction.current_bid > prevBid.current) {
                 setShowSyncAlert(true);
                 const timer = setTimeout(() => setShowSyncAlert(false), 3000);
@@ -106,7 +111,6 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
         }
 
         setIsBidding(true);
-        // Low-latency RTDB update for high-frequency bidding
         const auctionRef = ref(database, 'auctions/' + auctionId);
         
         try {
@@ -118,7 +122,7 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
             toast({ title: 'Bid Placed!', description: `You are now the highest bidder.` });
         } catch (e: any) {
             console.error(e);
-            toast({ variant: 'destructive', title: 'Bid Failed', description: 'Your bid could not be placed. Ensure it is higher than the current bid.' });
+            toast({ variant: 'destructive', title: 'Bid Failed' });
         } finally {
             setIsBidding(false);
         }
@@ -135,7 +139,6 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
                     <div className="relative aspect-square">
                          <Image src={auction.product_image} alt={auction.title} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
                          
-                         {/* Synchronized Overlay Animation */}
                          {showSyncAlert && (
                              <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-primary/30 backdrop-blur-[2px] animate-in fade-in zoom-in duration-300">
                                  <div className="bg-primary text-primary-foreground px-8 py-4 rounded-2xl shadow-2xl border-4 border-white/20 flex flex-col items-center gap-2 animate-bounce">
@@ -203,7 +206,6 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
                             </div>
                         </CardFooter>
                     </Card>
-
                 </div>
             </div>
         </div>

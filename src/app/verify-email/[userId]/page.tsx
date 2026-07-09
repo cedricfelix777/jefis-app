@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -9,9 +8,13 @@ import { ShieldCheck, XCircle, Loader2, Sparkles, Home } from 'lucide-react';
 import Link from 'next/link';
 
 /**
- * @fileOverview Landing page for the email verification link.
- * Automatically initiates validation via the Jefis Admin API.
+ * @fileOverview Identity Verification Node.
+ * Static Export Node: Synchronized with build-time coordinate fallback.
  */
+
+export async function generateStaticParams() {
+    return [{ userId: 'pending' }];
+}
 
 export default function VerifyEmailPage({ params }: { params: Promise<{ userId: string }> }) {
     const { userId } = React.use(params);
@@ -20,6 +23,10 @@ export default function VerifyEmailPage({ params }: { params: Promise<{ userId: 
 
     useEffect(() => {
         const verify = async () => {
+            if (userId === 'pending') {
+                setStatus('loading');
+                return;
+            }
             try {
                 const response = await fetch(`/api/verify-email/${userId}`);
                 const data = await response.json();
@@ -43,7 +50,6 @@ export default function VerifyEmailPage({ params }: { params: Promise<{ userId: 
                         {status === 'loading' && <Loader2 className="h-12 w-12 text-primary animate-spin" />}
                         {status === 'success' && <ShieldCheck className="h-12 w-12 text-green-600 animate-in zoom-in" />}
                         {status === 'error' && <XCircle className="h-12 w-12 text-destructive animate-in zoom-in" />}
-                        {status === 'success' && <Sparkles className="absolute -top-2 -right-2 h-8 w-8 text-yellow-500 animate-pulse" />}
                     </div>
                     <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">
                         {status === 'loading' && "Validating Identity"}
@@ -54,12 +60,12 @@ export default function VerifyEmailPage({ params }: { params: Promise<{ userId: 
                 <CardContent className="pb-12 px-10 space-y-10">
                     <p className="text-lg text-muted-foreground font-medium max-w-sm mx-auto leading-relaxed italic">
                         {status === 'loading' && "Estel is verifying your coordinates in the Jefis Ecosystem archives... 🌿"}
-                        {status === 'success' && "Congratulations! Your Jefis account is now fully verified. You can now engage in trade, socializing, and high-performance gaming. ✨"}
-                        {status === 'error' && "We couldn't verify this identity link. It may have expired or was already used. Please request a new link from your dashboard. 🚨"}
+                        {status === 'success' && "Congratulations! Your Jefis account is now fully verified. ✨"}
+                        {status === 'error' && "We couldn't verify this identity link. It may have expired. 🚨"}
                     </p>
 
                     <div className="flex flex-col gap-4 max-w-xs mx-auto">
-                        <Button className="rounded-2xl h-14 text-lg font-black italic uppercase tracking-tighter bg-primary shadow-xl shadow-primary/20" asChild>
+                        <Button className="rounded-2xl h-14 text-lg font-black italic uppercase tracking-tighter bg-primary text-white shadow-xl" asChild>
                             <Link href="/"><Home className="mr-2 h-5 w-5" /> Ecosystem Hub</Link>
                         </Button>
                     </div>
