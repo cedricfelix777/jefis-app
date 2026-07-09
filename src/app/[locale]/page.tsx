@@ -4,13 +4,20 @@ import LocalePageView from './LocalePageView';
 /**
  * @fileOverview Jefis Marketplace Hub (Entry Node)
  * Optimized for Static Export with generateStaticParams.
+ * Next.js executes this node exclusively at build-time.
  */
 
 export function generateStaticParams() {
-  return [{ locale: 'en' }, { locale: 'sw' }];
+  // Define supported language routes for pre-rendering
+  return [
+    { locale: 'en' },
+    { locale: 'fr' },
+    { locale: 'sw' } // Swahili target for Tanzanian environments
+  ];
 }
 
 async function getInitialEcosystemPulse() {
+    // This executes at build time to output zero-hydration static data
     return [
         "Jefis Ecosystem: Strategic branding unified. 🌿",
         "Estel AI: Real-time marketplace reasoning active. ✨",
@@ -19,7 +26,7 @@ async function getInitialEcosystemPulse() {
     ];
 }
 
-export default async function MarketHub() {
+export default async function Page() {
   const newsItems = await getInitialEcosystemPulse();
 
   return <LocalePageView newsItems={newsItems} />;

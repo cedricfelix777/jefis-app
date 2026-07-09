@@ -8,7 +8,11 @@ import { NextIntlClientProvider } from 'next-intl';
  */
 
 export function generateStaticParams() {
-  return [{ locale: 'en' }, { locale: 'sw' }];
+  return [
+    { locale: 'en' },
+    { locale: 'fr' },
+    { locale: 'sw' }
+  ];
 }
 
 export default async function LocaleLayout({
