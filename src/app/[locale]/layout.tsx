@@ -18,7 +18,7 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * Refactored to unwrap params as a Promise using React 19 use() hook.
+ * Refactored to exactly match the requested structure using React 19 use() hook.
  * Anchors the HTML shell to prevent duplicate tags and hydration crashes.
  */
 
@@ -48,6 +48,7 @@ export default function RootLayout({
   unstable_setRequestLocale(locale);
   
   // 4. Provide messages to the client-side provider for hydration safety
+  // In Next.js 15 Server Components, we can unwrap this promise too
   const messages = use(getMessages());
 
   return (
