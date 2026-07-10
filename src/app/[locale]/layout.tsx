@@ -1,35 +1,32 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 
 /**
- * @fileOverview Localized UI Injection Node (Mobile Optimized).
- * Refactored to Client Component with mounting guard to ensure zero-lag hydration.
+ * @fileOverview Localized UI Injection Node (Next.js 15 Static Optimized).
+ * Updated to look exactly as requested: unwrapping params as a Promise.
  */
 
-export default function LocaleLayout({
+export default function RootLayout({
   children,
   params,
   messages,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>; // Declared as a Promise for Next.js 15
   messages: any;
 }) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) {
-    return <div style={{ background: '#000', height: '100vh', width: '100vw' }} />;
-  }
+  // Unwrap the params Promise safely using React's use() hook
+  const { locale } = use(params);
 
   return (
-    <NextIntlClientProvider locale={params.locale} messages={messages}>
-      {children}
-    </NextIntlClientProvider>
+    <html lang={locale} suppressHydrationWarning>
+      <body suppressHydrationWarning className="bg-background">
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          {children}
+        </NextIntlClientProvider>
+      </body>
+    </html>
   );
 }

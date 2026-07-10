@@ -20,7 +20,7 @@ import { LazyMotion, domMax } from 'framer-motion';
 /**
  * @fileOverview Root Layout Architecture (Mobile Optimized).
  * Refactored to Client Component to prevent white-screen freezes in Capacitor.
- * Uses a strict isMounted guard for instant WebView paint.
+ * Corrected LiveKit CSS import to standard package entry point.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

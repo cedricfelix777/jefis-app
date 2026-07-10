@@ -25,6 +25,7 @@ export default async function Page(props: { params: Promise<{ locale: string }> 
 
   return (
     // 3. Wrap content structure in a strict Suspense boundary to prevent UI freezing
+    // during search parameter hydration in the Marketplace Feed.
     <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
         <LocalePageView />
     </Suspense>

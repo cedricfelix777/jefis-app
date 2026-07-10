@@ -14,7 +14,7 @@ export default function RootPage() {
 
   useLayoutEffect(() => {
     // Immediate transition to the localized entry node (defaulting to English)
-    // Note: /en/ is used to match trailingSlash protocol in next.config.ts
+    // Using '/en/' to ensure compatibility with trailingSlash config.
     router.replace('/en/');
   }, [router]);
 
