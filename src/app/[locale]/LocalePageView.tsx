@@ -13,16 +13,27 @@ import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
-// High-Fidelity Dynamic Deferral: Move heavy components to background compilation
-const LiveMapPulse = dynamic(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse), {
+/**
+ * @fileOverview High-Fidelity Marketplace Hub Client View.
+ * Orchestrates the primary UI layout and real-time interaction nodes on-device.
+ */
+
+// Force the bundler to compile this component safely without splitting it out into an orphan chunk
+const LiveMapPulse = dynamic(
+  () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
+  { 
+    ssr: false, 
     loading: () => <div className="h-48 w-full bg-muted/5 rounded-[2.5rem] animate-pulse border-2 border-dashed flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Syncing Spatial Node</div>
-});
+  }
+);
 
 const MarketplaceFeed = dynamic(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed), {
+    ssr: false,
     loading: () => <SkeletonLoader count={6} variant="card" className="p-0" />
 });
 
 const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
+    ssr: false,
     loading: () => <div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
         <Rocket className="h-5 w-5 opacity-10 animate-bounce" />
         <span className="text-[9px] font-black uppercase tracking-widest opacity-20">Syncing Media Row</span>
@@ -40,10 +51,6 @@ interface LocalePageViewProps {
     newsItems?: string[];
 }
 
-/**
- * @fileOverview High-Fidelity Marketplace Hub Client View.
- * Orchestrates the primary UI layout and real-time interaction nodes on-device.
- */
 export default function LocalePageView({ newsItems = DEFAULT_NEWS }: LocalePageViewProps) {
     const params = useParams();
     const locale = params?.locale || 'en';
