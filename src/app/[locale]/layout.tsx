@@ -1,39 +1,34 @@
-import React from 'react';
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
- * @fileOverview Localized UI Injection Node.
- * Manages translation dictionaries while inheriting the document shell from root.
- * Updated for Next.js 15 async params compliance.
+ * @fileOverview Localized UI Injection Node (Mobile Optimized).
+ * Refactored to Client Component with mounting guard to ensure zero-lag hydration.
  */
 
-export async function generateStaticParams() {
-  return [
-    { locale: 'en' },
-    { locale: 'fr' },
-    { locale: 'sw' }
-  ];
-}
-
-export default async function LocaleLayout({
+export default function LocaleLayout({
   children,
   params,
+  messages,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
+  params: { locale: string };
+  messages: any;
 }) {
-  // Next.js 15: Await params before using unstable_setRequestLocale
-  const { locale } = await params;
-  
-  // Enable static pre-rendering for the localized layout node
-  unstable_setRequestLocale(locale);
-  
-  // Provide messages to the client-side provider for hydration safety
-  const messages = await getMessages();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!isMounted) {
+    return <div style={{ background: '#000', height: '100vh', width: '100vw' }} />;
+  }
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
+    <NextIntlClientProvider locale={params.locale} messages={messages}>
       {children}
     </NextIntlClientProvider>
   );
