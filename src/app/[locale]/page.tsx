@@ -1,29 +1,27 @@
 import { unstable_setRequestLocale } from 'next-intl/server';
 import LocalePageView from './LocalePageView';
+import { Suspense } from 'react';
 
 /**
  * @fileOverview Localized Hub Entry Node.
- * Strictly configured for Static Rendering in Next.js 15.
+ * Configured for Static Rendering in Next.js 15 with Suspense for dynamic hook safety.
  */
 
-// 1. Tell Next.js exactly what pages to pre-build for mobile
 export async function generateStaticParams() {
   return [
     { locale: 'en' },
     { locale: 'fr' },
-    { locale: 'sw' } // Swahili support for Tanzanian environments
+    { locale: 'sw' }
   ];
 }
 
-// 2. Main Page component handling Next.js 15 Async Params safely
 export default async function Page(props: { params: Promise<{ locale: string }> }) {
-  // Await the parameters to comply with Next.js 15 App Router rules
   const { locale } = await props.params;
-  
-  // High-Fidelity Sync: Force next-intl to use the route parameter 
-  // instead of looking for dynamic server headers at build time.
   unstable_setRequestLocale(locale);
 
-  // Render the interactive client-side marketplace hub
-  return <LocalePageView />;
+  return (
+    <Suspense fallback={<div className="p-8"><div className="h-64 w-full bg-muted animate-pulse rounded-[3rem]" /></div>}>
+        <LocalePageView />
+    </Suspense>
+  );
 }
