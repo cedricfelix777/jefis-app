@@ -5,7 +5,7 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 /**
  * @fileOverview Localized UI Injection Node.
  * Manages translation dictionaries while inheriting the document shell from root.
- * Optimized for Static Export with generateStaticParams.
+ * Updated for Next.js 15 async params compliance.
  */
 
 export async function generateStaticParams() {
