@@ -1,5 +1,3 @@
-'use client';
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -21,11 +19,26 @@ import { Suspense } from 'react';
 /**
  * @fileOverview Root Layout Architecture for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
+ * Features a Server-Side Shell with Client-Side Hydration Guards.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
 const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
+
+export const metadata: Metadata = {
+  title: 'JEFIS | Digital Lifestyle Ecosystem',
+  description: 'A high-performance all-in-one platform for the GLOBAL DIGITAL COMMUNITY.',
+  manifest: '/manifest.json',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

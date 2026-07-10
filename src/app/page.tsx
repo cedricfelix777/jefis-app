@@ -2,6 +2,7 @@
 
 import { useLayoutEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 /**
  * @fileOverview Native Redirect Node.
@@ -12,16 +13,23 @@ export default function RootPage() {
   const router = useRouter();
 
   useLayoutEffect(() => {
-    // Immediate transition to the localized entry node
+    // Immediate transition to the localized entry node (defaulting to English)
     router.replace('/en/');
   }, [router]);
 
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#1a0a2e]">
-      <div className="relative h-20 w-20 rounded-3xl overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse bg-background">
-         <img src="/logo.png" alt="Jefis" className="w-full h-full object-cover" />
+    <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#050505]">
+      <div className="relative h-24 w-24 rounded-[2rem] overflow-hidden shadow-2xl border-4 border-primary/20 animate-pulse bg-background">
+         <Image 
+            src="/logo.png" 
+            alt="Jefis" 
+            fill 
+            className="object-cover"
+            priority
+            unoptimized
+         />
       </div>
-      <p className="mt-6 text-[10px] font-black uppercase tracking-[0.4em] text-white/20">Syncing Ecosystem Node</p>
+      <p className="mt-8 text-[10px] font-black uppercase tracking-[0.4em] text-white/20 animate-pulse">Syncing Ecosystem Node</p>
     </div>
   );
 }
