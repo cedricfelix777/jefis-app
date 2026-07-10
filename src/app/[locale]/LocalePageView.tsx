@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { TickerTape } from "@/components/ticker-tape";
@@ -23,7 +23,7 @@ const LiveMapPulse = dynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 
     ssr: false, 
-    loading: () => <div className="h-48 w-full bg-muted/5 rounded-[2.5rem] animate-pulse border-2 border-dashed flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Syncing Spatial Node</div>
+    loading: () => <div className="h-[300px] w-full bg-[#111] flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Loading Map...</div>
   }
 );
 
