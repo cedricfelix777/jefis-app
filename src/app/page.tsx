@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @fileOverview Native Redirect Node (Static Optimized).
- * Refactored into a Client Component to prevent white screen freeze during static export.
- * Ensures the app immediately transitions to the localized hub on mobile hardware.
+ * Refactored into a Client Component to completely prevent the white screen 
+ * freeze during our static Capacitor APK build.
  */
 export default function RootPage() {
   const router = useRouter();

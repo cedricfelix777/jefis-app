@@ -34,14 +34,14 @@ export async function generateStaticParams() {
   ];
 }
 
-export default function LocaleLayout({
+export default function RootLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  // 1. Unwrap the params Promise safely using React's use() hook for Next.js 15
+  // 1. Unwrap the params Promise safely using React's use() hook
   const { locale } = use(params);
   
   // 2. Enable static pre-rendering for the localized layout node
@@ -52,7 +52,7 @@ export default function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning className="scrollbar-hide">
-      <body className={cn(
+      <body suppressHydrationWarning className={cn(
         'min-h-screen bg-background font-sans antialiased',
         ptSans.variable,
         notoSerif.variable,

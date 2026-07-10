@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
   // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in webviews
   trailingSlash: true,
 
+  // 4. Module Optimization: Force transpilation of lucide-react to resolve vendor-chunk errors
+  transpilePackages: ['lucide-react'],
+
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
   

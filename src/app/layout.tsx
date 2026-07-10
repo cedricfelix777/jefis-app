@@ -5,8 +5,8 @@ import './globals.css';
  * @fileOverview Absolute Root Layout Shell.
  * 
  * CRITICAL: This node acts as a minimal pass-through for Next.js.
- * To resolve 'ChunkLoadError', we avoid nesting <html> and <body> tags here,
- * as they are provided by the localized layout in [locale]/layout.tsx.
+ * To resolve 'ChunkLoadError' and 'Hydration Mismatch', we avoid nesting <html> 
+ * and <body> tags here, as they are provided by the localized layout in [locale]/layout.tsx.
  */
 
 export const metadata: Metadata = {
