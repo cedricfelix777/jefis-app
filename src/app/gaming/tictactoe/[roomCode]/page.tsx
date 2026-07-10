@@ -1,14 +1,13 @@
 import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { Suspense } from 'react';
 
 /**
  * @fileOverview TicTacToe Wrapper.
- * Optimized with Next.js dynamic imports to resolve browser object conflicts during static export.
+ * Optimized with dynamic imports and Suspense fallbacks for instant paint.
  */
 
 const TicTacToeGame = dynamic(() => import('./TicTacToeGame'), {
     ssr: false,
-    loading: () => <GameLoading title="Establishing Neural Duel" />
 });
 
 export async function generateStaticParams() {
@@ -17,5 +16,9 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
     const params = await props.params;
-    return <TicTacToeGame params={params} />;
+    return (
+        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+            <TicTacToeGame params={params} />
+        </Suspense>
+    );
 }

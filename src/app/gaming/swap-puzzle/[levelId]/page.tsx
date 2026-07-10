@@ -1,14 +1,13 @@
 import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { Suspense } from 'react';
 
 /**
  * @fileOverview Swap Puzzle Wrapper.
- * Optimized for static mobile builds by disabling SSR for the Fabric.js engine.
+ * Optimized for static mobile builds by isolating the Fabric.js engine.
  */
 
 const SwapPuzzleGame = dynamic(() => import('./SwapPuzzleGame'), {
     ssr: false,
-    loading: () => <GameLoading title="Tuning Pattern Grid" />
 });
 
 export async function generateStaticParams() {
@@ -17,5 +16,9 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ levelId: string }> }) {
     const params = await props.params;
-    return <SwapPuzzleGame params={params} />;
+    return (
+        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+            <SwapPuzzleGame params={params} />
+        </Suspense>
+    );
 }

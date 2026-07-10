@@ -1,14 +1,13 @@
 import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { Suspense } from 'react';
 
 /**
  * @fileOverview Circuit Wrapper.
- * Disables SSR to ensure browser-only audio and coordinate APIs don't trigger build errors.
+ * Defer Engine initialization to client-side to prevent SSR window errors.
  */
 
 const CircuitGame = dynamic(() => import('./CircuitGame'), {
     ssr: false,
-    loading: () => <GameLoading title="Restoring Neural Terminals" />
 });
 
 export async function generateStaticParams() {
@@ -17,5 +16,9 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ levelId: string }> }) {
     const params = await props.params;
-    return <CircuitGame params={params} />;
+    return (
+        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+            <CircuitGame params={params} />
+        </Suspense>
+    );
 }
