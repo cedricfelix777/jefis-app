@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 import { resolveSafeImageUrl } from '@/lib/placeholder-images';
 
 /**
- * @fileOverview Universal Safe Image Node with Predictive Pre-loading.
- * Implements Hardware Recovery: Unmounts the <img> node when far off-screen.
- * Uses a defensive rootMargin to pre-hydrate before the member reaches the node.
+ * @fileOverview Universal Safe Image Node with Hardware Recovery.
+ * Implements strict hardware recovery: UNMOUNTS the image when 600px off-screen.
+ * Frees up GPU and RAM resources on mobile devices to prevent hydraulic lag.
  */
 
 const DEFAULT_BLUR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
@@ -29,7 +29,10 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
   useEffect(() => {
     if (priority) return;
 
-    // Defensive Root Margin: Pre-hydrate when 400px away from viewport
+    /**
+     * Predictive Pre-hydration Gate.
+     * Starts loading when 400px away, unmounts when 600px away.
+     */
     const observer = new IntersectionObserver(
       ([entry]) => {
         setIsInView(entry.isIntersecting);
@@ -66,8 +69,12 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
           {...props}
         />
       ) : (
+        /**
+         * Geometric Empty Shell.
+         * Maintains layout space without consuming GPU/VRAM assets.
+         */
         <div className="absolute inset-0 bg-muted/5 flex items-center justify-center">
-            <div className="h-1/3 w-1/3 border-2 border-primary/5 rounded-full opacity-10" />
+            <div className="h-8 w-8 border-2 border-primary/5 rounded-full opacity-10 animate-pulse" />
         </div>
       )}
     </div>

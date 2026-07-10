@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link } from '@/navigation';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
@@ -10,42 +10,20 @@ import { collection, query, where } from 'firebase/firestore';
 import { m } from 'framer-motion';
 import {
     Tooltip,
-    TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Intent-Based Prefetching and exhaustive architectural documentation.
+ * Optimized with Intent-Based Prefetching (onTouchStart) for mobile zero-latency.
  */
 
 const navItems = [
-  { 
-    href: '/', 
-    icon: Home, 
-    label: 'Market',
-    description: 'Virtualized High-Speed Trading Hub & Real-time Spatial Pulse. Primary: MarketplaceFeed (react-window). Subnodes: ProductCard (Isolation). Layout: 3-Column Responsive Grid. Logic: Geohash Bounding (50km). Navigation: Intent Prefetch. Keys: H. Icons: Home, MapPin, Zap.'
-  },
-  { 
-    href: '/reels', 
-    icon: Video, 
-    label: 'Reels',
-    description: 'Adaptive HLS Vertical Streaming Node. Primary: ReelCard (Gate control), CommentsPanel (Inquiry). Subnodes: LazyVideo (GPU recovery), RTDBCounters (Live sync). Layout: 9:16 Snap-Mandatory Grid. Supporting: Cloud Transcoding (MP4->HLS), Predictive Observer. Navigation: Vertical Swipe. Keys: R. Icons: Video, Heart, Message, Share.'
-  },
-  { 
-    href: '/socialize', 
-    icon: Users, 
-    label: 'Socialize',
-    description: 'Community Hub & Identity Discovery Node. FEATURES: 24h Moments (Ephemeral TTL), Global/Circle Feeds (Hybrid Sync), Live Talk (SFU Audio), Topic Chatrooms (72h Pulse). COMPONENTS: StoriesBar (Staggered), SocialPostCard (AI Moderated), UserCard (Atomic Follow). LAYOUT: Tabbed Feed with Horizontal Discovery. MECHANISMS: Gemini Safety Engine, useSWRInfinite Pagination, Intent Prefetch. KEYS: S. ICONS: Users, Sparkles, Radio, MessageSquare.'
-  },
-  { 
-    href: '/messages', 
-    icon: MessagesSquare, 
-    label: 'Messages', 
-    badge: true,
-    description: 'Encrypted P2P Communication & Professional Toolbox. Direct/Group Nodes, WebRTC Calling, Strategic Ledger bridge. Keys: M. Icons: MessagesSquare, Shield, Briefcase.'
-  },
+  { href: '/', icon: Home, label: 'Market' },
+  { href: '/reels', icon: Video, label: 'Reels' },
+  { href: '/socialize', icon: Users, label: 'Socialize' },
+  { href: '/messages', icon: MessagesSquare, label: 'Messages', badge: true },
 ];
 
 export function BottomNav() {
@@ -81,39 +59,34 @@ export function BottomNav() {
                 : pathname.includes(item.href);
             
             return (
-                <Tooltip key={item.href} delayDuration={300}>
-                    <TooltipTrigger asChild>
-                        <Link 
-                            href={item.href} 
-                            prefetch={false}
-                            onMouseEnter={() => router.prefetch(item.href)}
-                            onTouchStart={() => router.prefetch(item.href)}
-                            className="relative flex-1 flex flex-col items-center justify-center group h-full"
-                        >
-                            {isActive && (
-                                <m.div 
-                                layoutId="active-nav-node" 
-                                initial={false}
-                                className="absolute inset-0 bg-primary/5 rounded-2xl" 
-                                transition={{ type: "spring", stiffness: 400, damping: 35 }} 
-                                />
-                            )}
-                            <div className={cn(
-                                'flex flex-col items-center gap-0.5 relative z-10 transition-colors',
-                                isActive ? 'text-primary' : 'text-muted-foreground'
-                            )}>
-                                <item.icon className={cn("transition-transform duration-300", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />
-                                <span className="text-[8px] font-black uppercase tracking-tighter whitespace-nowrap">{item.label}</span>
-                            </div>
-                            {item.badge && unreadChats && unreadChats.length > 0 && (
-                                <div className="absolute top-2 right-1/4 h-2.5 w-2.5 rounded-full bg-primary border-2 border-background animate-pulse" />
-                            )}
-                        </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={10} className="rounded-xl font-bold text-[9px] uppercase bg-indigo-950 text-white border-none shadow-2xl px-4 py-2 italic max-w-[240px] text-center">
-                        {item.description}
-                    </TooltipContent>
-                </Tooltip>
+                <Link 
+                    key={item.href}
+                    href={item.href} 
+                    prefetch={false}
+                    onMouseEnter={() => router.prefetch(item.href)}
+                    // MOBILE PREFETCH: Prepare chunks as soon as finger touches the node
+                    onTouchStart={() => router.prefetch(item.href)}
+                    className="relative flex-1 flex flex-col items-center justify-center group h-full"
+                >
+                    {isActive && (
+                        <m.div 
+                        layoutId="active-nav-node" 
+                        initial={false}
+                        className="absolute inset-0 bg-primary/5 rounded-2xl" 
+                        transition={{ type: "spring", stiffness: 400, damping: 35 }} 
+                        />
+                    )}
+                    <div className={cn(
+                        'flex flex-col items-center gap-0.5 relative z-10 transition-colors',
+                        isActive ? 'text-primary' : 'text-muted-foreground'
+                    )}>
+                        <item.icon className={cn("transition-transform duration-300", isActive ? "h-6 w-6 scale-110" : "h-5 w-5")} />
+                        <span className="text-[8px] font-black uppercase tracking-tighter whitespace-nowrap">{item.label}</span>
+                    </div>
+                    {item.badge && unreadChats && unreadChats.length > 0 && (
+                        <div className="absolute top-2 right-1/4 h-2.5 w-2.5 rounded-full bg-primary border-2 border-background animate-pulse" />
+                    )}
+                </Link>
             );
             })}
         </TooltipProvider>

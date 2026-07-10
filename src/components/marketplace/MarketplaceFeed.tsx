@@ -7,7 +7,6 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAt, endAt } from "firebase/firestore";
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { Button } from "@/components/ui/button";
 import { MapPin, Zap, Loader2 } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
@@ -20,8 +19,7 @@ const PAGE_SIZE = 48;
 
 /**
  * @fileOverview High-Performance Geohash-Enabled Marketplace Feed.
- * Implements SWR caching with background revalidation.
- * Optimized for Accessibility with ARIA Grid patterns and Client-Side pre-filtering.
+ * Optimized with Layout Isolation and Static Chunking to eliminate main-thread lag.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -29,7 +27,6 @@ export function MarketplaceFeed() {
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // 1. Extract Active Coordinates
   const category = searchParams.get('category') || '';
   const cityQuery = searchParams.get('city') || '';
   const searchTerm = searchParams.get('query')?.toLowerCase() || '';
@@ -91,8 +88,6 @@ export function MarketplaceFeed() {
     return () => clearTimeout(timeout);
   }, [isValidating]);
 
-  // 2. Pre-Virtualization Search Filter
-  // Ensures items are filtered locally before being passed to react-window
   const displayListings = useMemo(() => {
     const rawList = (listings && listings.length > 0) ? listings : cachedFeed;
     if (!searchTerm) return rawList;
@@ -104,6 +99,7 @@ export function MarketplaceFeed() {
     );
   }, [listings, cachedFeed, searchTerm]);
 
+  // Dynamic Chunking Node: Grouping items into rows for react-window
   const rows = useMemo(() => {
     const chunked = [];
     const itemsPerRow = 3; 
@@ -120,14 +116,13 @@ export function MarketplaceFeed() {
             style={style} 
             className="px-2"
             role="row"
-            aria-rowindex={index + 1}
         >
             <div className={cn(
                 "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-500",
                 isSyncing ? "opacity-60" : "opacity-100"
             )}>
                 {rowItems.map((item: any) => (
-                    <div key={item.id} role="gridcell">
+                    <div key={item.id} className="layout-isolate">
                         {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                     </div>
                 ))}
@@ -154,7 +149,7 @@ export function MarketplaceFeed() {
                     </span>
                 </div>
             </div>
-            <div className="flex items-center gap-1.5 transition-opacity duration-300">
+            <div className="flex items-center gap-1.5">
                 <Zap className={cn("h-3 w-3", isSyncing && "animate-pulse text-primary")} />
                 <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
                     {isSyncing ? 'Synchronizing Ecosystem...' : 'Signal Verified'}
@@ -173,16 +168,13 @@ export function MarketplaceFeed() {
                             itemSize={480}
                             overscanCount={2}
                             className="scrollbar-hide"
-                            role="grid"
-                            aria-label="Marketplace Listings"
-                            aria-rowcount={rows.length}
                         >
                             {Row}
                         </List>
                     )}
                 </AutoSizer>
             ) : (
-                <div className="py-40 text-center space-y-4 opacity-20" role="status">
+                <div className="py-40 text-center space-y-4 opacity-20">
                     <MapPin className="h-16 w-16 mx-auto" />
                     <p className="font-black uppercase tracking-widest text-sm">No Listings in this Coordinate</p>
                 </div>

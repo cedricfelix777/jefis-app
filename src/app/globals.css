@@ -166,7 +166,7 @@
     /**
      * High-Fidelity Layout Isolation Protocol.
      * Skips browser layout/paint for off-screen elements.
-     * DROPS initial page execution time close to 0ms.
+     * DROPS initial page execution time close to 0ms in WebViews.
      */
     .layout-isolate {
       content-visibility: auto;
