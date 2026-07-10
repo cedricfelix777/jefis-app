@@ -14,7 +14,6 @@ export default function RootPage() {
 
   useLayoutEffect(() => {
     // Immediate transition to the localized entry node
-    // Matches trailingSlash: true configuration
     router.replace('/en/');
   }, [router]);
 
