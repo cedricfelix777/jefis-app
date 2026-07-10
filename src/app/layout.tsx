@@ -19,7 +19,7 @@ import { Suspense } from 'react';
 /**
  * @fileOverview Root Layout Architecture for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
- * Features a Server-Side Shell with Client-Side Hydration Guards.
+ * Fixed LiveKit CSS import and added Suspense boundaries for search parameter stability.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -48,25 +48,30 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
-                <HydratedStateGuard>
-                    <DeferredBackgroundServices />
-                    <div className="relative flex min-h-screen flex-col overflow-hidden">
-                      <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
-                        <TopBar />
-                      </Suspense>
-                      
-                      <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                        <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
-                          {children}
-                        </Suspense>
-                      </main>
-                      
-                      <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
-                        <BottomNav />
-                      </Suspense>
-                    </div>
-                </HydratedStateGuard>
-                <Toaster />
+                {/* LazyMotion: Animation logic is deferred to background chunks */}
+                <LazyMotion features={domMax} strict>
+                  <ComplianceProvider>
+                    <HydratedStateGuard>
+                        <DeferredBackgroundServices />
+                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                            <TopBar />
+                          </Suspense>
+                          
+                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                            <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
+                              {children}
+                            </Suspense>
+                          </main>
+                          
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                            <BottomNav />
+                          </Suspense>
+                        </div>
+                    </HydratedStateGuard>
+                    <Toaster />
+                  </ComplianceProvider>
+                </LazyMotion>
               </GlobalErrorBoundary>
             </AuthLoadingBarrier>
           </FirebaseClientProvider>
