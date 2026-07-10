@@ -2,9 +2,9 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
- * @fileOverview Hardened Next.js Configuration for Jefis.
- * Optimized for Static Export and Capacitor Deployment.
- * Forces direct bundling of lucide-react to prevent missing vendor chunks in APK.
+ * @fileOverview Hardened Next.js 15 Configuration for Jefis.
+ * Expert-grade setup for Static Export and Capacitor Deployment.
+ * Forces direct bundling of vendor packages to prevent missing chunks in APK.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -25,15 +25,19 @@ const nextConfig: NextConfig = {
   // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in webviews
   trailingSlash: true,
 
-  // 4. Module Optimization: Resolve 'Cannot find module ./vendor-chunks/lucide-react.js'
-  // and 'Module not found: @livekit/components-styles/dist/index.css'
-  transpilePackages: ['lucide-react', '@livekit/components-react', '@livekit/components-styles'],
+  // 4. Expert Module Optimization: Resolve 'vendor-chunks' and 'Module not found' errors
+  // Forces the compiler to transpile and bundle these packages directly into the main app scripts.
+  transpilePackages: [
+    'lucide-react', 
+    '@livekit/components-react', 
+    '@livekit/components-styles'
+  ],
 
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
 
   experimental: {
-    // Force internal bundling of icon elements to prevent orphan chunks
+    // Force internal bundling of icon elements to prevent orphan vendor chunks
     optimizePackageImports: ['lucide-react'],
   },
   

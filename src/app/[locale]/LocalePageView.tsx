@@ -14,7 +14,6 @@ import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
 // Force the bundler to compile this component safely without splitting it out into an orphan chunk
-// Path corrected to standard alias for resolution stability
 const LiveMapPulse = dynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 

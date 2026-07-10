@@ -18,8 +18,8 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * Refactored to exactly match the requested structure using React 19 use() hook.
- * Anchors the HTML shell to prevent duplicate tags and hydration crashes.
+ * Implemented as a high-fidelity shell using React 19 use() hook.
+ * Anchors the document shell and provides the complete Ecosystem Provider stack.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
