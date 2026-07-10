@@ -16,12 +16,6 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
 
-/**
- * @fileOverview Root Layout Architecture (Next.js 15 Optimized).
- * Provides the stable HTML shell and anchors the global provider tree.
- * Wrapped in Suspense to satisfy static export requirements for dynamic hooks.
- */
-
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
 const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });

@@ -4,8 +4,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Localized Hub Entry Node.
- * Strictly configured for Static Rendering in Next.js 15.
- * Wrapped in Suspense to satisfy static export constraints for search parameters.
+ * Wrapped in Suspense to satisfy static export constraints for dynamic hooks like useSearchParams.
  */
 
 export async function generateStaticParams() {
@@ -23,7 +22,7 @@ export default async function Page(props: { params: Promise<{ locale: string }> 
   unstable_setRequestLocale(locale);
 
   return (
-    <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+    <Suspense fallback={<div className="h-screen w-full bg-black flex items-center justify-center"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
         <LocalePageView />
     </Suspense>
   );

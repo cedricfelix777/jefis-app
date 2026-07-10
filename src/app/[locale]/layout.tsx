@@ -1,4 +1,4 @@
-import React, { use } from 'react';
+import { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
