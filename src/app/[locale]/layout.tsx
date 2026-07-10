@@ -1,6 +1,9 @@
 import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
+import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
+import '@livekit/components-styles';
+import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TopBar } from '@/components/layout/TopBar';
@@ -14,11 +17,14 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 
 /**
- * @fileOverview Localized Provider Hub (Next.js 15 Static Optimized).
- * 1. Safely unwraps params and messages using React 19 use() hook.
- * 2. Anchors all feature providers (Firebase, Theme, Auth).
- * 3. Strictly nested under the root layout to avoid tag duplication.
+ * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
+ * Corrected to unwrap params as a Promise using React 19 use() hook.
+ * Anchors the HTML shell to prevent duplicate tags and hydration crashes.
  */
+
+const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
+const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
+const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
 
 export async function generateStaticParams() {
   return [
@@ -45,30 +51,39 @@ export default function LocaleLayout({
   const messages = use(getMessages());
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-        <FirebaseClientProvider>
-          <AuthLoadingBarrier>
-            <GlobalErrorBoundary>
-              <LazyMotion features={domMax} strict>
-                <ComplianceProvider>
-                  <HydratedStateGuard>
-                    <DeferredBackgroundServices />
-                    <div className="relative flex min-h-screen flex-col overflow-hidden">
-                      <TopBar />
-                      <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                        {children}
-                      </main>
-                      <BottomNav />
-                    </div>
-                  </HydratedStateGuard>
-                  <Toaster />
-                </ComplianceProvider>
-              </LazyMotion>
-            </GlobalErrorBoundary>
-          </AuthLoadingBarrier>
-        </FirebaseClientProvider>
-      </ThemeProvider>
-    </NextIntlClientProvider>
+    <html lang={locale} suppressHydrationWarning className="scrollbar-hide">
+      <body className={cn(
+        'min-h-screen bg-background font-sans antialiased',
+        ptSans.variable,
+        notoSerif.variable,
+        courierPrime.variable
+      )}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+            <FirebaseClientProvider>
+              <AuthLoadingBarrier>
+                <GlobalErrorBoundary>
+                  <LazyMotion features={domMax} strict>
+                    <ComplianceProvider>
+                      <HydratedStateGuard>
+                        <DeferredBackgroundServices />
+                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                          <TopBar />
+                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                            {children}
+                          </main>
+                          <BottomNav />
+                        </div>
+                      </HydratedStateGuard>
+                      <Toaster />
+                    </ComplianceProvider>
+                  </LazyMotion>
+                </GlobalErrorBoundary>
+              </AuthLoadingBarrier>
+            </FirebaseClientProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
+      </body>
+    </html>
   );
 }

@@ -4,7 +4,8 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Localized Hub Entry Node.
- * Wrapped in Suspense to satisfy static export constraints for dynamic hooks like useSearchParams.
+ * Strictly configured for Static Rendering in Next.js 15.
+ * Wrapped in Suspense to satisfy static export constraints for dynamic search param hooks.
  */
 
 export async function generateStaticParams() {
@@ -18,7 +19,6 @@ export async function generateStaticParams() {
 export default async function Page(props: { params: Promise<{ locale: string }> }) {
   const { locale } = await props.params;
   
-  // High-Fidelity Sync: Force static rendering for the localized route
   unstable_setRequestLocale(locale);
 
   return (

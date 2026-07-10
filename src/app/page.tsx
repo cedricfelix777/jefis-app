@@ -5,18 +5,19 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @fileOverview Native Redirect Node (Static Optimized).
- * In a static export (Capacitor), server-side redirects do not function.
- * This client-side node handles the immediate transition to the localized hub
- * while ensuring zero flash of white space using a black fallback.
+ * Refactored into a Client Component to prevent white screen freeze during static export.
+ * Ensures the app immediately transitions to the localized hub on mobile hardware.
  */
 export default function RootPage() {
   const router = useRouter();
 
   useLayoutEffect(() => {
-    // Immediate transition to the localized entry node (Trailing slash for Capacitor stability)
+    // Immediate transition to the localized entry node
+    // Using '/en/' with trailing slash to match next.config.ts protocol
     router.replace('/en/');
   }, [router]);
 
+  // Minimal fallback to prevent "white flash" before hydration
   return (
     <main 
       style={{ 
