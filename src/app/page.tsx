@@ -13,7 +13,7 @@ export default function RootPage() {
   const router = useRouter();
 
   useLayoutEffect(() => {
-    // Immediate transition to the localized entry node
+    // Immediate transition to the localized entry node (Trailing slash for Capacitor stability)
     router.replace('/en/');
   }, [router]);
 
@@ -27,6 +27,7 @@ export default function RootPage() {
         alignItems: 'center', 
         justifyContent: 'center' 
       }} 
+      aria-hidden="true"
     />
   );
 }

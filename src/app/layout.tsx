@@ -7,8 +7,10 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Layout Shell.
- * Provides the mandatory HTML/Body structure for the Jefis Ecosystem.
- * Optimized for Static Export with localized sub-layouts.
+ * Objectives:
+ * 1. Provide the mandatory HTML/Body structure required by Next.js.
+ * 2. Load global fonts and CSS variables.
+ * 3. Minimal execution to prevent ChunkLoadErrors during boot.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -32,7 +34,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
-      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
+      <body className={cn(
+        'min-h-screen bg-background font-sans antialiased',
+        ptSans.variable,
+        notoSerif.variable,
+        courierPrime.variable
+      )}>
         <Suspense fallback={<div className="h-screen w-screen bg-black" />}>
           {children}
         </Suspense>

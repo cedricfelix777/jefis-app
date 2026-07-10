@@ -14,9 +14,10 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 
 /**
- * @fileOverview Localized UI Injection Node (Next.js 15 Static Optimized).
- * Unwraps the params promise using React's use() hook as requested.
- * Anchors all application providers to ensure high-fidelity hydration.
+ * @fileOverview Localized Provider Hub (Next.js 15 Static Optimized).
+ * 1. Safely unwraps params and messages using React 19 use() hook.
+ * 2. Anchors all feature providers (Firebase, Theme, Auth).
+ * 3. Strictly nested under the root layout to avoid tag duplication.
  */
 
 export async function generateStaticParams() {
