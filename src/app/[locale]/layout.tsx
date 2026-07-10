@@ -15,7 +15,7 @@ export async function generateStaticParams() {
   ];
 }
 
-export default function LocaleLayout({
+export default function RootLayout({
   children,
   params,
 }: {
@@ -29,7 +29,6 @@ export default function LocaleLayout({
   unstable_setRequestLocale(locale);
   
   // 3. Provide messages to the client-side provider for hydration safety
-  // Note: getMessages() is used here as this is still a server component pass
   const messages = use(getMessages());
 
   return (
