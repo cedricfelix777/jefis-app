@@ -13,17 +13,12 @@ import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
-/**
- * @fileOverview High-Fidelity Marketplace Hub Client View.
- * Orchestrates the primary UI layout and real-time interaction nodes on-device.
- */
-
 // Force the bundler to compile this component safely without splitting it out into an orphan chunk
 const LiveMapPulse = dynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 
     ssr: false, 
-    loading: () => <div className="h-[300px] w-full bg-[#111] flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-muted-foreground/20">Loading Map...</div>
+    loading: () => <div style={{ height: '300px', background: '#111' }}>Loading Map...</div>
   }
 );
 
@@ -47,13 +42,10 @@ const DEFAULT_NEWS = [
     "GIS Engine: Broad spatial bounding boxes deployed. 📍",
 ];
 
-interface LocalePageViewProps {
-    newsItems?: string[];
-}
-
-export default function LocalePageView({ newsItems = DEFAULT_NEWS }: LocalePageViewProps) {
+export default function LocalePageView() {
     const params = useParams();
     const locale = params?.locale || 'en';
+    const newsItems = DEFAULT_NEWS;
 
     return (
         <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
@@ -72,7 +64,6 @@ export default function LocalePageView({ newsItems = DEFAULT_NEWS }: LocalePageV
                         <Sparkles className="h-6 w-6" />
                         Unified Marketplace
                     </h2>
-                    {/* Localization Marker */}
                     <div className="bg-muted px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest opacity-40">
                         Node: {locale.toString().toUpperCase()}
                     </div>

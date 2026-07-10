@@ -19,7 +19,7 @@ export default function RootPage() {
 
   // Minimal fallback to prevent "white flash" before hydration
   return (
-    <main 
+    <div 
       style={{ 
         backgroundColor: '#000', 
         height: '100vh', 

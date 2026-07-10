@@ -34,20 +34,20 @@ export async function generateStaticParams() {
   ];
 }
 
-export default function LocaleLayout({
+export default function RootLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>; // Declared as a Promise for Next.js 15
 }) {
-  // 1. Unwrap the params Promise safely using React's use() hook
+  // 3. Unwrap the params Promise safely using React's use() hook
   const { locale } = use(params);
   
-  // 2. Enable static pre-rendering for the localized layout node
+  // Enable static pre-rendering for the localized layout node
   unstable_setRequestLocale(locale);
   
-  // 3. Provide messages to the client-side provider for hydration safety
+  // 4. Provide messages to the client-side provider for hydration safety
   const messages = use(getMessages());
 
   return (
