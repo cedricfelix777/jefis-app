@@ -1,3 +1,5 @@
+'use client';
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -18,27 +20,12 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Root Layout Architecture for Jefis.
- * Refactored to a Server Component to ensure the HTML shell is delivered
- * before hydration, preventing White Screen (WSOD) in static exports.
+ * Optimized for Static Export and Capacitor Deployment.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
 const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
-
-export const metadata: Metadata = {
-  title: 'JEFIS | Digital Lifestyle Ecosystem',
-  description: 'A high-performance all-in-one platform for the GLOBAL DIGITAL COMMUNITY.',
-  manifest: '/manifest.json',
-};
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  viewportFit: 'cover',
-};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -56,11 +43,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                       </Suspense>
                       
                       <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                        {/* 
-                           Next.js 15 Static Export Safety: 
-                           Wrap children in a Suspense boundary at the root to handle
-                           any useSearchParams() usage in child nodes.
-                        */}
                         <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
                           {children}
                         </Suspense>
