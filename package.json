@@ -18,7 +18,8 @@
     "verify:public": "ls -la public/logo.png public/manifest.json public/favicon.ico",
     "mobile:build": "npm run clean && next build",
     "mobile:sync": "npm run build && npx cap sync",
-    "mobile:build-apk": "npm run build && npx cap sync && npx cap build android --androidreleasetype=APK"
+    "mobile:build-apk": "npm run build && npx cap sync && npx cap build android --androidreleasetype=APK",
+    "mobile:production:android": "rm -rf .next out && next build && npx cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "react": "19.0.0",
