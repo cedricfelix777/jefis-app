@@ -14,11 +14,12 @@ import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
 // Force the bundler to compile this component safely without splitting it out into an orphan chunk
+// Path corrected to standard alias for resolution stability
 const LiveMapPulse = dynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 
     ssr: false, 
-    loading: () => <div style={{ height: '300px', background: '#111' }}>Loading Map...</div>
+    loading: () => <div style={{ height: '300px', background: '#111' }} className="rounded-[2.5rem] animate-pulse" />
   }
 );
 

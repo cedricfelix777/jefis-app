@@ -26,7 +26,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
 
   // 4. Module Optimization: Resolve 'Cannot find module ./vendor-chunks/lucide-react.js'
-  transpilePackages: ['lucide-react'],
+  // and 'Module not found: @livekit/components-styles/dist/index.css'
+  transpilePackages: ['lucide-react', '@livekit/components-react', '@livekit/components-styles'],
 
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },

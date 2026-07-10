@@ -2,7 +2,7 @@ import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
-import '@livekit/components-styles';
+import '@livekit/components-styles/dist/index.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -48,7 +48,6 @@ export default function RootLayout({
   unstable_setRequestLocale(locale);
   
   // 4. Provide messages to the client-side provider for hydration safety
-  // In Next.js 15 Server Components, we can unwrap this promise too
   const messages = use(getMessages());
 
   return (
