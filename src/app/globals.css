@@ -57,33 +57,6 @@
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
   }
-
-  .blue {
-    --background: 210 100% 10%;
-    --foreground: 210 40% 98%;
-    --card: 210 100% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 210 100% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 90% 60%;
-    --primary-foreground: 210 100% 10%;
-    --secondary: 217 33% 20%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 20%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 200 100% 50%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 210 90% 60%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
 }
 
 @layer base {
@@ -96,71 +69,12 @@
 }
 
 @layer utilities {
-    @media (max-width: 640px) {
-        .mobile-grid-fix {
-            grid-template-columns: 1fr !important;
-        }
-    }
-
-    .hide-me {
-        display: none !important;
-    }
-
-    .nav-label {
-        display: none !important;
-    }
-
-    .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-    }
-    
     .scrollbar-hide::-webkit-scrollbar {
         display: none;
     }
-
-    .snap-y {
-        scroll-snap-type: y mandatory;
-    }
-    .snap-start {
-        scroll-snap-align: start;
-    }
-    .snap-always {
-        scroll-snap-stop: always;
-    }
-
-    .pb-safe {
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-    .pt-safe {
-        padding-top: env(safe-area-inset-top);
-    }
-
-    @media (max-height: 500px) {
-        .fixed.top-0.z-\[120\] {
-            display: none !important;
-        }
-    }
-
-    [data-radix-scroll-area-viewport] {
-        scrollbar-width: none;
+    .scrollbar-hide {
         -ms-overflow-style: none;
-        -webkit-overflow-scrolling: touch;
-    }
-    [data-radix-scroll-area-viewport]::-webkit-scrollbar {
-        display: none;
-    }
-
-    .jefis-camera-preview {
-      filter: contrast(1.05) brightness(1.02) saturate(1.02);
-    }
-
-    @keyframes marquee {
-      0% { transform: translateX(0%); }
-      100% { transform: translateX(-50%); }
-    }
-    .animate-marquee {
-      animation: marquee 30s linear infinite;
+        scrollbar-width: none;
     }
 
     /**
@@ -171,5 +85,9 @@
     .layout-isolate {
       content-visibility: auto;
       contain-intrinsic-size: 1px 400px;
+    }
+
+    .jefis-camera-preview {
+      filter: contrast(1.05) brightness(1.02) saturate(1.02);
     }
 }

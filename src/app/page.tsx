@@ -7,14 +7,13 @@ import { useRouter } from 'next/navigation';
  * @fileOverview Native Redirect Node (Static Optimized).
  * In a static export (Capacitor), server-side redirects do not function.
  * This client-side node handles the immediate transition to the localized hub
- * while ensuring zero flash of white space.
+ * while ensuring zero flash of white space using a black fallback.
  */
 export default function RootPage() {
   const router = useRouter();
 
   useLayoutEffect(() => {
-    // Immediate transition to the localized entry node (defaulting to English)
-    // Using '/en/' to ensure compatibility with trailingSlash config.
+    // Immediate transition to the localized entry node
     router.replace('/en/');
   }, [router]);
 

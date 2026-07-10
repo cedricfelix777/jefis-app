@@ -1,32 +1,40 @@
-'use client';
-
 import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
+import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
  * @fileOverview Localized UI Injection Node (Next.js 15 Static Optimized).
- * Updated to look exactly as requested: unwrapping params as a Promise.
+ * Unwraps the params promise using React's use() hook to satisfy App Router internals.
  */
 
-export default function RootLayout({
+export async function generateStaticParams() {
+  return [
+    { locale: 'en' },
+    { locale: 'fr' },
+    { locale: 'sw' }
+  ];
+}
+
+export default function LocaleLayout({
   children,
   params,
-  messages,
 }: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>; // Declared as a Promise for Next.js 15
-  messages: any;
 }) {
-  // Unwrap the params Promise safely using React's use() hook
+  // 1. Unwrap the params Promise safely using React's use() hook
   const { locale } = use(params);
+  
+  // 2. Enable static pre-rendering for the localized layout node
+  unstable_setRequestLocale(locale);
+  
+  // 3. Provide messages to the client-side provider for hydration safety
+  // Note: getMessages() is used here as this is still a server component pass
+  const messages = use(getMessages());
 
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <body suppressHydrationWarning className="bg-background">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      {children}
+    </NextIntlClientProvider>
   );
 }

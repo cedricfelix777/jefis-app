@@ -1,6 +1,4 @@
-'use client';
-
-import React, { useState, useEffect, Suspense } from 'react';
+import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
 import '@livekit/components-styles';
@@ -16,48 +14,36 @@ import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 import { LazyMotion, domMax } from 'framer-motion';
+import { Suspense } from 'react';
 
 /**
- * @fileOverview Root Layout Architecture (Mobile Optimized).
- * Refactored to Client Component to prevent white-screen freezes in Capacitor.
- * Corrected LiveKit CSS import to standard package entry point.
+ * @fileOverview Root Layout Architecture (Next.js 15 Optimized).
+ * Provides the stable HTML shell and anchors the global provider tree.
+ * Wrapped in Suspense to satisfy static export requirements for dynamic hooks.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
 const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
 
+export const metadata: Metadata = {
+  title: 'JEFIS | Digital Lifestyle Ecosystem',
+  description: 'A high-performance all-in-one platform for the GLOBAL DIGITAL COMMUNITY.',
+  manifest: '/manifest.json',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  // 1. Instant Paint Protocol: Return minimal black shell if not yet mounted
-  if (!isMounted) {
-    return (
-      <html lang="en" suppressHydrationWarning className="scrollbar-hide">
-        <head>
-          <title>JEFIS | Digital Lifestyle Ecosystem</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
-        </head>
-        <body style={{ background: '#000' }} suppressHydrationWarning />
-      </html>
-    );
-  }
-
-  // 2. Full Hydration Node: Render provider tree only after mounting
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
-      <head>
-        <title>JEFIS | Digital Lifestyle Ecosystem</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
-      </head>
-      <body 
-        className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}
-        suppressHydrationWarning
-      >
+      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
