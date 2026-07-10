@@ -1,14 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { cn } from '@/lib/utils';
-import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Layout Shell.
- * Objectives:
- * 1. Provide the mandatory entry point for Next.js.
- * 2. Act as a pass-through for localized sub-layouts to prevent nested <html> tags.
- * 3. Minimal execution to resolve ChunkLoadErrors.
+ * 
+ * CRITICAL: This node acts as a minimal pass-through for Next.js.
+ * To resolve 'ChunkLoadError', we avoid nesting <html> and <body> tags here,
+ * as they are provided by the localized layout in [locale]/layout.tsx.
  */
 
 export const metadata: Metadata = {
@@ -26,6 +24,6 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // Pass-through node: localized layouts in [locale]/layout.tsx will provide html/body tags
+  // Pass-through node to prevent duplicate <html> tags across the hierarchy.
   return children;
 }
