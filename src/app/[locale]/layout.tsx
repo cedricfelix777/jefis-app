@@ -2,7 +2,7 @@ import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
-import '@livekit/components-styles';
+import '@livekit/components-styles/dist/index.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -18,7 +18,7 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * Corrected to unwrap params as a Promise using React 19 use() hook.
+ * Refactored to unwrap params as a Promise using React 19 use() hook.
  * Anchors the HTML shell to prevent duplicate tags and hydration crashes.
  */
 
@@ -39,7 +39,7 @@ export default function RootLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
+  params: Promise<{ locale: string }>; // Declared as a Promise for Next.js 15
 }) {
   // 1. Unwrap the params Promise safely using React's use() hook
   const { locale } = use(params);

@@ -31,10 +31,16 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
 
   // 4. Module Optimization: Force transpilation of lucide-react to resolve vendor-chunk errors
+  // This prevents 'Cannot find module ./vendor-chunks/lucide-react.js' during static build.
   transpilePackages: ['lucide-react'],
 
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
+
+  // NEXTJS 15 FIX: Force internal bundling of icon elements
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
   
   // High-Fidelity Security & CORS Headers
   async headers() {
