@@ -4,7 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
- * Forces direct bundling of icon modules to resolve 'vendor-chunks' errors.
+ * Forces direct bundling of icon and style modules to resolve 'vendor-chunks' errors.
  */
 
 const withNextIntl = createNextIntlPlugin();

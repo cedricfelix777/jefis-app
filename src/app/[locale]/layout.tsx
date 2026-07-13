@@ -20,6 +20,7 @@ import { LazyMotion, domMax } from 'framer-motion';
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
  * Implemented as the primary shell for the Jefis Ecosystem.
+ * Correctly unwraps params via React 19 use() hook.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -51,35 +52,34 @@ export default function LocaleLayout({
   const messages = use(getMessages());
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-        <FirebaseClientProvider>
-          <AuthLoadingBarrier>
-            <GlobalErrorBoundary>
-              <LazyMotion features={domMax} strict>
-                <ComplianceProvider>
-                  <HydratedStateGuard>
-                    <DeferredBackgroundServices />
-                    <div className={cn(
-                      'min-h-screen bg-background font-sans antialiased relative flex flex-col overflow-hidden',
-                      ptSans.variable,
-                      notoSerif.variable,
-                      courierPrime.variable
-                    )}>
-                      <TopBar />
-                      <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                        {children}
-                      </main>
-                      <BottomNav />
-                    </div>
-                    <Toaster />
-                  </HydratedStateGuard>
-                </ComplianceProvider>
-              </LazyMotion>
-            </GlobalErrorBoundary>
-          </AuthLoadingBarrier>
-        </FirebaseClientProvider>
-      </ThemeProvider>
-    </NextIntlClientProvider>
+    <html lang={locale} suppressHydrationWarning className="scrollbar-hide">
+      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)} suppressHydrationWarning>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+            <FirebaseClientProvider>
+              <AuthLoadingBarrier>
+                <GlobalErrorBoundary>
+                  <LazyMotion features={domMax} strict>
+                    <ComplianceProvider>
+                      <HydratedStateGuard>
+                        <DeferredBackgroundServices />
+                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                          <TopBar />
+                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                            {children}
+                          </main>
+                          <BottomNav />
+                        </div>
+                        <Toaster />
+                      </HydratedStateGuard>
+                    </ComplianceProvider>
+                  </LazyMotion>
+                </GlobalErrorBoundary>
+              </AuthLoadingBarrier>
+            </FirebaseClientProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
+      </body>
+    </html>
   );
 }
