@@ -4,7 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
- * Forces direct bundling of icon and style modules to resolve 'vendor-chunks' errors.
+ * Fixed: Removed "headers" which are incompatible with "output: export".
+ * Added: transpilePackages for lucide-react to prevent chunk loading errors on mobile.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -29,7 +30,8 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     'lucide-react', 
     '@livekit/components-react', 
-    '@livekit/components-styles'
+    '@livekit/components-styles',
+    'framer-motion'
   ],
 
   eslint: { ignoreDuringBuilds: true },
@@ -39,21 +41,6 @@ const nextConfig: NextConfig = {
     // Force internal bundling of icon elements to prevent orphan vendor chunks
     optimizePackageImports: ['lucide-react'],
   },
-  
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "Access-Control-Allow-Origin", value: "*" },
-        ],
-      },
-    ];
-  },
 };
 
-export default withNextConfig(withNextIntl(nextConfig));
-
-function withNextConfig(config: any) {
-    return config;
-}
+export default withNextIntl(nextConfig);

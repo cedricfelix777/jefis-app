@@ -1,19 +1,14 @@
-// src/app/layout.tsx
+import React from 'react';
+
 /**
- * @fileOverview Absolute Root Shell (Static Optimized).
- * Refactored into a minimal pass-through node to prevent "Hydration Lock"
- * when nested layouts also define html and body tags.
+ * @fileOverview Absolute Root Pass-through (Next.js 15 Static Optimized).
+ * Refactored to a minimal node to prevent "Hydration Lock" caused by nested HTML tags.
+ * The primary shell with <html> and <body> is handled in the localized [locale]/layout.tsx.
  */
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <body suppressHydrationWarning>
-        {children}
-      </body>
-    </html>
-  );
+  return children;
 }

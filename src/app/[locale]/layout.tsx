@@ -19,8 +19,8 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * Refactored to serve as the primary shell with HTML and Body tags.
- * Correctly unwraps params via React 19 use() hook.
+ * This is the primary shell for the Jefis Ecosystem.
+ * Uses React 19 use() to unwrap async params for build-time static params.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
