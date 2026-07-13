@@ -4,7 +4,7 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
  * @fileOverview Localized Provider Node (Next.js 15 Static Optimized).
- * Refactored to remove HTML and Body tags as they are managed by the absolute root layout.
+ * Refactored to remove HTML and Body tags as they are now managed by the absolute root layout.
  * This prevents duplicate shell tags which causes Hydration Mismatches and ChunkLoadErrors.
  */
 
@@ -35,8 +35,8 @@ export default function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       {/* 
-        Children are rendered here without nested <html> or <body> tags.
-        Providers like Theme and Firebase are located in the Absolute Root.
+        No <html> or <body> tags here! 
+        They are already provided by the outer root layout.
       */}
       {children}
     </NextIntlClientProvider>

@@ -15,7 +15,7 @@ import { EventCard } from "@/components/event-card";
 
 /**
  * @fileOverview High-Fidelity Localized View Node.
- * Optimized with Next.js Dynamic Imports and explicit SSR exclusion.
+ * Optimized with standard next/dynamic setup that explicitly turns off SSR.
  */
 
 // Force the bundler to compile this component safely without splitting it out into an orphan chunk
@@ -28,7 +28,7 @@ const LiveMapPulse = dynamic(
         style={{ height: '300px', background: '#111' }} 
         className="rounded-[2.5rem] animate-pulse flex items-center justify-center text-white/20 text-[10px] font-black uppercase tracking-widest"
       >
-        Loading Pulse Map...
+        Loading Map Node...
       </div>
     )
   }

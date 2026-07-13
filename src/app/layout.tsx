@@ -18,8 +18,8 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Standardized as the single, true definition for the global document shell.
- * Prevents "Hydration Lock" and ChunkLoadErrors by managing HTML/Body tags here.
+ * Refactored to act as the single, true definition for the global document shell.
+ * Prevents "Hydration Lock" by managing HTML and Body tags here.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

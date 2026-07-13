@@ -4,8 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
- * Fixed: Removed "headers" block as it conflicts with "output: export".
- * Fixed: Added transpilation for icon and style libraries to resolve 'vendor-chunks' errors.
+ * Removed "headers" block to prevent conflict with "output: export".
+ * Added transpilation for icon and style libraries to resolve 'vendor-chunks' errors.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -27,7 +27,6 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
 
   // 4. Module Optimization: Resolve 'vendor-chunks' and 'Module not found' errors
-  // This forces the compiler to bundle these packages directly rather than creating standalone chunks.
   transpilePackages: [
     'lucide-react', 
     '@livekit/components-react', 
