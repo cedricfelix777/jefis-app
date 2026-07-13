@@ -2,7 +2,7 @@ import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
-import '@livekit/components-styles/dist/index.css';
+import '@livekit/components-styles';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -41,13 +41,13 @@ export default function RootLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>; // Declared as a Promise for Next.js 15
 }) {
-  // 3. Unwrap the params Promise safely using React's use() hook
+  // Unwrap the params Promise safely using React's use() hook
   const { locale } = use(params);
   
   // Enable static pre-rendering for the localized layout node
   unstable_setRequestLocale(locale);
   
-  // 4. Provide messages to the client-side provider for hydration safety
+  // Provide messages to the client-side provider for hydration safety
   const messages = use(getMessages());
 
   return (
