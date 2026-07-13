@@ -13,7 +13,13 @@ To generate and locate your fresh Android installer:
    ```
 
 2. **Download APK**:
-   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** of your project explorer. Right-click and select "Download" to install it on your device.
+   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** (the same folder as this README) in your project explorer.
+   
+   **Steps to download:**
+   1. Look at the file list on the left.
+   2. Locate the file named `jefis-ecosystem-debug.apk`.
+   3. Right-click the file.
+   4. Select **"Download"** to save it to your local machine.
 
 ## 🚀 Deployment Instructions (Web)
 
