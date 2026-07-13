@@ -19,7 +19,7 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * Implemented as the primary shell for the Jefis Ecosystem.
+ * Implemented as the primary functional shell for the Jefis Ecosystem.
  * Correctly unwraps params via React 19 use() hook.
  */
 
