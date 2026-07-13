@@ -4,8 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
- * Fixed: Removed "headers" which are incompatible with "output: export".
- * Added: transpilePackages for lucide-react to prevent chunk loading errors on mobile.
+ * Removed: "headers" block as it conflicts with "output: export".
  */
 
 const withNextIntl = createNextIntlPlugin();

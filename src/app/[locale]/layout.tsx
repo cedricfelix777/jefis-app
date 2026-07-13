@@ -1,31 +1,12 @@
 import React, { use } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
-import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
-import '@livekit/components-styles';
-import '@/app/globals.css';
-import { cn } from '@/lib/utils';
-import { Toaster } from '@/components/ui/toaster';
-import { ThemeProvider } from '@/components/theme-provider';
-import { TopBar } from '@/components/layout/TopBar';
-import { FirebaseClientProvider } from '@/firebase';
-import { BottomNav } from '@/components/layout/BottomNav';
-import { ComplianceProvider } from '@/components/compliance-provider';
-import { GlobalErrorBoundary } from '@/components/error-boundary';
-import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
-import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
-import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
-import { LazyMotion, domMax } from 'framer-motion';
 
 /**
- * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * This is the primary shell for the Jefis Ecosystem.
+ * @fileOverview Localized Provider Node (Next.js 15 Static Optimized).
+ * Removed shell tags as they are managed by the absolute root layout.
  * Uses React 19 use() to unwrap async params for build-time static params.
  */
-
-const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
-const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
-const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
 
 export async function generateStaticParams() {
   return [
@@ -52,34 +33,8 @@ export default function LocaleLayout({
   const messages = use(getMessages());
 
   return (
-    <html lang={locale} suppressHydrationWarning className="scrollbar-hide">
-      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)} suppressHydrationWarning>
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-            <FirebaseClientProvider>
-              <AuthLoadingBarrier>
-                <GlobalErrorBoundary>
-                  <LazyMotion features={domMax} strict>
-                    <ComplianceProvider>
-                      <HydratedStateGuard>
-                        <DeferredBackgroundServices />
-                        <div className="relative flex min-h-screen flex-col overflow-hidden">
-                          <TopBar />
-                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                            {children}
-                          </main>
-                          <BottomNav />
-                        </div>
-                        <Toaster />
-                      </HydratedStateGuard>
-                    </ComplianceProvider>
-                  </LazyMotion>
-                </GlobalErrorBoundary>
-              </AuthLoadingBarrier>
-            </FirebaseClientProvider>
-          </ThemeProvider>
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      {children}
+    </NextIntlClientProvider>
   );
 }

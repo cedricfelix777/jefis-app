@@ -1,14 +1,79 @@
-import React from 'react';
+import type { Metadata, Viewport } from 'next';
+import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
+import './globals.css';
+import '@livekit/components-styles';
+import { cn } from '@/lib/utils';
+import { Toaster } from '@/components/ui/toaster';
+import { ThemeProvider } from '@/components/theme-provider';
+import { TopBar } from '@/components/layout/TopBar';
+import { FirebaseClientProvider } from '@/firebase';
+import { BottomNav } from '@/components/layout/BottomNav';
+import { ComplianceProvider } from '@/components/compliance-provider';
+import { GlobalErrorBoundary } from '@/components/error-boundary';
+import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
+import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
+import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
+import { LazyMotion, domMax } from 'framer-motion';
+import { Suspense } from 'react';
 
 /**
- * @fileOverview Absolute Root Pass-through (Next.js 15 Static Optimized).
- * Refactored to a minimal node to prevent "Hydration Lock" caused by nested HTML tags.
- * The primary shell with <html> and <body> is handled in the localized [locale]/layout.tsx.
+ * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
+ * Hardened to manage the primary <html> and <body> tags for the ecosystem.
+ * Prevents "Hydration Lock" by acting as the sole document provider.
  */
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return children;
+
+const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
+const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
+const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
+
+export const metadata: Metadata = {
+  title: 'JEFIS | Digital Lifestyle Ecosystem',
+  description: 'A high-performance all-in-one platform for the GLOBAL DIGITAL COMMUNITY.',
+  manifest: '/manifest.json',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" suppressHydrationWarning className="scrollbar-hide">
+      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)} suppressHydrationWarning>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <FirebaseClientProvider>
+            <AuthLoadingBarrier>
+              <GlobalErrorBoundary>
+                <LazyMotion features={domMax} strict>
+                  <ComplianceProvider>
+                    <HydratedStateGuard>
+                        <DeferredBackgroundServices />
+                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                            <TopBar />
+                          </Suspense>
+                          
+                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                            {children}
+                          </main>
+                          
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                            <BottomNav />
+                          </Suspense>
+                        </div>
+                    </HydratedStateGuard>
+                    <Toaster />
+                  </ComplianceProvider>
+                </LazyMotion>
+              </GlobalErrorBoundary>
+            </AuthLoadingBarrier>
+          </FirebaseClientProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
 }
