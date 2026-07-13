@@ -4,8 +4,8 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
  * @fileOverview Localized Provider Node (Next.js 15 Static Optimized).
- * Removed shell tags as they are managed by the absolute root layout.
- * Uses React 19 use() to unwrap async params for build-time static params.
+ * Refactored to remove HTML and Body tags as they are managed by the absolute root layout.
+ * This prevents duplicate shell tags which causes Hydration Mismatches and ChunkLoadErrors.
  */
 
 export async function generateStaticParams() {
@@ -34,6 +34,10 @@ export default function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
+      {/* 
+        Children are rendered here without nested <html> or <body> tags.
+        Providers like Theme and Firebase are located in the Absolute Root.
+      */}
       {children}
     </NextIntlClientProvider>
   );

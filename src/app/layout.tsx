@@ -18,8 +18,8 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Hardened to manage the primary <html> and <body> tags for the ecosystem.
- * Prevents "Hydration Lock" by acting as the sole document provider.
+ * Standardized as the single, true definition for the global document shell.
+ * Prevents "Hydration Lock" and ChunkLoadErrors by managing HTML/Body tags here.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -40,10 +40,19 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
-      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)} suppressHydrationWarning>
+      <body 
+        className={cn(
+          'min-h-screen font-sans antialiased', 
+          ptSans.variable, 
+          notoSerif.variable, 
+          courierPrime.variable
+        )} 
+        suppressHydrationWarning 
+        style={{ backgroundColor: '#000', margin: 0 }}
+      >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
@@ -57,7 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                             <TopBar />
                           </Suspense>
                           
-                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto bg-background">
                             {children}
                           </main>
                           

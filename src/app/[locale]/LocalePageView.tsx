@@ -13,12 +13,24 @@ import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 
+/**
+ * @fileOverview High-Fidelity Localized View Node.
+ * Optimized with Next.js Dynamic Imports and explicit SSR exclusion.
+ */
+
 // Force the bundler to compile this component safely without splitting it out into an orphan chunk
 const LiveMapPulse = dynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 
     ssr: false, 
-    loading: () => <div style={{ height: '300px', background: '#111' }} className="rounded-[2.5rem] animate-pulse flex items-center justify-center text-white/20 text-[10px] font-black uppercase tracking-widest">Loading Pulse Map...</div>
+    loading: () => (
+      <div 
+        style={{ height: '300px', background: '#111' }} 
+        className="rounded-[2.5rem] animate-pulse flex items-center justify-center text-white/20 text-[10px] font-black uppercase tracking-widest"
+      >
+        Loading Pulse Map...
+      </div>
+    )
   }
 );
 
