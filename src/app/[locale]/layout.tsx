@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import '@livekit/components-styles';
+import '@/app/globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -18,8 +19,7 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview Localized UI Root Node (Next.js 15 Static Optimized).
- * Implemented as a high-fidelity shell using React 19 use() hook.
- * Anchors the document shell and provides the complete Ecosystem Provider stack.
+ * Implemented as the primary shell for the Jefis Ecosystem.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -34,14 +34,14 @@ export async function generateStaticParams() {
   ];
 }
 
-export default function RootLayout({
+export default function LocaleLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>; // Declared as a Promise for Next.js 15
+  params: Promise<{ locale: string }>;
 }) {
-  // Unwrap the params Promise safely using React's use() hook
+  // Next.js 15: Unwrap the params Promise safely using React's use() hook
   const { locale } = use(params);
   
   // Enable static pre-rendering for the localized layout node
@@ -51,39 +51,35 @@ export default function RootLayout({
   const messages = use(getMessages());
 
   return (
-    <html lang={locale} suppressHydrationWarning className="scrollbar-hide">
-      <body suppressHydrationWarning className={cn(
-        'min-h-screen bg-background font-sans antialiased',
-        ptSans.variable,
-        notoSerif.variable,
-        courierPrime.variable
-      )}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-            <FirebaseClientProvider>
-              <AuthLoadingBarrier>
-                <GlobalErrorBoundary>
-                  <LazyMotion features={domMax} strict>
-                    <ComplianceProvider>
-                      <HydratedStateGuard>
-                        <DeferredBackgroundServices />
-                        <div className="relative flex min-h-screen flex-col overflow-hidden">
-                          <TopBar />
-                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                            {children}
-                          </main>
-                          <BottomNav />
-                        </div>
-                      </HydratedStateGuard>
-                      <Toaster />
-                    </ComplianceProvider>
-                  </LazyMotion>
-                </GlobalErrorBoundary>
-              </AuthLoadingBarrier>
-            </FirebaseClientProvider>
-          </ThemeProvider>
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <FirebaseClientProvider>
+          <AuthLoadingBarrier>
+            <GlobalErrorBoundary>
+              <LazyMotion features={domMax} strict>
+                <ComplianceProvider>
+                  <HydratedStateGuard>
+                    <DeferredBackgroundServices />
+                    <div className={cn(
+                      'min-h-screen bg-background font-sans antialiased relative flex flex-col overflow-hidden',
+                      ptSans.variable,
+                      notoSerif.variable,
+                      courierPrime.variable
+                    )}>
+                      <TopBar />
+                      <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
+                        {children}
+                      </main>
+                      <BottomNav />
+                    </div>
+                    <Toaster />
+                  </HydratedStateGuard>
+                </ComplianceProvider>
+              </LazyMotion>
+            </GlobalErrorBoundary>
+          </AuthLoadingBarrier>
+        </FirebaseClientProvider>
+      </ThemeProvider>
+    </NextIntlClientProvider>
   );
 }

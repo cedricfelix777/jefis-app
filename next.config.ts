@@ -3,8 +3,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
- * Expert-grade setup for Static Export and Capacitor Deployment.
- * Forces direct bundling of vendor packages to prevent missing chunks in APK.
+ * Optimized for Static Export and Capacitor Deployment.
+ * Forces direct bundling of icon modules to resolve 'vendor-chunks' errors.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -26,7 +26,6 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
 
   // 4. Expert Module Optimization: Resolve 'vendor-chunks' and 'Module not found' errors
-  // Forces the compiler to transpile and bundle these packages directly into the main app scripts.
   transpilePackages: [
     'lucide-react', 
     '@livekit/components-react', 

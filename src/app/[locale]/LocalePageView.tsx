@@ -18,7 +18,7 @@ const LiveMapPulse = dynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 
     ssr: false, 
-    loading: () => <div style={{ height: '300px', background: '#111' }} className="rounded-[2.5rem] animate-pulse" />
+    loading: () => <div style={{ height: '300px', background: '#111' }} className="rounded-[2.5rem] animate-pulse flex items-center justify-center text-white/20 text-[10px] font-black uppercase tracking-widest">Loading Pulse Map...</div>
   }
 );
 
