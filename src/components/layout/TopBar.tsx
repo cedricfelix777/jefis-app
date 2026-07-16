@@ -38,11 +38,12 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
  * Optimized with Intent-based prefetching and integrated Ecosystem Menu.
- * Correctly identifies dynamic gaming and lifestyle routes for back-button mounting.
+ * Now features a hide-on-scroll node via the useScrollDirection hook.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -70,6 +71,7 @@ const ROUTE_TITLES: Record<string, string> = {
 export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
+  const isHidden = useScrollDirection(10, 50);
 
   if (pathname.startsWith('/onboarding')) {
     return null;
@@ -113,8 +115,9 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 z-[120] w-full border-b transition-all duration-500",
-        isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm"
+        "fixed top-0 z-[120] w-full border-b transition-transform duration-500",
+        isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm",
+        isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
       <div className="container flex h-16 items-center px-4">
         {isBackArrowMode ? (

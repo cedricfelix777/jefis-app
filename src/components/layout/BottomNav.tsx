@@ -14,11 +14,12 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useInteractionStore } from '@/lib/store';
+import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
  * Hardened to hide when in Gaming Zone, Lifestyle Suite, or Main Menu.
- * Prevents UI overlap and ensures popups are fully visible on mobile.
+ * Now features a hide-on-scroll node for a better mobile experience.
  */
 
 const navItems = [
@@ -34,6 +35,7 @@ export function BottomNav() {
   const firebase = useFirebase();
   const user = firebase?.user;
   const firestore = firebase?.firestore;
+  const isScrollHidden = useScrollDirection(10, 50);
 
   // Global Visibility States from Unified Store
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
@@ -68,7 +70,13 @@ export function BottomNav() {
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
   return (
-    <footer id="bottom-nav-bar" className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe animate-in slide-in-from-bottom duration-300">
+    <footer 
+      id="bottom-nav-bar" 
+      className={cn(
+        "fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe transition-transform duration-300",
+        isScrollHidden ? "translate-y-full" : "translate-y-0"
+      )}
+    >
       <div className="container flex h-16 items-center justify-around px-1">
         <TooltipProvider>
             {navItems.map((item) => {
