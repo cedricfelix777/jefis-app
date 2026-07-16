@@ -55,6 +55,7 @@ interface MediaPickerProps {
 /**
  * @fileOverview Unified Media Entry Point.
  * Orchestrates Capture, Selection, Editing, and Compression nodes.
+ * Hardened with unconditional accessibility titles to prevent Radix runtime errors.
  */
 export function MediaPicker({ 
   isOpen, 
@@ -116,6 +117,14 @@ export function MediaPicker({
   return (
     <Sheet open={isOpen} onOpenChange={(open) => { if(!open) { setActiveLayer('picker'); onClose(); } }}>
       <SheetContent side="bottom" className="rounded-t-[3rem] border-none p-0 overflow-hidden bg-background max-h-[90vh] z-[3000]">
+        {/* Unconditional Accessibility Node: Prevents "DialogTitle required" crash */}
+        <div className="sr-only">
+          <SheetHeader>
+            <SheetTitle>{title}</SheetTitle>
+            <SheetDescription>Jefis Creative Studio media capture and selection portal.</SheetDescription>
+          </SheetHeader>
+        </div>
+
         {isProcessing && (
           <div className="absolute inset-0 z-[60] bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -129,13 +138,13 @@ export function MediaPicker({
         <div className="flex flex-col h-full min-h-[400px]">
           {activeView === 'picker' && (
             <div className="p-8 space-y-10 animate-in slide-in-from-bottom-4 duration-500">
-              <SheetHeader className="text-center space-y-2">
+              <div className="text-center space-y-2">
                 <div className="mx-auto h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-2 shadow-inner">
                     <Zap className="h-6 w-6" />
                 </div>
-                <SheetTitle className="text-3xl font-black italic uppercase tracking-tighter">{title}</SheetTitle>
-                <SheetDescription className="sr-only">Choose transmission source from camera, gallery, or scanner.</SheetDescription>
-              </SheetHeader>
+                <h3 className="text-3xl font-black italic uppercase tracking-tighter">{title}</h3>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Select Transmission Source</p>
+              </div>
 
               <div className="grid grid-cols-2 gap-4">
                 {hasCamera && (

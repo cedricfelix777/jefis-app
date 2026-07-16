@@ -130,11 +130,11 @@ export default function TalkRoomsHub() {
                     </DialogTrigger>
                     <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
                         <form onSubmit={handleCreateRoom}>
-                            <div className="bg-orange-600 p-8 text-white text-center space-y-2">
+                            <DialogHeader className="bg-orange-600 p-8 text-white text-center space-y-2">
                                 <Radio className="mx-auto h-12 w-12 mb-2 animate-pulse" />
                                 <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Initialize Talk</DialogTitle>
-                                <DialogDescription className="text-white/80 font-medium">Broadcast your voice to the ecosystem.</DialogDescription>
-                            </div>
+                                <DialogDescription className="text-white/80 font-medium italic">Broadcast your voice to the ecosystem.</DialogDescription>
+                            </DialogHeader>
                             <div className="p-8 space-y-6">
                                 <div className="space-y-2">
                                     <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Room Heading</Label>
