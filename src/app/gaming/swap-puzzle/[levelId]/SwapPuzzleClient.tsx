@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Swap Puzzle Client Wrapper.
@@ -10,11 +11,12 @@ import { Suspense } from 'react';
 
 const SwapPuzzleGame = dynamic(() => import('./SwapPuzzleGame'), {
     ssr: false,
+    loading: () => <GameLoading title="Tuning Pattern Grid" />
 });
 
 export function SwapPuzzleClient({ params }: { params: { levelId: string } }) {
     return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+        <Suspense fallback={<GameLoading title="Tuning Pattern Grid" />}>
             <SwapPuzzleGame params={params} />
         </Suspense>
     );

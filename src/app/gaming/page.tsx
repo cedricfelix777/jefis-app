@@ -30,7 +30,6 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { useInteractionStore } from '@/lib/store';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,

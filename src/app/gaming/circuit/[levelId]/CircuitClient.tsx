@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Circuit Client Wrapper.
@@ -10,11 +11,12 @@ import { Suspense } from 'react';
 
 const CircuitGame = dynamic(() => import('./CircuitGame'), {
     ssr: false,
+    loading: () => <GameLoading title="Restoring Neural Terminals" />
 });
 
 export function CircuitClient({ params }: { params: { levelId: string } }) {
     return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+        <Suspense fallback={<GameLoading title="Restoring Neural Terminals" />}>
             <CircuitGame params={params} />
         </Suspense>
     );

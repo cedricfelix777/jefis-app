@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Checkers Client Wrapper.
@@ -10,11 +11,12 @@ import { Suspense } from 'react';
 
 const CheckersGame = dynamic(() => import('./CheckersGame'), {
     ssr: false,
+    loading: () => <GameLoading title="Synchronizing Arena" />
 });
 
 export function CheckersClient({ params }: { params: { roomCode: string } }) {
     return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+        <Suspense fallback={<GameLoading title="Synchronizing Arena" />}>
             <CheckersGame params={params} />
         </Suspense>
     );

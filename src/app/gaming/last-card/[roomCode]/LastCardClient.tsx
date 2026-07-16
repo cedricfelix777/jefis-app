@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Last Card Client Wrapper.
@@ -10,11 +11,12 @@ import { Suspense } from 'react';
 
 const LastCardGame = dynamic(() => import('./LastCardGame'), {
     ssr: false,
+    loading: () => <GameLoading title="Syncing Multi-Seat Table" />
 });
 
 export function LastCardClient({ params }: { params: { roomCode: string } }) {
     return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+        <Suspense fallback={<GameLoading title="Syncing Multi-Seat Table" />}>
             <LastCardGame params={params} />
         </Suspense>
     );

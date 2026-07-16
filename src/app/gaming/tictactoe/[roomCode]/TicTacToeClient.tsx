@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview TicTacToe Client Wrapper.
@@ -10,11 +11,12 @@ import { Suspense } from 'react';
 
 const TicTacToeGame = dynamic(() => import('./TicTacToeGame'), {
     ssr: false,
+    loading: () => <GameLoading title="Establishing Neural Duel" />
 });
 
 export function TicTacToeClient({ params }: { params: { roomCode: string } }) {
     return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+        <Suspense fallback={<GameLoading title="Establishing Neural Duel" />}>
             <TicTacToeGame params={params} />
         </Suspense>
     );
