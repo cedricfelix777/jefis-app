@@ -44,6 +44,7 @@ import { useAuth } from "@/firebase";
 import { useTheme } from "next-themes";
 import { useOnDeviceTranslation } from "@/hooks/use-on-device-translation";
 import { useToast } from "@/hooks/use-toast";
+import { useInteractionStore } from "@/lib/store";
 
 interface MainNavProps {
     gameMode?: boolean;
@@ -52,7 +53,7 @@ interface MainNavProps {
 /**
  * @fileOverview Universal Ecosystem Menu.
  * Integrated Appearance (Theme) and Free On-Device Translation.
- * Hardened to ensure zero feature charges and non-destructive execution.
+ * Synchronized with BottomNav visibility via InteractionStore.
  */
 export function MainNav({ gameMode }: MainNavProps) {
   const router = useRouter();
@@ -60,6 +61,8 @@ export function MainNav({ gameMode }: MainNavProps) {
   const { setTheme } = useTheme();
   const { toast } = useToast();
   const { isSupported, isModelLoading, translateText } = useOnDeviceTranslation();
+  
+  const setIsMenuOpen = useInteractionStore(state => state.setIsMenuOpen);
 
   const handleLogout = () => {
       auth.signOut();
@@ -78,8 +81,6 @@ export function MainNav({ gameMode }: MainNavProps) {
       });
 
       try {
-          // Verify model logic: We translate a signature string to trigger the download/sync
-          // This uses the browser's local resources and is 100% free.
           await translateText("Welcome to Jefis Ecosystem", "en", code);
           toast({ title: `${langName} Synced! ✨`, description: "Offline translation is now active for your session." });
       } catch (err: any) {
@@ -88,14 +89,14 @@ export function MainNav({ gameMode }: MainNavProps) {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={setIsMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full h-10 w-10">
           <EllipsisVertical className="h-6 w-6" />
           <span className="sr-only">Open main menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl">
+      <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl z-[300]">
         {gameMode ? (
             <>
                 <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Game Protocol</DropdownMenuLabel>
@@ -126,7 +127,6 @@ export function MainNav({ gameMode }: MainNavProps) {
                 
                 <DropdownMenuSeparator className="my-2" />
 
-                {/* Free On-Device AI Translation Node */}
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
                         <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600">
@@ -159,7 +159,7 @@ export function MainNav({ gameMode }: MainNavProps) {
                                     <span className="text-[8px] font-black uppercase tracking-widest leading-none">Status: {isSupported ? 'Ready' : 'Incompatible'}</span>
                                 </div>
                                 <p className="text-[7px] text-muted-foreground mt-1 font-medium italic">
-                                    "100% Free, Secure Offline Translation. No data charges or API limits."
+                                    "100% Free, Secure Offline Translation. No data charges."
                                 </p>
                             </div>
                         </DropdownMenuSubContent>

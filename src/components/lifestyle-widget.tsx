@@ -18,9 +18,11 @@ import {
   Zap,
   ChevronRight,
   Info,
-  TrendingUp
+  TrendingUp,
+  LayoutGrid,
+  Gamepad2
 } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
 import {
   Accordion,
@@ -28,14 +30,17 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { useInteractionStore } from '@/lib/store';
 
 /**
- * @fileOverview Refined Lifestyle Widget.
- * Decommissioned Business Node to optimize app performance.
+ * @fileOverview High-Fidelity Lifestyle Widget.
+ * Identity restored with Microsoft-style LayoutGrid icon.
+ * Features: All lifestyle tools + direct link to Gaming Zone.
  */
 
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
+  const setIsLifestyleOpen = useInteractionStore(state => state.setIsLifestyleOpen);
 
   useEffect(() => {
     setIsMounted(true);
@@ -44,19 +49,20 @@ export function LifestyleWidget() {
   if (!isMounted) return null;
 
   return (
-    <Popover>
+    <Popover onOpenChange={setIsLifestyleOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="default"
+          variant="ghost"
+          size="icon"
           className={cn(
-            "h-14 w-14 rounded-full shadow-2xl bg-primary text-primary-foreground border-4 border-background animate-in zoom-in"
+            "h-10 w-10 rounded-full transition-all hover:bg-primary/5 text-primary active:scale-90"
           )}
         >
-          <Sparkles className="h-7 w-7" />
-          <span className="sr-only">Open Lifestyle Suite</span>
+          <LayoutGrid className="h-5 w-5" />
+          <span className="sr-only">Open Lifestyle Hub</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card" align="end" sideOffset={12}>
+      <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>
         <div className="bg-primary p-6 text-white text-center space-y-1">
           <div className="flex justify-between items-center mb-2">
             <Zap className="h-4 w-4 opacity-50" />
@@ -64,95 +70,106 @@ export function LifestyleWidget() {
               <Cloud className="h-2 w-2" /> Sync Active
             </div>
           </div>
-          <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Suite</h4>
-          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Private Productivity Hub</p>
+          <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Ecosystem Suite</h4>
+          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Productivity & Tactical Arena</p>
         </div>
 
-        <div className="p-4 space-y-2">
-          <div className="grid gap-2">
-            <ToolLink 
-              href="/lifestyle/scheduler" 
-              icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
-              label="Scheduler" 
-              desc="Timeline & Reminders"
-              color="bg-blue-50"
-            />
+        <ScrollArea className="max-h-[60vh]">
+            <div className="p-4 space-y-2">
+                <div className="grid gap-2">
+                    <ToolLink 
+                        href="/gaming" 
+                        icon={<Gamepad2 className="h-5 w-5 text-orange-600" />} 
+                        label="Gaming Zone" 
+                        desc="Tactical Arena & Duels"
+                        color="bg-orange-50"
+                        badge="HOT"
+                    />
 
-            <ToolLink 
-              href="/lifestyle/shopping-list" 
-              icon={<Wallet className="h-5 w-5 text-pink-600" />} 
-              label="Shopping List" 
-              desc="Strategic Spend Tracking"
-              color="bg-pink-50"
-            />
+                    <ToolLink 
+                        href="/lifestyle/scheduler" 
+                        icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
+                        label="Scheduler" 
+                        desc="Timeline & Reminders"
+                        color="bg-blue-50"
+                    />
 
-            <ToolLink 
-              href="/lifestyle/budgeting" 
-              icon={<Wallet className="h-5 w-5 text-green-600" />} 
-              label="Budgeting" 
-              desc="Expense & Cash Tracker"
-              color="bg-green-50"
-            />
+                    <ToolLink 
+                        href="/lifestyle/shopping-list" 
+                        icon={<Wallet className="h-5 w-5 text-pink-600" />} 
+                        label="Shopping List" 
+                        desc="Strategic Spend Tracking"
+                        color="bg-pink-50"
+                    />
 
-            <ToolLink 
-              href="/lifestyle/investment-appraisal" 
-              icon={<TrendingUp className="h-5 w-5 text-emerald-600" />} 
-              label="Appraisal Tool" 
-              desc="NPV, IRR & Assets"
-              color="bg-emerald-50"
-            />
+                    <ToolLink 
+                        href="/lifestyle/budgeting" 
+                        icon={<Wallet className="h-5 w-5 text-green-600" />} 
+                        label="Budgeting" 
+                        desc="Expense & Cash Tracker"
+                        color="bg-green-50"
+                    />
 
-            <ToolLink 
-              href="/lifestyle/notes" 
-              icon={<FileText className="h-5 w-5 text-purple-600" />} 
-              label="Smart Notes" 
-              desc="Ideas & Archives"
-              color="bg-purple-50"
-            />
-            
-            <ToolLink 
-              href="/lifestyle/plans" 
-              icon={<LayoutList className="h-5 w-5 text-primary" />} 
-              label="Strategic Plans" 
-              desc="Goals & Phases"
-              color="bg-primary/5"
-            />
-          </div>
+                    <ToolLink 
+                        href="/lifestyle/investment-appraisal" 
+                        icon={<TrendingUp className="h-5 w-5 text-emerald-600" />} 
+                        label="Appraisal Tool" 
+                        desc="NPV, IRR & Assets"
+                        color="bg-emerald-50"
+                    />
 
-          <div className="pt-2 mt-4 border-t border-dashed">
-            <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="help" className="border-none">
-                    <AccordionTrigger className="hover:no-underline py-2 group">
-                        <div className="flex items-center gap-2">
-                            <Info className="h-4 w-4 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100">Suite Protocol</span>
-                        </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="space-y-4 pt-2">
-                        <HelpSnippet icon={<TrendingUp />} title="Math Logic" text="NPV/IRR engine for verified decisions." />
-                        <HelpSnippet icon={<FileText />} title="Archives" text="Encrypted storage for your personal vision." />
-                    </AccordionContent>
-                </AccordionItem>
-            </Accordion>
-          </div>
-
-          <div className="pt-2">
-            <Link href="/how-to-use" className="block group">
-              <Button
-                variant="ghost"
-                className="w-full justify-between h-12 rounded-2xl bg-muted/30 hover:bg-muted"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-xl bg-background flex items-center justify-center border shadow-sm">
-                    <BookOpen className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <span className="text-[11px] font-black uppercase tracking-tighter italic">Suite Master Guide</span>
+                    <ToolLink 
+                        href="/lifestyle/notes" 
+                        icon={<FileText className="h-5 w-5 text-purple-600" />} 
+                        label="Smart Notes" 
+                        desc="Ideas & Archives"
+                        color="bg-purple-50"
+                    />
+                    
+                    <ToolLink 
+                        href="/lifestyle/plans" 
+                        icon={<LayoutList className="h-5 w-5 text-primary" />} 
+                        label="Strategic Plans" 
+                        desc="Goals & Phases"
+                        color="bg-primary/5"
+                    />
                 </div>
-                <ChevronRight className="h-3 w-3 opacity-30 group-hover:opacity-100 transition-opacity" />
-              </Button>
-            </Link>
-          </div>
-        </div>
+
+                <div className="pt-2 mt-4 border-t border-dashed">
+                    <Accordion type="single" collapsible className="w-full">
+                        <AccordionItem value="help" className="border-none">
+                            <AccordionTrigger className="hover:no-underline py-2 group">
+                                <div className="flex items-center gap-2">
+                                    <Info className="h-4 w-4 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100">Hub Protocol</span>
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="space-y-4 pt-2">
+                                <HelpSnippet icon={<TrendingUp />} title="Math Logic" text="NPV/IRR engine for verified decisions." />
+                                <HelpSnippet icon={<Gamepad2 />} title="Gaming" text="Win matches to earn global XP." />
+                            </AccordionContent>
+                        </AccordionItem>
+                    </Accordion>
+                </div>
+
+                <div className="pt-2">
+                    <Link href="/how-to-use" className="block group">
+                    <Button
+                        variant="ghost"
+                        className="w-full justify-between h-12 rounded-2xl bg-muted/30 hover:bg-muted"
+                    >
+                        <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-xl bg-background flex items-center justify-center border shadow-sm">
+                            <BookOpen className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <span className="text-[11px] font-black uppercase tracking-tighter italic">Suite Master Guide</span>
+                        </div>
+                        <ChevronRight className="h-3 w-3 opacity-30 group-hover:opacity-100 transition-opacity" />
+                    </Button>
+                    </Link>
+                </div>
+            </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );
@@ -191,3 +208,4 @@ function HelpSnippet({ icon, title, text }: any) {
         </div>
     );
 }
+import { ScrollArea } from './ui/scroll-area';

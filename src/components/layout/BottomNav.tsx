@@ -13,10 +13,12 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useInteractionStore } from '@/lib/store';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
  * Optimized with Intent-Based Prefetching (onTouchStart) for mobile zero-latency.
+ * Updated: Hides when Gaming Hub or Navigation Menus are open.
  */
 
 const navItems = [
@@ -33,6 +35,10 @@ export function BottomNav() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
+  // Global Visibility Nodes
+  const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
+  const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
+
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -44,8 +50,8 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  const hidePaths = ['/onboarding', '/login', '/signup', '/talkrooms/'];
-  const shouldHide = hidePaths.some(p => pathname.includes(p));
+  const hidePaths = ['/onboarding', '/login', '/signup', '/talkrooms/', '/gaming'];
+  const shouldHide = hidePaths.some(p => pathname.includes(p)) || isMenuOpen || isLifestyleOpen;
 
   if (shouldHide) return null;
 
@@ -55,7 +61,7 @@ export function BottomNav() {
         <TooltipProvider>
             {navItems.map((item) => {
             const isActive = item.href === '/' 
-                ? (pathname === '/' || pathname === '/en' || pathname === '/sw')
+                ? (pathname === '/' || pathname === '/en' || pathname === '/sw' || pathname === '/fr')
                 : pathname.includes(item.href);
             
             return (
@@ -64,7 +70,6 @@ export function BottomNav() {
                     href={item.href} 
                     prefetch={false}
                     onMouseEnter={() => router.prefetch(item.href)}
-                    // MOBILE PREFETCH: Prepare chunks as soon as finger touches the node
                     onTouchStart={() => router.prefetch(item.href)}
                     className="relative flex-1 flex flex-col items-center justify-center group h-full"
                 >

@@ -5,7 +5,7 @@ import { persist, devtools } from 'zustand/middleware';
 
 /**
  * @fileOverview Modularized Micro-Stores for Jefis Ecosystem.
- * Organized by context to prevent over-broadcasting and eliminate 'Hydration Lock'.
+ * Optimized by context to prevent over-broadcasting and eliminate 'Hydration Lock'.
  * Enhanced with devtools for high-fidelity state tracking.
  */
 
@@ -13,8 +13,12 @@ import { persist, devtools } from 'zustand/middleware';
 export type InteractionState = {
     scrollY: number;
     isReelPlaying: boolean;
+    isMenuOpen: boolean;
+    isLifestyleOpen: boolean;
     setScrollY: (y: number) => void;
     setIsReelPlaying: (playing: boolean) => void;
+    setIsMenuOpen: (open: boolean) => void;
+    setIsLifestyleOpen: (open: boolean) => void;
 };
 
 export const useInteractionStore = create<InteractionState>()(
@@ -22,8 +26,12 @@ export const useInteractionStore = create<InteractionState>()(
     (set) => ({
         scrollY: 0,
         isReelPlaying: false,
+        isMenuOpen: false,
+        isLifestyleOpen: false,
         setScrollY: (scrollY) => set({ scrollY }, false, 'interaction/setScrollY'),
         setIsReelPlaying: (isReelPlaying) => set({ isReelPlaying }, false, 'interaction/setIsReelPlaying'),
+        setIsMenuOpen: (isMenuOpen) => set({ isMenuOpen }, false, 'interaction/setIsMenuOpen'),
+        setIsLifestyleOpen: (isLifestyleOpen) => set({ isLifestyleOpen }, false, 'interaction/setIsLifestyleOpen'),
     }),
     { name: 'jefis-interaction' }
   )
@@ -110,10 +118,13 @@ type LifeSyncState = {
 
 export const useLifeSyncStore = create<LifeSyncState>()(
   devtools(
-    (set) => ({
-      noteFromTask: null,
-      setNoteFromTask: (noteFromTask) => set({ noteFromTask }, false, 'lifesync/setNoteFromTask'),
-    }),
+    persist(
+        (set) => ({
+            noteFromTask: null,
+            setNoteFromTask: (noteFromTask) => set({ noteFromTask }, false, 'lifesync/setNoteFromTask'),
+        }),
+        { name: 'jefis-lifesync-vault' }
+    ),
     { name: 'jefis-lifesync' }
   )
 );
@@ -126,10 +137,13 @@ type CallingState = {
 
 export const useCallingStore = create<CallingState>()(
   devtools(
-    (set) => ({
-        activeCallId: null,
-        setActiveCallId: (activeCallId) => set({ activeCallId }, false, 'calling/setActiveCallId'),
-    }),
+    persist(
+        (set) => ({
+            activeCallId: null,
+            setActiveCallId: (activeCallId) => set({ activeCallId }, false, 'calling/setActiveCallId'),
+        }),
+        { name: 'jefis-calling-vault' }
+    ),
     { name: 'jefis-calling' }
   )
 );

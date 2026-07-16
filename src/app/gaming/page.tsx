@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle, CardFooter, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { 
@@ -25,7 +25,7 @@ import {
     Clock,
     Dices
 } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
@@ -34,9 +34,7 @@ import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useFirebase } from '@/firebase';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -56,19 +54,15 @@ const MOCK_LEADERBOARD = [
     { userName: "Estel_Pro", score: 1980 },
     { userName: "Mwanza_King", score: 1850 },
     { userName: "Jefis_Player", score: 1720 },
-    { userName: "Alpha_Node", score: 1600 },
-    { userName: "Omega_7", score: 1450 },
-    { userName: "Pixel_Master", score: 1300 },
-    { userName: "Cloud_Runner", score: 1200 },
-    { userName: "Silent_Strike", score: 1050 }
 ];
 
 /**
  * @fileOverview Jefis Gaming Hub.
- * Optimized for tactical precision. Refined to 6 high-performance games.
+ * Optimized for tactical precision. 
+ * Audit: Removed BottomNav integration to maximize play space.
  */
 export default function GamingZoneHub() {
-    const { user, firestore } = useFirebase();
+    const { user } = useFirebase() || {};
     const [mounted, setMounted] = useState(false);
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
     const { toast } = useToast();
@@ -163,7 +157,7 @@ export default function GamingZoneHub() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary leading-none">Gaming Hub</h1>
-                        <p className="text-muted-foreground text-sm font-medium mt-1 uppercase tracking-widest">Tactical Arena • 6 High Precision Games</p>
+                        <p className="text-muted-foreground text-sm font-medium mt-1 uppercase tracking-widest">Tactical Arena • RTDB Optimized</p>
                     </div>
                 </div>
 
@@ -177,39 +171,23 @@ export default function GamingZoneHub() {
                         <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
                             <div className="bg-primary p-8 text-white">
                                 <h2 className="text-3xl font-black italic uppercase tracking-tighter">Audio & Haptics</h2>
-                                <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mt-1">Tailor your sensory experience</p>
                             </div>
-                            
-                            <ScrollArea className="max-h-[60vh] p-8 space-y-10">
-                                <section className="space-y-6">
-                                    <div className="flex items-center justify-between border-b pb-4">
-                                        <div className="space-y-0.5">
-                                            <Label className="text-sm font-bold flex items-center gap-2"><Music className="h-4 w-4 text-primary"/> BGM (Background Music)</Label>
-                                            <p className="text-[10px] text-muted-foreground italic">Music that loops softly while you play.</p>
-                                        </div>
-                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
-                                    </div>
-                                    <div className="flex items-center justify-between border-b pb-4">
-                                        <div className="space-y-0.5">
-                                            <Label className="text-sm font-bold flex items-center gap-2"><Volume2 className="h-4 w-4 text-primary"/> SFX (Sound Effects)</Label>
-                                            <p className="text-[10px] text-muted-foreground italic">Sounds for clicks, wins, and matches.</p>
-                                        </div>
-                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
-                                    </div>
-                                    <div className="flex items-center justify-between border-b pb-4">
-                                        <div className="space-y-0.5">
-                                            <Label className="text-sm font-bold flex items-center gap-2"><Vibrate className="h-4 w-4 text-primary"/> Physical Feedback</Label>
-                                            <p className="text-[10px] text-muted-foreground italic">Vibration when you win or tap tiles.</p>
-                                        </div>
-                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
-                                    </div>
-                                </section>
-                            </ScrollArea>
-                            
+                            <div className="p-8 space-y-6">
+                                <div className="flex items-center justify-between">
+                                    <Label className="flex items-center gap-2"><Music className="h-4 w-4 text-primary"/> BGM</Label>
+                                    <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <Label className="flex items-center gap-2"><Volume2 className="h-4 w-4 text-primary"/> SFX</Label>
+                                    <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <Label className="flex items-center gap-2"><Vibrate className="h-4 w-4 text-primary"/> Haptics</Label>
+                                    <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                </div>
+                            </div>
                             <div className="p-4 border-t bg-muted/20 text-center">
-                                <DialogClose asChild>
-                                    <Button variant="ghost" className="font-black uppercase text-[10px] tracking-widest">Apply & Exit</Button>
-                                </DialogClose>
+                                <DialogClose asChild><Button variant="ghost">Apply & Exit</Button></DialogClose>
                             </div>
                         </DialogContent>
                     </Dialog>
@@ -217,7 +195,7 @@ export default function GamingZoneHub() {
             </header>
 
             <div className="grid lg:grid-cols-12 gap-10">
-                <div className="lg:col-span-8 grid md:grid-cols-2 gap-6 h-fit">
+                <div className="lg:col-span-8 grid md:grid-cols-2 gap-6">
                     {games.map((game) => (
                         <Card key={game.id} className={cn(
                             "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
@@ -225,19 +203,18 @@ export default function GamingZoneHub() {
                         )}>
                             <CardHeader className="p-6">
                                 <div className="flex justify-between items-start mb-4">
-                                    <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-inner", game.bg, game.color)}>
+                                    <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shadow-inner", game.bg, game.color)}>
                                         <game.icon className="h-6 w-6" />
                                     </div>
-                                    <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary">{game.meta.time} Match</Badge>
+                                    <Badge variant="outline" className="text-[8px] font-black uppercase">{game.meta.time} Match</Badge>
                                 </div>
                                 <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
                                 <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
                             </CardHeader>
-                            
                             <CardFooter className="px-6 pb-6 pt-2">
                                 <Link href={game.href} className="w-full">
                                     <Button className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg", game.color.replace('text', 'bg'), "text-white")}>
-                                        Battle Now <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                                        Battle Now <ArrowRight className="h-4 w-4" />
                                     </Button>
                                 </Link>
                             </CardFooter>
@@ -251,32 +228,15 @@ export default function GamingZoneHub() {
                         <div className="relative z-10 space-y-6">
                             <h3 className="text-2xl font-black italic uppercase tracking-tighter">Arena Leaders</h3>
                             <div className="space-y-4">
-                                {MOCK_LEADERBOARD.slice(0, 5).map((rank, i) => (
-                                    <div key={i} className={cn(
-                                        "flex items-center justify-between p-3 rounded-2xl border border-white/5",
-                                        i === 0 ? "bg-primary text-white shadow-xl scale-105" : "bg-white/5"
-                                    )}>
+                                {MOCK_LEADERBOARD.map((rank, i) => (
+                                    <div key={i} className="flex items-center justify-between p-3 rounded-2xl border border-white/5 bg-white/5">
                                         <div className="flex items-center gap-3">
                                             <span className="font-black italic opacity-40 text-sm w-4">#{i+1}</span>
                                             <span className="text-xs font-bold truncate max-w-[100px]">{rank.userName}</span>
                                         </div>
-                                        <span className={cn("text-xs font-black italic", i === 0 ? "text-white" : "text-primary")}>{rank.score}</span>
+                                        <span className="text-xs font-black italic text-primary">{rank.score}</span>
                                     </div>
                                 ))}
-                            </div>
-                        </div>
-                    </Card>
-
-                    <Card className="rounded-[2.5rem] bg-primary/5 p-6 border-2 border-dashed border-primary/20">
-                        <CardHeader className="p-0 mb-3">
-                            <CardTitle className="text-sm font-black uppercase flex items-center gap-2 text-primary">
-                                <Info className="h-4 w-4" /> Gaming Guidelines
-                            </CardTitle>
-                        </CardHeader>
-                        <div className="space-y-4">
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-black uppercase text-primary leading-none">Level Sync</p>
-                                <p className="text-[11px] font-medium text-muted-foreground leading-relaxed italic">All progression is saved to your Jefis node automatically. You can resume matches on any verified device.</p>
                             </div>
                         </div>
                     </Card>
