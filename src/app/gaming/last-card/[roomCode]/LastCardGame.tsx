@@ -19,6 +19,7 @@ import { audioManager } from '@/lib/audio-manager';
 /**
  * @fileOverview High-Performance Last Card Duel.
  * Hardened with RTDB Pulse and Neural Signal Guards to prevent state mismatch crashes.
+ * ADJUSTED: Footer bottom-16 to accommodate global BottomNav.
  */
 export default function LastCardGame({ params }: { params: { roomCode: string } }) {
     const { roomCode } = params;
@@ -233,7 +234,7 @@ export default function LastCardGame({ params }: { params: { roomCode: string } 
                     </div>
                 </div>
 
-                <div className="fixed bottom-32 left-0 right-0 flex justify-center px-4 overflow-x-auto pb-4 scrollbar-hide">
+                <div className="fixed bottom-48 left-0 right-0 flex justify-center px-4 overflow-x-auto pb-4 scrollbar-hide">
                     <div className="flex -space-x-10">
                         {myHand.map((card: CardType) => (
                             <button
@@ -253,7 +254,8 @@ export default function LastCardGame({ params }: { params: { roomCode: string } 
                 </div>
             </main>
 
-            <footer className="fixed bottom-0 left-0 right-0 p-6 flex justify-between items-center bg-black/40 backdrop-blur-xl border-t border-white/5">
+            {/* ADJUSTED: bottom-16 to leave space for global BottomNav */}
+            <footer className="fixed bottom-16 left-0 right-0 p-6 flex justify-between items-center bg-black/40 backdrop-blur-xl border-t border-white/5 z-40">
                 <Button variant="outline" className="rounded-2xl h-14 px-8 border-white/10 text-white font-black uppercase italic" onClick={drawCard} disabled={!isMyTurn}>
                     <Hand className="mr-2 h-5 w-5" /> Draw Node
                 </Button>
