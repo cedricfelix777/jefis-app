@@ -77,8 +77,11 @@ export function TopBar() {
   
   const data = useMemo(() => {
     const segments = pathname.split('/');
-    const baseRoute = '/' + segments[1];
+    const baseRoute = '/' + (segments[1] === 'en' || segments[1] === 'sw' || segments[1] === 'fr' ? segments[2] || '' : segments[1]);
     const isDynamicRoute = segments.length > 2;
+    
+    // Check for Lifestyle or Hub paths
+    const isLifestyleRoute = pathname.includes('/lifestyle/');
     const isDynamicMessages = baseRoute === '/messages' && isDynamicRoute;
     const isDynamicGaming = baseRoute === '/gaming' && isDynamicRoute && !pathname.includes('multiplayer');
     const isDynamicProfile = baseRoute === '/profile' && isDynamicRoute;
@@ -86,11 +89,11 @@ export function TopBar() {
 
     let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true, publish: true };
     
-    if (isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing) {
+    if (isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing || isLifestyleRoute) {
         cfg = { ...cfg, search: false, notifications: false, menu: true, publish: false };
     }
 
-    const isBackArrowMode = [cfg.search, cfg.notifications, cfg.menu].filter(Boolean).length < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
+    const isBackArrowMode = isLifestyleRoute || [cfg.search, cfg.notifications, cfg.menu].filter(Boolean).length < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
 
     let title = "Jefis";
     if (ROUTE_TITLES[pathname]) title = ROUTE_TITLES[pathname];

@@ -17,8 +17,7 @@ import { useInteractionStore } from '@/lib/store';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Intent-Based Prefetching (onTouchStart) for mobile zero-latency.
- * Updated: Hides when Gaming Hub or Navigation Menus are open.
+ * Hardened to hide when in Gaming Zone, Lifestyle Suite, or Main Menu.
  */
 
 const navItems = [
@@ -35,7 +34,7 @@ export function BottomNav() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
-  // Global Visibility Nodes
+  // Global Visibility States from Unified Store
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
@@ -50,18 +49,19 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
+  // Aggressive Hiding Protocol
   const hidePaths = ['/onboarding', '/login', '/signup', '/talkrooms/', '/gaming'];
-  const shouldHide = hidePaths.some(p => pathname.includes(p)) || isMenuOpen || isLifestyleOpen;
-
-  if (shouldHide) return null;
+  const isHidePath = hidePaths.some(p => pathname.includes(p));
+  
+  if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
   return (
-    <footer id="bottom-nav-bar" className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe">
+    <footer id="bottom-nav-bar" className="fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe animate-in slide-in-from-bottom duration-300">
       <div className="container flex h-16 items-center justify-around px-1">
         <TooltipProvider>
             {navItems.map((item) => {
             const isActive = item.href === '/' 
-                ? (pathname === '/' || pathname === '/en' || pathname === '/sw' || pathname === '/fr')
+                ? (pathname === '/' || pathname === '/en' || pathname === '/sw' || pathname === '/fr' || pathname === '/en/' || pathname === '/sw/' || pathname === '/fr/')
                 : pathname.includes(item.href);
             
             return (

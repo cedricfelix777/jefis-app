@@ -31,6 +31,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { useInteractionStore } from '@/lib/store';
+import { ScrollArea } from './ui/scroll-area';
 
 /**
  * @fileOverview High-Fidelity Lifestyle Widget.
@@ -208,4 +209,3 @@ function HelpSnippet({ icon, title, text }: any) {
         </div>
     );
 }
-import { ScrollArea } from './ui/scroll-area';
