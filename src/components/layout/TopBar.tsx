@@ -59,7 +59,7 @@ export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
   
-  // High-Fidelity Scroll Detection Node
+  // High-Fidelity Scroll Detection Node (10px threshold, 50px offset)
   const isHidden = useScrollDirection(10, 50);
 
   // 1. IMMERSIVE ROUTE CHECK

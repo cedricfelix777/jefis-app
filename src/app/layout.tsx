@@ -66,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             <TopBar />
                           </Suspense>
                           
+                          {/* pt-16 reserves space for the fixed header to prevent layout shift */}
                           <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto bg-background">
                             {children}
                           </main>
