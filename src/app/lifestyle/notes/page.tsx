@@ -8,6 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -176,7 +177,10 @@ export default function NotesPage() {
             </Button>
           </DialogTrigger>
           <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-8">
-            <DialogHeader><DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Create Folder</DialogTitle></DialogHeader>
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Create Folder</DialogTitle>
+              <DialogDescription className="sr-only">Organize your ecosystem notes into dedicated folder nodes.</DialogDescription>
+            </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label htmlFor="folder-name" className="text-[10px] font-black uppercase opacity-60 ml-1">Identity Name</Label>

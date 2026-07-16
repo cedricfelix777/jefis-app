@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
@@ -169,9 +169,10 @@ export default function GamingZoneHub() {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
-                            <div className="bg-primary p-8 text-white">
-                                <h2 className="text-3xl font-black italic uppercase tracking-tighter">Audio & Haptics</h2>
-                            </div>
+                            <DialogHeader className="bg-primary p-8 text-white">
+                                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Audio & Haptics</DialogTitle>
+                                <DialogDescription className="sr-only">Adjust your gaming audio and haptic feedback settings.</DialogDescription>
+                            </DialogHeader>
                             <div className="p-8 space-y-6">
                                 <div className="flex items-center justify-between">
                                     <Label className="flex items-center gap-2"><Music className="h-4 w-4 text-primary"/> BGM</Label>
