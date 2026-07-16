@@ -18,13 +18,16 @@ import {
     Settings2,
     Music,
     Volume2,
-    Vibrate
+    Vibrate,
+    Clock,
+    UserCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -46,6 +49,10 @@ export default function TicTacToeLobbyPage() {
     const { toast } = useToast();
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
+    // Unique X and O Settings
+    const [tacticalTimer, setTacticalTimer] = useLocalStorage<boolean>('tictactoe_timer', false);
+    const [preferredSymbol, setPreferredSymbol] = useLocalStorage<string>('tictactoe_symbol', 'X');
+
     const handleCreateRoom = async (isPublic: boolean = false) => {
         if (!user || !database) return router.push('/login');
         setIsCreating(true);
@@ -62,7 +69,7 @@ export default function TicTacToeLobbyPage() {
                     [user.uid]: { 
                         id: user.uid, 
                         name: user.displayName || 'Player 1', 
-                        symbol: 'X' 
+                        symbol: preferredSymbol 
                     } 
                 }
             });
@@ -99,20 +106,47 @@ export default function TicTacToeLobbyPage() {
                             <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
                                 <DialogHeader className="bg-orange-600 p-8 text-white">
                                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">X and O Console</DialogTitle>
-                                    <DialogDescription className="text-orange-100 font-medium italic">Adjust duel audio and haptic nodes.</DialogDescription>
+                                    <DialogDescription className="text-orange-100 font-medium italic">Adjust duel audio and tactical nodes.</DialogDescription>
                                 </DialogHeader>
-                                <div className="p-8 space-y-6">
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-orange-600"/> Duel BGM</Label>
-                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                <div className="p-8 space-y-8">
+                                    {/* Game Specific Section */}
+                                    <div className="space-y-4">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-600">Duel Mechanics</h4>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Clock className="h-4 w-4 text-orange-600"/> Tactical Timer (10s)</Label>
+                                            <Switch checked={tacticalTimer} onCheckedChange={setTacticalTimer} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label className="text-xs font-bold uppercase opacity-60">Preferred Identity</Label>
+                                            <Select value={preferredSymbol} onValueChange={setPreferredSymbol}>
+                                                <SelectTrigger className="rounded-xl border-none bg-muted/40 shadow-inner">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-xl">
+                                                    <SelectItem value="X">Symbol X (First)</SelectItem>
+                                                    <SelectItem value="O">Symbol O (Second)</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-orange-600"/> UI SFX</Label>
-                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-orange-600"/> Haptic Pulse</Label>
-                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+
+                                    <div className="h-px bg-muted border-dashed border-t" />
+
+                                    {/* Global Section */}
+                                    <div className="space-y-4">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-600">Global Pulse</h4>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-orange-600"/> Duel BGM</Label>
+                                            <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-orange-600"/> UI SFX</Label>
+                                            <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-orange-600"/> Haptic Pulse</Label>
+                                            <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                        </div>
                                     </div>
                                 </div>
                                 <DialogFooter className="p-4 border-t bg-muted/20 text-center">

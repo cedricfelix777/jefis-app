@@ -19,7 +19,9 @@ import {
     HelpCircle,
     Music,
     Volume2,
-    Vibrate
+    Vibrate,
+    Activity,
+    Cpu
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
@@ -27,6 +29,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -44,6 +47,10 @@ export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+
+    // Unique Circuit Settings
+    const [fluxGlow, setFluxGlow] = useLocalStorage<boolean>('circuit_fluxGlow', true);
+    const [complexity, setComplexity] = useLocalStorage<string>('circuit_complexity', 'Standard');
 
     const statsRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -85,18 +92,46 @@ export default function CircuitLobbyPage() {
                                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Circuit Console</DialogTitle>
                                     <DialogDescription className="text-teal-100 font-medium">Fine-tune your engineering environment.</DialogDescription>
                                 </DialogHeader>
-                                <div className="p-8 space-y-6">
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-teal-600"/> Background BGM</Label>
-                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                <div className="p-8 space-y-8">
+                                    {/* Game Specific Section */}
+                                    <div className="space-y-4">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-600">Hardware Logic</h4>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Zap className="h-4 w-4 text-teal-600"/> Energy Flux Glow</Label>
+                                            <Switch checked={fluxGlow} onCheckedChange={setFluxGlow} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label className="text-xs font-bold uppercase opacity-60">System Complexity</Label>
+                                            <Select value={complexity} onValueChange={setComplexity}>
+                                                <SelectTrigger className="rounded-xl border-none bg-muted/40 shadow-inner">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-xl">
+                                                    <SelectItem value="Simplified">Simplified (Basic Nodes)</SelectItem>
+                                                    <SelectItem value="Standard">Standard Grids</SelectItem>
+                                                    <SelectItem value="Advanced">Advanced Multi-Sync</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-teal-600"/> Rotation SFX</Label>
-                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-teal-600"/> Haptic Pulse</Label>
-                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+
+                                    <div className="h-px bg-muted border-dashed border-t" />
+
+                                    {/* Global Section */}
+                                    <div className="space-y-4">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-600">Neural Sync</h4>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-teal-600"/> Background BGM</Label>
+                                            <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-teal-600"/> Rotation SFX</Label>
+                                            <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-teal-600"/> Haptic Pulse</Label>
+                                            <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                        </div>
                                     </div>
                                 </div>
                                 <DialogFooter className="p-4 border-t bg-muted/20 text-center">

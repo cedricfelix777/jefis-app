@@ -18,7 +18,9 @@ import {
     Zap,
     Music,
     Volume2,
-    Vibrate
+    Vibrate,
+    Eye,
+    Sword
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -30,8 +32,7 @@ import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-
-type ViewState = 'mode-selection' | 'level-selection';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -48,8 +49,12 @@ const DEFAULT_SETTINGS: GameSettings = {
 export default function CheckersLobby() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
-    const [view, setViewState] = useState<ViewState>('mode-selection');
+    const [view, setViewState] = useState<'mode-selection' | 'level-selection'>('mode-selection');
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+
+    // Unique Checkers Settings
+    const [highlightMoves, setHighlightMoves] = useLocalStorage<boolean>('checkers_highlight', true);
+    const [aiDepth, setAiDepth] = useLocalStorage<string>('checkers_aiDepth', 'Moderate');
 
     const progressRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -97,20 +102,48 @@ export default function CheckersLobby() {
                             <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
                                 <DialogHeader className="bg-red-600 p-8 text-white">
                                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Checkers Console</DialogTitle>
-                                    <DialogDescription className="text-red-100 font-medium italic">Adjust tactical audio and haptic feedback.</DialogDescription>
+                                    <DialogDescription className="text-red-100 font-medium italic">Adjust tactical audio and battle logic.</DialogDescription>
                                 </DialogHeader>
-                                <div className="p-8 space-y-6">
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-red-600"/> Battle BGM</Label>
-                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                <div className="p-8 space-y-8">
+                                    {/* Game Specific Section */}
+                                    <div className="space-y-4">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-600">Tactical Node</h4>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Eye className="h-4 w-4 text-red-600"/> Highlight Valid Moves</Label>
+                                            <Switch checked={highlightMoves} onCheckedChange={setHighlightMoves} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label className="text-xs font-bold uppercase opacity-60">AI Thinking Depth</Label>
+                                            <Select value={aiDepth} onValueChange={setAiDepth}>
+                                                <SelectTrigger className="rounded-xl border-none bg-muted/40 shadow-inner">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-xl">
+                                                    <SelectItem value="Reactive">Reactive (Fast)</SelectItem>
+                                                    <SelectItem value="Moderate">Moderate (Calculated)</SelectItem>
+                                                    <SelectItem value="Strategic">Strategic (Deep)</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-red-600"/> Movement SFX</Label>
-                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-red-600"/> Haptic Pulse</Label>
-                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+
+                                    <div className="h-px bg-muted border-dashed border-t" />
+
+                                    {/* Global Section */}
+                                    <div className="space-y-4">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-600">Arena Pulse</h4>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-red-600"/> Battle BGM</Label>
+                                            <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-red-600"/> Movement SFX</Label>
+                                            <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-red-600"/> Haptic Pulse</Label>
+                                            <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                        </div>
                                     </div>
                                 </div>
                                 <DialogFooter className="p-4 border-t bg-muted/20 text-center">
