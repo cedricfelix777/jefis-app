@@ -19,10 +19,11 @@ import {
     ArrowRightLeft,
     Music,
     Volume2,
-    Vibrate,
+    Smartphone,
     Eye,
     Ghost,
-    Check
+    Check,
+    Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { puzzleImages } from '@/lib/swap-puzzle-data';
@@ -81,7 +82,7 @@ export default function SwapPuzzleLobby() {
         setTimeout(() => audioManager.refreshSettings(), 100);
     };
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Puzzle className="animate-spin text-primary h-12 w-12" /></div>;
+    if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
     return (
         <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
@@ -100,50 +101,95 @@ export default function SwapPuzzleLobby() {
                                     <Settings2 className="h-5 w-5" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl">
+                            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl z-[200]">
                                 <DialogHeader className="bg-primary p-8 text-white">
                                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Puzzle Console</DialogTitle>
                                     <DialogDescription className="text-white/80 font-medium italic">Adjust audio and grid physics.</DialogDescription>
                                 </DialogHeader>
                                 <div className="p-8 space-y-8">
                                     {/* Game Specific Section */}
-                                    <div className="space-y-4">
-                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Visual Physics</h4>
-                                        <div className="flex items-center justify-between">
-                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Zap className="h-4 w-4 text-primary"/> Snap Alignment</Label>
-                                            <Switch checked={snapAlignment} onCheckedChange={setSnapAlignment} />
+                                    <div className="space-y-6">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Gameplay Physics</h4>
+                                        
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <Label className="flex items-center gap-2 font-bold uppercase text-xs">
+                                                    <Zap className="h-4 w-4 text-primary"/> 
+                                                    Auto-Snap Tiles
+                                                </Label>
+                                                <Switch checked={snapAlignment} onCheckedChange={setSnapAlignment} />
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground italic leading-none pl-6">
+                                                "Pieces lock instantly. Works for mouse or touch."
+                                            </p>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label className="text-xs font-bold uppercase opacity-60">Ghost Overlay Opacity</Label>
-                                            <Select value={ghostOverlay} onValueChange={setGhostOverlay}>
-                                                <SelectTrigger className="rounded-xl border-none bg-muted/40 shadow-inner">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent className="rounded-xl">
-                                                    <SelectItem value="0%">0% (Off)</SelectItem>
-                                                    <SelectItem value="20%">20% (Subtle)</SelectItem>
-                                                    <SelectItem value="40%">40% (Guided)</SelectItem>
-                                                </SelectContent>
-                                            </Select>
+
+                                        <div className="space-y-3">
+                                            <div className="space-y-2">
+                                                <Label className="flex items-center gap-2 font-bold uppercase text-xs">
+                                                    <Ghost className="h-4 w-4 text-primary"/>
+                                                    Helpful Guide Image
+                                                </Label>
+                                                <Select value={ghostOverlay} onValueChange={setGhostOverlay}>
+                                                    <SelectTrigger className="rounded-xl border-none bg-muted/40 shadow-inner h-11">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="rounded-xl">
+                                                        <SelectItem value="0%">Turn Off Guide</SelectItem>
+                                                        <SelectItem value="20%">Subtle Hint (20%)</SelectItem>
+                                                        <SelectItem value="40%">Clear Target (40%)</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground italic leading-none pl-6">
+                                                "Shows a faint goal image behind the grid."
+                                            </p>
                                         </div>
                                     </div>
 
                                     <div className="h-px bg-muted border-dashed border-t" />
 
                                     {/* Global Section */}
-                                    <div className="space-y-4">
-                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Ecosystem Pulse</h4>
-                                        <div className="flex items-center justify-between">
-                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-primary"/> Zen BGM</Label>
-                                            <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                    <div className="space-y-6">
+                                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">System Feedback</h4>
+                                        
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <Label className="flex items-center gap-2 font-bold uppercase text-xs">
+                                                    <Music className="h-4 w-4 text-primary"/> 
+                                                    Background Music
+                                                </Label>
+                                                <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground italic leading-none pl-6">
+                                                "Looping peaceful ecosystem audio tracks."
+                                            </p>
                                         </div>
-                                        <div className="flex items-center justify-between">
-                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-primary"/> Interaction SFX</Label>
-                                            <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <Label className="flex items-center gap-2 font-bold uppercase text-xs">
+                                                    <Volume2 className="h-4 w-4 text-primary"/> 
+                                                    Game Sound Effects
+                                                </Label>
+                                                <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground italic leading-none pl-6">
+                                                "Audible feedback for taps and match alerts."
+                                            </p>
                                         </div>
-                                        <div className="flex items-center justify-between">
-                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-primary"/> Haptic Feedback</Label>
-                                            <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <Label className="flex items-center gap-2 font-bold uppercase text-xs">
+                                                    <Smartphone className="h-4 w-4 text-primary"/> 
+                                                    Vibration Pulses
+                                                </Label>
+                                                <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground italic leading-none pl-6">
+                                                "Physical touch feedback. (Phone hardware only)"
+                                            </p>
                                         </div>
                                     </div>
                                 </div>
@@ -218,7 +264,7 @@ function LevelCard({ lvl, isLocked, isCurrent, isCompleted, onPlay }: any) {
             </div>
 
             <div className="relative z-10 flex flex-col items-center">
-                <span className="text-5xl font-black italic tracking-tighter mb-1 text-white">{lvl.id}</span>
+                <span className="text-5xl font-black italic uppercase tracking-tighter mb-1 text-white">{lvl.id}</span>
                 <p className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-6">{lvl.mechanic === 'swap' ? 'Swap Tier' : 'Rotate Tier'}</p>
                 
                 <Button 
@@ -256,7 +302,7 @@ function InstructionsModal() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl p-0 overflow-hidden bg-slate-950 text-white">
+            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl p-0 overflow-hidden bg-slate-950 text-white z-[200]">
                 <DialogHeader className="bg-primary p-8 text-white text-center">
                     <Puzzle className="h-12 w-12 mx-auto mb-2" />
                     <DialogTitle className="text-4xl font-black italic uppercase tracking-tighter text-white">How to Play</DialogTitle>
