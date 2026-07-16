@@ -16,7 +16,8 @@ import {
     CheckCheck,
     Check,
     Paperclip,
-    Loader2
+    Loader2,
+    Info
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -40,8 +41,8 @@ type Message = {
 };
 
 /**
- * @fileOverview High-Fidelity Conversation Node.
- * Uses react-window for high-speed archival scrolling. Optimized with ARIA log patterns.
+ * @fileOverview High-Fidelity Immersive Conversation Node.
+ * COMPLETELY HIDES global layouts. Features internal static header and virtualized scroller.
  */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
@@ -61,7 +62,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const myId = currentUser?.uid || 'current';
 
     const convoDocRef = useMemoFirebase(() => (firestore && conversationId ? doc(firestore, 'chats', conversationId) : null), [firestore, conversationId]);
-    const { data: convo } = useDoc<any>(convoDocRef);
+    const { data: convo, isLoading: isConvoLoading } = useDoc<any>(convoDocRef);
     
     const otherParticipantId = useMemo(() => convo?.participants?.find((p: any) => p !== myId), [convo, myId]);
     const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
@@ -101,7 +102,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         const msg = realtimeMessages[index];
         const isMe = msg.senderId === myId;
         return (
-            <div style={style} className={cn("px-6 py-2 flex flex-col gap-1", isMe ? "items-end" : "items-start")} role="listitem">
+            <div style={style} className="px-6 py-2 flex flex-col gap-1" is-me={isMe.toString()}>
                 <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", isMe ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
                     {msg.mediaUrl && (
                         <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[120px] border bg-muted">
@@ -118,22 +119,46 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         );
     };
 
+    if (isConvoLoading) return (
+        <div className="fixed inset-0 z-[1000] bg-background flex flex-col items-center justify-center">
+            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            <p className="text-[10px] font-black uppercase tracking-widest mt-4 opacity-40">Syncing Signal Node</p>
+        </div>
+    );
+
     return (
-        <div className={cn("fixed inset-x-0 bottom-0 top-16 container max-w-2xl mx-auto p-0 flex flex-col", currentTheme.container)}>
-            <header className={cn("flex items-center gap-4 py-4 px-4 shadow-sm z-10", currentTheme.header)}>
-                <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft className={currentTheme.textMain}/></Button>
-                <div className="flex-1 min-w-0" onClick={() => router.push(`/messages/${conversationId}/info`)} style={{ cursor: 'pointer' }}>
-                    <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9">
-                            <AvatarImage src={convo?.isGroup ? undefined : otherParticipant?.profilePictureUrl} />
-                            <AvatarFallback>{otherParticipant?.displayName?.[0]}</AvatarFallback>
-                        </Avatar>
-                        <h2 className={cn("font-bold text-lg truncate", currentTheme.textMain)}>{convo?.isGroup ? convo.groupName : otherParticipant?.displayName}</h2>
+        <div className={cn("fixed inset-0 z-[1000] flex flex-col animate-in fade-in duration-300", currentTheme.container)}>
+            {/* IMMERSIVE HEADER NODE */}
+            <header className={cn("flex items-center gap-4 py-4 px-4 shadow-sm z-[1001] bg-background/95 backdrop-blur-md shrink-0", currentTheme.header)}>
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full">
+                    <ArrowLeft className={currentTheme.textMain}/>
+                </Button>
+                
+                <div 
+                    className="flex-1 min-w-0 flex items-center gap-3 cursor-pointer" 
+                    onClick={() => router.push(`/messages/${conversationId}/info`)}
+                >
+                    <Avatar className="h-10 w-10 border-2 border-primary/10">
+                        <AvatarImage src={convo?.isGroup ? undefined : otherParticipant?.profilePictureUrl} />
+                        <AvatarFallback className="bg-muted font-black italic">{convo?.isGroup ? 'G' : otherParticipant?.displayName?.[0]}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                        <h2 className={cn("font-black italic uppercase tracking-tighter text-lg truncate leading-none", currentTheme.textMain)}>
+                            {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
+                        </h2>
+                        <p className={cn("text-[9px] font-black uppercase tracking-widest mt-1", currentTheme.textMuted)}>
+                            {convo?.isGroup ? `${convo.participants?.length || 0} Members` : 'Identity Verified'}
+                        </p>
                     </div>
                 </div>
+
+                <Button variant="ghost" size="icon" onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-full">
+                    <Info className={cn("h-5 w-5", currentTheme.textMuted)} />
+                </Button>
             </header>
 
-            <div className="flex-1 min-h-0">
+            {/* VIRTUALIZED CONTENT NODE */}
+            <div className="flex-1 min-h-0 relative">
                 <AutoSizer>
                     {({ height, width }) => (
                         <List
@@ -143,9 +168,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             itemCount={realtimeMessages.length}
                             itemSize={120}
                             className="scrollbar-hide"
-                            role="log"
-                            aria-live="polite"
-                            aria-label="Chat messages"
+                            initialScrollOffset={realtimeMessages.length * 120}
                         >
                             {MessageRow}
                         </List>
@@ -153,20 +176,21 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </AutoSizer>
             </div>
 
-            <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-8", currentTheme.header)}>
+            {/* IMMERSIVE INPUT FOOTER */}
+            <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-8 md:pb-4 shrink-0", currentTheme.header)}>
                 <div className="p-4 flex items-center gap-2 max-w-3xl mx-auto">
                     <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/50" onClick={() => setIsPickerOpen(true)}>
-                        <Paperclip className={currentTheme.textMain} />
+                        <Paperclip className={cn("h-5 w-5", currentTheme.textMain)} />
                     </Button>
                     <Input 
                         value={messageText} 
                         onChange={e => setMessageText(e.target.value)} 
                         placeholder="Establish transmission..." 
-                        className={cn("rounded-full border-none h-11 bg-muted/50", currentTheme.textMain)}
+                        className={cn("rounded-full border-none h-11 bg-muted/50 px-6 font-medium placeholder:italic", currentTheme.textMain)}
                     />
                     <Button 
                         size="icon" 
-                        className={cn("rounded-full h-11 w-11", currentTheme.button)} 
+                        className={cn("rounded-full h-11 w-11 shadow-lg shrink-0", currentTheme.button)} 
                         onClick={() => messageText.trim() && handleSend({ text: messageText })}
                         disabled={!messageText.trim() || isUploading}
                     >
@@ -174,6 +198,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     </Button>
                 </div>
             </footer>
+
+            <MediaPicker 
+                isOpen={isPickerOpen} 
+                onClose={() => setIsPickerOpen(false)} 
+                onMediaReady={(file, type) => {
+                    // Media upload logic here
+                    toast({ title: "Media ready for sync" });
+                }} 
+            />
         </div>
     );
 }

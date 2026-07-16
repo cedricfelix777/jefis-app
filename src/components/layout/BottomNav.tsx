@@ -17,6 +17,7 @@ import { useInteractionStore } from '@/lib/store';
  * @fileOverview High-Fidelity Bottom Navigation.
  * Stays locked at the bottom (fixed bottom-0) as per user requirement.
  * Hides only in specialized sub-sectors or when hub menus are active.
+ * Hardened to completely hide on immersive conversation routes.
  */
 
 const navItems = [
@@ -50,6 +51,8 @@ export function BottomNav() {
 
   // Aggressive Hiding Protocol: Hide in specialized sub-sectors
   const isGamingRoute = pathname.includes('/gaming');
+  const isConversationRoute = pathname.startsWith('/messages/') && pathname !== '/messages/';
+  
   const hidePaths = [
     '/onboarding', 
     '/login', 
@@ -59,7 +62,7 @@ export function BottomNav() {
     '/profile/edit'
   ];
   
-  const isHidePath = hidePaths.some(p => pathname.includes(p)) || isGamingRoute;
+  const isHidePath = hidePaths.some(p => pathname.includes(p)) || isGamingRoute || isConversationRoute;
   
   // CRITICAL: Hide bottom bar if any hub pop-up (Menu or Lifestyle) is active
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;

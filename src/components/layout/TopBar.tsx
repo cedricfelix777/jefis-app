@@ -30,6 +30,7 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
  * @fileOverview High-Fidelity Collapsing Top Bar.
  * Slides out of view (upwards) on scroll-down and returns on scroll-up.
  * Optimized with duration-300 and -translate-y-full.
+ * Hardened to completely hide on immersive conversation routes.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -61,7 +62,12 @@ export function TopBar() {
   // High-Fidelity Scroll Detection Node
   const isHidden = useScrollDirection(10, 50);
 
-  if (pathname.startsWith('/onboarding')) {
+  // 1. IMMERSIVE ROUTE CHECK
+  // Completely hide TopBar if inside a specific conversation or specialized onboarding
+  const isConversation = pathname.startsWith('/messages/') && pathname !== '/messages/';
+  const isOnboarding = pathname.startsWith('/onboarding');
+  
+  if (isConversation || isOnboarding) {
     return null;
   }
 
@@ -73,22 +79,20 @@ export function TopBar() {
     const isDynamicRoute = segments.length > 2;
     
     const isLifestyleRoute = pathname.includes('/lifestyle/');
-    const isDynamicMessages = baseRoute === '/messages' && isDynamicRoute;
     const isDynamicGaming = baseRoute === '/gaming' && isDynamicRoute && !pathname.includes('multiplayer');
     const isDynamicProfile = baseRoute === '/profile' && isDynamicRoute;
     const isDynamicListing = (baseRoute === '/phones' || baseRoute === '/rental') && isDynamicRoute;
 
     let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true, publish: true };
     
-    if (isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing || isLifestyleRoute) {
+    if (isDynamicGaming || isDynamicProfile || isDynamicListing || isLifestyleRoute) {
         cfg = { ...cfg, search: false, notifications: false, menu: true, publish: false };
     }
 
-    const isBackArrowMode = isLifestyleRoute || [cfg.search, cfg.notifications, cfg.menu].filter(Boolean).length < 2 || isDynamicMessages || isDynamicGaming || isDynamicProfile || isDynamicListing;
+    const isBackArrowMode = isLifestyleRoute || [cfg.search, cfg.notifications, cfg.menu].filter(Boolean).length < 2 || isDynamicGaming || isDynamicProfile || isDynamicListing;
 
     let title = "Jefis";
     if (ROUTE_TITLES[pathname]) title = ROUTE_TITLES[pathname];
-    else if (isDynamicMessages) title = "Conversation";
     else if (isDynamicProfile) title = "Member Identity";
     else if (isDynamicListing) title = "Listing Details";
     else if (isDynamicGaming) {
