@@ -14,8 +14,11 @@ import {
     Grid3X3,
     CheckCircle2,
     Lock,
-    LayoutGrid,
-    Zap
+    Settings2,
+    Zap,
+    Music,
+    Volume2,
+    Vibrate
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -23,14 +26,30 @@ import { collection } from 'firebase/firestore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { audioManager } from '@/lib/audio-manager';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 type ViewState = 'mode-selection' | 'level-selection';
+
+const DEFAULT_SETTINGS: GameSettings = {
+  volume: 80,
+  hapticEnabled: true,
+  hapticIntensity: 'Normal',
+  soundEnabled: true,
+  musicEnabled: true,
+  musicStyle: 'Calm',
+  difficulty: 'Casual',
+  showBackgrounds: true,
+  animationSpeed: 'Normal'
+};
 
 export default function CheckersLobby() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
     const [view, setViewState] = useState<ViewState>('mode-selection');
+    const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const progressRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -52,6 +71,12 @@ export default function CheckersLobby() {
         return Math.min(max, 30);
     }, [completedLevelIds]);
 
+    const updateSetting = (key: keyof GameSettings, value: any) => {
+        const newSettings = { ...settings, [key]: value };
+        setSettings(newSettings);
+        setTimeout(() => audioManager.refreshSettings(), 100);
+    };
+
     return (
         <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
             backgroundImage: 'linear-gradient(135deg, rgba(20, 20, 20, 0.95), rgba(40, 40, 40, 0.95)), url("data:image/svg+xml,%3Csvg width=\'40\' height=\'40\' viewBox=\'0 0 40 40\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Crect x=\'0\' y=\'0\' width=\'20\' height=\'20\' fill=\'%23ff0000\' fill-opacity=\'0.05\'/%3E%3Crect x=\'20\' y=\'20\' width=\'20\' height=\'20\' fill=\'%23ff0000\' fill-opacity=\'0.05\'/%3E%3C/svg%3E")'
@@ -63,9 +88,36 @@ export default function CheckersLobby() {
                     </Button>
                     <div className="flex gap-2">
                         <InstructionsModal />
-                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
-                            <LayoutGrid className="h-5 w-5" />
-                        </Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
+                                    <Settings2 className="h-5 w-5" />
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                                <DialogHeader className="bg-red-600 p-8 text-white">
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Checkers Console</DialogTitle>
+                                    <DialogDescription className="text-red-100 font-medium italic">Adjust tactical audio and haptic feedback.</DialogDescription>
+                                </DialogHeader>
+                                <div className="p-8 space-y-6">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-red-600"/> Battle BGM</Label>
+                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-red-600"/> Movement SFX</Label>
+                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-red-600"/> Haptic Pulse</Label>
+                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                    </div>
+                                </div>
+                                <DialogFooter className="p-4 border-t bg-muted/20 text-center">
+                                    <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Close Console</Button></DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                     </div>
                 </div>
 

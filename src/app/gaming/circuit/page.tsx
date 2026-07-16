@@ -6,14 +6,44 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Zap, Trophy, Lock, ArrowLeft, Users, Loader2, RotateCw, CheckCircle2, Settings2, HelpCircle } from 'lucide-react';
+import { 
+    Zap, 
+    Trophy, 
+    Lock, 
+    ArrowLeft, 
+    Users, 
+    Loader2, 
+    RotateCw, 
+    CheckCircle2, 
+    Settings2, 
+    HelpCircle,
+    Music,
+    Volume2,
+    Vibrate
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { audioManager } from '@/lib/audio-manager';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+
+const DEFAULT_SETTINGS: GameSettings = {
+  volume: 80,
+  hapticEnabled: true,
+  hapticIntensity: 'Normal',
+  soundEnabled: true,
+  musicEnabled: true,
+  musicStyle: 'Calm',
+  difficulty: 'Casual',
+  showBackgrounds: true,
+  animationSpeed: 'Normal'
+};
 
 export default function CircuitLobbyPage() {
     const { user, firestore } = useFirebase();
     const router = useRouter();
+    const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const statsRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -25,6 +55,12 @@ export default function CircuitLobbyPage() {
 
     const levels = Array.from({ length: 20 }, (_, i) => i + 1);
 
+    const updateSetting = (key: keyof GameSettings, value: any) => {
+        const newSettings = { ...settings, [key]: value };
+        setSettings(newSettings);
+        setTimeout(() => audioManager.refreshSettings(), 100);
+    };
+
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
     return (
@@ -34,13 +70,40 @@ export default function CircuitLobbyPage() {
             <div className="container max-w-4xl mx-auto py-12 z-10">
                 <div className="flex items-center justify-between mb-8">
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Back
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
                     </Button>
                     <div className="flex gap-2">
                         <InstructionsModal />
-                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
-                            <Settings2 className="h-5 w-5" />
-                        </Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
+                                    <Settings2 className="h-5 w-5" />
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                                <DialogHeader className="bg-teal-600 p-8 text-white">
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Circuit Console</DialogTitle>
+                                    <DialogDescription className="text-teal-100 font-medium">Fine-tune your engineering environment.</DialogDescription>
+                                </DialogHeader>
+                                <div className="p-8 space-y-6">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-teal-600"/> Background BGM</Label>
+                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-teal-600"/> Rotation SFX</Label>
+                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-teal-600"/> Haptic Pulse</Label>
+                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                    </div>
+                                </div>
+                                <DialogFooter className="p-4 border-t bg-muted/20 text-center">
+                                    <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Close Console</Button></DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                     </div>
                 </div>
 

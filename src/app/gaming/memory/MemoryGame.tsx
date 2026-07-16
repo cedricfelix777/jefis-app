@@ -4,21 +4,53 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Brain, HelpCircle, Trophy, Zap, Timer, Star, CheckCircle2, Lock, ArrowLeft, Settings2, Check, AlertTriangle } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { 
+    Brain, 
+    HelpCircle, 
+    Trophy, 
+    Zap, 
+    Timer, 
+    Star, 
+    CheckCircle2, 
+    Lock, 
+    ArrowLeft, 
+    Settings2, 
+    Check, 
+    AlertTriangle,
+    Volume2,
+    Vibrate,
+    Music
+} from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { audioManager } from '@/lib/audio-manager';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { GameLoading } from '@/components/game-loading';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 type GamePhase = 'lobby' | 'reveal' | 'recall' | 'success' | 'failure';
+
+const DEFAULT_SETTINGS: GameSettings = {
+  volume: 80,
+  hapticEnabled: true,
+  hapticIntensity: 'Normal',
+  soundEnabled: true,
+  musicEnabled: true,
+  musicStyle: 'Calm',
+  difficulty: 'Casual',
+  showBackgrounds: true,
+  animationSpeed: 'Normal'
+};
 
 export default function MemoryGame() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
+    const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const progressRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -43,6 +75,12 @@ export default function MemoryGame() {
     const [isError, setIsError] = useState(false);
 
     const config = useMemo(() => LEVEL_CONFIGS['memory'].find(l => l.id === currentLevel)!, [currentLevel]);
+
+    const updateSetting = (key: keyof GameSettings, value: any) => {
+        const newSettings = { ...settings, [key]: value };
+        setSettings(newSettings);
+        setTimeout(() => audioManager.refreshSettings(), 100);
+    };
 
     const startLevel = (lvlId: number) => {
         audioManager.playSFX('click');
@@ -155,9 +193,36 @@ export default function MemoryGame() {
                         </Button>
                         <div className="flex gap-2">
                             <InstructionsModal />
-                            <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
-                                <Settings2 className="h-5 w-5" />
-                            </Button>
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
+                                        <Settings2 className="h-5 w-5" />
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                                    <DialogHeader className="bg-blue-600 p-8 text-white">
+                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Recall Console</DialogTitle>
+                                        <DialogDescription className="text-blue-100 font-medium italic">Adjust audio and neural feedback nodes.</DialogDescription>
+                                    </DialogHeader>
+                                    <div className="p-8 space-y-6">
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-blue-600"/> Background BGM</Label>
+                                            <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-blue-600"/> Tap Feedback</Label>
+                                            <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-blue-600"/> Haptic Pulse</Label>
+                                            <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                        </div>
+                                    </div>
+                                    <DialogFooter className="p-4 border-t bg-muted/20 text-center">
+                                        <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Close Console</Button></DialogClose>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                         </div>
                     </div>
 
@@ -350,7 +415,9 @@ function InstructionsModal() {
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">
-                    <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-blue-600 text-white">Understood</Button>
+                    <DialogClose asChild>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-blue-600 text-white">Understood</Button>
+                    </DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

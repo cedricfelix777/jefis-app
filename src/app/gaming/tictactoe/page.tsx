@@ -8,9 +8,35 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Hash, Users, Globe, Zap, ArrowLeft, Loader2, Settings2 } from 'lucide-react';
+import { 
+    Hash, 
+    Users, 
+    Globe, 
+    Zap, 
+    ArrowLeft, 
+    Loader2, 
+    Settings2,
+    Music,
+    Volume2,
+    Vibrate
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { audioManager } from '@/lib/audio-manager';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { Switch } from '@/components/ui/switch';
+
+const DEFAULT_SETTINGS: GameSettings = {
+  volume: 80,
+  hapticEnabled: true,
+  hapticIntensity: 'Normal',
+  soundEnabled: true,
+  musicEnabled: true,
+  musicStyle: 'Calm',
+  difficulty: 'Casual',
+  showBackgrounds: true,
+  animationSpeed: 'Normal'
+};
 
 export default function TicTacToeLobbyPage() {
     const [joinCode, setJoinCode] = useState('');
@@ -18,6 +44,7 @@ export default function TicTacToeLobbyPage() {
     const { database, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
+    const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const handleCreateRoom = async (isPublic: boolean = false) => {
         if (!user || !database) return router.push('/login');
@@ -47,6 +74,12 @@ export default function TicTacToeLobbyPage() {
         }
     };
 
+    const updateSetting = (key: keyof GameSettings, value: any) => {
+        const newSettings = { ...settings, [key]: value };
+        setSettings(newSettings);
+        setTimeout(() => audioManager.refreshSettings(), 100);
+    };
+
     return (
         <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
             backgroundImage: 'linear-gradient(135deg, rgba(234, 179, 8, 0.95), rgba(249, 115, 22, 0.95)), url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Ctext x=\'10\' y=\'25\' font-family=\'Arial\' font-size=\'15\' fill=\'white\' fill-opacity=\'0.05\'%3EX%3C/text%3E%3Ccircle cx=\'45\' cy=\'40\' r=\'8\' stroke=\'white\' stroke-width=\'2\' stroke-opacity=\'0.05\' fill=\'none\'/%3E%3C/svg%3E")'
@@ -54,11 +87,40 @@ export default function TicTacToeLobbyPage() {
             <div className="container max-w-4xl mx-auto py-12 z-10">
                 <div className="flex items-center justify-between mb-8">
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Hub
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
                     </Button>
-                    <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
-                        <Settings2 className="h-5 w-5" />
-                    </Button>
+                    <div className="flex gap-2">
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
+                                    <Settings2 className="h-5 w-5" />
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                                <DialogHeader className="bg-orange-600 p-8 text-white">
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">X and O Console</DialogTitle>
+                                    <DialogDescription className="text-orange-100 font-medium italic">Adjust duel audio and haptic nodes.</DialogDescription>
+                                </DialogHeader>
+                                <div className="p-8 space-y-6">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-orange-600"/> Duel BGM</Label>
+                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-orange-600"/> UI SFX</Label>
+                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-orange-600"/> Haptic Pulse</Label>
+                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                    </div>
+                                </div>
+                                <DialogFooter className="p-4 border-t bg-muted/20 text-center">
+                                    <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Close Console</Button></DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
                 </div>
 
                 <div className="text-center mb-12">

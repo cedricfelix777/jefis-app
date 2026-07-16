@@ -13,27 +13,39 @@ import {
     Trophy, 
     CheckCircle2, 
     Lock, 
-    LayoutGrid 
+    Settings2,
+    Volume2,
+    Vibrate,
+    Music
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
-import { audioManager } from '@/lib/audio-manager';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
-/**
- * @fileOverview Last Card Lobby.
- * Refined header to use LayoutGrid icon consistent with ecosystem hubs.
- */
-
-type ViewState = 'mode-selection' | 'level-selection' | 'playing';
+const DEFAULT_SETTINGS: GameSettings = {
+  volume: 80,
+  hapticEnabled: true,
+  hapticIntensity: 'Normal',
+  soundEnabled: true,
+  musicEnabled: true,
+  musicStyle: 'Calm',
+  difficulty: 'Casual',
+  showBackgrounds: true,
+  animationSpeed: 'Normal'
+};
 
 export default function LastCardLobby() {
     const router = useRouter();
     const { user, firestore } = useFirebase();
-    const [view, setViewState] = useState<ViewState>('mode-selection');
+    const [view, setViewState] = useState<'mode-selection' | 'level-selection'>('mode-selection');
+    const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const progressRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -55,6 +67,12 @@ export default function LastCardLobby() {
         return Math.min(max, 30);
     }, [completedLevelIds]);
 
+    const updateSetting = (key: keyof GameSettings, value: any) => {
+        const newSettings = { ...settings, [key]: value };
+        setSettings(newSettings);
+        setTimeout(() => audioManager.refreshSettings(), 100);
+    };
+
     return (
         <div className="min-h-screen flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-fixed" style={{ 
             backgroundImage: 'linear-gradient(135deg, rgba(13, 148, 136, 0.95), rgba(20, 184, 166, 0.95)), url("data:image/svg+xml,%3Csvg width=\'100\' height=\'100\' viewBox=\'0 0 100 100\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M50 0L100 50L50 100L0 50Z\' fill-opacity=\'0.05\' fill=\'%23ffffff\'/%3E%3C/svg%3E")'
@@ -66,9 +84,36 @@ export default function LastCardLobby() {
                     </Button>
                     <div className="flex gap-2">
                         <InstructionsModal />
-                        <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
-                            <LayoutGrid className="h-5 w-5" />
-                        </Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
+                                    <Settings2 className="h-5 w-5" />
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                                <DialogHeader className="bg-teal-600 p-8 text-white">
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Last Card Console</DialogTitle>
+                                    <DialogDescription className="text-teal-100 font-medium">Adjust your audio and tactical feedback settings.</DialogDescription>
+                                </DialogHeader>
+                                <div className="p-8 space-y-6">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-teal-600"/> Background Music</Label>
+                                        <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-teal-600"/> Sound Effects</Label>
+                                        <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-teal-600"/> Haptic Pulse</Label>
+                                        <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                    </div>
+                                </div>
+                                <DialogFooter className="p-4 border-t bg-muted/20 text-center">
+                                    <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Close Console</Button></DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                     </div>
                 </div>
 
