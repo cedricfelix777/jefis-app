@@ -37,6 +37,7 @@ import { ScrollArea } from './ui/scroll-area';
  * @fileOverview High-Fidelity Lifestyle Widget.
  * Identity restored with Microsoft-style LayoutGrid icon.
  * Features: All lifestyle tools + direct link to Gaming Zone.
+ * Suppresses BottomNav when open to ensure 100% visibility.
  */
 
 export function LifestyleWidget() {
@@ -60,7 +61,7 @@ export function LifestyleWidget() {
           )}
         >
           <LayoutGrid className="h-5 w-5" />
-          <span className="sr-only">Open Lifestyle Hub</span>
+          <span className="sr-only">Open Lifestyle Suite</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>

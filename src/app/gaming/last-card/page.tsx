@@ -13,7 +13,7 @@ import {
     Trophy, 
     CheckCircle2, 
     Lock, 
-    Settings2 
+    LayoutGrid 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -22,6 +22,11 @@ import { audioManager } from '@/lib/audio-manager';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { LEVEL_CONFIGS } from '@/lib/level-config';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+
+/**
+ * @fileOverview Last Card Lobby.
+ * Refined header to use LayoutGrid icon consistent with ecosystem hubs.
+ */
 
 type ViewState = 'mode-selection' | 'level-selection' | 'playing';
 
@@ -57,12 +62,12 @@ export default function LastCardLobby() {
             <div className="container max-w-4xl mx-auto py-12 text-center space-y-12 z-10">
                 <div className="flex items-center justify-between">
                     <Button variant="ghost" onClick={() => router.push('/gaming')} className="rounded-full text-white hover:bg-white/10">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Hub
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
                     </Button>
                     <div className="flex gap-2">
                         <InstructionsModal />
                         <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white" onClick={() => router.push('/gaming')}>
-                            <Settings2 className="h-5 w-5" />
+                            <LayoutGrid className="h-5 w-5" />
                         </Button>
                     </div>
                 </div>

@@ -42,6 +42,7 @@ import {
 /**
  * @fileOverview High-Fidelity Top Bar Controller.
  * Optimized with Intent-based prefetching and integrated Ecosystem Menu.
+ * Correctly identifies dynamic gaming and lifestyle routes for back-button mounting.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -63,6 +64,7 @@ const ROUTE_TITLES: Record<string, string> = {
     '/lifestyle/plans': 'Strategic Plans',
     '/settings': 'Settings',
     '/security': 'Security Vault',
+    '/gaming': 'Gaming Hub'
 };
 
 export function TopBar() {
@@ -80,7 +82,6 @@ export function TopBar() {
     const baseRoute = '/' + (segments[1] === 'en' || segments[1] === 'sw' || segments[1] === 'fr' ? segments[2] || '' : segments[1]);
     const isDynamicRoute = segments.length > 2;
     
-    // Check for Lifestyle or Hub paths
     const isLifestyleRoute = pathname.includes('/lifestyle/');
     const isDynamicMessages = baseRoute === '/messages' && isDynamicRoute;
     const isDynamicGaming = baseRoute === '/gaming' && isDynamicRoute && !pathname.includes('multiplayer');
@@ -101,8 +102,8 @@ export function TopBar() {
     else if (isDynamicProfile) title = "Member Identity";
     else if (isDynamicListing) title = "Listing Details";
     else if (isDynamicGaming) {
-        const gameName = segments[segments.length - 1];
-        title = gameName ? gameName.charAt(0).toUpperCase() + gameName.slice(1) : "Gaming";
+        const gameSegment = segments.find(s => ['checkers', 'last-card', 'circuit', 'memory', 'swap-puzzle', 'tictactoe'].includes(s));
+        title = gameSegment ? gameSegment.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : "Gaming";
     }
 
     return { config: cfg, pageTitle: title, isBackArrowMode, isDynamicGaming };
