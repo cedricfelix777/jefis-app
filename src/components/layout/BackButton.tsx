@@ -7,53 +7,59 @@ import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview Contextual Back Button System.
- * Manages return labels and safety confirmations for focus-intensive pages.
- * HARDENED: Uses absolute paths for gaming sub-routes to ensure reliable navigation.
+ * Manages return labels and safety transitions for the Jefis Ecosystem.
+ * Hardened: Locale-aware path matching ensures absolute navigation works on all nodes.
  */
 
 const BACK_BUTTON_CONFIG: Record<string, { label: string; href: string; confirmMessage?: string }> = {
   '/publish/item': { label: 'Publish Hub', href: '/publish' },
-  '/publish/reel': { label: 'Cancel Recording', href: '/publish' },
-  '/publish/post': { label: 'Discard Post', href: '/publish' },
-  '/publish/phone': { label: 'Publish', href: '/publish' },
-  '/publish/car': { label: 'Publish', href: '/publish' },
-  '/publish/pc': { label: 'Publish', href: '/publish' },
-  '/publish/gadget': { label: 'Publish', href: '/publish' },
-  '/publish/clothes': { label: 'Publish', href: '/publish' },
-  '/publish/shoes': { label: 'Publish', href: '/publish' },
-  '/publish/appliance': { label: 'Publish', href: '/publish' },
-  '/publish/furniture': { label: 'Publish', href: '/publish' },
-  '/publish/hardware': { label: 'Publish', href: '/publish' },
-  '/publish/service': { label: 'Publish', href: '/publish' },
-  '/publish/construction': { label: 'Publish', href: '/publish' },
-  '/publish/consulting': { label: 'Publish', href: '/publish' },
-  '/publish/decorative': { label: 'Publish', href: '/publish' },
-  '/publish/stays-eats': { label: 'Publish', href: '/publish' },
-  '/publish/event': { label: 'Publish', href: '/publish' },
+  '/publish/reel': { label: 'Cancel', href: '/publish' },
+  '/publish/post': { label: 'Discard', href: '/publish' },
+  '/publish/phone': { label: 'Back', href: '/publish' },
+  '/publish/car': { label: 'Back', href: '/publish' },
+  '/publish/pc': { label: 'Back', href: '/publish' },
+  '/publish/gadget': { label: 'Back', href: '/publish' },
+  '/publish/clothes': { label: 'Back', href: '/publish' },
+  '/publish/shoes': { label: 'Back', href: '/publish' },
+  '/publish/appliance': { label: 'Back', href: '/publish' },
+  '/publish/furniture': { label: 'Back', href: '/publish' },
+  '/publish/hardware': { label: 'Back', href: '/publish' },
+  '/publish/service': { label: 'Back', href: '/publish' },
+  '/publish/construction': { label: 'Back', href: '/publish' },
+  '/publish/consulting': { label: 'Back', href: '/publish' },
+  '/publish/decorative': { label: 'Back', href: '/publish' },
+  '/publish/stays-eats': { label: 'Back', href: '/publish' },
+  '/publish/event': { label: 'Back', href: '/publish' },
   '/publish/story': { label: 'Cancel', href: '/publish' },
-  '/gaming/checkers': { label: 'Back', href: '/gaming/checkers' },
-  '/gaming/last-card': { label: 'Back', href: '/gaming/last-card' },
-  '/gaming/circuit': { label: 'Back', href: '/gaming/circuit' },
-  '/gaming/memory': { label: 'Back', href: '/gaming/memory' },
-  '/gaming/swap-puzzle': { label: 'Back', href: '/gaming/swap-puzzle' },
-  '/gaming/tictactoe': { label: 'Back', href: '/gaming/tictactoe' },
-  '/gaming': { label: 'Hub', href: '/', confirmMessage: 'Return to the Marketplace?' },
-  '/profile/': { label: 'Back', href: '' },
-  '/messages/': { label: 'Messages', href: '' },
-  '/rental/': { label: 'Market', href: '' },
-  '/phones/': { label: 'Market', href: '' },
-  '/lifestyle/': { label: 'Lifestyle', href: '' },
+  '/gaming/checkers': { label: 'Gaming Hub', href: '/gaming' },
+  '/gaming/last-card': { label: 'Gaming Hub', href: '/gaming' },
+  '/gaming/circuit': { label: 'Gaming Hub', href: '/gaming' },
+  '/gaming/memory': { label: 'Gaming Hub', href: '/gaming' },
+  '/gaming/swap-puzzle': { label: 'Gaming Hub', href: '/gaming' },
+  '/gaming/tictactoe': { label: 'Gaming Hub', href: '/gaming' },
+  '/gaming': { label: 'Hub', href: '/' },
+  '/profile': { label: 'Back', href: '' },
+  '/messages': { label: 'Messages', href: '' },
+  '/rental': { label: 'Market', href: '/' },
+  '/phones': { label: 'Market', href: '/' },
+  '/lifestyle': { label: 'Back', href: '' },
 };
 
 export function BackButton({ className }: { className?: string }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Find matching config using "starts with" logic
-  // Specifically ordered to find more specific sub-routes first
-  const matchKey = Object.keys(BACK_BUTTON_CONFIG).sort((a, b) => b.length - a.length).find(key => 
-    pathname.startsWith(key) && pathname !== '/'
-  );
+  // Strip locale prefix for robust path matching (e.g. /en/gaming -> /gaming)
+  const segments = pathname.split('/');
+  const isLocalePrefixed = ['en', 'sw', 'fr'].includes(segments[1]);
+  const normalizedPath = isLocalePrefixed 
+    ? '/' + segments.slice(2).join('/')
+    : pathname;
+
+  // Find matching config using "starts with" logic, prioritized by specificity
+  const matchKey = Object.keys(BACK_BUTTON_CONFIG)
+    .sort((a, b) => b.length - a.length)
+    .find(key => normalizedPath.startsWith(key) && normalizedPath !== '/');
 
   const config = matchKey ? BACK_BUTTON_CONFIG[matchKey] : { label: 'Back', href: '' };
 

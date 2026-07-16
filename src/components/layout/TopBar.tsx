@@ -5,8 +5,6 @@ import { Link } from '@/navigation';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
-    ShieldCheck, 
-    Zap, 
     CirclePlus, 
     LayoutGrid, 
     Gamepad2, 
@@ -30,7 +28,6 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
  * @fileOverview High-Fidelity Collapsing Top Bar.
  * Slides out of view (upwards) on scroll-down and returns on scroll-up.
  * Optimized with duration-300 and -translate-y-full.
- * Hardened to completely hide on immersive conversation routes.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -57,53 +54,45 @@ const ROUTE_TITLES: Record<string, string> = {
 
 export function TopBar() {
   const pathname = usePathname();
-  const router = useRouter();
-  
-  // High-Fidelity Scroll Detection Node (10px threshold, 50px offset)
   const isHidden = useScrollDirection(10, 50);
 
   // 1. IMMERSIVE ROUTE CHECK
-  // Completely hide TopBar if inside a specific conversation or specialized onboarding
   const isConversation = pathname.startsWith('/messages/') && pathname !== '/messages/';
   const isOnboarding = pathname.startsWith('/onboarding');
   
-  if (isConversation || isOnboarding) {
-    return null;
-  }
+  if (isConversation || isOnboarding) return null;
 
-  const isReels = pathname === '/reels';
+  const isReels = pathname === '/reels' || pathname.includes('/reels/');
   
   const data = useMemo(() => {
     const segments = pathname.split('/');
-    const baseRoute = '/' + (segments[1] === 'en' || segments[1] === 'sw' || segments[1] === 'fr' ? segments[2] || '' : segments[1]);
-    const isDynamicRoute = segments.length > 2;
-    
+    const isLocale = ['en', 'sw', 'fr'].includes(segments[1]);
+    const normalizedPath = isLocale ? '/' + (segments[2] || '') : '/' + (segments[1] || '');
+    const fullNormalizedPath = isLocale ? '/' + segments.slice(2).join('/') : pathname;
+
     const isLifestyleRoute = pathname.includes('/lifestyle/');
-    const isDynamicGaming = baseRoute === '/gaming' && isDynamicRoute && !pathname.includes('multiplayer');
-    const isDynamicProfile = baseRoute === '/profile' && isDynamicRoute;
-    const isDynamicListing = (baseRoute === '/phones' || baseRoute === '/rental') && isDynamicRoute;
-
-    let cfg = TOP_BAR_CONFIG[pathname] || TOP_BAR_CONFIG[baseRoute] || { search: true, notifications: true, menu: true, publish: true };
+    const isDynamicRoute = segments.length > (isLocale ? 2 : 1);
     
-    if (isDynamicGaming || isDynamicProfile || isDynamicListing || isLifestyleRoute) {
-        cfg = { ...cfg, search: false, notifications: false, menu: true, publish: false };
-    }
-
-    const isBackArrowMode = isLifestyleRoute || [cfg.search, cfg.notifications, cfg.menu].filter(Boolean).length < 2 || isDynamicGaming || isDynamicProfile || isDynamicListing;
+    // Config based on the root of the segment
+    let cfg = TOP_BAR_CONFIG[normalizedPath] || { search: true, notifications: true, menu: true, publish: true };
+    
+    // Any route that isn't the root of the 4 main tabs shows back arrow
+    const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/socialize', '/reels', '/messages'];
+    const isBackArrowMode = !mainRoots.some(r => pathname === r || pathname === r + '/') || isLifestyleRoute;
 
     let title = "Jefis";
-    if (ROUTE_TITLES[pathname]) title = ROUTE_TITLES[pathname];
-    else if (isDynamicProfile) title = "Member Identity";
-    else if (isDynamicListing) title = "Listing Details";
-    else if (isDynamicGaming) {
+    if (ROUTE_TITLES[fullNormalizedPath]) title = ROUTE_TITLES[fullNormalizedPath];
+    else if (pathname.includes('/profile/')) title = "Member Identity";
+    else if (pathname.includes('/phones/') || pathname.includes('/rental/')) title = "Listing Details";
+    else if (pathname.includes('/gaming/')) {
         const gameSegment = segments.find(s => ['checkers', 'last-card', 'circuit', 'memory', 'swap-puzzle', 'tictactoe'].includes(s));
         title = gameSegment ? gameSegment.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : "Gaming";
     }
 
-    return { config: cfg, pageTitle: title, isBackArrowMode, isDynamicGaming };
+    return { config: cfg, pageTitle: title, isBackArrowMode };
   }, [pathname]);
 
-  const { config, pageTitle, isBackArrowMode, isDynamicGaming } = data;
+  const { config, pageTitle, isBackArrowMode } = data;
 
   return (
     <header className={cn(
@@ -122,40 +111,22 @@ export function TopBar() {
                     {pageTitle}
                 </h1>
                 <div className="flex items-center gap-1 shrink-0">
-                    {config.menu && <MainNav gameMode={isDynamicGaming} />}
+                    {config.menu && <MainNav />}
                 </div>
             </div>
         ) : (
             <>
                 <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
-                   <Link 
-                     href="/" 
-                     prefetch={false} 
-                     className="flex items-center gap-2 shrink-0 group"
-                   >
+                   <Link href="/" prefetch={false} className="flex items-center gap-2 shrink-0 group">
                       <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
-                        <Image 
-                          src="/logo.png" 
-                          alt="Jefis" 
-                          width={48}
-                          height={48}
-                          priority
-                          unoptimized
-                          style={{ borderRadius: '10px', objectFit: 'cover' }}
-                        />
+                        <Image src="/logo.png" alt="Jefis" width={48} height={48} priority unoptimized style={{ borderRadius: '10px', objectFit: 'cover' }} />
                       </div>
                       <div className="hidden lg:flex flex-col">
-                        <span className={cn(
-                            "font-black italic uppercase tracking-tighter leading-none",
-                            isReels ? "text-white" : "text-primary"
-                        )}>Jefis</span>
+                        <span className={cn("font-black italic uppercase tracking-tighter leading-none", isReels ? "text-white" : "text-primary")}>Jefis</span>
                       </div>
                    </Link>
                    
-                   <div className={cn(
-                       "relative flex-1 max-w-md w-full transition-all duration-500 overflow-hidden",
-                       config.search ? "opacity-100 max-w-md" : "opacity-0 max-w-0 pointer-events-none"
-                   )}>
+                   <div className={cn("relative flex-1 max-w-md w-full transition-all duration-500 overflow-hidden", config.search ? "opacity-100" : "opacity-0 max-w-0 pointer-events-none")}>
                      <SearchForm />
                    </div>
                 </div>
@@ -163,30 +134,16 @@ export function TopBar() {
                 <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
                   <nav className="flex items-center gap-1 md:gap-2">
                     <LifestyleWidget />
-
-                    <div className={cn(
-                        "transition-all duration-500 overflow-hidden flex items-center gap-1",
-                        config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-                    )}>
+                    <div className={cn("transition-all duration-500 overflow-hidden", config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none")}>
                         <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} asChild>
-                            <Link href="/publish" prefetch={false}>
-                                <CirclePlus className="h-6 w-6" />
-                            </Link>
+                            <Link href="/publish" prefetch={false}><CirclePlus className="h-6 w-6" /></Link>
                         </Button>
                     </div>
-
-                    <div className={cn(
-                        "transition-all duration-500 overflow-hidden",
-                        config.notifications ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-                    )}>
+                    <div className={cn("transition-all duration-500 overflow-hidden", config.notifications ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none")}>
                         <NotificationBell />
                     </div>
-
-                    <div className={cn(
-                        "transition-all duration-500 overflow-hidden",
-                        config.menu ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-                    )}>
-                        <MainNav gameMode={isDynamicGaming} />
+                    <div className={cn("transition-all duration-500 overflow-hidden", config.menu ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none")}>
+                        <MainNav />
                     </div>
                   </nav>
                 </div>
