@@ -103,7 +103,7 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 left-0 right-0 z-[120] w-full border-b transition-transform duration-300",
+        "fixed top-0 left-0 right-0 z-50 h-16 border-b transition-transform duration-300",
         isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
