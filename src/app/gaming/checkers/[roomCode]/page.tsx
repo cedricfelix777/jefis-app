@@ -1,14 +1,9 @@
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { CheckersClient } from './CheckersClient';
 
 /**
- * @fileOverview Checkers Wrapper.
- * Optimized with SSR: false to prevent browser API conflicts and UI freezing.
+ * @fileOverview Checkers Server Entry.
+ * Handles static parameter generation for the gaming arena.
  */
-
-const CheckersGame = dynamic(() => import('./CheckersGame'), {
-    ssr: false,
-});
 
 export async function generateStaticParams() {
     return [{ roomCode: 'solo' }];
@@ -16,9 +11,5 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
     const params = await props.params;
-    return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
-            <CheckersGame params={params} />
-        </Suspense>
-    );
+    return <CheckersClient params={params} />;
 }

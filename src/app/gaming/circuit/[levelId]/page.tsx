@@ -1,14 +1,9 @@
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { CircuitClient } from './CircuitClient';
 
 /**
- * @fileOverview Circuit Wrapper.
- * Defer Engine initialization to client-side to prevent SSR window errors.
+ * @fileOverview Circuit Server Entry.
+ * Optimized for static export with Next.js 15 async params.
  */
-
-const CircuitGame = dynamic(() => import('./CircuitGame'), {
-    ssr: false,
-});
 
 export async function generateStaticParams() {
     return [{ levelId: '1' }];
@@ -16,9 +11,5 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ levelId: string }> }) {
     const params = await props.params;
-    return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
-            <CircuitGame params={params} />
-        </Suspense>
-    );
+    return <CircuitClient params={params} />;
 }

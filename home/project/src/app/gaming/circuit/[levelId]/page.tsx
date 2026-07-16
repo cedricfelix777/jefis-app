@@ -1,15 +1,9 @@
-import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { CircuitClient } from './CircuitClient';
 
 /**
- * @fileOverview Circuit Wrapper.
- * Disables SSR to ensure browser-only audio and coordinate APIs don't trigger build errors.
+ * @fileOverview Circuit Server Entry.
+ * Optimized for static export with Next.js 15 async params.
  */
-
-const CircuitGame = dynamic(() => import('./CircuitGame'), {
-    ssr: false,
-    loading: () => <GameLoading title="Restoring Neural Terminals" />
-});
 
 export async function generateStaticParams() {
     return [{ levelId: '1' }];
@@ -17,5 +11,5 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ levelId: string }> }) {
     const params = await props.params;
-    return <CircuitGame params={params} />;
+    return <CircuitClient params={params} />;
 }

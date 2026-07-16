@@ -1,9 +1,11 @@
+'use client';
+
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
 /**
  * @fileOverview Recall Race Wrapper.
- * Disables SSR and anchors the engine in a Suspense node for snappy navigation.
+ * Marked as Client Component to allow dynamic loading with SSR disabled.
  */
 
 const MemoryGame = dynamic(() => import('./MemoryGame'), {

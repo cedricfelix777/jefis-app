@@ -1,9 +1,12 @@
+'use client';
+
 import dynamic from 'next/dynamic';
+import { Suspense } from 'react';
 import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Recall Race Wrapper.
- * Disables SSR to satisfy static export requirements for complex game state.
+ * Marked as Client Component to satisfy Next.js 15 requirements for ssr: false.
  */
 
 const MemoryGame = dynamic(() => import('./MemoryGame'), {
@@ -12,5 +15,9 @@ const MemoryGame = dynamic(() => import('./MemoryGame'), {
 });
 
 export default function Page() {
-    return <MemoryGame />;
+    return (
+        <Suspense fallback={<GameLoading title="Tuning Pattern Grid" />}>
+            <MemoryGame />
+        </Suspense>
+    );
 }

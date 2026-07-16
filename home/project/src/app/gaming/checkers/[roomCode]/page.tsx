@@ -1,15 +1,9 @@
-import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { CheckersClient } from './CheckersClient';
 
 /**
- * @fileOverview Checkers Wrapper.
- * Defer Engine initialization to client-side to prevent SSR window errors.
+ * @fileOverview Checkers Server Entry.
+ * Handles static parameter generation for the gaming arena.
  */
-
-const CheckersGame = dynamic(() => import('./CheckersGame'), {
-    ssr: false,
-    loading: () => <GameLoading title="Synchronizing Arena" />
-});
 
 export async function generateStaticParams() {
     return [{ roomCode: 'solo' }];
@@ -17,5 +11,5 @@ export async function generateStaticParams() {
 
 export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
     const params = await props.params;
-    return <CheckersGame params={params} />;
+    return <CheckersClient params={params} />;
 }
