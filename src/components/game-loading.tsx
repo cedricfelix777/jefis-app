@@ -5,7 +5,7 @@ import { Loader2, Gamepad2, Zap } from 'lucide-react';
 
 /**
  * @fileOverview Universal High-Fidelity Loading Node for Jefis Games.
- * Features orbital dots and pulsing triggers to maintain visual engagement.
+ * Optimized with hardware-accelerated animations and will-change protocol.
  */
 export function GameLoading({ title = "Synchronizing Arena" }: { title?: string }) {
     return (
@@ -17,8 +17,11 @@ export function GameLoading({ title = "Synchronizing Arena" }: { title?: string 
                 <div className="absolute -top-2 -right-2 bg-yellow-400 p-2 rounded-xl shadow-lg animate-bounce">
                     <Zap className="h-5 w-5 text-black fill-current" />
                 </div>
-                {/* Orbital dots animation */}
-                <div className="absolute inset-[-20px] border-2 border-dashed border-primary/20 rounded-full animate-spin-slow opacity-20" />
+                {/* Orbital nodes with will-change to optimize paint thread */}
+                <div 
+                    className="absolute inset-[-20px] border-2 border-dashed border-primary/20 rounded-full animate-spin-slow opacity-20" 
+                    style={{ willChange: 'transform' }}
+                />
             </div>
             
             <div className="text-center space-y-2 animate-in slide-in-from-bottom-4 duration-1000">

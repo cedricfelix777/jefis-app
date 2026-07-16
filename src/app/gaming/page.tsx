@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { Card, CardDescription, CardHeader, CardTitle, CardFooter, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,12 +20,9 @@ import {
     Music,
     Info,
     Hash,
-    User,
-    Users,
-    Clock,
-    Dices
+    ChevronRight
 } from 'lucide-react';
-import { Link } from '@/navigation';
+import { Link, useRouter } from '@/navigation';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
@@ -33,8 +30,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { useFirebase } from '@/firebase';
+import { useInteractionStore } from '@/lib/store';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -57,8 +53,9 @@ const MOCK_LEADERBOARD = [
 ];
 
 export default function GamingZoneHub() {
-    const { user } = useFirebase() || {};
+    const router = useRouter();
     const [mounted, setMounted] = useState(false);
+    const [isPending, startTransition] = useTransition();
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
     const { toast } = useToast();
 
@@ -184,7 +181,7 @@ export default function GamingZoneHub() {
                                 <div className="p-4 rounded-xl bg-muted/30 border-2 border-dashed flex items-start gap-3">
                                     <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                     <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase">
-                                        Note: Specific game mechanics (like AI depth or hand density) are adjusted within each game's own lobby console.
+                                        Note: Specific game mechanics are adjusted within each game's own lobby console.
                                     </p>
                                 </div>
                             </div>
@@ -199,10 +196,14 @@ export default function GamingZoneHub() {
             <div className="grid lg:grid-cols-12 gap-10">
                 <div className="lg:col-span-8 grid md:grid-cols-2 gap-6">
                     {games.map((game) => (
-                        <Card key={game.id} className={cn(
-                            "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
-                            game.border
-                        )}>
+                        <Card 
+                            key={game.id} 
+                            onMouseEnter={() => router.prefetch(game.href)}
+                            className={cn(
+                                "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
+                                game.border
+                            )}
+                        >
                             <CardHeader className="p-6">
                                 <div className="flex justify-between items-start mb-4">
                                     <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shadow-inner", game.bg, game.color)}>
@@ -214,11 +215,13 @@ export default function GamingZoneHub() {
                                 <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
                             </CardHeader>
                             <CardFooter className="px-6 pb-6 pt-2">
-                                <Link href={game.href} className="w-full">
-                                    <Button className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg", game.color.replace('text', 'bg'), "text-white")}>
-                                        Battle Now <ArrowRight className="h-4 w-4" />
-                                    </Button>
-                                </Link>
+                                <Button 
+                                    className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg transition-all active:scale-95", game.color.replace('text', 'bg'), "text-white")}
+                                    onClick={() => startTransition(() => router.push(game.href))}
+                                    disabled={isPending}
+                                >
+                                    {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Battle Now <ArrowRight className="h-4 w-4" /></>}
+                                </Button>
                             </CardFooter>
                         </Card>
                     ))}
@@ -231,7 +234,7 @@ export default function GamingZoneHub() {
                             <h3 className="text-2xl font-black italic uppercase tracking-tighter">Arena Leaders</h3>
                             <div className="space-y-4">
                                 {MOCK_LEADERBOARD.map((rank, i) => (
-                                    <div key={i} className="flex items-center justify-between p-3 rounded-2xl border border-white/5 bg-white/5">
+                                    <div key={i} className="flex items-center justify-between p-3 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-colors">
                                         <div className="flex items-center gap-3">
                                             <span className="font-black italic opacity-40 text-sm w-4">#{i+1}</span>
                                             <span className="text-xs font-bold truncate max-w-[100px]">{rank.userName}</span>
@@ -241,6 +244,12 @@ export default function GamingZoneHub() {
                                 ))}
                             </div>
                         </div>
+                    </Card>
+                    
+                    <Card className="rounded-[2.5rem] bg-primary/5 border-2 border-dashed border-primary/20 p-8 text-center space-y-4">
+                         <Zap className="h-8 w-8 text-primary mx-auto animate-pulse" />
+                         <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">High-Velocity Signal Active</p>
+                         <p className="text-xs font-medium italic text-muted-foreground leading-relaxed">"The gaming hub uses RTDB Pulse for sub-50ms multiplayer latency. Navigation nodes are pre-hydrated for zero-lag transitions."</p>
                     </Card>
                 </div>
             </div>

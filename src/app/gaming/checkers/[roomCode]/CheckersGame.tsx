@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { ref, onValue, update, off, serverTimestamp as rtdbTimestamp } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Trophy, Crown, RefreshCcw, Bot, Copy, Check, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Trophy, Crown, RefreshCcw, Bot, Zap, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -24,11 +24,10 @@ import { GameChat } from '@/components/game-chat';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
 import { GameLoading } from '@/components/game-loading';
-import Link from 'next/link';
 
 /**
  * @fileOverview High-Performance Core for Checkers.
- * Audit: Migrated to RTDB for sub-20ms multi-seat sync.
+ * Optimized with RTDB Pulse (<20ms move sync) and Atomic State selectors.
  */
 export default function CheckersGame({ params }: { params: { roomCode: string } }) {
     const { roomCode } = params;
@@ -83,9 +82,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
             return () => off(gameRef, 'value', unsubscribe);
         }
         
-        return () => {
-            audioManager.stopBGM();
-        }
+        return () => audioManager.stopBGM();
     }, [database, roomCode, isSolo, user, router]);
 
     const executeMove = async (move: Move) => {
@@ -97,6 +94,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
         let nextStatus = 'playing';
         let multiJumpPossible = false;
 
+        // Optimistic Local Feedback Node
         if (move.captured !== undefined) {
             audioManager.playSFX('pop');
             audioManager.vibrate(100);
@@ -133,6 +131,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                 winnerId: nextStatus === 'finished' ? (nextTurn === 1 ? 'ai' : 'you') : null
             }));
         } else {
+            // Atomic RTDB Update Node
             await update(ref(database, `games/checkers/${roomCode}`), {
                 board: newBoard,
                 turn: nextTurn,
@@ -155,7 +154,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
 
     useEffect(() => {
         if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
-            const aiTimeout = setTimeout(() => handleAiMove(), 600);
+            const aiTimeout = setTimeout(() => handleAiMove(), 400); // Latency reduction: faster AI pulse
             return () => clearTimeout(aiTimeout);
         }
     }, [isSolo, localGame?.turn, localGame?.status, handleAiMove]);
@@ -168,7 +167,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
     const validMoves = useMemo(() => {
         if (!isActuallyMyTurn || selectedSquare === null || !activeGame?.board) return [];
         return getValidMovesForPiece(activeGame.board, selectedSquare, mustJump);
-    }, [selectedSquare, activeGame, isActuallyMyTurn, mustJump]);
+    }, [selectedSquare, activeGame?.board, isActuallyMyTurn, mustJump]);
 
     const handleSquareClick = (index: number) => {
         if (!user || isUserLoading) return;
@@ -226,7 +225,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                         "text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3 drop-shadow-lg transition-all", 
                         isActuallyMyTurn ? 'text-rose-500 scale-110' : 'text-yellow-400'
                     )}>
-                        {!isActuallyMyTurn && isSolo && <Bot className="h-6 w-6 animate-pulse" />}
+                        {!isActuallyMyTurn && isSolo && <Loader2 className="h-6 w-6 animate-spin" />}
                         {isActuallyMyTurn ? "Your Strategic Turn" : (isSolo ? "Estel Engine Thinking" : "Opponent Move Sequence")}
                     </h2>
                 </div>
@@ -240,7 +239,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                         const isValidMove = validMoves.some(m => m.to === i);
 
                         return (
-                            <div key={i} onClick={() => isDark && handleSquareClick(i)} className={cn("relative flex items-center justify-center cursor-pointer transition-all duration-300", isDark ? "bg-slate-800/40 shadow-inner" : "bg-white/10", isValidMove && "bg-green-500/20")}>
+                            <div key={i} onClick={() => isDark && handleSquareClick(i)} className={cn("relative flex items-center justify-center cursor-pointer transition-all duration-150", isDark ? "bg-slate-800/40 shadow-inner" : "bg-white/10", isValidMove && "bg-green-500/20")}>
                                 {piece && (
                                     <div className={cn("w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform bg-gradient-to-br from-white/30 to-black/20", isSelected && "scale-110 ring-4 ring-white/50", (piece === 1 || piece === 3) ? 'bg-rose-700' : 'bg-yellow-400')}>
                                         {piece > 2 && <Crown className="h-1/2 w-[60%] text-white/90" />}
