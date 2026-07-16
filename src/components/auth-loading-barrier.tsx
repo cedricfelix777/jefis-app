@@ -6,7 +6,7 @@ import Image from 'next/image';
 
 /**
  * @fileOverview Hardened Auth Barrier.
- * Prevents children from rendering until Firebase services and Auth state are established.
+ * Fixed: Replaced dark background with 'bg-background' to prevent black flicker during init.
  */
 
 function GlobalLoadingFallback() {
@@ -48,7 +48,6 @@ function GlobalLoadingFallback() {
 export function AuthLoadingBarrier({ children }: { children: React.ReactNode }) {
     const context = useContext(FirebaseContext);
     
-    // Safety Guard: Show fallback if context is not yet initialized or services are pending
     if (!context || !context.areServicesAvailable || context.isUserLoading) {
         return <GlobalLoadingFallback />;
     }

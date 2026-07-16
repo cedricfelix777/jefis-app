@@ -18,8 +18,8 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Refactored to act as the single, true definition for the global document shell.
- * Resolved LiveKit style import resolution error.
+ * Refactored to remove hardcoded black backgrounds that caused "dead" screens on load.
+ * Now defaults to theme-based 'bg-background'.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -45,13 +45,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <body 
         className={cn(
-          'min-h-screen font-sans antialiased', 
+          'min-h-screen bg-background font-sans antialiased', 
           ptSans.variable, 
           notoSerif.variable, 
           courierPrime.variable
         )} 
-        suppressHydrationWarning 
-        style={{ backgroundColor: '#000', margin: 0 }}
+        suppressHydrationWarning
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
@@ -61,7 +60,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <ComplianceProvider>
                     <HydratedStateGuard>
                         <DeferredBackgroundServices />
-                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                        {/* 
+                          CRITICAL: h-[100dvh] ensures that AutoSizer in children 
+                          always detects a valid height, preventing feed collapse.
+                        */}
+                        <div className="relative flex h-[100dvh] flex-col overflow-hidden">
                           <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                             <TopBar />
                           </Suspense>

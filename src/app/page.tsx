@@ -5,29 +5,18 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @fileOverview Native Redirect Node (Static Optimized).
- * Refactored into a Client Component to completely prevent the white screen 
- * freeze during our static Capacitor APK build.
+ * Fixed: Replaced black background with bg-background to prevent "dead" screen during transition.
  */
 export default function RootPage() {
   const router = useRouter();
 
   useLayoutEffect(() => {
-    // Immediate transition to the localized entry node
-    // Using '/en/' with trailing slash to match next.config.ts protocol
     router.replace('/en/');
   }, [router]);
 
-  // Minimal fallback to prevent "white flash" before hydration
   return (
     <div 
-      style={{ 
-        backgroundColor: '#000', 
-        height: '100vh', 
-        width: '100vw', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center' 
-      }} 
+      className="h-screen w-screen bg-background flex items-center justify-center" 
       aria-hidden="true"
     />
   );

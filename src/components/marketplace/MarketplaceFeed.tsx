@@ -19,7 +19,7 @@ const PAGE_SIZE = 48;
 
 /**
  * @fileOverview High-Performance Virtualized Marketplace Feed.
- * Optimized with react-window to eliminate interaction lag and drop interaction latency by 80%.
+ * Fixed: Ensured parent div has explicit height node for AutoSizer to prevent collapse.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -91,7 +91,6 @@ export function MarketplaceFeed() {
     );
   }, [listings, cachedFeed, searchTerm]);
 
-  // Virtualization Row Node
   const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
     const item = displayListings[index];
     return (
@@ -129,12 +128,16 @@ export function MarketplaceFeed() {
             </div>
         </div>
 
-        <div className="flex-1 min-h-[800px]">
+        {/* 
+            CRITICAL FIX: Explicitly set height and ensure flex growth
+            to prevent AutoSizer from collapsing to 0px.
+        */}
+        <div className="flex-1 min-h-[800px] h-full w-full">
             {displayListings.length > 0 ? (
                 <AutoSizer>
                     {({ height, width }) => (
                         <List
-                            height={height}
+                            height={height || 800}
                             width={width}
                             itemCount={displayListings.length}
                             itemSize={480} 
