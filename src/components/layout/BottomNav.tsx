@@ -51,16 +51,18 @@ export function BottomNav() {
   const { data: unreadChats } = useCollection(unreadQuery);
 
   // Aggressive Hiding Protocol: Hide in specialized sub-sectors
+  // Also hide if in any game lobby or room
+  const isGamingRoute = pathname.includes('/gaming');
   const hidePaths = [
     '/onboarding', 
     '/login', 
     '/signup', 
     '/talkrooms/', 
-    '/gaming', 
     '/lifestyle/',
     '/profile/edit'
   ];
-  const isHidePath = hidePaths.some(p => pathname.includes(p));
+  
+  const isHidePath = hidePaths.some(p => pathname.includes(p)) || isGamingRoute;
   
   // CRITICAL: Hide bottom bar if any hub pop-up (Menu or Lifestyle) is active
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;

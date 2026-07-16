@@ -56,11 +56,6 @@ const MOCK_LEADERBOARD = [
     { userName: "Jefis_Player", score: 1720 },
 ];
 
-/**
- * @fileOverview Jefis Gaming Hub.
- * Optimized for tactical precision. 
- * Audit: Removed BottomNav integration to maximize play space.
- */
 export default function GamingZoneHub() {
     const { user } = useFirebase() || {};
     const [mounted, setMounted] = useState(false);
@@ -165,30 +160,36 @@ export default function GamingZoneHub() {
                     <Dialog>
                         <DialogTrigger asChild>
                             <Button variant="outline" className="rounded-full gap-2 border-primary/20 h-12 px-6 shadow-sm">
-                                <Settings2 className="h-4 w-4" /> Game Console
+                                <Settings2 className="h-4 w-4" /> Global Console
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
                             <DialogHeader className="bg-primary p-8 text-white">
-                                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Audio & Haptics</DialogTitle>
-                                <DialogDescription className="sr-only">Adjust your gaming audio and haptic feedback settings.</DialogDescription>
+                                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Global Preferences</DialogTitle>
+                                <DialogDescription className="text-white/80 font-medium">Adjust ecosystem-wide audio and haptic nodes.</DialogDescription>
                             </DialogHeader>
                             <div className="p-8 space-y-6">
                                 <div className="flex items-center justify-between">
-                                    <Label className="flex items-center gap-2"><Music className="h-4 w-4 text-primary"/> BGM</Label>
+                                    <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Music className="h-4 w-4 text-primary"/> Ecosystem BGM</Label>
                                     <Switch checked={settings.musicEnabled} onCheckedChange={(v) => updateSetting('musicEnabled', v)} />
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <Label className="flex items-center gap-2"><Volume2 className="h-4 w-4 text-primary"/> SFX</Label>
+                                    <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Volume2 className="h-4 w-4 text-primary"/> Global SFX</Label>
                                     <Switch checked={settings.soundEnabled} onCheckedChange={(v) => updateSetting('soundEnabled', v)} />
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <Label className="flex items-center gap-2"><Vibrate className="h-4 w-4 text-primary"/> Haptics</Label>
+                                    <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-primary"/> Haptic Feedback</Label>
                                     <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
+                                </div>
+                                <div className="p-4 rounded-xl bg-muted/30 border-2 border-dashed flex items-start gap-3">
+                                    <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                                    <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase">
+                                        Note: Specific game mechanics (like AI depth or hand density) are adjusted within each game's own lobby console.
+                                    </p>
                                 </div>
                             </div>
                             <div className="p-4 border-t bg-muted/20 text-center">
-                                <DialogClose asChild><Button variant="ghost">Apply & Exit</Button></DialogClose>
+                                <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Apply & Exit</Button></DialogClose>
                             </div>
                         </DialogContent>
                     </Dialog>

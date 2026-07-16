@@ -51,7 +51,7 @@ export default function LastCardLobby() {
     const [view, setViewState] = useState<'mode-selection' | 'level-selection'>('mode-selection');
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
     
-    // Unique Game Settings
+    // Unique Last Card Settings
     const [autoCall, setAutoCall] = useLocalStorage<boolean>('lastCard_autoCall', true);
     const [density, setDensity] = useLocalStorage<string>('lastCard_density', 'Standard');
 
