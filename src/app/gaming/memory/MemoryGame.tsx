@@ -206,9 +206,9 @@ export default function MemoryGame() {
                                         <Settings2 className="h-5 w-5" />
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                                <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl">
                                     <DialogHeader className="bg-blue-600 p-8 text-white">
-                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Recall Console</DialogTitle>
+                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Recall Console</DialogTitle>
                                         <DialogDescription className="text-blue-100 font-medium italic">Adjust audio and neural feedback nodes.</DialogDescription>
                                     </DialogHeader>
                                     <div className="p-8 space-y-8">
@@ -420,10 +420,10 @@ function InstructionsModal() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
+            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl p-0 overflow-hidden bg-background text-foreground">
                 <DialogHeader className="bg-blue-600 p-6 text-white text-center">
                     <Brain className="h-10 w-10 mx-auto mb-2" />
-                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">How to Play</DialogTitle>
                     <DialogDescription className="text-white/80 font-medium italic">Master the Recall Race with these brief steps.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">

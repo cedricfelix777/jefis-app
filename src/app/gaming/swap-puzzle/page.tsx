@@ -100,9 +100,9 @@ export default function SwapPuzzleLobby() {
                                     <Settings2 className="h-5 w-5" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl">
                                 <DialogHeader className="bg-primary p-8 text-white">
-                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Puzzle Console</DialogTitle>
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Puzzle Console</DialogTitle>
                                     <DialogDescription className="text-white/80 font-medium italic">Adjust audio and grid physics.</DialogDescription>
                                 </DialogHeader>
                                 <div className="p-8 space-y-8">
@@ -256,10 +256,10 @@ function InstructionsModal() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-slate-950 text-white">
+            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl p-0 overflow-hidden bg-slate-950 text-white">
                 <DialogHeader className="bg-primary p-8 text-white text-center">
                     <Puzzle className="h-12 w-12 mx-auto mb-2" />
-                    <DialogTitle className="text-4xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogTitle className="text-4xl font-black italic uppercase tracking-tighter text-white">How to Play</DialogTitle>
                     <DialogDescription className="text-white/80 font-medium italic">Master the visual grid with these brief steps.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">

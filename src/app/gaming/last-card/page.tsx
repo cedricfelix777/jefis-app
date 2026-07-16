@@ -98,7 +98,7 @@ export default function LastCardLobby() {
                                     <Settings2 className="h-5 w-5" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl">
                                 <DialogHeader className="bg-teal-600 p-8 text-white">
                                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Last Card Console</DialogTitle>
                                     <DialogDescription className="text-teal-100 font-medium">Tactical environment & card logic tuning.</DialogDescription>
@@ -289,10 +289,10 @@ function InstructionsModal() {
                     <HelpCircle className="h-5 w-5" />
                 </Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl overflow-hidden p-0 bg-background text-foreground">
+            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl overflow-hidden p-0 bg-background text-foreground">
                 <DialogHeader className="bg-teal-600 p-6 text-white text-center">
                     <HelpCircle className="h-10 w-10 mx-auto mb-2" />
-                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">How to Play</DialogTitle>
                     <DialogDescription className="text-white/80 font-medium italic">Master the Last Card table with these tactical rules.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">

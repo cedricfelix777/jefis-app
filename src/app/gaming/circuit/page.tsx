@@ -87,9 +87,9 @@ export default function CircuitLobbyPage() {
                                     <Settings2 className="h-5 w-5" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl">
                                 <DialogHeader className="bg-teal-600 p-8 text-white">
-                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Circuit Console</DialogTitle>
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Circuit Console</DialogTitle>
                                     <DialogDescription className="text-teal-100 font-medium">Fine-tune your engineering environment.</DialogDescription>
                                 </DialogHeader>
                                 <div className="p-8 space-y-8">
@@ -198,10 +198,10 @@ function InstructionsModal() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
+            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl p-0 overflow-hidden bg-background">
                 <DialogHeader className="bg-teal-600 p-6 text-white text-center">
                     <Zap className="h-10 w-10 mx-auto mb-2" />
-                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">How to Play</DialogTitle>
                     <DialogDescription className="text-white/80 font-medium italic">Brief guide to restoring grid power.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
@@ -221,7 +221,7 @@ function InstructionsModal() {
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
-                                <p className="text-sm font-medium">Goal: Power the entire system before the <span className="font-bold text-teal-600">timer</span> runs out.</p>
+                                <p className="text-sm font-medium">Goal: Power the entire system before the <span className="font-bold text-teal-600">timer</span> hits zero.</p>
                             </li>
                         </ul>
                     </div>

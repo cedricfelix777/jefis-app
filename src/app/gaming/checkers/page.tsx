@@ -99,9 +99,9 @@ export default function CheckersLobby() {
                                     <Settings2 className="h-5 w-5" />
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="rounded-[2.5rem] max-w-lg bg-card p-0 overflow-hidden border-none shadow-2xl">
+                            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl bg-card p-0 overflow-hidden border-none shadow-2xl">
                                 <DialogHeader className="bg-red-600 p-8 text-white">
-                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Checkers Console</DialogTitle>
+                                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Checkers Console</DialogTitle>
                                     <DialogDescription className="text-red-100 font-medium italic">Adjust tactical audio and battle logic.</DialogDescription>
                                 </DialogHeader>
                                 <div className="p-8 space-y-8">
@@ -288,7 +288,7 @@ function InstructionsModal() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
             </DialogTrigger>
-            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
+            <DialogContent className="rounded-[2.5rem] w-[94vw] max-w-2xl border-none shadow-2xl p-0 overflow-hidden bg-background">
                 <DialogHeader className="bg-red-600 p-6 text-white text-center">
                     <Grid3X3 className="h-10 w-10 mx-auto mb-2" />
                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
