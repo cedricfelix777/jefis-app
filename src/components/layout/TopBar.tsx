@@ -24,26 +24,12 @@ import { NotificationBell } from '@/components/notification-bell';
 import { MainNav } from '@/components/main-nav';
 import { BackButton } from './BackButton';
 import { LifestyleWidget } from '@/components/lifestyle-widget';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-    DropdownMenuSeparator,
-    DropdownMenuLabel,
-} from "@/components/ui/dropdown-menu";
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
- * @fileOverview High-Fidelity Top Bar Controller.
- * Optimized with Intent-based prefetching and integrated Ecosystem Menu.
- * Now features a hide-on-scroll node via the useScrollDirection hook.
+ * @fileOverview High-Fidelity Collapsing Top Bar.
+ * Slides out of view (upwards) on scroll-down and returns on scroll-up.
+ * Optimized with duration-300 and -translate-y-full.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -71,6 +57,8 @@ const ROUTE_TITLES: Record<string, string> = {
 export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
+  
+  // High-Fidelity Scroll Detection Node
   const isHidden = useScrollDirection(10, 50);
 
   if (pathname.startsWith('/onboarding')) {
@@ -115,7 +103,7 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 z-[120] w-full border-b transition-transform duration-500",
+        "fixed top-0 left-0 right-0 z-[120] w-full border-b transition-transform duration-300",
         isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>

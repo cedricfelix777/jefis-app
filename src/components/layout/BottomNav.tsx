@@ -9,17 +9,14 @@ import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { m } from 'framer-motion';
 import {
-    Tooltip,
     TooltipProvider,
-    TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useInteractionStore } from '@/lib/store';
-import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Hardened to hide when in Gaming Zone, Lifestyle Suite, or Main Menu.
- * Now features a hide-on-scroll node for a better mobile experience.
+ * Stays locked at the bottom (fixed bottom-0) as per user requirement.
+ * Hides only in specialized sub-sectors or when hub menus are active.
  */
 
 const navItems = [
@@ -35,7 +32,6 @@ export function BottomNav() {
   const firebase = useFirebase();
   const user = firebase?.user;
   const firestore = firebase?.firestore;
-  const isScrollHidden = useScrollDirection(10, 50);
 
   // Global Visibility States from Unified Store
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
@@ -53,7 +49,6 @@ export function BottomNav() {
   const { data: unreadChats } = useCollection(unreadQuery);
 
   // Aggressive Hiding Protocol: Hide in specialized sub-sectors
-  // Also hide if in any game lobby or room
   const isGamingRoute = pathname.includes('/gaming');
   const hidePaths = [
     '/onboarding', 
@@ -72,10 +67,7 @@ export function BottomNav() {
   return (
     <footer 
       id="bottom-nav-bar" 
-      className={cn(
-        "fixed bottom-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe transition-transform duration-300",
-        isScrollHidden ? "translate-y-full" : "translate-y-0"
-      )}
+      className="fixed bottom-0 left-0 right-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe"
     >
       <div className="container flex h-16 items-center justify-around px-1">
         <TooltipProvider>
