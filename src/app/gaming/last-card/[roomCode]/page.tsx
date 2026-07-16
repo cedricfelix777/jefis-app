@@ -1,15 +1,24 @@
-import { LastCardClient } from './LastCardClient';
+'use client';
+
+import { use } from 'react';
+import dynamic from 'next/dynamic';
+import { GameLoading } from '@/components/game-loading';
 
 /**
- * @fileOverview Last Card Server Entry.
- * Manages static node coordinates for the card engine.
+ * @fileOverview Last Card Game Room Page.
+ * Refactored to Client Component to support Next.js 15 dynamic imports with ssr: false.
  */
 
-export async function generateStaticParams() {
-    return [{ roomCode: 'solo' }];
+const LastCardGame = dynamic(() => import('./LastCardGame'), {
+    ssr: false,
+    loading: () => <GameLoading title="Syncing Multi-Seat Table" />
+});
+
+interface PageProps {
+    params: Promise<{ roomCode: string }>;
 }
 
-export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
-    const params = await props.params;
-    return <LastCardClient params={params} />;
+export default function Page({ params }: PageProps) {
+    const resolvedParams = use(params);
+    return <LastCardGame params={resolvedParams} />;
 }

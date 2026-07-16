@@ -1,15 +1,24 @@
-import { CheckersClient } from './CheckersClient';
+'use client';
+
+import { use } from 'react';
+import dynamic from 'next/dynamic';
+import { GameLoading } from '@/components/game-loading';
 
 /**
- * @fileOverview Checkers Server Entry.
- * Handles static parameter generation for the gaming arena.
+ * @fileOverview Checkers Game Room Page.
+ * Refactored to Client Component to support Next.js 15 dynamic imports with ssr: false.
  */
 
-export async function generateStaticParams() {
-    return [{ roomCode: 'solo' }];
+const CheckersGame = dynamic(() => import('./CheckersGame'), {
+    ssr: false,
+    loading: () => <GameLoading title="Synchronizing Arena" />
+});
+
+interface PageProps {
+    params: Promise<{ roomCode: string }>;
 }
 
-export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
-    const params = await props.params;
-    return <CheckersClient params={params} />;
+export default function Page({ params }: PageProps) {
+    const resolvedParams = use(params);
+    return <CheckersGame params={resolvedParams} />;
 }
