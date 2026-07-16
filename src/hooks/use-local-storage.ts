@@ -3,15 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 
 /**
- * @fileOverview Hydration-safe LocalStorage Hook.
- * Ensures the initial render matches the server to prevent console errors,
- * then synchronizes with local storage after the component mounts.
+ * @fileOverview Hardened Hydration-Safe LocalStorage Hook.
+ * Resolves Hydration Mismatches by deferring localStorage reads until after client-side mount.
  */
 export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
-    // 1. Initialize with the initialValue (Safe for SSR and Hydration)
+    // 1. Always start with initialValue to match server-side HTML
     const [storedValue, setStoredValue] = useState<T>(initialValue);
 
-    // 2. Read from localStorage once the component has mounted on the client
+    // 2. Client-side Synchronization Node
     useEffect(() => {
         try {
             const item = window.localStorage.getItem(key);
@@ -19,29 +18,26 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T 
                 setStoredValue(JSON.parse(item));
             }
         } catch (error) {
-            console.warn(`Error reading localStorage key “${key}”:`, error);
+            console.warn(`Jefis Logic: Error reading localStorage node “${key}”:`, error);
         }
     }, [key]);
 
-    // 3. Wrap the setter to persist values and ensure stability with useCallback
+    // 3. Persist values to the physical node
     const setValue = useCallback((value: T | ((val: T) => T)) => {
         try {
             setStoredValue((prev) => {
-                // Allow value to be a function so we have same API as useState
                 const valueToStore = value instanceof Function ? value(prev) : value;
-                
-                // Persist to local storage
                 if (typeof window !== 'undefined') {
                     window.localStorage.setItem(key, JSON.stringify(valueToStore));
                 }
                 return valueToStore;
             });
         } catch (error) {
-            console.error(`Error setting localStorage key “${key}”:`, error);
+            console.error(`Jefis Logic: Error writing to localStorage node “${key}”:`, error);
         }
     }, [key]);
 
-    // 4. Synchronize state across multiple tabs
+    // 4. Cross-Tab Sync Pulse
     useEffect(() => {
         const handleStorageChange = (e: StorageEvent) => {
             if (e.key === key && e.newValue) {

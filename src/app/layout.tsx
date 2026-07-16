@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
-import '@livekit/components-styles/dist/index.css';
+import '@livekit/components-styles';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -19,7 +19,7 @@ import { Suspense } from 'react';
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
  * Refactored to act as the single, true definition for the global document shell.
- * Prevents "Hydration Lock" by managing HTML and Body tags here.
+ * Resolved LiveKit style import resolution error.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -66,7 +66,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             <TopBar />
                           </Suspense>
                           
-                          {/* pt-16 reserves space for the fixed header to prevent layout shift */}
                           <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto bg-background">
                             {children}
                           </main>

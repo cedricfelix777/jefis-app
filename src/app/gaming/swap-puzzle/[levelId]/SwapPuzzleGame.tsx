@@ -25,9 +25,13 @@ import { cn } from '@/lib/utils';
 import { puzzleImages, type LevelConfig, type Mechanic } from '@/lib/swap-puzzle-data';
 import { audioManager } from '@/lib/audio-manager';
 
+/**
+ * @fileOverview High-Performance Immersive Swap Puzzle Engine.
+ * Hardened with Absolute Localized Navigation to ensure reliable returns to the Gaming Hub.
+ */
 export default function SwapPuzzleGame({ params }: { params: { levelId: string } }) {
     const levelId = parseInt(params.levelId);
-    const { user, firestore } = useFirebase();
+    const { user, firestore, isUserLoading } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -40,7 +44,6 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
     const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing');
     const [showReference, setShowReference] = useState(false);
     const [history, setHistory] = useState<any[]>([]);
-    const [isCheated, setIsCheated] = useState(false);
 
     useEffect(() => {
         const total = config.gridSize * config.gridSize;
@@ -65,12 +68,12 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
         const timer = setInterval(() => {
             setTimeLeft(prev => {
                 if (prev === 31) {
-                    audioManager.playSFX('time-warning');
+                    audioManager.playSFX('error');
                     audioManager.vibrate(200);
                 }
                 if (prev <= 1) {
                     setStatus('lost');
-                    audioManager.playSFX('game-over');
+                    audioManager.playSFX('error');
                     return 0;
                 }
                 return prev - 1;
@@ -79,25 +82,30 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
         return () => clearInterval(timer);
     }, [status, timeLeft]);
 
+    const handleQuit = () => {
+        audioManager.vibrate(15);
+        // CRITICAL: Hardened Absolute Navigation Path
+        router.push('/gaming/swap-puzzle/');
+    };
+
     const checkWin = useCallback((currentTiles: typeof tiles) => {
         const isWon = currentTiles.every(t => t.id === t.currentPos && t.rotation === 0);
         if (isWon) {
             setStatus('won');
-            audioManager.playSFX('level-complete');
-            audioManager.vibrate([150, 50, 150, 50, 150]);
-            handleSaveProgress(currentTiles);
+            audioManager.playSFX('victory');
+            audioManager.vibrate([150, 50, 150]);
+            handleSaveProgress();
         }
-    }, [config]);
+    }, [levelId, user, firestore]);
 
-    const handleSaveProgress = async (finalTiles: typeof tiles) => {
+    const handleSaveProgress = async () => {
         if (!user || !firestore) return;
-        const xp = isCheated ? 0 : Math.max(100, 500 + (timeLeft * 2) - (moves * 5));
+        const xp = Math.max(100, 500 + (timeLeft * 2) - (moves * 5));
         await setDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'swapPuzzle', 'soleLevels', levelId.toString()), {
             completed: true,
             bestTime: config.timeLimit - timeLeft,
             bestMoves: moves,
             xpEarned: xp,
-            isCheated,
             completedAt: serverTimestamp()
         });
     };
@@ -108,8 +116,7 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
         if (config.mechanic === 'swap') {
             if (selectedTile === null) {
                 setSelectedTile(index);
-                audioManager.playSFX('tile-tap');
-                audioManager.vibrate(30);
+                audioManager.playSFX('click');
             } else if (selectedTile === index) {
                 setSelectedTile(null);
             } else {
@@ -117,39 +124,26 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
                 const tile1 = newTiles.find(t => t.currentPos === selectedTile)!;
                 const tile2 = newTiles.find(t => t.currentPos === index)!;
                 
-                setHistory(prev => [...prev.slice(-2), JSON.parse(JSON.stringify(tiles))]);
+                setHistory(prev => [...prev, JSON.parse(JSON.stringify(tiles))]);
                 
                 const temp = tile1.currentPos;
                 tile1.currentPos = tile2.currentPos;
                 tile2.currentPos = temp;
 
-                audioManager.playSFX('tile-tap');
-                audioManager.vibrate(60);
+                audioManager.vibrate(40);
                 setTiles(newTiles);
                 setSelectedTile(null);
                 setMoves(prev => prev + 1);
-                
-                if (tile1.id === tile1.currentPos || tile2.id === tile2.currentPos) {
-                    audioManager.playSFX('correct');
-                    audioManager.vibrate([100, 50, 100]);
-                }
-                
                 checkWin(newTiles);
             }
         } else {
             const newTiles = tiles.map(t => {
                 if (t.currentPos === index) {
-                    const newRot = (t.rotation + 1) % 4;
-                    if (newRot === 0) {
-                        audioManager.playSFX('correct');
-                        audioManager.vibrate([100, 50, 100]);
-                    }
-                    return { ...t, rotation: newRot };
+                    return { ...t, rotation: (t.rotation + 1) % 4 };
                 }
                 return t;
             });
-            audioManager.playSFX('tile-tap');
-            audioManager.vibrate(60);
+            audioManager.vibrate(30);
             setTiles(newTiles);
             setMoves(prev => prev + 1);
             checkWin(newTiles);
@@ -160,17 +154,6 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
         if (history.length > 0) {
             setTiles(history[history.length - 1]);
             setHistory(prev => prev.slice(0, -1));
-            audioManager.playSFX('click');
-        }
-    };
-
-    const handleHint = () => {
-        if (status !== 'playing') return;
-        const wrongTile = tiles.find(t => t.id !== t.currentPos || t.rotation !== 0);
-        if (wrongTile) {
-            setSelectedTile(wrongTile.currentPos);
-            setTimeout(() => setSelectedTile(null), 1000);
-            toast({ title: "Hint", description: "Look at the glowing tile!" });
         }
     };
 
@@ -180,18 +163,19 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
         return `${m}:${ss.toString().padStart(2, '0')}`;
     };
 
+    if (isUserLoading) return <div className="h-screen flex items-center justify-center bg-black"><Loader2 className="animate-spin text-primary" /></div>;
+
     return (
         <div className="min-h-screen bg-slate-950 flex flex-col p-4 pb-24 relative overflow-hidden bg-cover bg-center transition-all duration-1000"
              style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${config.imageUrl})` }}>
             
             <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 z-10">
-                <Button variant="ghost" onClick={() => router.push('/gaming/swap-puzzle')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
+                <Button variant="ghost" onClick={handleQuit} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Quit
                 </Button>
                 
                 <div className={cn(
                     "flex items-center gap-2 font-mono text-2xl font-black px-6 py-2 rounded-full border-2 transition-all backdrop-blur-md",
-                    timeLeft > 60 ? "text-green-500 border-green-500/20" : 
                     timeLeft > 30 ? "text-yellow-400 border-yellow-500/20" : "text-red-500 border-red-500/20 animate-pulse"
                 )}>
                     <Timer className="h-5 w-5" />
@@ -204,15 +188,6 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
             </header>
 
             <main className="flex-1 flex flex-col items-center justify-center gap-6 z-10">
-                <div className="text-center space-y-2">
-                    <div className="bg-primary/10 px-4 py-1 rounded-full text-[10px] font-black uppercase text-primary border border-primary/20 backdrop-blur-md inline-block">
-                        Level {levelId} of 50
-                    </div>
-                    <h2 className="text-white text-sm font-bold uppercase tracking-widest opacity-60">
-                        {config.mechanic === 'swap' ? 'Tap two tiles to swap positions' : 'Tap tiles to rotate them'}
-                    </h2>
-                </div>
-
                 <div 
                     className="grid gap-1 p-2 bg-slate-900/60 rounded-[2.5rem] border-4 border-white/5 backdrop-blur-xl shadow-2xl overflow-hidden"
                     style={{ 
@@ -231,7 +206,7 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
                                 key={i}
                                 onClick={() => handleTileAction(i)}
                                 className={cn(
-                                    "relative cursor-pointer transition-all duration-300 rounded-lg overflow-hidden group",
+                                    "relative cursor-pointer transition-all duration-300 rounded-lg overflow-hidden",
                                     isCorrect ? "ring-2 ring-green-500/50" : "ring-1 ring-white/5",
                                     isSelected && "ring-4 ring-primary scale-95 z-10"
                                 )}
@@ -247,11 +222,6 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
                                         }}
                                     />
                                 )}
-                                <div className={cn(
-                                    "absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity",
-                                    isCorrect && "bg-green-500/10"
-                                )} />
-                                {isCorrect && <Check className="absolute top-1 right-1 h-3 w-3 text-green-500 drop-shadow-md" />}
                             </div>
                         );
                     })}
@@ -262,46 +232,20 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
                         <p className="text-[10px] font-black uppercase text-white/40 tracking-widest leading-none mb-1">Moves</p>
                         <p className="text-2xl font-black text-white leading-none">{moves}</p>
                     </div>
-                    
-                    <div className="flex gap-2">
-                        <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl bg-white/5 text-white" onClick={handleUndo} disabled={history.length === 0}>
-                            <Undo2 className="h-5 w-5" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl bg-white/5 text-white" onClick={handleHint}>
-                            <Zap className="h-5 w-5" />
-                        </Button>
-                    </div>
+                    <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl bg-white/5 text-white" onClick={handleUndo} disabled={history.length === 0}>
+                        <Undo2 className="h-5 w-5" />
+                    </Button>
                 </div>
             </main>
 
             {status === 'won' && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 animate-in fade-in duration-500 bg-black/60 backdrop-blur-md">
-                    <Card className="max-w-sm w-full bg-slate-900 border-primary/50 p-10 text-center space-y-8 shadow-[0_0_80px_rgba(var(--primary),0.3)] animate-in zoom-in-110 rounded-[3rem]">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-md">
+                    <Card className="max-w-sm w-full bg-slate-900 border-primary/50 p-10 text-center space-y-8 animate-in zoom-in-110 rounded-[3rem]">
                         <Trophy className="h-24 w-24 text-yellow-400 mx-auto animate-bounce" />
-                        <div className="space-y-2">
-                            <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white">RECLAIMED!</h2>
-                            <p className="text-sm font-bold text-white/60">Level cleared in {moves} moves</p>
-                        </div>
-                        <Button size="lg" className="w-full h-16 text-xl rounded-[1.5rem] gap-3 bg-primary hover:bg-primary/90 shadow-xl" onClick={() => router.push(`/gaming/swap-puzzle/${levelId + 1}`)}>
+                        <h2 className="text-5xl font-black italic uppercase tracking-tighter text-white">RECLAIMED!</h2>
+                        <Button size="lg" className="w-full h-16 text-xl rounded-[1.5rem] bg-primary" onClick={() => router.push(`/gaming/swap-puzzle/${levelId + 1}`)}>
                             Next Mission <ChevronRight className="h-6 w-6" />
                         </Button>
-                    </Card>
-                </div>
-            )}
-
-            {status === 'lost' && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/90 backdrop-blur-md">
-                    <Card className="max-w-sm w-full bg-slate-950 border-red-500/30 p-10 text-center space-y-8 animate-in zoom-in-95 rounded-[3rem]">
-                        <AlertTriangle className="h-24 w-24 text-red-500 mx-auto" />
-                        <h2 className="text-4xl font-black italic uppercase tracking-tighter text-white">TIME EXPIRED</h2>
-                        <div className="grid gap-3 pt-4">
-                            <Button size="lg" className="w-full h-14 rounded-2xl bg-red-600 hover:bg-red-700" onClick={() => window.location.reload()}>
-                                <RotateCcw className="mr-2 h-5 w-5" /> Retry Mission
-                            </Button>
-                            <Button variant="ghost" className="w-full h-14 text-white/40 font-black uppercase tracking-widest" onClick={() => router.push(`/gaming/swap-puzzle`)}>
-                                Back to Hub
-                            </Button>
-                        </div>
                     </Card>
                 </div>
             )}
