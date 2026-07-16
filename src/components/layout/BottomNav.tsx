@@ -18,6 +18,7 @@ import { useInteractionStore } from '@/lib/store';
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
  * Hardened to hide when in Gaming Zone, Lifestyle Suite, or Main Menu.
+ * This prevents UI overlap and ensures popups are fully visible.
  */
 
 const navItems = [
@@ -53,6 +54,7 @@ export function BottomNav() {
   const hidePaths = ['/onboarding', '/login', '/signup', '/talkrooms/', '/gaming'];
   const isHidePath = hidePaths.some(p => pathname.includes(p));
   
+  // CRITICAL: Hide bottom bar if any hub pop-up (Menu or Lifestyle) is active
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
   return (
