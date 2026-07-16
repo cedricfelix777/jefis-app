@@ -6,7 +6,7 @@ import { useFirebase } from '@/firebase';
 import { ref, onValue, update, off, serverTimestamp as rtdbTimestamp } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Trophy, Crown, RefreshCcw, Bot, Zap, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Trophy, Crown, RefreshCcw, Bot, Zap, ShieldCheck, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -27,7 +27,7 @@ import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview High-Performance Core for Checkers.
- * Optimized with RTDB Pulse (<20ms move sync) and Atomic State selectors.
+ * Hardened with Neural Signal Guards to prevent "Link Fragmented" state crashes.
  */
 export default function CheckersGame({ params }: { params: { roomCode: string } }) {
     const { roomCode } = params;
@@ -35,8 +35,9 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
     const level = searchParams.get('level');
     const isSolo = roomCode === 'solo' || !!level;
     const lvlNum = parseInt(level || '1');
+    const safeLvl = isNaN(lvlNum) ? 1 : lvlNum;
     
-    const { database, user, isUserLoading } = useFirebase();
+    const { database, user, isUserLoading } = useFirebase() || {};
     const router = useRouter();
     const { toast } = useToast();
 
@@ -46,10 +47,10 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
     const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
 
     const activeGame = isSolo ? localGame : game;
-    const difficulty: any = level ? (lvlNum <= 10 ? 'easy' : lvlNum <= 20 ? 'medium' : 'hard') : 'medium';
+    const difficulty: any = level ? (safeLvl <= 10 ? 'easy' : safeLvl <= 20 ? 'medium' : 'hard') : 'medium';
 
     useEffect(() => {
-        if (!database) return;
+        if (!database || isUserLoading) return;
 
         if (isSolo) {
             setLocalGame({
@@ -61,8 +62,8 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                     'ai': { id: 'ai', name: `Estel Engine`, playerNum: 2, isBot: true }
                 }
             });
-            setTimeout(() => setIsLoading(false), 800);
-            audioManager.playBGM();
+            setIsLoading(false);
+            audioManager.playBGM('retro');
         } else {
             const gameRef = ref(database, `games/checkers/${roomCode}`);
             const unsubscribe = onValue(gameRef, (snapshot) => {
@@ -74,16 +75,17 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                         setGame(data);
                     }
                 } else {
+                    console.warn("Ecosystem Signal: Room Node not found.");
                     router.push('/gaming/checkers');
                 }
                 setIsLoading(false);
             });
-            audioManager.playBGM();
+            audioManager.playBGM('retro');
             return () => off(gameRef, 'value', unsubscribe);
         }
         
         return () => audioManager.stopBGM();
-    }, [database, roomCode, isSolo, user, router]);
+    }, [database, roomCode, isSolo, user?.uid, isUserLoading, router]);
 
     const executeMove = async (move: Move) => {
         if (!activeGame || !activeGame.board || !user?.uid || !database) return;
@@ -94,7 +96,6 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
         let nextStatus = 'playing';
         let multiJumpPossible = false;
 
-        // Optimistic Local Feedback Node
         if (move.captured !== undefined) {
             audioManager.playSFX('pop');
             audioManager.vibrate(100);
@@ -131,7 +132,6 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                 winnerId: nextStatus === 'finished' ? (nextTurn === 1 ? 'ai' : 'you') : null
             }));
         } else {
-            // Atomic RTDB Update Node
             await update(ref(database, `games/checkers/${roomCode}`), {
                 board: newBoard,
                 turn: nextTurn,
@@ -143,7 +143,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
 
     const handleAiMove = useCallback(() => {
         if (!localGame || localGame.status !== 'playing') return;
-        let move = getAiMove(localGame.board, 2, difficulty);
+        const move = getAiMove(localGame.board, 2, difficulty);
         if (move) {
             executeMove(move);
         } else {
@@ -154,7 +154,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
 
     useEffect(() => {
         if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
-            const aiTimeout = setTimeout(() => handleAiMove(), 400); // Latency reduction: faster AI pulse
+            const aiTimeout = setTimeout(() => handleAiMove(), 600);
             return () => clearTimeout(aiTimeout);
         }
     }, [isSolo, localGame?.turn, localGame?.status, handleAiMove]);
@@ -193,17 +193,14 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
         }
     };
 
-    if (isUserLoading || isLoading) {
+    if (isUserLoading || isLoading || !activeGame || !activeGame.board) {
         return <GameLoading title={isSolo ? "Synchronizing AI Engine" : "Connecting to Multiplayer Arena"} />;
     }
-
-    if (!user) return <div className="h-screen bg-slate-950 flex flex-col items-center justify-center p-8"><Button onClick={() => router.push('/login')}>Sign in to Play</Button></div>;
-    if (!activeGame || !activeGame.board) return null;
 
     return (
         <div 
             className="min-h-screen bg-slate-950 flex flex-col p-4 pb-32 relative overflow-hidden bg-cover bg-center transition-all duration-1000"
-            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(lvlNum)})` }}
+            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(safeLvl)})` }}
         >
             {!isSolo && <GameChat roomCode={roomCode} gameType="checkers" />}
             
@@ -211,10 +208,8 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                 <Button variant="ghost" onClick={() => router.push('/gaming/checkers')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                 </Button>
-                <div className="flex flex-col items-center">
-                    <div className="bg-primary/20 backdrop-blur-md px-6 py-2 rounded-full border border-primary/20 text-primary font-black uppercase italic tracking-tighter shadow-lg">
-                        {isSolo ? `Level ${lvlNum}` : `Room: ${roomCode}`}
-                    </div>
+                <div className="bg-primary/20 backdrop-blur-md px-6 py-2 rounded-full border border-primary/20 text-primary font-black uppercase italic tracking-tighter shadow-lg">
+                    {isSolo ? `Level ${safeLvl}` : `Room: ${roomCode}`}
                 </div>
                 <div className="w-20" />
             </header>
@@ -263,7 +258,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                     <Card className="max-w-sm w-full bg-background border-4 border-primary/20 p-10 text-center space-y-8 rounded-[3rem] shadow-2xl animate-in zoom-in-110">
                         <Trophy className="h-24 w-24 mx-auto text-yellow-500 animate-bounce" />
                         <h2 className="text-5xl font-black italic uppercase tracking-tighter">
-                            {activeGame.winnerId === 'you' ? "DOMINATION!" : "DEFEAT"}
+                            {activeGame.winnerId === 'you' || activeGame.winnerId === user?.uid ? "DOMINATION!" : "DEFEAT"}
                         </h2>
                         <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary text-white" onClick={() => router.push('/gaming/checkers')}><RefreshCcw className="h-6 w-6" /> Lobby Hub</Button>
                     </Card>

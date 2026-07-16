@@ -57,7 +57,7 @@ const container = {
   show: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1
+      staggerChildren: 0.15 // Sequential entrance to reduce initial CPU load
     }
   }
 };
@@ -218,7 +218,8 @@ export default function GamingZoneHub() {
                     {games.map((game) => (
                         <m.div key={game.id} variants={item}>
                             <Card 
-                                onMouseEnter={() => router.prefetch(game.href)}
+                                onMouseEnter={() => router.prefetch(game.href)} // Intent-based prefetching
+                                onTouchStart={() => router.prefetch(game.href)}
                                 className={cn(
                                     "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
                                     game.border
