@@ -186,7 +186,7 @@ export default function MemoryGame() {
         }
     };
 
-    if (isLoading) return <GameLoading title="Tuning Pattern Grid" />;
+    if (isLoading) return <div className="h-full flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary opacity-20" /></div>;
 
     if (phase === 'lobby') {
         return (
@@ -424,29 +424,33 @@ function InstructionsModal() {
                 <DialogHeader className="bg-blue-600 p-6 text-white text-center">
                     <Brain className="h-10 w-10 mx-auto mb-2" />
                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
-                    <DialogDescription className="text-white/80 font-medium italic">Rules and tactical guidance for mastering the Recall Race arena.</DialogDescription>
+                    <DialogDescription className="text-white/80 font-medium italic">Master the Recall Race with these brief steps.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
-                        <p className="text-sm font-bold uppercase tracking-widest text-blue-600">Simple Steps:</p>
                         <ul className="space-y-3">
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
-                                <p className="text-sm font-medium">Wait for the countdown. Then, watch the screen carefully.</p>
+                                <p className="text-sm font-medium">Observe the <span className="font-bold text-blue-600">Blue Sequence</span> of flashes.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
-                                <p className="text-sm font-medium">A sequence of numbers will <span className="font-bold text-blue-600">flash blue</span>. Remember the order!</p>
+                                <p className="text-sm font-medium">Memorize the <span className="font-bold text-blue-600">exact order</span> of tiles.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
-                                <p className="text-sm font-medium">Tap the numbers in the <span className="font-bold text-blue-600">exact same order</span> before the timer runs out.</p>
+                                <p className="text-sm font-medium">Tap the tiles in the <span className="font-bold text-blue-600">same sequence</span>.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
-                                <p className="text-sm font-medium">If you miss one number or time out, the round ends.</p>
+                                <p className="text-sm font-medium">Goal: Reach the <span className="font-bold text-blue-600">highest round</span> without a mistake.</p>
                             </li>
                         </ul>
+                    </div>
+
+                    <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3">
+                        <Zap className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+                        <p className="text-xs font-bold text-blue-900 italic">Pro Tip: The sequence gets faster as you level up. Stay focused! 🧠⚡</p>
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">

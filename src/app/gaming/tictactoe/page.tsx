@@ -20,7 +20,9 @@ import {
     Volume2,
     Vibrate,
     Clock,
-    UserCircle
+    UserCircle,
+    HelpCircle,
+    CheckCircle2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
@@ -97,6 +99,7 @@ export default function TicTacToeLobbyPage() {
                         <ArrowLeft className="mr-2 h-4 w-4" /> Gaming Hub
                     </Button>
                     <div className="flex gap-2">
+                        <InstructionsModal />
                         <Dialog>
                             <DialogTrigger asChild>
                                 <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white">
@@ -213,5 +216,54 @@ export default function TicTacToeLobbyPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+function InstructionsModal() {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white"><HelpCircle className="h-5 w-5" /></Button>
+            </DialogTrigger>
+            <DialogContent className="rounded-[2.5rem] max-w-lg border-none shadow-2xl p-0 overflow-hidden bg-background">
+                <DialogHeader className="bg-orange-600 p-6 text-white text-center">
+                    <Hash className="h-10 w-10 mx-auto mb-2" />
+                    <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
+                    <DialogDescription className="text-white/80 font-medium italic">Brief guide to securing the X and O grid.</DialogDescription>
+                </DialogHeader>
+                <div className="p-8 space-y-6">
+                    <div className="space-y-4">
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                                <p className="text-sm font-medium">Take turns placing your <span className="font-bold text-orange-600">Symbol</span> (X or O) in the grid.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+                                <p className="text-sm font-medium">Align <span className="font-bold text-orange-600">3 symbols</span> in a row (vertical, horizontal, or diagonal).</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+                                <p className="text-sm font-medium">Block your opponent while completing your own line.</p>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <span className="h-5 w-5 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
+                                <p className="text-sm font-medium">Goal: Be the <span className="font-bold text-orange-600">first</span> to secure a line of three.</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex items-start gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
+                        <p className="text-xs font-bold text-orange-900 italic">Winning: Speed and defense are key in high-stakes duels! 🏆</p>
+                    </div>
+                </div>
+                <DialogFooter className="p-6 pt-0">
+                    <DialogClose asChild>
+                        <Button className="w-full rounded-xl uppercase font-black tracking-tighter bg-orange-600 text-white">Understood</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

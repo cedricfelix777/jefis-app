@@ -292,34 +292,33 @@ function InstructionsModal() {
                 <DialogHeader className="bg-red-600 p-6 text-white text-center">
                     <Grid3X3 className="h-10 w-10 mx-auto mb-2" />
                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
-                    <DialogDescription className="text-white/80 font-medium italic">Learn the tactical rules for conquering the checkers arena.</DialogDescription>
+                    <DialogDescription className="text-white/80 font-medium italic">Master tactical checkers with these brief rules.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
-                        <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>
                         <ul className="space-y-3">
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
-                                <p className="text-sm font-medium">Pick your red piece. You can only move <span className="font-bold text-red-600">forward</span> and <span className="font-bold text-red-600">diagonally</span>.</p>
+                                <p className="text-sm font-medium">Move <span className="font-bold text-red-600">diagonally</span> forward on dark squares.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
-                                <p className="text-sm font-medium">If an enemy is next to you and there is a gap behind them, you <span className="font-bold text-red-600">must jump</span> over to take them!</p>
+                                <p className="text-sm font-medium"><span className="font-bold text-red-600">Jumping</span> is mandatory if an enemy is capturable.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
-                                <p className="text-sm font-medium">Reach the far side to become a <span className="font-bold text-red-600">King</span>. Kings can move backwards too!</p>
+                                <p className="text-sm font-medium">Reach the end to become a <span className="font-bold text-red-600">King</span> (moves backward).</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
-                                <p className="text-sm font-medium">Take all the enemy pieces or block them to win the match.</p>
+                                <p className="text-sm font-medium">Goal: Capture all enemy pieces or block all moves.</p>
                             </li>
                         </ul>
                     </div>
 
                     <div className="bg-green-50 p-4 rounded-2xl border border-green-100 flex items-start gap-3">
                         <Zap className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-green-900 italic">Pro Tip: Always check for multi-jumps. You can take more than one piece in one turn! ⚔️</p>
+                        <p className="text-xs font-bold text-green-900 italic">Strategy: Kings are powerful—protect your back row as long as possible! ⚔️</p>
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">

@@ -146,7 +146,7 @@ export default function CircuitLobbyPage() {
                     <div className="bg-white/10 p-4 rounded-full inline-block mb-4 border border-white/20">
                         <Zap className="h-12 w-12 text-white animate-pulse" />
                     </div>
-                    <h1 className="text-4xl font-headline font-bold text-white mb-2 uppercase tracking-tighter italic">Circuit Connect</h1>
+                    <h1 className="text-4xl font-headline font-bold text-white mb-2 uppercase tracking-tighter italic drop-shadow-lg">Circuit Connect</h1>
                     <p className="text-white/60 font-bold uppercase tracking-widest text-xs">Restore Grid Efficiency</p>
                 </div>
 
@@ -202,34 +202,33 @@ function InstructionsModal() {
                 <DialogHeader className="bg-teal-600 p-6 text-white text-center">
                     <Zap className="h-10 w-10 mx-auto mb-2" />
                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
-                    <DialogDescription className="text-white/80 font-medium italic">Guide to restoring grid efficiency and power flow.</DialogDescription>
+                    <DialogDescription className="text-white/80 font-medium italic">Brief guide to restoring grid power.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
-                        <p className="text-sm font-bold uppercase tracking-widest text-teal-600">Simple Instructions:</p>
                         <ul className="space-y-3">
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
-                                <p className="text-sm font-medium">Find the <span className="font-bold text-teal-600">Power Source</span> (the glowing box).</p>
+                                <p className="text-sm font-medium">Identify the <span className="font-bold text-teal-600">Glowing Source</span> node.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
-                                <p className="text-sm font-medium">Tap each wire piece on the grid to <span className="font-bold text-teal-600">rotate</span> it 90 degrees.</p>
+                                <p className="text-sm font-medium">Tap tiles to <span className="font-bold text-teal-600">Rotate</span> and align connections.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
-                                <p className="text-sm font-medium">Connect all wires until the power flows from the source to the <span className="font-bold text-teal-600">Circular Sink</span>.</p>
+                                <p className="text-sm font-medium">Link the path from Source to the <span className="font-bold text-teal-600">Circular Sink</span>.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
-                                <p className="text-sm font-medium">When the sink turns <span className="font-bold text-teal-600">bright orange</span>, you win the level!</p>
+                                <p className="text-sm font-medium">Goal: Power the entire system before the <span className="font-bold text-teal-600">timer</span> runs out.</p>
                             </li>
                         </ul>
                     </div>
 
                     <div className="bg-teal-50 p-4 rounded-2xl border border-teal-100 flex items-start gap-3">
                         <CheckCircle2 className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-teal-900 italic">Goal: Restore power to the entire system within the time limit. ⚡🏆</p>
+                        <p className="text-xs font-bold text-teal-900 italic">Pro Tip: Start from the source and work your way outwards! ⚡🏆</p>
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">

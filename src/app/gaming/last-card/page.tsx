@@ -293,34 +293,33 @@ function InstructionsModal() {
                 <DialogHeader className="bg-teal-600 p-6 text-white text-center">
                     <HelpCircle className="h-10 w-10 mx-auto mb-2" />
                     <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
-                    <DialogDescription className="text-white/80 font-medium italic">Rules and tactical guidance for mastering the Last Card table.</DialogDescription>
+                    <DialogDescription className="text-white/80 font-medium italic">Master the Last Card table with these tactical rules.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
-                        <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>
                         <ul className="space-y-3">
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
-                                <p className="text-sm font-medium">You must play a card that matches the <span className="font-bold text-teal-600">Color (Suit)</span> or the <span className="font-bold text-teal-600">Number (Rank)</span> on the pile.</p>
+                                <p className="text-sm font-medium">Match the current card's <span className="font-bold text-teal-600">Suit</span> or <span className="font-bold text-teal-600">Rank</span>.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
-                                <p className="text-sm font-medium">Use '2' to make the next player take 2 cards. Use '7' to skip a player's turn.</p>
+                                <p className="text-sm font-medium">Action Cards: <span className="font-bold text-teal-600">2</span> (+2 cards), <span className="font-bold text-teal-600">7</span> (Skip Turn), <span className="font-bold text-teal-600">8</span> (Reverse).</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
-                                <p className="text-sm font-medium">Use '8' to reverse the order of play. The game will go backwards!</p>
+                                <p className="text-sm font-medium">Mandatory: Call <span className="font-bold text-teal-600">"Last Card"</span> when you have only 1 left.</p>
                             </li>
                             <li className="flex items-start gap-3">
                                 <span className="h-5 w-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
-                                <p className="text-sm font-medium">When you have only <span className="font-bold text-teal-600">one card left</span>, you must call "Last Card!" or you will be penalized with +2 cards.</p>
+                                <p className="text-sm font-medium">Goal: Be the <span className="font-bold text-teal-600">first</span> to empty your hand.</p>
                             </li>
                         </ul>
                     </div>
 
                     <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100 flex items-start gap-3">
                         <Zap className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-amber-900 italic">Goal: Be the first to empty your hand to win the round! 🏆</p>
+                        <p className="text-xs font-bold text-amber-900 italic">Pro Tip: Save your Power Cards (2s and Jokers) to counter enemy attacks! 🏆</p>
                     </div>
                 </div>
                 <DialogFooter className="p-6 pt-0">

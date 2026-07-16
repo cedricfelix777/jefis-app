@@ -259,19 +259,18 @@ function InstructionsModal() {
                 <DialogHeader className="bg-primary p-8 text-white text-center">
                     <Puzzle className="h-12 w-12 mx-auto mb-2" />
                     <DialogTitle className="text-4xl font-black italic uppercase tracking-tighter">How to Play</DialogTitle>
-                    <DialogDescription className="text-white/80 font-medium italic">Rules and mechanics for solving the visual grid puzzles.</DialogDescription>
+                    <DialogDescription className="text-white/80 font-medium italic">Master the visual grid with these brief steps.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
                     <div className="space-y-4">
-                        <p className="text-sm font-bold uppercase tracking-widest text-primary">Simple Rules:</p>
                         <ul className="space-y-4">
                             <li className="flex items-start gap-3">
                                 <div className="h-10 w-10 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
                                     <ArrowRightLeft className="h-5 w-5 text-primary" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-black uppercase italic">Swap Mode (Level 1-25)</p>
-                                    <p className="text-[11px] text-white/60">Tap one tile, then tap another to switch their places. Put them in the right spot to fix the photo!</p>
+                                    <p className="text-sm font-black uppercase italic">Swap Mode (1-25)</p>
+                                    <p className="text-[11px] text-white/60">Tap two tiles to <span className="font-bold text-primary">switch</span> their positions.</p>
                                 </div>
                             </li>
                             <li className="flex items-start gap-3">
@@ -279,8 +278,17 @@ function InstructionsModal() {
                                     <RotateCw className="h-5 w-5 text-primary" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-black uppercase italic">Rotate Mode (Level 26-50)</p>
-                                    <p className="text-[11px] text-white/60">Tiles are already in the right place but upside down. Tap them to rotate until they look correct.</p>
+                                    <p className="text-sm font-black uppercase italic">Rotate Mode (26-50)</p>
+                                    <p className="text-[11px] text-white/60">Tap a single tile to <span className="font-bold text-primary">rotate</span> it 90 degrees.</p>
+                                </div>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <div className="h-10 w-10 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
+                                    <Check className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-black uppercase italic">Goal</p>
+                                    <p className="text-[11px] text-white/60">Rebuild the image before the <span className="font-bold text-primary">timer</span> hits zero.</p>
                                 </div>
                             </li>
                         </ul>
@@ -289,7 +297,7 @@ function InstructionsModal() {
                     <div className="bg-blue-500/10 p-5 rounded-2xl border border-blue-500/20 flex items-start gap-3">
                         <Trophy className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
                         <p className="text-xs font-bold text-blue-100 italic leading-relaxed">
-                            Goal: Rebuild the image before the timer hits zero. Be fast to earn extra XP! 🏆
+                            Pro Tip: Use the 'Eye' icon to preview the reference image anytime! 🏆
                         </p>
                     </div>
                 </div>
