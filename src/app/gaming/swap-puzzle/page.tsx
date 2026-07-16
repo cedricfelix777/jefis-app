@@ -21,7 +21,8 @@ import {
     Volume2,
     Vibrate,
     Eye,
-    Ghost
+    Ghost,
+    Check
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { puzzleImages } from '@/lib/swap-puzzle-data';

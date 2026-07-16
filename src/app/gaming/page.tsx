@@ -30,6 +30,7 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { m, AnimatePresence } from 'framer-motion';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -50,6 +51,21 @@ const MOCK_LEADERBOARD = [
     { userName: "Mwanza_King", score: 1850 },
     { userName: "Jefis_Player", score: 1720 },
 ];
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const item = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0 }
+};
 
 export default function GamingZoneHub() {
     const router = useRouter();
@@ -193,38 +209,44 @@ export default function GamingZoneHub() {
             </header>
 
             <div className="grid lg:grid-cols-12 gap-10">
-                <div className="lg:col-span-8 grid md:grid-cols-2 gap-6">
+                <m.div 
+                    variants={container}
+                    initial="hidden"
+                    animate="show"
+                    className="lg:col-span-8 grid md:grid-cols-2 gap-6"
+                >
                     {games.map((game) => (
-                        <Card 
-                            key={game.id} 
-                            onMouseEnter={() => router.prefetch(game.href)}
-                            className={cn(
-                                "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
-                                game.border
-                            )}
-                        >
-                            <CardHeader className="p-6">
-                                <div className="flex justify-between items-start mb-4">
-                                    <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shadow-inner", game.bg, game.color)}>
-                                        <game.icon className="h-6 w-6" />
+                        <m.div key={game.id} variants={item}>
+                            <Card 
+                                onMouseEnter={() => router.prefetch(game.href)}
+                                className={cn(
+                                    "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
+                                    game.border
+                                )}
+                            >
+                                <CardHeader className="p-6">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shadow-inner", game.bg, game.color)}>
+                                            <game.icon className="h-6 w-6" />
+                                        </div>
+                                        <Badge variant="outline" className="text-[8px] font-black uppercase">{game.meta.time} Match</Badge>
                                     </div>
-                                    <Badge variant="outline" className="text-[8px] font-black uppercase">{game.meta.time} Match</Badge>
-                                </div>
-                                <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
-                                <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
-                            </CardHeader>
-                            <CardFooter className="px-6 pb-6 pt-2">
-                                <Button 
-                                    className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg transition-all active:scale-95", game.color.replace('text', 'bg'), "text-white")}
-                                    onClick={() => startTransition(() => router.push(game.href))}
-                                    disabled={isPending}
-                                >
-                                    {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Battle Now <ArrowRight className="h-4 w-4" /></>}
-                                </Button>
-                            </CardFooter>
-                        </Card>
+                                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
+                                    <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
+                                </CardHeader>
+                                <CardFooter className="px-6 pb-6 pt-2">
+                                    <Button 
+                                        className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg transition-all active:scale-95", game.color.replace('text', 'bg'), "text-white")}
+                                        onClick={() => startTransition(() => router.push(game.href))}
+                                        disabled={isPending}
+                                    >
+                                        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Battle Now <ArrowRight className="h-4 w-4" /></>}
+                                    </Button>
+                                </CardFooter>
+                            </Card>
+                        </m.div>
                     ))}
-                </div>
+                </m.div>
 
                 <div className="lg:col-span-4 space-y-6">
                     <Card className="rounded-[2.5rem] bg-slate-900 text-white p-8 border-none shadow-2xl relative overflow-hidden">

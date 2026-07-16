@@ -2,19 +2,22 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Recall Race Wrapper.
  * Marked as Client Component to allow dynamic loading with SSR disabled.
+ * Standardized with high-fidelity loading node.
  */
 
 const MemoryGame = dynamic(() => import('./MemoryGame'), {
     ssr: false,
+    loading: () => <GameLoading title="Tuning Pattern Grid" />
 });
 
 export default function Page() {
     return (
-        <Suspense fallback={<div style={{ background: '#000', height: '100vh', width: '100vw' }} />}>
+        <Suspense fallback={<GameLoading title="Tuning Pattern Grid" />}>
             <MemoryGame />
         </Suspense>
     );
