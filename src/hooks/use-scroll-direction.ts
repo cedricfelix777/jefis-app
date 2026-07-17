@@ -8,7 +8,7 @@ import { useState, useEffect, useRef } from 'react';
  * Objectives:
  * 1. Eliminate Stuttering: Uses a delta threshold (10px) to buffer small movements.
  * 2. iOS Resilience: Ignores negative scroll values from the elastic bounce effect.
- * 3. Zero Lag: Utilizes passive listeners and rAF-synced state updates.
+ * 3. Zero Lag: Utilizes passive listeners and state updates.
  */
 
 export function useScrollDirection(threshold = 10, minOffset = 50) {

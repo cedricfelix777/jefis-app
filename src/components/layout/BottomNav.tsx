@@ -17,7 +17,6 @@ import { useInteractionStore } from '@/lib/store';
  * @fileOverview High-Fidelity Bottom Navigation.
  * Stays locked at the bottom (fixed bottom-0) as per user requirement.
  * Hides only in specialized sub-sectors or when hub menus are active.
- * Hardened to completely hide on immersive conversation routes.
  */
 
 const navItems = [
@@ -50,7 +49,6 @@ export function BottomNav() {
   const { data: unreadChats } = useCollection(unreadQuery);
 
   // Aggressive Hiding Protocol: Hide in specialized sub-sectors
-  // RESTORED: BottomNav now remains visible in /gaming routes to ensure easy returns
   const isConversationRoute = pathname.startsWith('/messages/') && pathname !== '/messages/';
   
   const hidePaths = [

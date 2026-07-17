@@ -72,7 +72,6 @@ export function TopBar() {
     const fullNormalizedPath = isLocale ? '/' + segments.slice(2).join('/') : pathname;
 
     const isLifestyleRoute = pathname.includes('/lifestyle/');
-    const isDynamicRoute = segments.length > (isLocale ? 2 : 1);
     
     // Config based on the root of the segment
     let cfg = TOP_BAR_CONFIG[normalizedPath] || { search: true, notifications: true, menu: true, publish: true };
