@@ -17,7 +17,9 @@ import {
     Check,
     Paperclip,
     Loader2,
-    Info
+    Info,
+    Briefcase,
+    Zap
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +31,8 @@ import { uploadMedia } from '@/lib/media-upload';
 import { triggerNotification } from '@/lib/notifications';
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
+import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-sheet';
+import { LifestyleWidget } from '@/components/lifestyle-widget';
 
 type Message = {
     id: string;
@@ -42,7 +46,7 @@ type Message = {
 
 /**
  * @fileOverview High-Fidelity Immersive Conversation Node.
- * COMPLETELY HIDES global layouts. Features internal static header and virtualized scroller.
+ * Features: Professional Toolbox, Lifestyle Suite Access, and Virtualized Messaging.
  */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
@@ -56,6 +60,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [messageText, setMessageText] = useState('');
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     const [realtimeMessages, setRealtimeMessages] = useState<Message[]>([]);
 
     const listRef = useRef<List>(null);
@@ -102,8 +107,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         const msg = realtimeMessages[index];
         const isMe = msg.senderId === myId;
         return (
-            <div style={style} className="px-6 py-2 flex flex-col gap-1" is-me={isMe.toString()}>
-                <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", isMe ? currentTheme.bubbleMe : currentTheme.bubbleThem)}>
+            <div style={style} className="px-6 py-2 flex flex-col gap-1">
+                <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", isMe ? currentTheme.bubbleMe : currentTheme.bubbleThem, isMe ? "ml-auto" : "mr-auto")}>
                     {msg.mediaUrl && (
                         <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[120px] border bg-muted">
                             <img src={msg.mediaUrl} alt="Media" className="w-full h-full object-cover" />
@@ -152,9 +157,22 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                     </div>
                 </div>
 
-                <Button variant="ghost" size="icon" onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-full">
-                    <Info className={cn("h-5 w-5", currentTheme.textMuted)} />
-                </Button>
+                <div className="flex items-center gap-1">
+                    <LifestyleWidget />
+                    {convo?.isGroup && (
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="rounded-full"
+                            onClick={() => setIsToolboxOpen(true)}
+                        >
+                            <Briefcase className={cn("h-5 w-5", currentTheme.textMuted)} />
+                        </Button>
+                    )}
+                    <Button variant="ghost" size="icon" onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-full">
+                        <Info className={cn("h-5 w-5", currentTheme.textMuted)} />
+                    </Button>
+                </div>
             </header>
 
             {/* VIRTUALIZED CONTENT NODE */}
@@ -203,9 +221,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 isOpen={isPickerOpen} 
                 onClose={() => setIsPickerOpen(false)} 
                 onMediaReady={(file, type) => {
-                    // Media upload logic here
                     toast({ title: "Media ready for sync" });
                 }} 
+            />
+
+            <ProfessionalToolbox 
+                isOpen={isToolboxOpen} 
+                onOpenChange={setIsToolboxOpen} 
+                convoId={conversationId} 
             />
         </div>
     );

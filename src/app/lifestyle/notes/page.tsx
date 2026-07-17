@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Folder, FileText, PlusCircle, Trash2, BookOpen, Loader2, Zap } from 'lucide-react';
+import { Folder, FileText, PlusCircle, Trash2, BookOpen, Loader2, Zap, Archive } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc, orderBy, query, serverTimestamp, Timestamp, where } from 'firebase/firestore';
@@ -39,6 +39,10 @@ type NoteFolder = {
 const BIBLE_STUDY_FOLDER_ID = 'bible-study-notes';
 const BIBLE_STUDY_FOLDER_NAME = 'Bible Study Notes';
 
+/**
+ * @fileOverview Refined Smart Notes Hub.
+ * Optimized with explicit loading nodes and standardized lifestyle pathing.
+ */
 export default function NotesPage() {
   const firebase = useFirebase();
   const { toast } = useToast();
@@ -53,7 +57,6 @@ export default function NotesPage() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
-  // Standardized Lifestyle Path
   const foldersCollectionRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return collection(firestore, 'users', user.uid, 'lifestyle', 'noteFolders');
@@ -164,7 +167,14 @@ export default function NotesPage() {
     return regularFolders?.find(f => f.id === selectedFolderId);
   }, [selectedFolderId, regularFolders, bibleStudyFolder]);
 
-  if (!firebase) return null;
+  if (foldersLoading || notesLoading) {
+    return (
+        <div className="h-screen flex flex-col items-center justify-center bg-background gap-4">
+            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Syncing Knowledge Archive</p>
+        </div>
+    );
+  }
 
   return (
     <div className="container max-w-7xl mx-auto py-12 px-4 pb-24 h-full animate-in fade-in duration-700">
@@ -230,6 +240,12 @@ export default function NotesPage() {
                       <p className="text-[10px] text-muted-foreground truncate font-medium opacity-60 mt-1">{note.content || 'Awaiting transmission...'}</p>
                     </div>
                   ))}
+                  {notesInSelectedFolder.length === 0 && (
+                      <div className="py-20 text-center opacity-20">
+                          <Archive className="h-8 w-8 mx-auto mb-2" />
+                          <p className="text-[10px] font-black uppercase">Folder Empty</p>
+                      </div>
+                  )}
                 </div>
               </ScrollArea>
             </CardContent>
