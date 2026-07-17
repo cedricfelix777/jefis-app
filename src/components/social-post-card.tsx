@@ -59,7 +59,7 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview Optimized Social Post Card.
- * Uses Layout Isolation for off-screen render skipping and RTDB for reactions.
+ * Enhanced with Layout Isolation to eliminate scroll jank by skipping off-screen painting.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};

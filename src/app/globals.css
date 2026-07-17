@@ -84,7 +84,7 @@
      */
     .layout-isolate {
       content-visibility: auto;
-      contain-intrinsic-size: 1px 400px;
+      contain-intrinsic-size: 1px 500px;
     }
 
     .jefis-camera-preview {

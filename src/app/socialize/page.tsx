@@ -27,6 +27,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserCard } from "@/components/UserCard";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
+import { FixedSizeList as List } from 'react-window';
+import AutoSizer from 'react-virtualized-auto-sizer';
 
 // Dynamic Deferral Node: split heavy social components
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
@@ -35,14 +37,14 @@ const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => 
 });
 
 const SocialPostCard = dynamic(() => import('@/components/social-post-card').then(mod => mod.SocialPostCard), {
-  loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem] mb-8" />
+  loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
-const POSTS_PER_PAGE = 15;
+const POSTS_PER_PAGE = 20;
 
 /**
- * @fileOverview Hybrid Sync Socialize Hub.
- * Optimized with next/dynamic and useSWRInfinite for zero-latency hub navigation.
+ * @fileOverview High-Fidelity Virtualized Socialize Hub.
+ * Optimized with useSWRInfinite and react-window to eliminate interaction lag.
  */
 export default function SocializePage() {
     const router = useRouter();
@@ -105,9 +107,18 @@ export default function SocializePage() {
             }));
     }, [suggestedNodes, user?.uid, followingIds]);
 
+    const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
+        const post = posts[index];
+        return (
+            <div style={style} className="px-1 py-4">
+                <SocialPostCard post={post} />
+            </div>
+        );
+    };
+
     return (
-      <div className="container max-w-xl mx-auto py-8 px-4 pb-32">
-        <header className="flex justify-between items-start mb-8">
+      <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col">
+        <header className="flex justify-between items-start mb-8 shrink-0">
             <div className="flex flex-col gap-1">
                 <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter text-primary">
                     Socialize
@@ -139,34 +150,35 @@ export default function SocializePage() {
 
         {user && <StoriesBar currentUserId={user.uid} followingIds={followingIds} />}
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
+            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
                 <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Globe className="h-3.5 w-3.5" /> Global Feed</TabsTrigger>
                 <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Users className="h-3.5 w-3.5" /> My Circle</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="global" className="space-y-8 m-0">
+            <TabsContent value="global" className="flex-1 m-0 min-h-[500px]">
                 {isLoading && !posts.length ? (
                     <SkeletonLoader count={3} variant="card" className="p-0" />
                 ) : (
-                    <>
-                        {posts.map(post => <SocialPostCard key={post.id} post={post} />)}
-                        {hasMore && (
-                            <Button 
-                                variant="ghost" 
-                                className="w-full h-14 rounded-full font-black uppercase italic tracking-widest opacity-40 hover:opacity-100" 
-                                onClick={() => setSize(size + 1)}
-                                disabled={isValidating}
-                            >
-                                {isValidating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                                Load More Archives
-                            </Button>
-                        )}
-                    </>
+                    <div className="h-full w-full">
+                        <AutoSizer>
+                            {({ height, width }) => (
+                                <List
+                                    height={height || 800}
+                                    width={width}
+                                    itemCount={posts.length}
+                                    itemSize={540} 
+                                    className="scrollbar-hide"
+                                >
+                                    {Row}
+                                </List>
+                            )}
+                        </AutoSizer>
+                    </div>
                 )}
             </TabsContent>
 
-            <TabsContent value="community" className="space-y-8 m-0">
+            <TabsContent value="community" className="space-y-8 m-0 overflow-y-auto scrollbar-hide">
                 <div className="py-16 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
                     <UserPlus className="h-16 w-16 auto opacity-10 mb-4" />
                     <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Feed</h3>
