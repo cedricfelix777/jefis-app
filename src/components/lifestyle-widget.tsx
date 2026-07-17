@@ -20,7 +20,8 @@ import {
   Info,
   TrendingUp,
   LayoutGrid,
-  Gamepad2
+  Gamepad2,
+  Briefcase
 } from 'lucide-react';
 import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
@@ -36,7 +37,7 @@ import { ScrollArea } from './ui/scroll-area';
 /**
  * @fileOverview High-Fidelity Lifestyle Widget.
  * Identity restored with Microsoft-style LayoutGrid icon.
- * Features: All lifestyle tools + direct link to Gaming Zone.
+ * Features: All 7 lifestyle tools + direct link to Gaming Zone.
  * Suppresses BottomNav when open to ensure 100% visibility.
  */
 
@@ -76,7 +77,7 @@ export function LifestyleWidget() {
           <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Productivity & Tactical Arena</p>
         </div>
 
-        <ScrollArea className="max-h-[60vh]">
+        <ScrollArea className="max-h-[65vh]">
             <div className="p-4 space-y-2">
                 <div className="grid gap-2">
                     <ToolLink 
@@ -86,6 +87,14 @@ export function LifestyleWidget() {
                         desc="Tactical Arena & Duels"
                         color="bg-orange-50"
                         badge="HOT"
+                    />
+
+                    <ToolLink 
+                        href="/lifestyle/business-progress" 
+                        icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
+                        label="Operations Node" 
+                        desc="Business Progress & Ledger"
+                        color="bg-indigo-50"
                     />
 
                     <ToolLink 

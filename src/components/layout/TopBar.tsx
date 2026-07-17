@@ -47,6 +47,7 @@ const ROUTE_TITLES: Record<string, string> = {
     '/lifestyle/investment-appraisal': 'Appraisal Engine',
     '/lifestyle/notes': 'Smart Notes',
     '/lifestyle/plans': 'Strategic Plans',
+    '/lifestyle/business-progress': 'Operations Node',
     '/settings': 'Settings',
     '/security': 'Security Vault',
     '/gaming': 'Gaming Hub'
@@ -77,7 +78,7 @@ export function TopBar() {
     let cfg = TOP_BAR_CONFIG[normalizedPath] || { search: true, notifications: true, menu: true, publish: true };
     
     // Any route that isn't the root of the 4 main tabs shows back arrow
-    const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/socialize', '/reels', '/messages'];
+    const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/en/', '/sw/', '/fr/', '/socialize', '/reels', '/messages'];
     const isBackArrowMode = !mainRoots.some(r => pathname === r || pathname === r + '/') || isLifestyleRoute;
 
     let title = "Jefis";
