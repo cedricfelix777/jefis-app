@@ -18,8 +18,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Refactored to remove hardcoded black backgrounds that caused "dead" screens on load.
- * Now defaults to theme-based 'bg-background'.
+ * Refactored to remove hardcoded black backgrounds and ensure 100% viewport height.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -64,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           CRITICAL: h-[100dvh] ensures that AutoSizer in children 
                           always detects a valid height, preventing feed collapse.
                         */}
-                        <div className="relative flex h-[100dvh] flex-col overflow-hidden">
+                        <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-background">
                           <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                             <TopBar />
                           </Suspense>

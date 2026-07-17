@@ -6,7 +6,7 @@ import Image from 'next/image';
 
 /**
  * @fileOverview Hardened Auth Barrier.
- * Fixed: Replaced dark background with 'bg-background' to prevent black flicker during init.
+ * Uses theme-consistent background to prevent "Black Screen" effect during init.
  */
 
 function GlobalLoadingFallback() {
@@ -48,6 +48,7 @@ function GlobalLoadingFallback() {
 export function AuthLoadingBarrier({ children }: { children: React.ReactNode }) {
     const context = useContext(FirebaseContext);
     
+    // If services are missing or loading, show branded fallback
     if (!context || !context.areServicesAvailable || context.isUserLoading) {
         return <GlobalLoadingFallback />;
     }

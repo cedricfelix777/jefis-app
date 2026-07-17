@@ -19,7 +19,7 @@ const PAGE_SIZE = 48;
 
 /**
  * @fileOverview High-Performance Virtualized Marketplace Feed.
- * Fixed: Ensured parent div has explicit height node for AutoSizer to prevent collapse.
+ * Hardened with explicit height constraints to prevent AutoSizer collapse.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -107,7 +107,7 @@ export function MarketplaceFeed() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 min-h-[600px] flex flex-col">
+    <div className="space-y-6 animate-in fade-in duration-700 min-h-[800px] h-full flex flex-col bg-background">
         <div className="flex items-center justify-between px-4 shrink-0">
             <div className="flex items-center gap-3">
                 <div className={cn(
@@ -128,11 +128,7 @@ export function MarketplaceFeed() {
             </div>
         </div>
 
-        {/* 
-            CRITICAL FIX: Explicitly set height and ensure flex growth
-            to prevent AutoSizer from collapsing to 0px.
-        */}
-        <div className="flex-1 min-h-[800px] h-full w-full">
+        <div className="flex-1 min-h-[600px] w-full bg-background">
             {displayListings.length > 0 ? (
                 <AutoSizer>
                     {({ height, width }) => (

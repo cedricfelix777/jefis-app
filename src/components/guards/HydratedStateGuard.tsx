@@ -8,20 +8,14 @@ interface HydratedStateGuardProps {
 
 /**
  * @fileOverview High-Fidelity Hydration Guard for Jefis Ecosystem.
- * 
- * Objectives:
- * 1. Eliminate Interaction to Next Paint (INP) lag by deferring state-heavy mounting.
- * 2. Ensure 0.00 Cumulative Layout Shift (CLS) using stable structural placeholders.
+ * Simplified pulse logic to prevent "Deadlock" where UI remains invisible.
  */
 export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    // Neural Pulse: Hydration established only after initial server paint is interactive.
-    const timer = requestAnimationFrame(() => {
-        setIsHydrated(true);
-    });
-    return () => cancelAnimationFrame(timer);
+    // Neural Pulse: Mark as interactive immediately after the first microtask.
+    setIsHydrated(true);
   }, []);
 
   if (!isHydrated) {
@@ -31,7 +25,7 @@ export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
      */
     return (
       <div 
-        className="w-full min-h-screen opacity-0 pointer-events-none bg-background select-none" 
+        className="w-full min-h-screen opacity-0 pointer-events-none bg-background" 
         aria-hidden="true"
       />
     );
