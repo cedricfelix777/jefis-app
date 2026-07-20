@@ -23,7 +23,13 @@ import {
     MessageSquare,
     Plus,
     X,
-    Sparkles
+    Sparkles,
+    Volume2,
+    Vibrate,
+    Zap,
+    Database,
+    Eye,
+    ShieldCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
@@ -32,6 +38,20 @@ import { requestNotificationPermission } from '@/firebase/messaging';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { audioManager, type GameSettings } from '@/lib/audio-manager';
+
+const DEFAULT_GAME_SETTINGS: GameSettings = {
+  volume: 80,
+  hapticEnabled: true,
+  hapticIntensity: 'Normal',
+  soundEnabled: true,
+  musicEnabled: true,
+  musicStyle: 'Calm',
+  difficulty: 'Casual',
+  showBackgrounds: true,
+  animationSpeed: 'Normal'
+};
 
 export default function SettingsPage() {
     const { user, auth, firestore } = useFirebase();
@@ -41,6 +61,10 @@ export default function SettingsPage() {
 
     const [isUpdatingNotifs, setIsUpdatingNotifs] = useState(false);
     const [newReply, setNewReply] = useState('');
+    
+    // Persistent Game & UI Settings
+    const [gameSettings, setGameSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_GAME_SETTINGS);
+    const [highPerfMode, setHighPerfMode] = useLocalStorage<boolean>('high_performance_mode', false);
 
     const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
     const commentRepliesRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid, 'settings', 'commentReplies') : null), [firestore, user]);
@@ -89,13 +113,27 @@ export default function SettingsPage() {
         toast({ title: "Reply Removed" });
     };
 
+    const updateAudioSetting = (key: keyof GameSettings, value: any) => {
+        audioManager.vibrate(10);
+        setGameSettings(prev => ({ ...prev, [key]: value }));
+        setTimeout(() => audioManager.refreshSettings(), 50);
+    };
+
+    const handleClearCache = () => {
+        if (confirm("Execute Maintenance: This will clear local app cache (Theme preferences and Game settings will reset). Proceed?")) {
+            localStorage.clear();
+            toast({ title: "Node Optimized ✨", description: "Local cache purged. Reloading ecosystem." });
+            setTimeout(() => window.location.reload(), 1000);
+        }
+    };
+
     const handleLogout = () => {
         auth.signOut();
         router.push('/');
     };
 
     return (
-        <div className="container max-w-2xl mx-auto py-12 px-4 pb-32 space-y-8 animate-in fade-in duration-500">
+        <div className="container max-w-2xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-500">
             <header className="flex items-center gap-4 mb-8">
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full h-10 w-10">
                     <ArrowLeft className="h-5 w-5" />
@@ -106,23 +144,42 @@ export default function SettingsPage() {
                 </div>
             </header>
 
+            {/* Privacy Hub Bridge */}
+            <Card className="rounded-[2.5rem] bg-indigo-950 text-white border-none shadow-2xl relative overflow-hidden group">
+                <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12 transition-transform group-hover:scale-110">
+                    <ShieldCheck className="h-24 w-24" />
+                </div>
+                <CardHeader className="p-8 pb-4 relative z-10">
+                    <div className="h-12 w-12 rounded-2xl bg-white/10 flex items-center justify-center mb-4">
+                        <Lock className="h-6 w-6 text-indigo-400" />
+                    </div>
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Privacy & Security</CardTitle>
+                    <CardDescription className="text-indigo-200/60 font-medium">Manage your visibility and data nodes.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-8 pt-0 relative z-10">
+                    <Button variant="secondary" className="w-full rounded-xl font-black uppercase italic tracking-widest gap-2 h-12" asChild>
+                        <Link href="/settings/privacy">Enter Privacy Vault <ChevronRight className="h-4 w-4" /></Link>
+                    </Button>
+                </CardContent>
+            </Card>
+
             {/* Quick Replies Manager */}
             <section className="space-y-4">
                 <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Communication Nodes</h3>
                 <Card className="rounded-[2rem] shadow-xl border-none overflow-hidden">
                     <CardHeader className="bg-primary/5 pb-4">
                         <CardTitle className="text-xl font-black italic uppercase tracking-tighter flex items-center gap-3">
-                            <Sparkles className="h-5 w-5 text-primary" />
-                            Manage Quick Replies
+                            <MessageSquare className="h-5 w-5 text-primary" />
+                            Quick Replies
                         </CardTitle>
-                        <CardDescription className="text-[10px] font-bold uppercase opacity-60">Custom chips for comments (Max 8)</CardDescription>
+                        <CardDescription className="text-[10px] font-bold uppercase opacity-60">Custom chips for community interaction.</CardDescription>
                     </CardHeader>
                     <CardContent className="p-6 space-y-6">
                         <div className="flex gap-2">
                             <Input 
                                 value={newReply} 
                                 onChange={e => setNewReply(e.target.value)} 
-                                placeholder="Add new reply phrase..." 
+                                placeholder="Add new reply..." 
                                 className="h-11 rounded-xl bg-muted/30 border-none shadow-inner font-bold"
                                 maxLength={20}
                             />
@@ -144,10 +201,43 @@ export default function SettingsPage() {
                 </Card>
             </section>
 
-            {/* Preferences */}
+            {/* Sensory Protocol */}
             <section className="space-y-4">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Ecosystem Preferences</h3>
-                <Card className="rounded-[2rem] overflow-hidden border-none shadow-lg">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Sensory Protocol</h3>
+                <Card className="rounded-[2.5rem] overflow-hidden border-none shadow-lg">
+                    <CardContent className="p-0 divide-y">
+                        <div className="p-6 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-12 w-12 rounded-2xl bg-teal-50 flex items-center justify-center text-teal-600 shadow-inner">
+                                    <Volume2 className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-0.5">
+                                    <Label className="font-bold text-base">Sound Effects</Label>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Audible feedback for ecosystem actions.</p>
+                                </div>
+                            </div>
+                            <Switch checked={gameSettings.soundEnabled} onCheckedChange={(v) => updateAudioSetting('soundEnabled', v)} />
+                        </div>
+                        <div className="p-6 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-12 w-12 rounded-2xl bg-pink-50 flex items-center justify-center text-pink-600 shadow-inner">
+                                    <Vibrate className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-0.5">
+                                    <Label className="font-bold text-base">Haptic Pulse</Label>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Physical vibration nodes on mobile hardware.</p>
+                                </div>
+                            </div>
+                            <Switch checked={gameSettings.hapticEnabled} onCheckedChange={(v) => updateAudioSetting('hapticEnabled', v)} />
+                        </div>
+                    </CardContent>
+                </Card>
+            </section>
+
+            {/* Ecosystem Preferences */}
+            <section className="space-y-4">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">System Identity</h3>
+                <Card className="rounded-[2.5rem] overflow-hidden border-none shadow-lg">
                     <CardContent className="p-0 divide-y">
                         <div className="p-6 flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -156,7 +246,7 @@ export default function SettingsPage() {
                                 </div>
                                 <div className="space-y-0.5">
                                     <Label className="font-bold text-base">Push Alerts</Label>
-                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Messages, Deals, and System Broadcasts.</p>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Broadcasts and private transmissions.</p>
                                 </div>
                             </div>
                             <Switch checked={notificationsEnabled} disabled={isUpdatingNotifs || isProfileLoading} onCheckedChange={handleNotificationToggle} />
@@ -187,10 +277,47 @@ export default function SettingsPage() {
                 </Card>
             </section>
 
+            {/* Storage & Maintenance */}
+            <section className="space-y-4">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Storage & Performance</h3>
+                <Card className="rounded-[2.5rem] overflow-hidden border-none shadow-lg">
+                    <CardContent className="p-0 divide-y">
+                        <div className="p-6 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-inner">
+                                    <Zap className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-0.5">
+                                    <Label className="font-bold text-base">High-Performance Mode</Label>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Optimizes hardware for 60FPS fluid motion.</p>
+                                </div>
+                            </div>
+                            <Switch checked={highPerfMode} onCheckedChange={setHighPerfMode} />
+                        </div>
+                        <div className="p-6 flex items-center justify-between group">
+                            <div className="flex items-center gap-4">
+                                <div className="h-12 w-12 rounded-2xl bg-red-50 flex items-center justify-center text-red-600 shadow-inner">
+                                    <Database className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-0.5">
+                                    <Label className="font-bold text-base">Ecosystem Archive</Label>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Purge local cache and sync nodes.</p>
+                                </div>
+                            </div>
+                            <Button variant="outline" size="sm" onClick={handleClearCache} className="rounded-full h-8 px-4 font-black uppercase text-[9px] border-red-200 text-red-600 hover:bg-red-50">Optimize Node</Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            </section>
+
             <div className="pt-8">
-                <Button variant="destructive" className="w-full h-16 rounded-[1.8rem] font-black italic uppercase tracking-widest gap-3 shadow-xl transition-all active:scale-95" onClick={handleLogout}>
+                <Button variant="destructive" className="w-full h-16 rounded-[2rem] font-black italic uppercase tracking-widest gap-3 shadow-xl transition-all active:scale-95" onClick={handleLogout}>
                     <LogOut className="h-5 w-5" /> Execute Sign Out
                 </Button>
+                <div className="flex items-center justify-center gap-2 mt-8 opacity-20">
+                    <ShieldCheck className="h-3 w-3" />
+                    <span className="text-[8px] font-black uppercase tracking-[0.4em]">Jefis Standard Protocol v2.5</span>
+                </div>
             </div>
         </div>
     );
