@@ -6,43 +6,54 @@ import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview High-Fidelity Hydration-Safe Time Node.
- * Hardened: Calculation is strictly deferred to post-mount 
- * to eliminate Next.js 15 server/client timestamp mismatches.
+ * Hardened to prevent Next.js 15 hydration mismatches by deferring dynamic calculations
+ * until after the client-side mount. Uses a layout-stable skeleton to prevent CLS.
+ * 
+ * Logic:
+ * 1. Server/Initial Client: Renders a predictable skeleton bar.
+ * 2. Post-Mount: Calculates and fades in the relative time string.
  */
 export function RelativeTime({ date }: { date: string | Date | number | any }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Identity Pulse: Only allow time calculation after client-side mount.
-    // This resolves the #1 cause of hydration mismatches in Next.js 15.
+    // Identity Pulse: Trigger hydration verified state.
     setMounted(true);
   }, []);
 
   const timeString = useMemo(() => {
-    if (!mounted || !date) return "...";
+    if (!date) return null;
     
     try {
-      // 1. Resolve date node safely from Firestore or JS Date
+      // Resolve date node safely from Firestore (.toDate()) or standard JS formats.
       const dateObj = date?.toDate ? date.toDate() : (typeof date === 'string' || typeof date === 'number' ? new Date(date) : date);
       
       if (!dateObj || isNaN(dateObj.getTime())) {
           return "recently";
       }
 
-      // 2. High-precision distance calculation
       return formatDistanceToNow(dateObj, { addSuffix: true });
     } catch (e) {
       return "recently";
     }
-  }, [date, mounted]);
+  }, [date]);
 
-  // Use suppressHydrationWarning as a secondary guard for micro-second drifts
+  // Server-side and Initial Client Pass: Stable skeleton shell to prevent CLS
+  if (!mounted) {
+    return (
+      <span 
+        aria-hidden="true"
+        className="inline-block w-16 h-3 bg-muted/20 animate-pulse rounded-full align-middle mb-0.5" 
+      />
+    );
+  }
+
   return (
     <span 
         suppressHydrationWarning 
-        className={cn("transition-opacity duration-300", !mounted && "opacity-0")}
+        className="animate-in fade-in duration-500 transition-opacity"
     >
-        {timeString}
+        {timeString || "recently"}
     </span>
   );
 }
