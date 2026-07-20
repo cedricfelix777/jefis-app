@@ -38,12 +38,13 @@ export function FloatingButtons() {
         setMounted(true);
         
         // Stagger activation Protocol: Only wake up neural pulses when the main thread is idle
+        // Timeout reduced from 4000ms to 1500ms for faster tactical response
         if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
             (window as any).requestIdleCallback(() => {
                 setIsIdleReady(true);
-            }, { timeout: 4000 });
+            }, { timeout: 1500 });
         } else {
-            const timer = setTimeout(() => setIsIdleReady(true), 2000);
+            const timer = setTimeout(() => setIsIdleReady(true), 1000);
             return () => clearTimeout(timer);
         }
     }, []);

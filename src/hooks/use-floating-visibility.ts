@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 /**
  * @fileOverview Universal Visibility Hook for Jefis Floating Widgets.
  * Refactored to handle only Estel, as Lifestyle tools are now in the TopBar.
+ * Performance: Uses simple boolean checks to minimize CPU cycles.
  */
 
 export function useFloatingVisibility(scrollY: number = 0, isPlaying: boolean = false) {
@@ -30,14 +31,15 @@ export function useFloatingVisibility(scrollY: number = 0, isPlaying: boolean = 
 
   // 4. Interaction-Specific Overrides
   
-  // Reels Policy: AI only when paused
+  // Reels Policy: AI only when paused to prevent overlapping interaction nodes
   if (pathname === '/reels') {
     showChatbot = !isPlaying;
   }
 
-  // Feed Policy: Show only after scrolling past initial content (280px)
+  // Feed Policy: High-Fidelity reveal after minor movement
   if (pathname === '/' || pathname === '/socialize') {
-    const isPastThreshold = scrollY > 280;
+    // Reveal after 50px of scroll to ensure brand visibility first
+    const isPastThreshold = scrollY > 50;
     showChatbot = isPastThreshold;
   }
 
