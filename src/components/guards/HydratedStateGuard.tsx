@@ -7,25 +7,27 @@ interface HydratedStateGuardProps {
 }
 
 /**
- * @fileOverview High-Fidelity Hydration Guard for Jefis Ecosystem.
- * Ensures the UI enters the "Visible" state immediately after client-side hydration.
+ * @fileOverview High-Fidelity Hydration Guard.
+ * Hardened to prevent Next.js 15 "Internal Node Failure" by ensuring 
+ * the DOM tree remains stable during the hydration handshake.
  */
 export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    // Neural Pulse: Execute mounting immediately to prevent "Deadlock" freezes.
+    // Identity Pulse: Confirm hydration node is verified.
     setIsHydrated(true);
   }, []);
 
   if (!isHydrated) {
     /**
-     * Stable Geometric Structural Placeholder.
-     * Matches layout dimensions with zero opacity to anchor the DOM tree.
+     * Stable Geometric Shell.
+     * Matches layout background exactly to prevent "flicker" while 
+     * the client-side JS takes control of the DOM.
      */
     return (
       <div 
-        className="w-full min-h-screen opacity-0 pointer-events-none bg-background" 
+        className="w-full min-h-screen bg-background" 
         aria-hidden="true"
       />
     );

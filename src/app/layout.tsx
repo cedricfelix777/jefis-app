@@ -18,8 +18,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Refactored to allow standard window scrolling for the collapsing header protocol.
- * Hardened with standard LiveKit style ingestion.
+ * Hardened with suppressHydrationWarning to eliminate 3rd-party extension interference.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

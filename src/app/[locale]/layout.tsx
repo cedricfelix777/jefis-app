@@ -1,11 +1,10 @@
-import React, { use } from 'react';
+import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
- * @fileOverview Localized Provider Node (Next.js 15 Static Optimized).
- * Refactored to remove HTML and Body tags as they are now managed by the absolute root layout.
- * This prevents duplicate shell tags which causes Hydration Mismatches and ChunkLoadErrors.
+ * @fileOverview Localized UI Injection Node.
+ * Optimized for Next.js 15: Strictly awaits params before execution.
  */
 
 export async function generateStaticParams() {
@@ -16,28 +15,24 @@ export async function generateStaticParams() {
   ];
 }
 
-export default function LocaleLayout({
+export default async function LocaleLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  // Next.js 15: Unwrap the params Promise safely using React's use() hook
-  const { locale } = use(params);
+  // Next.js 15: Await params to establish the locale node context
+  const { locale } = await params;
   
   // Enable static pre-rendering for the localized layout node
   unstable_setRequestLocale(locale);
   
   // Provide messages to the client-side provider for hydration safety
-  const messages = use(getMessages());
+  const messages = await getMessages();
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      {/* 
-        No <html> or <body> tags here! 
-        They are already provided by the outer root layout.
-      */}
       {children}
     </NextIntlClientProvider>
   );

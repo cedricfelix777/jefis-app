@@ -7,6 +7,7 @@ import Image from 'next/image';
 /**
  * @fileOverview Hardened Auth Barrier.
  * Uses theme-consistent background to prevent "Black Screen" effect during init.
+ * Optimized with suppressed hydration warnings on the progress node.
  */
 
 function GlobalLoadingFallback() {
