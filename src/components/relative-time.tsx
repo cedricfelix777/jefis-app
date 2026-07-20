@@ -13,7 +13,8 @@ export function RelativeTime({ date }: { date: string | Date | number | any }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Identity Pulse: Only allow time calculation after client-side mount
+    // Identity Pulse: Only allow time calculation after client-side mount.
+    // This resolves the #1 cause of hydration mismatches in Next.js 15.
     setMounted(true);
   }, []);
 
@@ -21,7 +22,7 @@ export function RelativeTime({ date }: { date: string | Date | number | any }) {
     if (!mounted || !date) return "...";
     
     try {
-      // 1. Resolve date node
+      // 1. Resolve date node safely from Firestore or JS Date
       const dateObj = date?.toDate ? date.toDate() : (typeof date === 'string' || typeof date === 'number' ? new Date(date) : date);
       
       if (!dateObj || isNaN(dateObj.getTime())) {
@@ -35,11 +36,11 @@ export function RelativeTime({ date }: { date: string | Date | number | any }) {
     }
   }, [date, mounted]);
 
-  // Use suppressHydrationWarning for the specific span to handle micro-second drifts
+  // Use suppressHydrationWarning as a secondary guard for micro-second drifts
   return (
     <span 
         suppressHydrationWarning 
-        className={cn(!mounted && "opacity-40 italic")}
+        className={cn("transition-opacity duration-300", !mounted && "opacity-0")}
     >
         {timeString}
     </span>

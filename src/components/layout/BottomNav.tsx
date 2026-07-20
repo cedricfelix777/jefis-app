@@ -12,7 +12,7 @@ import { useInteractionStore } from '@/lib/store';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with locale-aware active matching.
+ * Hardened with locale-aware active matching to prevent navigation fragmentation.
  */
 
 const navItems = [
@@ -42,9 +42,9 @@ export function BottomNav() {
   const { data: unreadChats } = useCollection(unreadQuery);
 
   // 1. IMMERSIVE ROUTE SUPPRESSION
-  const isConversationRoute = pathname.startsWith('/messages/') && pathname !== '/messages/' && pathname !== '/messages';
+  const isConversationRoute = pathname.match(/\/messages\/[^/]+/);
   const hidePaths = ['/onboarding', '/login', '/signup', '/profile/edit'];
-  const isHidePath = hidePaths.some(p => pathname.includes(p)) || isConversationRoute;
+  const isHidePath = hidePaths.some(p => pathname.includes(p)) || !!isConversationRoute;
   
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
@@ -55,7 +55,8 @@ export function BottomNav() {
     >
       <div className="container flex h-16 items-center justify-around px-1">
         {navItems.map((item) => {
-          // Accurate matching for localized roots
+          // Robust Locale-Aware Matching
+          // Checks if the current path contains the target segment, accounting for /en, /sw, /fr prefixes
           const isActive = item.href === '/' 
               ? (pathname === '/' || /^\/(en|sw|fr)\/?$/.test(pathname))
               : pathname.includes(item.href);
