@@ -4,49 +4,16 @@ import React, { useMemo } from 'react';
 import { Link } from '@/navigation';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { 
-    CirclePlus
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { SearchForm } from '@/components/search-form';
-import { SocializeSearch } from '@/components/socialize-search';
-import { NotificationBell } from '@/components/notification-bell';
 import { MainNav } from '@/components/main-nav';
 import { BackButton } from './BackButton';
-import { LifestyleWidget } from '@/components/lifestyle-widget';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
- * @fileOverview High-Fidelity Unified Top Bar.
- * Swaps between Marketplace Search (Filtered) and Socialize Search (Costless Fuzzy).
- * Features the restored OG Jefis wordmark next to the identity logo.
+ * @fileOverview High-Fidelity Minimalist Top Bar.
+ * Optimized for immersive viewing (Reels) and high-velocity navigation.
+ * Only maintains the Logo node and the Main Navigation button.
  */
-
-const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
-  '/': { search: true, notifications: true, menu: true, publish: true },
-  '/reels': { search: false, notifications: true, menu: true, publish: true },
-  '/socialize': { search: true, notifications: true, menu: true, publish: true },
-  '/publish': { search: false, notifications: true, menu: true, publish: false },
-  '/messages': { search: false, notifications: true, menu: true, publish: true },
-  '/gaming': { search: true, notifications: true, menu: true, publish: true },
-  '/profile': { search: true, notifications: true, menu: true, publish: true },
-};
-
-const ROUTE_TITLES: Record<string, string> = {
-    '/lifestyle/shopping-list': 'Shopping List',
-    '/lifestyle/budgeting': 'Budgeting Hub',
-    '/lifestyle/scheduler': 'Scheduler',
-    '/lifestyle/investment-appraisal': 'Appraisal Engine',
-    '/lifestyle/notes': 'Smart Notes',
-    '/lifestyle/plans': 'Strategic Plans',
-    '/lifestyle/business-progress': 'Operations Node',
-    '/settings': 'Settings',
-    '/settings/maintenance': 'Storage Hub',
-    '/security': 'Security Vault',
-    '/gaming': 'Gaming Hub',
-    '/messages': 'Archives'
-};
 
 export function TopBar() {
   const pathname = usePathname();
@@ -58,34 +25,11 @@ export function TopBar() {
   if (isConversation || isOnboarding) return null;
 
   const isReels = pathname === '/reels' || pathname.includes('/reels/');
-  const isSocialize = pathname.includes('/socialize');
-  
-  const data = useMemo(() => {
-    const segments = pathname.split('/');
-    const isLocale = ['en', 'sw', 'fr'].includes(segments[1]);
-    const normalizedPath = isLocale ? '/' + (segments[2] || '') : '/' + (segments[1] || '');
-    const fullNormalizedPath = isLocale ? '/' + segments.slice(2).join('/') : pathname;
 
-    const isLifestyleRoute = pathname.includes('/lifestyle/');
-    
-    let cfg = TOP_BAR_CONFIG[normalizedPath] || { search: true, notifications: true, menu: true, publish: true };
-    
+  const isBackArrowMode = useMemo(() => {
     const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/en', '/sw', '/fr', '/socialize', '/reels', '/messages', '/messages/'];
-    const isBackArrowMode = !mainRoots.some(r => pathname === r) || isLifestyleRoute;
-
-    let title = "Jefis";
-    if (ROUTE_TITLES[fullNormalizedPath]) title = ROUTE_TITLES[fullNormalizedPath];
-    else if (pathname.includes('/profile/')) title = "Member Identity";
-    else if (pathname.includes('/phones/') || pathname.includes('/rental/')) title = "Listing Details";
-    else if (pathname.includes('/gaming/')) {
-        const gameSegment = segments.find(s => ['checkers', 'last-card', 'circuit', 'memory', 'swap-puzzle', 'tictactoe'].includes(s));
-        title = gameSegment ? gameSegment.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : "Gaming";
-    }
-
-    return { config: cfg, pageTitle: title, isBackArrowMode };
+    return !mainRoots.some(r => pathname === r);
   }, [pathname]);
-
-  const { config, pageTitle, isBackArrowMode } = data;
 
   return (
     <header className={cn(
@@ -93,8 +37,9 @@ export function TopBar() {
         isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
-      <div className="container flex h-16 items-center px-4 gap-2 md:gap-4">
+      <div className="container flex h-16 items-center px-4 justify-between">
         
+        {/* LEFT NODE: BRAND IDENTITY (OG IMAGE) */}
         <div className="flex items-center gap-2 shrink-0">
           {isBackArrowMode && <BackButton className="mr-1" />}
           
@@ -119,34 +64,10 @@ export function TopBar() {
           </Link>
         </div>
 
-        <div className="flex-1 flex justify-center min-w-0">
-           {config.search ? (
-             isSocialize ? <SocializeSearch /> : <SearchForm />
-           ) : (
-             <h1 className={cn(
-                "font-black italic uppercase tracking-tighter text-lg truncate px-2 text-center",
-                isReels ? "text-white drop-shadow-md" : "text-primary"
-             )}>
-               {pageTitle}
-             </h1>
-           )}
-        </div>
-
-        <div className="flex items-center gap-1 md:gap-2 shrink-0">
-          <nav className="flex items-center gap-1 md:gap-2">
-            <LifestyleWidget />
-            
-            <div className={cn(
-                "transition-all duration-500 overflow-hidden", 
-                config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
-            )}>
-                <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} asChild>
-                    <Link href="/publish" prefetch={false}><CirclePlus className="h-6 w-6" /></Link>
-                </Button>
-            </div>
-
-            {config.notifications && <NotificationBell />}
-            {config.menu && <MainNav />}
+        {/* RIGHT NODE: NAVIGATION BUTTON */}
+        <div className="flex items-center shrink-0">
+          <nav className="flex items-center">
+            <MainNav />
           </nav>
         </div>
       </div>
