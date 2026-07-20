@@ -300,13 +300,26 @@ export default function MessagesPage() {
             </Tabs>
 
             {/* Floating Compose Button */}
-            <Button 
-                size="icon" 
-                className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-2xl bg-primary text-white transition-transform hover:scale-110 active:scale-95 z-50 md:hidden"
-                onClick={() => router.push('/socialize')}
-            >
-                <MessageSquarePlus className="h-6 w-6" />
-            </Button>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button 
+                            size="icon" 
+                            className="fixed bottom-24 right-6 h-16 w-16 rounded-full shadow-[0_10px_40px_rgba(217,72,15,0.4)] bg-primary text-white transition-all hover:scale-110 hover:rotate-12 active:scale-95 z-50 md:hidden border-4 border-background"
+                            onClick={() => {
+                                audioManager.vibrate(40);
+                                router.push('/socialize');
+                            }}
+                        >
+                            <MessageSquarePlus className="h-8 w-8" />
+                            <span className="sr-only">Start New Conversation</span>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="left" className="rounded-xl font-black uppercase text-[10px] bg-zinc-900 text-white border-none shadow-2xl px-4 py-2 mb-2 mr-2">
+                        Compose Transmission
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
 
             <Dialog open={isCreateGroupOpen} onOpenChange={(v) => !isCreatingGroup && setIsCreateGroupOpen(v)}>
                 <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
