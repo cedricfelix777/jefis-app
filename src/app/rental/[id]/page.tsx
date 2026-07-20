@@ -12,7 +12,7 @@ export function generateStaticParams() {
 }
 
 export default async function RentalDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  // Explicitly await the params Promise to ensure stable coordinate resolution
+  // Next.js 15 Enforced: Explicitly await params before passing to client hydration.
   const resolvedParams = await params;
   
   return (

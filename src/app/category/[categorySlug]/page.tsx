@@ -16,6 +16,7 @@ export function generateStaticParams() {
 }
 
 export default async function CategoryGroupPage({ params }: { params: Promise<{ categorySlug: string }> }) {
+  // Enforce Next.js 15 Async Parameter resolution
   const resolvedParams = await params;
   
   return (

@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Localized Hub Entry Node.
- * Fixed: Changed stuck Suspense fallback to match theme background.
+ * Next.js 15 Protocol: Awaits dynamic locale parameter for stable SSR.
  */
 
 export async function generateStaticParams() {
@@ -16,6 +16,7 @@ export async function generateStaticParams() {
 }
 
 export default async function Page(props: { params: Promise<{ locale: string }> }) {
+  // Enforce Next.js 15 async params pattern
   const { locale } = await props.params;
   
   unstable_setRequestLocale(locale);
