@@ -16,13 +16,13 @@ export function RelativeTime({ date }: { date: string | Date | number | any }) {
 
   // Neural Placeholder: Matches server output to prevent hydration jerk
   if (!mounted || !date) {
-    return <span className="opacity-40">...</span>;
+    return <span className="opacity-40 italic">...</span>;
   }
 
   try {
     const dateObj = date?.toDate ? date.toDate() : (typeof date === 'string' || typeof date === 'number' ? new Date(date) : date);
     
-    if (isNaN(dateObj.getTime())) {
+    if (!dateObj || isNaN(dateObj.getTime())) {
         return <span className="italic opacity-40">recently</span>;
     }
 

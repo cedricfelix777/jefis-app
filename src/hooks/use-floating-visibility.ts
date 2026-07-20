@@ -3,10 +3,8 @@
 import { usePathname } from 'next/navigation';
 
 /**
- * @fileOverview Universal Visibility Hook for Jefis Floating Widgets.
- * Refactored to handle only Estel, as Lifestyle tools are now in the TopBar.
- * Performance: Uses simple boolean checks to minimize CPU cycles.
- * Hardened: Locale-aware path stripping to ensure visibility on /en/, /sw/, etc.
+ * @fileOverview Universal Visibility Hook for Estel AI.
+ * Resilient to locale prefixes and trailing slashes.
  */
 
 export function useFloatingVisibility(scrollY: number = 0, isPlaying: boolean = false) {
@@ -19,38 +17,28 @@ export function useFloatingVisibility(scrollY: number = 0, isPlaying: boolean = 
     ? '/' + segments.slice(1).join('/')
     : pathname;
   
-  // Ensure we handle both /path and /path/
   const normalizedPath = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
 
-  // 2. Define Route Archetypes (Trailing slash versions)
-  const CHATBOT_VISIBLE_ROUTES = [
+  // 2. Define Route Archetypes
+  const VISIBLE_ROUTES = [
     '/', 
     '/socialize/', 
     '/publish/', 
-    '/publish/item/', 
-    '/publish/post/'
+    '/feeds/'
   ];
   
-  // Dynamic check for /profile/{id}
-  const isProfileRoute = normalizedPath.startsWith('/profile/');
-  
-  const isChatbotVisibleRoute = CHATBOT_VISIBLE_ROUTES.includes(normalizedPath) || isProfileRoute;
+  const isVisibleRoute = VISIBLE_ROUTES.includes(normalizedPath) || normalizedPath.startsWith('/profile/');
 
   // 3. Define Strict Hide Patterns
-  const CHATBOT_HIDDEN_EXACT = ['/messages/', '/publish/reel/', '/gaming/', '/onboarding/'];
-  const isChatbotHidden = CHATBOT_HIDDEN_EXACT.some(p => normalizedPath.startsWith(p));
+  const HIDDEN_PATTERNS = ['/messages/', '/publish/reel/', '/gaming/', '/onboarding/'];
+  const isHidden = HIDDEN_PATTERNS.some(p => normalizedPath.startsWith(p));
   
-  // 4. Final Logic Set
-  let showChatbot = isChatbotVisibleRoute && !isChatbotHidden;
+  let showChatbot = isVisibleRoute && !isHidden;
 
-  // 5. Interaction-Specific Overrides
-  
-  // Reels Policy: AI only when paused
+  // 4. Reels Override
   if (normalizedPath.startsWith('/reels/')) {
     showChatbot = !isPlaying;
   }
-
-  // NOTE: Scroll threshold removed to ensure immediate visibility on Hub land.
 
   return { showChatbot };
 }

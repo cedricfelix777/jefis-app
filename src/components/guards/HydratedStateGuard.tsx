@@ -8,13 +8,13 @@ interface HydratedStateGuardProps {
 
 /**
  * @fileOverview High-Fidelity Hydration Guard for Jefis Ecosystem.
- * Simplified pulse logic to prevent "Deadlock" where UI remains invisible.
+ * Ensures the UI enters the "Visible" state immediately after client-side hydration.
  */
 export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    // Neural Pulse: Mark as interactive immediately after the first microtask.
+    // Neural Pulse: Execute mounting immediately to prevent "Deadlock" freezes.
     setIsHydrated(true);
   }, []);
 
