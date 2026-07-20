@@ -68,6 +68,7 @@
     "embla-carousel-react": "^8.6.0",
     "firebase-admin": "^12.7.0",
     "framer-motion": "^11.11.17",
+    "fuse.js": "^7.0.0",
     "hls.js": "^1.5.20",
     "html5-qrcode": "^2.3.8",
     "konva": "^9.3.18",

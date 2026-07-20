@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { SearchForm } from '@/components/search-form';
+import { SocializeSearch } from '@/components/socialize-search';
 import { NotificationBell } from '@/components/notification-bell';
 import { MainNav } from '@/components/main-nav';
 import { BackButton } from './BackButton';
@@ -18,8 +19,7 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Fidelity Unified Top Bar.
- * Restores the "OG" Jefis visual identity and search accessibility across all nodes.
- * Slides out of view (upwards) on scroll-down and returns on scroll-up.
+ * Swaps between Marketplace Search (Filtered) and Socialize Search (Costless Fuzzy).
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -49,13 +49,13 @@ export function TopBar() {
   const pathname = usePathname();
   const isHidden = useScrollDirection(10, 50);
 
-  // 1. IMMERSIVE ROUTE SUPPRESSION
   const isConversation = pathname.startsWith('/messages/') && pathname !== '/messages/' && pathname !== '/messages';
   const isOnboarding = pathname.startsWith('/onboarding');
   
   if (isConversation || isOnboarding) return null;
 
   const isReels = pathname === '/reels' || pathname.includes('/reels/');
+  const isSocialize = pathname.includes('/socialize');
   
   const data = useMemo(() => {
     const segments = pathname.split('/');
@@ -92,7 +92,6 @@ export function TopBar() {
     )}>
       <div className="container flex h-16 items-center px-4 gap-2 md:gap-4">
         
-        {/* Left Node: Back + Identity */}
         <div className="flex items-center gap-2 shrink-0">
           {isBackArrowMode && <BackButton className="mr-1" />}
           
@@ -108,7 +107,7 @@ export function TopBar() {
                   Jefis
               </span>
               <span className={cn(
-                  "text-[7px] md:text-[8px] font-bold uppercase tracking-widest opacity-40",
+                  "text-[8px] font-bold uppercase tracking-widest opacity-40",
                   isReels ? "text-white/60" : "text-muted-foreground"
               )}>
                   Digital Ecosystem
@@ -117,12 +116,9 @@ export function TopBar() {
           </Link>
         </div>
 
-        {/* Center Node: Search (Primary) or Title (Secondary) */}
         <div className="flex-1 flex justify-center min-w-0">
            {config.search ? (
-             <div className="w-full max-w-md animate-in fade-in zoom-in-95 duration-500">
-               <SearchForm />
-             </div>
+             isSocialize ? <SocializeSearch /> : <SearchForm />
            ) : (
              <h1 className={cn(
                 "font-black italic uppercase tracking-tighter text-lg truncate px-2 text-center",
@@ -133,7 +129,6 @@ export function TopBar() {
            )}
         </div>
 
-        {/* Right Node: Widgets */}
         <div className="flex items-center gap-1 md:gap-2 shrink-0">
           <nav className="flex items-center gap-1 md:gap-2">
             <LifestyleWidget />

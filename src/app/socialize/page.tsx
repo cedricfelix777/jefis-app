@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import useSWRInfinite from 'swr/infinite';
+import React, { useMemo, useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { 
     Users, 
     Handshake, 
@@ -12,10 +11,12 @@ import {
     MessageSquare,
     Globe,
     UserPlus,
-    Radio
+    Radio,
+    Zap,
+    CloudSync
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, getDocs, startAfter } from "firebase/firestore";
+import { collection, query, limit } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -29,6 +30,9 @@ import { UserCard } from "@/components/UserCard";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
+import { useSocializeStore } from '@/lib/stores/socializeStore';
+import { syncSocialPosts } from '@/lib/firebase/socialSync';
+import { useSocialFuzzySearch } from '@/hooks/useSocialFuzzySearch';
 
 // Dynamic Deferral Node: split heavy social components
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
@@ -40,46 +44,44 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
-const POSTS_PER_PAGE = 20;
-
 /**
- * @fileOverview High-Fidelity Virtualized Socialize Hub.
- * Optimized with useSWRInfinite and react-window to eliminate interaction lag.
+ * @fileOverview High-Fidelity Localized Socialize Hub.
+ * Refactored to use Persistent Local Cache + Client-Side Fuzzy Search.
+ * Strictly maintains costless performance for the GLOBAL DIGITAL COMMUNITY.
  */
 export default function SocializePage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { user, firestore } = useFirebase() || {};
+    
     const [activeTab, setActiveTab] = useState('global');
+    const [isSyncing, setIsSyncing] = useState(false);
+    const searchQuery = searchParams.get('s_query') || '';
 
-    const { data, size, setSize, isLoading, isValidating } = useSWRInfinite(
-        (index, previousPageData) => {
-            if (!firestore) return null;
-            if (previousPageData && !previousPageData.length) return null;
-            return [`social-posts-${activeTab}`, index];
-        },
-        async ([_, index]) => {
-            const postsRef = collection(firestore!, 'socialPosts');
-            let q = query(postsRef, orderBy('createdAt', 'desc'), limit(POSTS_PER_PAGE));
-            
-            if (index > 0) {
-                const prevQ = query(postsRef, orderBy('createdAt', 'desc'), limit(index * POSTS_PER_PAGE));
-                const prevSnap = await getDocs(prevQ);
-                const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
-                if (lastDoc) q = query(q, startAfter(lastDoc));
+    // 1. Local Search Engine
+    const { results: posts, isInitialLoading } = useSocialFuzzySearch(searchQuery);
+    const { isHydrated } = useSocializeStore();
+
+    // 2. Incremental Sync Trigger
+    useEffect(() => {
+        if (!firestore || !isHydrated) return;
+
+        const performSync = async () => {
+            setIsSyncing(true);
+            try {
+                const count = await syncSocialPosts(firestore);
+                if (count > 0) {
+                    console.log(`Jefis Signal: Cached ${count} new vibrations.`);
+                }
+            } catch (e) {
+                console.warn("Ecosystem Sync Postponed:", e);
+            } finally {
+                setIsSyncing(false);
             }
+        };
 
-            const snap = await getDocs(q);
-            return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        },
-        { 
-            revalidateFirstPage: false,
-            persistSize: true,
-            dedupingInterval: 60000
-        }
-    );
-
-    const posts = useMemo(() => data ? data.flat() : [], [data]);
-    const hasMore = data && data[data.length - 1]?.length === POSTS_PER_PAGE;
+        performSync();
+    }, [firestore, isHydrated]);
 
     const followingCollectionRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -124,7 +126,15 @@ export default function SocializePage() {
                     Socialize
                     <Handshake className="h-8 w-8 text-primary/40" />
                 </h1>
-                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Community Hub</p>
+                <div className="flex items-center gap-2 mt-1">
+                    <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Community Hub</p>
+                    {isSyncing && (
+                        <div className="flex items-center gap-1.5 animate-in fade-in">
+                            <Loader2 className="h-2.5 w-2.5 animate-spin text-primary" />
+                            <span className="text-[8px] font-black uppercase text-primary">Syncing...</span>
+                        </div>
+                    )}
+                </div>
             </div>
 
             <DropdownMenu>
@@ -157,9 +167,9 @@ export default function SocializePage() {
             </TabsList>
 
             <TabsContent value="global" className="flex-1 m-0 min-h-[500px]">
-                {isLoading && !posts.length ? (
+                {isInitialLoading ? (
                     <SkeletonLoader count={3} variant="card" className="p-0" />
-                ) : (
+                ) : posts.length > 0 ? (
                     <div className="h-full w-full">
                         <AutoSizer>
                             {({ height, width }) => (
@@ -174,6 +184,11 @@ export default function SocializePage() {
                                 </List>
                             )}
                         </AutoSizer>
+                    </div>
+                ) : (
+                    <div className="py-40 text-center space-y-4 opacity-20">
+                        <Zap className="h-16 w-16 mx-auto" />
+                        <p className="font-black uppercase tracking-widest text-sm">No vibrations found</p>
                     </div>
                 )}
             </TabsContent>
