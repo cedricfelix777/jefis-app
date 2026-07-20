@@ -18,7 +18,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Refactored to remove hardcoded black backgrounds and ensure 100% viewport height.
+ * Refactored to allow standard window scrolling for the collapsing header protocol.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -60,15 +60,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     <HydratedStateGuard>
                         <DeferredBackgroundServices />
                         {/* 
-                          CRITICAL: h-[100dvh] ensures that AutoSizer in children 
-                          always detects a valid height, preventing feed collapse.
+                          CRITICAL: Min-h-screen ensures content pushes the footer down,
+                          while standard window scroll allows the useScrollDirection hook to trigger.
                         */}
-                        <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-background">
+                        <div className="relative flex min-h-screen flex-col bg-background">
                           <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                             <TopBar />
                           </Suspense>
                           
-                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto bg-background">
+                          <main className="flex-1 pb-24 pt-16 bg-background">
                             {children}
                           </main>
                           

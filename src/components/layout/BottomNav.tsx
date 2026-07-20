@@ -47,7 +47,6 @@ export function BottomNav() {
   const { data: unreadChats } = useCollection(unreadQuery);
 
   // 1. IMMERSIVE ROUTE SUPPRESSION
-  // COMPLETELY HIDE global bottom bar inside active chat rooms
   const isConversationRoute = pathname.startsWith('/messages/') && pathname !== '/messages/' && pathname !== '/messages';
   
   const hidePaths = [

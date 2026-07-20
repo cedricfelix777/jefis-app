@@ -3,17 +3,9 @@
 import React, { useMemo } from 'react';
 import { Link } from '@/navigation';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { 
-    CirclePlus, 
-    LayoutGrid, 
-    Gamepad2, 
-    CalendarCheck2, 
-    Wallet, 
-    TrendingUp,
-    FileText,
-    LayoutList,
-    ShoppingBag
+    CirclePlus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -58,7 +50,6 @@ export function TopBar() {
   const isHidden = useScrollDirection(10, 50);
 
   // 1. IMMERSIVE ROUTE SUPPRESSION
-  // COMPLETELY HIDE global top bar inside active chat rooms
   const isConversation = pathname.startsWith('/messages/') && pathname !== '/messages/' && pathname !== '/messages';
   const isOnboarding = pathname.startsWith('/onboarding');
   
