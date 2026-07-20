@@ -20,6 +20,7 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 /**
  * @fileOverview High-Fidelity Unified Top Bar.
  * Swaps between Marketplace Search (Filtered) and Socialize Search (Costless Fuzzy).
+ * Suppresses search on Messages to prioritize page-level archives.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -27,7 +28,7 @@ const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; 
   '/reels': { search: false, notifications: true, menu: true, publish: true },
   '/socialize': { search: true, notifications: true, menu: true, publish: true },
   '/publish': { search: false, notifications: true, menu: true, publish: false },
-  '/messages': { search: true, notifications: true, menu: true, publish: true },
+  '/messages': { search: false, notifications: true, menu: true, publish: true },
   '/gaming': { search: true, notifications: true, menu: true, publish: true },
   '/profile': { search: true, notifications: true, menu: true, publish: true },
 };
@@ -42,7 +43,8 @@ const ROUTE_TITLES: Record<string, string> = {
     '/lifestyle/business-progress': 'Operations Node',
     '/settings': 'Settings',
     '/security': 'Security Vault',
-    '/gaming': 'Gaming Hub'
+    '/gaming': 'Gaming Hub',
+    '/messages': 'Archives'
 };
 
 export function TopBar() {
