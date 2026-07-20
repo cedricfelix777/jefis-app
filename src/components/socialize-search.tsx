@@ -8,8 +8,9 @@ import { useSocializeStore } from '@/lib/stores/socializeStore';
 import { cn } from '@/lib/utils';
 
 /**
- * @fileOverview High-Fidelity Search Input for Socialize.
+ * @fileOverview Simplified Search Input for Socialize.
  * Directly interacts with the local search state node.
+ * Uses clear, user-friendly language for guidance.
  */
 export function SocializeSearch() {
     const router = useRouter();
@@ -37,7 +38,7 @@ export function SocializeSearch() {
                 <Search className="h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             </div>
             <Input
-                placeholder="Search community vibrations..."
+                placeholder="Search posts, people, or topics..."
                 className="pl-10 pr-10 rounded-full bg-muted/50 border-none h-11 focus-visible:ring-1"
                 value={localQuery}
                 onChange={(e) => setLocalQuery(e.target.value)}
@@ -53,7 +54,7 @@ export function SocializeSearch() {
             )}
             <div className="absolute -bottom-6 left-4 opacity-0 group-focus-within:opacity-40 transition-opacity">
                 <p className="text-[8px] font-black uppercase tracking-widest text-primary flex items-center gap-1">
-                    <Zap className="h-2 w-2" /> Costless Local Search Active
+                    <Zap className="h-2 w-2" /> Fast & private search active
                 </p>
             </div>
         </div>

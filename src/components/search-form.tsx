@@ -8,7 +8,7 @@ import { LocationFilter } from "./location-filter";
 import { useToast } from "@/hooks/use-toast";
 
 /**
- * @fileOverview Debounced Global Search with Concurrent Rendering.
+ * @fileOverview Debounced Global Search with simplified user guidance.
  * Optimized with useTransition to decouple UI feedback from route compilation.
  */
 
@@ -35,7 +35,7 @@ export function SearchForm() {
     }, 600); 
 
     return () => clearTimeout(handler);
-  }, [searchTerm]);
+  }, [searchTerm, searchParams]);
 
   const executeSearch = async (queryStr: string) => {
     try {
@@ -87,7 +87,7 @@ export function SearchForm() {
         <Input
           id="global-search-input"
           name="search"
-          placeholder="Search items, tools, or ask Estel..."
+          placeholder="Find products, services, or tools..."
           className="pl-10 rounded-full bg-muted/50 border-none h-11 focus-visible:ring-1"
           value={searchTerm}
           onChange={(e) => setSearchQuery(e.target.value)}
