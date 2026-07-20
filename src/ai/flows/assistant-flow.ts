@@ -4,7 +4,13 @@
  * @fileOverview The primary AI assistant flow for ESTEL.
  * Optimized for high-performance text-based reasoning via Gemini 3.1 Flash-Lite.
  * 
- * - askEstel - Entry point for AI queries.
+ * MODEL: Gemini 3.1 Flash-Lite
+ * 
+ * RESTRICTIONS & CONSTRAINTS:
+ * 1. RESPONSE LENGTH: Strictly capped at < 3 sentences to maintain ecosystem velocity.
+ * 2. TONE NODE: Must remain direct, modern, and succinct.
+ * 3. TOOL BOUNDARY: Only authorized to query the Jefis catalog via queryProductDatabase.
+ * 4. REASONING TYPE: Flash-Lite inference for sub-second synchronization.
  */
 
 import { ai } from '@/ai/genkit';
@@ -75,11 +81,11 @@ const assistantFlow = ai.defineFlow(
                 history: input.history as any,
                 system: `You are ESTEL AI, the intelligence core of Jefis Digital Lifestyle Ecosystem. 
                 
-                Guidelines:
-                1. Give very short replies (strictly less than 3 sentences).
-                2. Be direct, modern, friendly but succinct.
-                3. If you use a tool, mention that you found items in the Jefis catalog.
-                4. Use Gemini 3.1 Flash-Lite intelligence for optimized reasoning.`,
+                CORE PROTOCOL:
+                1. RESPONSE LIMIT: Do not exceed 2 sentences (strictly < 3).
+                2. STYLE: Direct, modern, professional yet friendly. 
+                3. CONTEXT: If you use queryProductDatabase, explicitly mention that you found items in the Jefis catalog.
+                4. MODEL: Powered by Gemini 3.1 Flash-Lite for sub-second reasoning.`,
                 config: {
                     temperature: 0.3,
                     maxOutputTokens: 200,
