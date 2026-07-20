@@ -93,7 +93,14 @@ export function TopBar() {
       <div className="container flex h-16 items-center px-4">
         {isBackArrowMode ? (
             <div className="flex w-full items-center justify-between">
-                <BackButton className="shrink-0" />
+                <div className="flex items-center gap-2">
+                    <BackButton className="shrink-0" />
+                    <Link href="/" className="hidden xs:block">
+                        <div className="relative h-10 w-10 rounded-[10px] overflow-hidden border-2 border-primary/20 bg-background shadow-sm">
+                            <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized />
+                        </div>
+                    </Link>
+                </div>
                 <h1 className={cn(
                     "font-black italic uppercase tracking-tighter text-lg truncate px-4 flex-1 text-center",
                     isReels ? "text-white drop-shadow-md" : "text-primary"
@@ -101,6 +108,7 @@ export function TopBar() {
                     {pageTitle}
                 </h1>
                 <div className="flex items-center gap-1 shrink-0">
+                    <LifestyleWidget />
                     {config.menu && <MainNav />}
                 </div>
             </div>

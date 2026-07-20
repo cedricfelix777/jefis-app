@@ -15,21 +15,21 @@ const BACK_BUTTON_CONFIG: Record<string, { label: string; href: string; confirmM
   '/publish/item': { label: 'Publish Hub', href: '/publish' },
   '/publish/reel': { label: 'Cancel', href: '/publish' },
   '/publish/post': { label: 'Discard', href: '/publish' },
-  '/publish/phone': { label: 'Back', href: '/publish' },
-  '/publish/car': { label: 'Back', href: '/publish' },
-  '/publish/pc': { label: 'Back', href: '/publish' },
-  '/publish/gadget': { label: 'Back', href: '/publish' },
-  '/publish/clothes': { label: 'Back', href: '/publish' },
-  '/publish/shoes': { label: 'Back', href: '/publish' },
-  '/publish/appliance': { label: 'Back', href: '/publish' },
-  '/publish/furniture': { label: 'Back', href: '/publish' },
-  '/publish/hardware': { label: 'Back', href: '/publish' },
-  '/publish/service': { label: 'Back', href: '/publish' },
-  '/publish/construction': { label: 'Back', href: '/publish' },
-  '/publish/consulting': { label: 'Back', href: '/publish' },
-  '/publish/decorative': { label: 'Back', href: '/publish' },
-  '/publish/stays-eats': { label: 'Back', href: '/publish' },
-  '/publish/event': { label: 'Back', href: '/publish' },
+  '/publish/phone': { label: 'Hub', href: '/publish' },
+  '/publish/car': { label: 'Hub', href: '/publish' },
+  '/publish/pc': { label: 'Hub', href: '/publish' },
+  '/publish/gadget': { label: 'Hub', href: '/publish' },
+  '/publish/clothes': { label: 'Hub', href: '/publish' },
+  '/publish/shoes': { label: 'Hub', href: '/publish' },
+  '/publish/appliance': { label: 'Hub', href: '/publish' },
+  '/publish/furniture': { label: 'Hub', href: '/publish' },
+  '/publish/hardware': { label: 'Hub', href: '/publish' },
+  '/publish/service': { label: 'Hub', href: '/publish' },
+  '/publish/construction': { label: 'Hub', href: '/publish' },
+  '/publish/consulting': { label: 'Hub', href: '/publish' },
+  '/publish/decorative': { label: 'Hub', href: '/publish' },
+  '/publish/stays-eats': { label: 'Hub', href: '/publish' },
+  '/publish/event': { label: 'Hub', href: '/publish' },
   '/publish/story': { label: 'Cancel', href: '/publish' },
   '/gaming/checkers': { label: 'Gaming Hub', href: '/gaming' },
   '/gaming/last-card': { label: 'Gaming Hub', href: '/gaming' },
@@ -61,7 +61,7 @@ export function BackButton({ className }: { className?: string }) {
     .sort((a, b) => b.length - a.length)
     .find(key => normalizedPath.startsWith(key) && normalizedPath !== '/');
 
-  const config = matchKey ? BACK_BUTTON_CONFIG[matchKey] : { label: 'Back', href: '' };
+  const config = matchKey ? BACK_BUTTON_CONFIG[matchKey] : { label: 'Hub', href: '' };
 
   const handleBack = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -84,14 +84,14 @@ export function BackButton({ className }: { className?: string }) {
       type="button"
       onClick={handleBack}
       className={cn(
-        "flex items-center gap-1.5 transition-all text-muted-foreground hover:text-primary group",
+        "flex items-center gap-1 transition-all text-muted-foreground hover:text-primary group",
         className
       )}
     >
       <div className="h-8 w-8 rounded-full bg-muted/20 flex items-center justify-center transition-colors group-hover:bg-primary/10 group-hover:text-primary">
         <ChevronLeft className="h-5 w-5" />
       </div>
-      <span className="text-[13px] font-black uppercase italic tracking-tighter">
+      <span className="text-[12px] font-black uppercase italic tracking-tighter">
         {config.label}
       </span>
     </button>
