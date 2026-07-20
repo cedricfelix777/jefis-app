@@ -3,7 +3,7 @@ import { ChatroomClient } from './ChatroomClient';
 
 /**
  * @fileOverview High-Fidelity Chatroom Entry Node.
- * Separates build-time static generation from client-side real-time hydration.
+ * Strictly compliant with Next.js 15 asynchronous routing architecture.
  */
 
 export function generateStaticParams() {
@@ -12,6 +12,7 @@ export function generateStaticParams() {
 }
 
 export default async function ChatroomPage({ params }: { params: Promise<{ roomId: string }> }) {
+  // Explicitly await the params Promise to ensure stable coordinate resolution
   const resolvedParams = await params;
   return <ChatroomClient params={resolvedParams} />;
 }

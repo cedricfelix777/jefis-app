@@ -3,7 +3,7 @@ import { ProfileClient } from './ProfileClient';
 
 /**
  * @fileOverview High-Fidelity Member Identity Entry Node.
- * Separates build-time static generation from client-side real-time hydration.
+ * Strictly compliant with Next.js 15 asynchronous routing architecture.
  */
 
 export function generateStaticParams() {
@@ -12,6 +12,7 @@ export function generateStaticParams() {
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
+  // Explicitly await the params Promise to ensure stable coordinate resolution
   const resolvedParams = await params;
   return <ProfileClient params={resolvedParams} />;
 }

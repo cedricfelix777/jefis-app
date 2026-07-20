@@ -20,14 +20,11 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Fidelity Strategic Plan Node.
- * Static Export Node: Handled as a client-side template.
+ * Upgraded to Next.js 15 async routing using React.use(params).
  */
 
-export async function generateStaticParams() {
-    return [{ planId: 'active' }];
-}
-
 export default function PlanDetailPage({ params }: { params: Promise<{ planId: string }> }) {
+    // Resolving asynchronous route parameters via React.use in a client-side pass
     const { planId } = React.use(params);
     const { user, firestore } = useFirebase();
     const router = useRouter();
@@ -71,17 +68,6 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
         audioManager.vibrate([100, 50, 100]);
         await updateDoc(planRef, { status: 'completed' });
         toast({ title: "Plan Archived! 🏁" });
-    };
-
-    const handleApproval = async (approved: boolean) => {
-        if (!planRef) return;
-        audioManager.vibrate(30);
-        await updateDoc(planRef, {
-            approvalStatus: approved ? 'approved' : 'disapproved',
-            notes: approvalNote,
-            completedAt: approved ? serverTimestamp() : null
-        });
-        toast({ title: approved ? "Strategic Success ✨" : "Revision Required" });
     };
 
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;

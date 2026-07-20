@@ -9,14 +9,11 @@ import Link from 'next/link';
 
 /**
  * @fileOverview Identity Verification Node.
- * Static Export Node: Synchronized with build-time coordinate fallback.
+ * Upgraded to Next.js 15 async routing using React.use(params).
  */
 
-export async function generateStaticParams() {
-    return [{ userId: 'pending' }];
-}
-
 export default function VerifyEmailPage({ params }: { params: Promise<{ userId: string }> }) {
+    // Resolving asynchronous route parameters via React.use
     const { userId } = React.use(params);
     const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
     const router = useRouter();

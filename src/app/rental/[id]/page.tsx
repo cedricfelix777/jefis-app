@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { RentalDetailClient } from './RentalDetailClient';
 
 /**
  * @fileOverview High-Fidelity Rental Detail Entry Node.
- * Separates build-time static generation from client-side real-time hydration.
+ * Strictly compliant with Next.js 15 asynchronous routing architecture.
  */
 
 export function generateStaticParams() {
@@ -12,6 +12,12 @@ export function generateStaticParams() {
 }
 
 export default async function RentalDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  // Explicitly await the params Promise to ensure stable coordinate resolution
   const resolvedParams = await params;
-  return <RentalDetailClient params={resolvedParams} />;
+  
+  return (
+    <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
+        <RentalDetailClient params={resolvedParams} />
+    </Suspense>
+  );
 }

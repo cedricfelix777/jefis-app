@@ -17,57 +17,11 @@ import { doc } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Auction Node.
- * Static Export Node: Synchronized with build-time coordinate fallback.
+ * Upgraded to Next.js 15 async routing using React.use(params).
  */
 
-export async function generateStaticParams() {
-    return [{ auctionId: 'live' }];
-}
-
-function CountdownTimer({ endTime }: { endTime: number }) {
-    const [timeLeft, setTimeLeft] = useState<number | null>(null);
-
-    useEffect(() => {
-        const calculateTimeLeft = () => endTime - Date.now();
-        setTimeLeft(calculateTimeLeft());
-
-        const timer = setInterval(() => {
-            const newTimeLeft = calculateTimeLeft();
-            if (newTimeLeft <= 0) {
-                clearInterval(timer);
-                setTimeLeft(0);
-            } else {
-                setTimeLeft(newTimeLeft);
-            }
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, [endTime]);
-    
-    if (timeLeft === null) {
-        return <span>...</span>;
-    }
-
-    if (timeLeft <= 0) {
-        return <span className="text-destructive font-bold">Auction Ended</span>;
-    }
-
-    const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
-
-    return (
-        <span>
-            {days > 0 && `${days}d `}
-            {hours > 0 && `${hours}h `}
-            {minutes > 0 && `${minutes}m `}
-            {seconds}s
-        </span>
-    );
-}
-
 export default function AuctionPage({ params }: { params: Promise<{ auctionId: string }> }) {
+    // Utilize React.use hook to unwrap params Promise in a client component pass
     const { auctionId } = React.use(params);
     const { toast } = useToast();
     const router = useRouter();
@@ -210,4 +164,47 @@ export default function AuctionPage({ params }: { params: Promise<{ auctionId: s
             </div>
         </div>
     )
+}
+
+function CountdownTimer({ endTime }: { endTime: number }) {
+    const [timeLeft, setTimeLeft] = useState<number | null>(null);
+
+    useEffect(() => {
+        const calculateTimeLeft = () => endTime - Date.now();
+        setTimeLeft(calculateTimeLeft());
+
+        const timer = setInterval(() => {
+            const newTimeLeft = calculateTimeLeft();
+            if (newTimeLeft <= 0) {
+                clearInterval(timer);
+                setTimeLeft(0);
+            } else {
+                setTimeLeft(newTimeLeft);
+            }
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [endTime]);
+    
+    if (timeLeft === null) {
+        return <span>...</span>;
+    }
+
+    if (timeLeft <= 0) {
+        return <span className="text-destructive font-bold">Auction Ended</span>;
+    }
+
+    const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+
+    return (
+        <span>
+            {days > 0 && `${days}d `}
+            {hours > 0 && `${hours}h `}
+            {minutes > 0 && `${minutes}m `}
+            {seconds}s
+        </span>
+    );
 }
