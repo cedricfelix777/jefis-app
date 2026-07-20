@@ -2,17 +2,21 @@
 
 import { useMemo } from 'react';
 import Fuse from 'fuse.js';
-import { useSocializeStore, SocialPost } from '@/lib/stores/socializeStore';
+import { useSocializeStore } from '@/lib/stores/socializeStore';
 
 /**
  * @fileOverview High-Performance Local Fuzzy Search Hook.
- * Leverages Fuse.js to search the persistent Zustand cache with 0ms network lag.
+ * Leverages Fuse.js to search the persistent cache with 0ms network lag.
+ * Hardened with Hydration Safety: returns empty results until client handshake is complete.
  */
 export function useSocialFuzzySearch(query: string) {
   const { posts, isHydrated } = useSocializeStore();
 
-  // 1. Memoize Fuse Index to prevent expensive rebuilds on every keystroke
+  // 1. Memoize Fuse Index to prevent expensive rebuilds on re-renders
   const fuse = useMemo(() => {
+    // Only build index if we have posts and are hydrated
+    if (!isHydrated || posts.length === 0) return null;
+
     return new Fuse(posts, {
       keys: [
         'content',
@@ -26,13 +30,18 @@ export function useSocialFuzzySearch(query: string) {
       ignoreLocation: true,
       minMatchCharLength: 2
     });
-  }, [posts]);
+  }, [posts, isHydrated]);
 
-  // 2. Compute Filtered Results
+  // 2. Compute Filtered Results with Hydration Guard
   const results = useMemo(() => {
+    // SSR / Hydration Pass: Return empty to match server-side HTML
     if (!isHydrated) return [];
+    
+    // No query: Return full cached feed
     if (!query.trim()) return posts;
 
+    // Search Mode: Execute fuzzy logic
+    if (!fuse) return [];
     const fuseResults = fuse.search(query);
     return fuseResults.map(r => r.item);
   }, [fuse, query, posts, isHydrated]);

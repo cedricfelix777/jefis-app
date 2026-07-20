@@ -4,9 +4,9 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 /**
- * @fileOverview Targeted Zustand Store for Socialize Hub.
- * Features: Persistent Local Cache, Hydration Guard, and Timestamp Metadata.
- * Engineered for Next.js 15 / React 19 Client Boundaries.
+ * @fileOverview Hardened Zustand Store for Socialize Hub.
+ * Features: Persistent Local Cache, Hydration Lifecycle Guard, and Timestamp Metadata.
+ * Engineered for Next.js 15 / React 19 to prevent Hydration Mismatches.
  */
 
 export interface SocialPost {
@@ -41,13 +41,13 @@ export const useSocializeStore = create<SocializeState>()(
     (set) => ({
       posts: [],
       lastSyncedTimestamp: 0,
-      isHydrated: false,
+      isHydrated: false, // Initial state must be false for SSR parity
 
       upsertPosts: (newPosts) => set((state) => {
         const postMap = new Map(state.posts.map(p => [p.id, p]));
         newPosts.forEach(p => postMap.set(p.id, p));
         
-        // Sort by recency
+        // Sort by recency to maintain high-fidelity chronological feed
         const merged = Array.from(postMap.values()).sort((a, b) => {
             const timeA = a.createdAt?.toMillis?.() || new Date(a.createdAt).getTime();
             const timeB = b.createdAt?.toMillis?.() || new Date(b.createdAt).getTime();
@@ -66,8 +66,11 @@ export const useSocializeStore = create<SocializeState>()(
     {
       name: 'jefis-socialize-vault',
       storage: createJSONStorage(() => localStorage),
+      // Identity Pulse: Set hydration flag only after client-side localStorage read is verified
       onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
+        if (state) {
+          state.setHydrated(true);
+        }
       }
     }
   )

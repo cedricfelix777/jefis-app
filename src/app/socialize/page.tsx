@@ -10,7 +10,6 @@ import {
     Sparkles, 
     MessageSquare,
     Globe,
-    UserPlus,
     Radio,
     Zap,
 } from "lucide-react";
@@ -45,8 +44,8 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Localized Socialize Hub.
- * Refactored to use Persistent Local Cache + Client-Side Fuzzy Search.
- * Strictly maintains costless performance for the GLOBAL DIGITAL COMMUNITY.
+ * Optimized with Persistent Local Cache + Client-Side Fuzzy Search.
+ * Strictly maintains 0ms latency for the GLOBAL DIGITAL COMMUNITY via Hydration Guards.
  */
 export default function SocializePage() {
     const router = useRouter();
@@ -58,16 +57,16 @@ export default function SocializePage() {
     const searchQuery = searchParams.get('s_query') || '';
     const tabParam = searchParams.get('tab');
 
-    // 1. Sync Tab with URL coordinate
+    // 1. Local Search Engine with Hydration Guard
+    const { results: posts, isInitialLoading } = useSocialFuzzySearch(searchQuery);
+    const { isHydrated } = useSocializeStore();
+
+    // 2. Sync Tab with URL coordinate
     useEffect(() => {
         if (tabParam === 'community' || tabParam === 'global') {
             setActiveTab(tabParam);
         }
     }, [tabParam]);
-
-    // 2. Local Search Engine
-    const { results: posts, isInitialLoading } = useSocialFuzzySearch(searchQuery);
-    const { isHydrated } = useSocializeStore();
 
     // 3. Incremental Sync Trigger
     useEffect(() => {
@@ -129,7 +128,7 @@ export default function SocializePage() {
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col">
         <header className="flex justify-between items-start mb-8 shrink-0">
             <div className="flex flex-col gap-1">
-                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter text-primary">
+                <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">
                     Socialize
                     <Handshake className="h-8 w-8 text-primary/40" />
                 </h1>
@@ -151,7 +150,7 @@ export default function SocializePage() {
                         <span className="text-xs font-black uppercase tracking-tighter">Connect</span>
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl">
+                <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl z-[300]">
                     <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-2">Interaction Hub</DropdownMenuLabel>
                     <DropdownMenuItem className="rounded-2xl gap-3 py-4" onClick={() => router.push('/talkrooms')}>
                         <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Radio className="h-5 w-5"/></div>
@@ -175,7 +174,9 @@ export default function SocializePage() {
 
             <TabsContent value="global" className="flex-1 m-0 min-h-[500px]">
                 {isInitialLoading ? (
-                    <SkeletonLoader count={3} variant="card" className="p-0" />
+                    <div className="space-y-8">
+                        <SkeletonLoader count={3} variant="card" className="p-0" />
+                    </div>
                 ) : posts.length > 0 ? (
                     <div className="h-full w-full">
                         <AutoSizer>
@@ -205,7 +206,7 @@ export default function SocializePage() {
                 <div className="space-y-6">
                     <div className="flex items-center justify-between px-2">
                         <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                            <UserPlus className="h-4 w-4" /> Discover Members
+                            <Users className="h-4 w-4" /> Discover Members
                         </h2>
                         <span className="text-[8px] font-black uppercase opacity-40">Expand your circle</span>
                     </div>
