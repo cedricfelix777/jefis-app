@@ -119,14 +119,6 @@ export default function SettingsPage() {
         setTimeout(() => audioManager.refreshSettings(), 50);
     };
 
-    const handleClearCache = () => {
-        if (confirm("Execute Maintenance: This will clear local app cache (Theme preferences and Game settings will reset). Proceed?")) {
-            localStorage.clear();
-            toast({ title: "Node Optimized ✨", description: "Local cache purged. Reloading ecosystem." });
-            setTimeout(() => window.location.reload(), 1000);
-        }
-    };
-
     const handleLogout = () => {
         auth.signOut();
         router.push('/');
@@ -301,10 +293,12 @@ export default function SettingsPage() {
                                 </div>
                                 <div className="space-y-0.5">
                                     <Label className="font-bold text-base">Ecosystem Archive</Label>
-                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Purge local cache and sync nodes.</p>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Manage local cache and archival nodes.</p>
                                 </div>
                             </div>
-                            <Button variant="outline" size="sm" onClick={handleClearCache} className="rounded-full h-8 px-4 font-black uppercase text-[9px] border-red-200 text-red-600 hover:bg-red-50">Optimize Node</Button>
+                            <Button variant="outline" size="sm" asChild className="rounded-full h-8 px-4 font-black uppercase text-[9px] border-red-200 text-red-600 hover:bg-red-50">
+                                <Link href="/settings/maintenance">View Archives</Link>
+                            </Button>
                         </div>
                     </CardContent>
                 </Card>

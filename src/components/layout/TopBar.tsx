@@ -42,6 +42,7 @@ const ROUTE_TITLES: Record<string, string> = {
     '/lifestyle/plans': 'Strategic Plans',
     '/lifestyle/business-progress': 'Operations Node',
     '/settings': 'Settings',
+    '/settings/maintenance': 'Storage Hub',
     '/security': 'Security Vault',
     '/gaming': 'Gaming Hub',
     '/messages': 'Archives'
