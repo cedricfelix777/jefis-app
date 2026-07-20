@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
 import { Megaphone } from "lucide-react";
+import { usePathname } from 'next/navigation';
+import { useInteractionStore } from '@/lib/store';
 
 interface TickerTapeProps {
   items: string[];
@@ -12,9 +14,26 @@ interface TickerTapeProps {
 
 /**
  * @fileOverview High-Fidelity Ticker Tape.
- * Optimized with will-change: transform to minimize repaints.
+ * HARDENED: Optimized with animation-play-state pausing when off-screen or during
+ * media-heavy Reel playback to eliminate GPU battery drain.
  */
 export function TickerTape({ items, className, variant = 'primary' }: TickerTapeProps) {
+  const pathname = usePathname();
+  const isReelPlaying = useInteractionStore(state => state.isReelPlaying);
+  const [isVisible, setIsVisible] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Visibility Observer: Pause marquee if scrolled out of view
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0 }
+    );
+
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   if (!items || items.length === 0) return null;
 
   const variantStyles = {
@@ -24,18 +43,33 @@ export function TickerTape({ items, className, variant = 'primary' }: TickerTape
     destructive: "bg-destructive text-destructive-foreground",
   };
 
+  // Strategic Pause Logic: Conserve mobile hardware resources
+  const isPaused = !isVisible || isReelPlaying || pathname.includes('/reels');
+
   return (
-    <div className={cn(
-      "w-full overflow-hidden whitespace-nowrap flex items-center h-10 border-y shadow-sm group",
-      variantStyles[variant],
-      className
-    )}>
+    <div 
+      ref={containerRef}
+      className={cn(
+        "w-full overflow-hidden whitespace-nowrap flex items-center h-10 border-y shadow-sm group",
+        variantStyles[variant],
+        className
+      )}
+    >
       <div className="flex items-center px-4 bg-inherit z-10 font-bold gap-2 border-r">
-        <Megaphone className="h-4 w-4 animate-bounce" />
+        <Megaphone className={cn("h-4 w-4", !isPaused && "animate-bounce")} />
         <span className="uppercase tracking-tighter text-xs">Alerts</span>
       </div>
       <div className="flex-1 overflow-hidden relative">
-        <div className="inline-block animate-marquee group-hover:[animation-play-state:paused] will-change-transform">
+        <div 
+          className={cn(
+            "inline-block animate-marquee group-hover:[animation-play-state:paused] will-change-transform",
+          )}
+          style={{ 
+            animationPlayState: isPaused ? 'paused' : 'running',
+            // HARDENED: Use native CSS variable for zero-latency pause
+            WebkitAnimationPlayState: isPaused ? 'paused' : 'running'
+          }}
+        >
           <div className="flex items-center">
             {items.map((item, i) => (
               <span key={i} className="mx-12 font-medium text-sm flex items-center">
