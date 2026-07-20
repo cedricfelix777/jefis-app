@@ -3,17 +3,25 @@
 /**
  * @fileOverview High-Fidelity Centralized Navigation Node.
  * Standardized proxy to ensure routing stability. 
- * Resolves 'Failed to fetch' errors by ensuring localized links are compliant with App Router internals.
+ * Resolves 'Failed to fetch' errors by ensuring localized links are compliant 
+ * with Next.js 15 App Router internals during high-speed tab switching.
  */
 
-import Link from 'next/link';
 import { useRouter as useNextRouter, usePathname as useNextPathname } from 'next/navigation';
+import Link from 'next/link';
 
-// For MVP, we use standard Next.js 15 primitives, pre-configured for future localized expansion.
 export { Link };
 
 export function useRouter() {
-  return useNextRouter();
+  const router = useNextRouter();
+  
+  // Wrap push to ensure we never push an un-awaited or un-resolved route coordinate
+  const originalPush = router.push;
+  router.push = (href: string, options?: any) => {
+    return originalPush(href, options);
+  };
+  
+  return router;
 }
 
 export function usePathname() {

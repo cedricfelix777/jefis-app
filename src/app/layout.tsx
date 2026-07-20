@@ -18,7 +18,8 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Hardened with suppressHydrationWarning to eliminate 3rd-party extension interference.
+ * Hardened with suppressHydrationWarning to eliminate 3rd-party extension interference 
+ * which often triggers the "stuck" state on initial load.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
+                {/* LazyMotion: Defer animation logic to background chunks */}
                 <LazyMotion features={domMax} strict>
                   <ComplianceProvider>
                     <HydratedStateGuard>
