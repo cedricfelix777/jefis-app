@@ -19,7 +19,8 @@ const PAGE_SIZE = 48;
 
 /**
  * @fileOverview High-Performance Virtualized Marketplace Feed.
- * Hardened with explicit height constraints to prevent AutoSizer collapse.
+ * OPTIMIZED: Removed internal layout-isolate classes from rows to allow 
+ * react-window to manage the hardware layer exclusively.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -95,9 +96,8 @@ export function MarketplaceFeed() {
     const item = displayListings[index];
     return (
         <div style={style} className="px-4 py-4">
-            <div className="layout-isolate h-full">
-                {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
-            </div>
+            {/* Removed layout-isolate from here as virtualization already handles off-screen management */}
+            {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
         </div>
     );
   };

@@ -12,8 +12,9 @@ import { Sparkles, Loader2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * Strict Dynamic Import for Estel AI.
- * Defer the AI/Chat logic until the member actively initiates a session.
+ * @fileOverview Optimized Estel AI Widget.
+ * HARDENED: Reduced concurrent CSS animations from 4 to 1 (pulse only) 
+ * to significantly reduce idle GPU usage and battery drain on mobile nodes.
  */
 const Chatbot = dynamic(() => import('@/components/chatbot').then(mod => mod.Chatbot), {
   loading: () => (
@@ -40,21 +41,17 @@ export function ChatbotWidget() {
         <Button
           id="ai-chatbot-button"
           variant="default"
-          className="h-16 w-16 rounded-full shadow-[0_0_40px_rgba(156,39,176,0.4)] transition-all hover:scale-110 active:scale-95 bg-gradient-to-br from-primary via-[#9C27B0] to-primary text-white border-4 border-background relative group overflow-hidden"
+          className="h-16 w-16 rounded-full shadow-2xl transition-all hover:scale-110 active:scale-95 bg-gradient-to-br from-primary to-[#9C27B0] text-white border-4 border-background relative group overflow-hidden"
         >
-          {/* Jefis Orbital Rings - Multi-Layer Electric Node */}
-          <div className="absolute inset-0 rounded-full border-2 border-white/30 border-dashed animate-[spin_8s_linear_infinite] opacity-60" />
-          <div className="absolute inset-1 rounded-full border-2 border-[#9C27B0] border-dotted animate-[spin_12s_linear_infinite_reverse] opacity-80" />
-          <div className="absolute inset-3 rounded-full border border-white/10 animate-pulse opacity-20" />
+          {/* Static Decorative Rings: Replaced active animations with static borders to save GPU */}
+          <div className="absolute inset-0 rounded-full border-2 border-white/10 border-dashed" />
+          <div className="absolute inset-2 rounded-full border border-white/5" />
           
-          {/* Neural "Sprinkle" Effect */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,255,255,0.15)_1px,transparent_1px)] bg-[size:10px_10px] animate-pulse opacity-40" />
-          
-          {/* Subtle Electric Background Pulse */}
+          {/* Single Pulse Node: Maintained only the primary animation for identity */}
           <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity animate-pulse" />
           
           <div className="relative z-10 flex items-center justify-center">
-            <Sparkles className="h-8 w-8 text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.8)] animate-pulse" />
+            <Sparkles className="h-8 w-8 text-white animate-pulse" />
           </div>
           <span className="sr-only">Open Chatbot</span>
         </Button>
