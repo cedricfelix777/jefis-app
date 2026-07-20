@@ -17,9 +17,9 @@ import { LifestyleWidget } from '@/components/lifestyle-widget';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
- * @fileOverview High-Fidelity Collapsing Top Bar.
+ * @fileOverview High-Fidelity Unified Top Bar.
+ * Restores the "OG" Jefis visual identity and search accessibility across all nodes.
  * Slides out of view (upwards) on scroll-down and returns on scroll-up.
- * Optimized with total suppression for immersive conversation routes.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -90,60 +90,67 @@ export function TopBar() {
         isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
-      <div className="container flex h-16 items-center px-4">
-        {isBackArrowMode ? (
-            <div className="flex w-full items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <BackButton className="shrink-0" />
-                    <Link href="/" className="hidden xs:block">
-                        <div className="relative h-10 w-10 rounded-[10px] overflow-hidden border-2 border-primary/20 bg-background shadow-sm">
-                            <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized />
-                        </div>
-                    </Link>
-                </div>
-                <h1 className={cn(
-                    "font-black italic uppercase tracking-tighter text-lg truncate px-4 flex-1 text-center",
-                    isReels ? "text-white drop-shadow-md" : "text-primary"
-                )}>
-                    {pageTitle}
-                </h1>
-                <div className="flex items-center gap-1 shrink-0">
-                    <LifestyleWidget />
-                    {config.menu && <MainNav />}
-                </div>
+      <div className="container flex h-16 items-center px-4 gap-2 md:gap-4">
+        
+        {/* Left Node: Back + Identity */}
+        <div className="flex items-center gap-2 shrink-0">
+          {isBackArrowMode && <BackButton className="mr-1" />}
+          
+          <Link href="/" prefetch={false} className="flex items-center gap-2 group">
+            <div className="relative h-10 w-10 md:h-12 md:w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
+              <Image src="/logo.png" alt="Jefis" width={48} height={48} priority unoptimized className="object-cover" />
             </div>
-        ) : (
-            <>
-                <div className="flex flex-1 items-center justify-start min-w-0 gap-4">
-                   <Link href="/" prefetch={false} className="flex items-center gap-2 shrink-0 group">
-                      <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
-                        <Image src="/logo.png" alt="Jefis" width={48} height={48} priority unoptimized style={{ borderRadius: '10px', objectFit: 'cover' }} />
-                      </div>
-                   </Link>
-                   
-                   <div className={cn("relative flex-1 max-w-md w-full transition-all duration-500 overflow-hidden", config.search ? "opacity-100" : "opacity-0 max-w-0 pointer-events-none")}>
-                     <SearchForm />
-                   </div>
-                </div>
+            <div className="hidden xs:flex flex-col">
+              <span className={cn(
+                  "font-black italic uppercase tracking-tighter leading-none text-base md:text-xl",
+                  isReels ? "text-white" : "text-primary"
+              )}>
+                  Jefis
+              </span>
+              <span className={cn(
+                  "text-[7px] md:text-[8px] font-bold uppercase tracking-widest opacity-40",
+                  isReels ? "text-white/60" : "text-muted-foreground"
+              )}>
+                  Digital Ecosystem
+              </span>
+            </div>
+          </Link>
+        </div>
 
-                <div className="flex flex-none items-center justify-end gap-1 md:gap-2">
-                  <nav className="flex items-center gap-1 md:gap-2">
-                    <LifestyleWidget />
-                    <div className={cn("transition-all duration-500 overflow-hidden", config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none")}>
-                        <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} asChild>
-                            <Link href="/publish" prefetch={false}><CirclePlus className="h-6 w-6" /></Link>
-                        </Button>
-                    </div>
-                    <div className={cn("transition-all duration-500 overflow-hidden", config.notifications ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none")}>
-                        <NotificationBell />
-                    </div>
-                    <div className={cn("transition-all duration-500 overflow-hidden", config.menu ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none")}>
-                        <MainNav />
-                    </div>
-                  </nav>
-                </div>
-            </>
-        )}
+        {/* Center Node: Search (Primary) or Title (Secondary) */}
+        <div className="flex-1 flex justify-center min-w-0">
+           {config.search ? (
+             <div className="w-full max-w-md animate-in fade-in zoom-in-95 duration-500">
+               <SearchForm />
+             </div>
+           ) : (
+             <h1 className={cn(
+                "font-black italic uppercase tracking-tighter text-lg truncate px-2 text-center",
+                isReels ? "text-white drop-shadow-md" : "text-primary"
+             )}>
+               {pageTitle}
+             </h1>
+           )}
+        </div>
+
+        {/* Right Node: Widgets */}
+        <div className="flex items-center gap-1 md:gap-2 shrink-0">
+          <nav className="flex items-center gap-1 md:gap-2">
+            <LifestyleWidget />
+            
+            <div className={cn(
+                "transition-all duration-500 overflow-hidden", 
+                config.publish ? "opacity-100 w-auto" : "opacity-0 w-0 pointer-events-none"
+            )}>
+                <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10", isReels ? "text-white hover:bg-white/10" : "text-primary hover:bg-primary/5")} asChild>
+                    <Link href="/publish" prefetch={false}><CirclePlus className="h-6 w-6" /></Link>
+                </Button>
+            </div>
+
+            {config.notifications && <NotificationBell />}
+            {config.menu && <MainNav />}
+          </nav>
+        </div>
       </div>
     </header>
   );
