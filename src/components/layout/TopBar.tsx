@@ -20,7 +20,7 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 /**
  * @fileOverview High-Fidelity Unified Top Bar.
  * Swaps between Marketplace Search (Filtered) and Socialize Search (Costless Fuzzy).
- * Suppresses search on Messages to prioritize page-level archives.
+ * Features the restored OG Jefis wordmark next to the identity logo.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -98,21 +98,21 @@ export function TopBar() {
           {isBackArrowMode && <BackButton className="mr-1" />}
           
           <Link href="/" prefetch={false} className="flex items-center gap-2 group">
-            <div className="relative h-10 w-10 md:h-12 md:w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
-              <Image src="/logo.png" alt="Jefis" width={48} height={48} priority unoptimized className="object-cover" />
+            <div className="relative h-10 w-10 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
+              <Image src="/logo.png" alt="Jefis Logo" width={40} height={40} priority unoptimized className="object-cover" />
             </div>
-            <div className="hidden xs:flex flex-col">
+            <div className="flex flex-col">
               <span className={cn(
-                  "font-black italic uppercase tracking-tighter leading-none text-base md:text-xl",
+                  "font-black italic uppercase tracking-tighter leading-none text-lg md:text-xl",
                   isReels ? "text-white" : "text-primary"
               )}>
-                  Jefis
+                  JEFIS
               </span>
               <span className={cn(
-                  "text-[8px] font-bold uppercase tracking-widest opacity-40",
+                  "text-[7px] font-black uppercase tracking-[0.2em] opacity-40",
                   isReels ? "text-white/60" : "text-muted-foreground"
               )}>
-                  Digital Ecosystem
+                  Ecosystem
               </span>
             </div>
           </Link>
