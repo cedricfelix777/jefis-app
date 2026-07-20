@@ -27,7 +27,7 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 /**
  * @fileOverview High-Fidelity Collapsing Top Bar.
  * Slides out of view (upwards) on scroll-down and returns on scroll-up.
- * Optimized with duration-300 and -translate-y-full.
+ * Optimized with total suppression for immersive conversation routes.
  */
 
 const TOP_BAR_CONFIG: Record<string, { search: boolean; notifications: boolean; menu: boolean; publish: boolean }> = {
@@ -57,8 +57,9 @@ export function TopBar() {
   const pathname = usePathname();
   const isHidden = useScrollDirection(10, 50);
 
-  // 1. IMMERSIVE ROUTE CHECK
-  const isConversation = pathname.startsWith('/messages/') && pathname !== '/messages/';
+  // 1. IMMERSIVE ROUTE SUPPRESSION
+  // COMPLETELY HIDE global top bar inside active chat rooms
+  const isConversation = pathname.startsWith('/messages/') && pathname !== '/messages/' && pathname !== '/messages';
   const isOnboarding = pathname.startsWith('/onboarding');
   
   if (isConversation || isOnboarding) return null;
@@ -73,12 +74,10 @@ export function TopBar() {
 
     const isLifestyleRoute = pathname.includes('/lifestyle/');
     
-    // Config based on the root of the segment
     let cfg = TOP_BAR_CONFIG[normalizedPath] || { search: true, notifications: true, menu: true, publish: true };
     
-    // Any route that isn't the root of the 4 main tabs shows back arrow
-    const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/en/', '/sw/', '/fr/', '/socialize', '/reels', '/messages'];
-    const isBackArrowMode = !mainRoots.some(r => pathname === r || pathname === r + '/') || isLifestyleRoute;
+    const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/en', '/sw', '/fr', '/socialize', '/reels', '/messages', '/messages/'];
+    const isBackArrowMode = !mainRoots.some(r => pathname === r) || isLifestyleRoute;
 
     let title = "Jefis";
     if (ROUTE_TITLES[fullNormalizedPath]) title = ROUTE_TITLES[fullNormalizedPath];
@@ -120,9 +119,6 @@ export function TopBar() {
                    <Link href="/" prefetch={false} className="flex items-center gap-2 shrink-0 group">
                       <div className="relative h-12 w-12 rounded-[12px] overflow-hidden shadow-lg transition-transform group-hover:scale-110 border-2 border-primary/20 bg-background">
                         <Image src="/logo.png" alt="Jefis" width={48} height={48} priority unoptimized style={{ borderRadius: '10px', objectFit: 'cover' }} />
-                      </div>
-                      <div className="hidden lg:flex flex-col">
-                        <span className={cn("font-black italic uppercase tracking-tighter leading-none", isReels ? "text-white" : "text-primary")}>Jefis</span>
                       </div>
                    </Link>
                    

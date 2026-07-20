@@ -12,14 +12,12 @@ import { format } from 'date-fns';
 import { 
     ArrowLeft, 
     Send, 
-    Settings,
     CheckCheck,
     Check,
     Paperclip,
     Loader2,
     Info,
-    Briefcase,
-    Zap
+    Briefcase
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -27,8 +25,6 @@ import { useChatThemeStore } from '@/lib/store';
 import { CHAT_THEMES } from '@/lib/theme-config';
 import { audioManager } from '@/lib/audio-manager';
 import { MediaPicker } from '@/components/MediaPicker';
-import { uploadMedia } from '@/lib/media-upload';
-import { triggerNotification } from '@/lib/notifications';
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-sheet';
@@ -46,7 +42,7 @@ type Message = {
 
 /**
  * @fileOverview High-Fidelity Immersive Conversation Node.
- * Features: Professional Toolbox, Lifestyle Suite Access, and Virtualized Messaging.
+ * Standard global layouts are suppressed on this route.
  */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
@@ -133,8 +129,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
     return (
         <div className={cn("fixed inset-0 z-[1000] flex flex-col animate-in fade-in duration-300", currentTheme.container)}>
-            {/* IMMERSIVE HEADER NODE */}
-            <header className={cn("flex items-center gap-4 py-4 px-4 shadow-sm z-[1001] bg-background/95 backdrop-blur-md shrink-0", currentTheme.header)}>
+            {/* IMMERSIVE HEADER: REPLACES GLOBAL TOPBAR */}
+            <header className={cn("flex items-center gap-4 py-4 px-4 shadow-sm z-[1001] bg-background/95 backdrop-blur-md shrink-0 border-b", currentTheme.header)}>
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full">
                     <ArrowLeft className={currentTheme.textMain}/>
                 </Button>
@@ -160,22 +156,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 <div className="flex items-center gap-1">
                     <LifestyleWidget />
                     {convo?.isGroup && (
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="rounded-full"
-                            onClick={() => setIsToolboxOpen(true)}
-                        >
+                        <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setIsToolboxOpen(true)}>
                             <Briefcase className={cn("h-5 w-5", currentTheme.textMuted)} />
                         </Button>
                     )}
-                    <Button variant="ghost" size="icon" onClick={() => router.push(`/messages/${conversationId}/info`)} className="rounded-full">
-                        <Info className={cn("h-5 w-5", currentTheme.textMuted)} />
-                    </Button>
                 </div>
             </header>
 
-            {/* VIRTUALIZED CONTENT NODE */}
+            {/* VIRTUALIZED MESSAGES: FILLS VIEWPORT */}
             <div className="flex-1 min-h-0 relative">
                 <AutoSizer>
                     {({ height, width }) => (
@@ -194,8 +182,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </AutoSizer>
             </div>
 
-            {/* IMMERSIVE INPUT FOOTER */}
-            <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-8 md:pb-4 shrink-0", currentTheme.header)}>
+            {/* IMMERSIVE INPUT: REPLACES GLOBAL BOTTOMNAV */}
+            <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-safe shrink-0", currentTheme.header)}>
                 <div className="p-4 flex items-center gap-2 max-w-3xl mx-auto">
                     <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/50" onClick={() => setIsPickerOpen(true)}>
                         <Paperclip className={cn("h-5 w-5", currentTheme.textMain)} />
@@ -220,9 +208,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             <MediaPicker 
                 isOpen={isPickerOpen} 
                 onClose={() => setIsPickerOpen(false)} 
-                onMediaReady={(file, type) => {
-                    toast({ title: "Media ready for sync" });
-                }} 
+                onMediaReady={(file) => toast({ title: "Node established" })} 
             />
 
             <ProfessionalToolbox 

@@ -15,8 +15,7 @@ import { useInteractionStore } from '@/lib/store';
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Stays locked at the bottom (fixed bottom-0) as per user requirement.
- * Hides only in specialized sub-sectors or when hub menus are active.
+ * Locked at the base. Hides completely inside immersive conversation nodes.
  */
 
 const navItems = [
@@ -33,7 +32,6 @@ export function BottomNav() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
-  // Global Visibility States from Unified Store
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
@@ -48,8 +46,9 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  // Aggressive Hiding Protocol: Hide in specialized sub-sectors
-  const isConversationRoute = pathname.startsWith('/messages/') && pathname !== '/messages/';
+  // 1. IMMERSIVE ROUTE SUPPRESSION
+  // COMPLETELY HIDE global bottom bar inside active chat rooms
+  const isConversationRoute = pathname.startsWith('/messages/') && pathname !== '/messages/' && pathname !== '/messages';
   
   const hidePaths = [
     '/onboarding', 
@@ -61,7 +60,6 @@ export function BottomNav() {
   
   const isHidePath = hidePaths.some(p => pathname.includes(p)) || isConversationRoute;
   
-  // CRITICAL: Hide bottom bar if any hub pop-up (Menu or Lifestyle) is active
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
   return (
