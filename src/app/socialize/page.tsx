@@ -13,7 +13,6 @@ import {
     UserPlus,
     Radio,
     Zap,
-    CloudSync
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit } from "firebase/firestore";
@@ -57,12 +56,20 @@ export default function SocializePage() {
     const [activeTab, setActiveTab] = useState('global');
     const [isSyncing, setIsSyncing] = useState(false);
     const searchQuery = searchParams.get('s_query') || '';
+    const tabParam = searchParams.get('tab');
 
-    // 1. Local Search Engine
+    // 1. Sync Tab with URL coordinate
+    useEffect(() => {
+        if (tabParam === 'community' || tabParam === 'global') {
+            setActiveTab(tabParam);
+        }
+    }, [tabParam]);
+
+    // 2. Local Search Engine
     const { results: posts, isInitialLoading } = useSocialFuzzySearch(searchQuery);
     const { isHydrated } = useSocializeStore();
 
-    // 2. Incremental Sync Trigger
+    // 3. Incremental Sync Trigger
     useEffect(() => {
         if (!firestore || !isHydrated) return;
 
@@ -100,7 +107,7 @@ export default function SocializePage() {
         if (!suggestedNodes) return [];
         return suggestedNodes
             .filter(n => n.id !== user?.uid && !followingIds.includes(n.id))
-            .slice(0, 8)
+            .slice(0, 10)
             .map(n => ({
                 id: n.id,
                 displayName: n.displayName || 'Member',
@@ -193,18 +200,52 @@ export default function SocializePage() {
                 )}
             </TabsContent>
 
-            <TabsContent value="community" className="space-y-8 m-0 overflow-y-auto scrollbar-hide">
-                <div className="py-16 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
-                    <UserPlus className="h-16 w-16 auto opacity-10 mb-4" />
-                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Feed</h3>
-                    <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Transmissions from people you follow will appear here.</p>
-                </div>
-                <div className="space-y-6 pt-10 border-t border-dashed">
-                    <h2 className="text-sm font-black italic uppercase tracking-widest ml-2 text-primary flex items-center gap-2">
-                        <Sparkles className="h-4 w-4" /> Suggested Nodes
-                    </h2>
-                    <div className="flex overflow-x-auto gap-4 pb-6 scrollbar-hide px-1">
+            <TabsContent value="community" className="space-y-10 m-0 overflow-y-auto scrollbar-hide">
+                {/* Find New connections */}
+                <div className="space-y-6">
+                    <div className="flex items-center justify-between px-2">
+                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                            <UserPlus className="h-4 w-4" /> Discover Members
+                        </h2>
+                        <span className="text-[8px] font-black uppercase opacity-40">Expand your circle</span>
+                    </div>
+                    <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
                         {suggestedUsers.map(s => <UserCard key={s.id} user={s} initialIsFollowing={false} />)}
+                    </div>
+                </div>
+
+                {/* Current Circle (The Cycle) */}
+                {followingList && followingList.length > 0 && (
+                    <div className="space-y-6 pt-10 border-t border-dashed">
+                        <div className="flex items-center justify-between px-2">
+                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                <Zap className="h-4 w-4" /> My Circle
+                            </h2>
+                            <span className="text-[8px] font-black uppercase opacity-40">{followingList.length} Connected</span>
+                        </div>
+                        <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                            {followingList.map(f => (
+                                <UserCard 
+                                    key={f.id} 
+                                    user={{ 
+                                        id: f.id, 
+                                        displayName: f.name || 'Member', 
+                                        avatarUrl: f.avatarUrl || '', 
+                                        location: 'Following' 
+                                    }} 
+                                    initialIsFollowing={true} 
+                                />
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Vertical Feed Placeholder */}
+                <div className="pt-10 border-t border-dashed">
+                    <div className="py-16 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
+                        <Radio className="h-16 w-16 mx-auto opacity-10 mb-4" />
+                        <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Signal</h3>
+                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Transmissions from your circle will appear here as they are broadcasted. 🌿</p>
                     </div>
                 </div>
             </TabsContent>

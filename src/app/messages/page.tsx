@@ -252,7 +252,7 @@ export default function MessagesPage() {
                                     </p>
                                 </div>
                                 <Button variant="outline" className="rounded-full border-primary/20 text-primary font-black uppercase italic tracking-widest" asChild>
-                                    <Link href="/socialize">Find Members</Link>
+                                    <Link href="/socialize?tab=community">Find Members</Link>
                                 </Button>
                             </div>
                         )}
