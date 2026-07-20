@@ -62,6 +62,7 @@ import { RelativeTime } from "@/components/relative-time";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { audioManager } from "@/lib/audio-manager";
 
 type Conversation = {
     id: string;
@@ -91,6 +92,7 @@ export default function MessagesPage() {
     const [messageFilter, setMessageFilter] = useState<'all' | 'unread' | 'favorite'>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+    const [isCreatingGroup, setIsCreatingGroup] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
     const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
     const [headerBg, setHeaderBg] = useLocalStorage('messages-header-bg', 'https://picsum.photos/seed/messages/1200/400');
@@ -129,22 +131,37 @@ export default function MessagesPage() {
     }, [conversations, activeTab, messageFilter, searchQuery, user?.uid]);
 
     const handleCreateGroup = async () => {
-        if (!newGroupName.trim() || !user || !firestore) return;
-        const res = await addDocumentNonBlocking(collection(firestore, 'chats'), {
-            groupName: newGroupName,
-            groupType: newGroupType,
-            isGroup: true,
-            participants: [user.uid],
-            adminId: user.uid,
-            admins: [user.uid],
-            lastMessage: `Group created by ${user.displayName}`,
-            lastMessageTimestamp: serverTimestamp(),
-            participantDetails: { [user.uid]: { displayName: user.displayName, profilePictureUrl: user.photoURL } }
-        });
-        if (res) { 
-            setIsCreateGroupOpen(false); 
-            setNewGroupName(''); 
-            toast({ title: "Group Created ✨", description: "You can now invite members from the chat info page." }); 
+        if (!newGroupName.trim() || !user || !firestore || isCreatingGroup) return;
+
+        setIsCreatingGroup(true);
+        audioManager.vibrate(30);
+
+        try {
+            const res = await addDocumentNonBlocking(collection(firestore, 'chats'), {
+                groupName: newGroupName,
+                groupType: newGroupType,
+                isGroup: true,
+                participants: [user.uid],
+                adminId: user.uid,
+                admins: [user.uid],
+                lastMessage: `Group established by ${user.displayName}`,
+                lastMessageTimestamp: serverTimestamp(),
+                participantDetails: { [user.uid]: { displayName: user.displayName, profilePictureUrl: user.photoURL } },
+                unreadCount: 0,
+                createdAt: serverTimestamp(),
+                mode: 'discussion'
+            });
+            
+            if (res) { 
+                setIsCreateGroupOpen(false); 
+                setNewGroupName(''); 
+                toast({ title: "Group Deployed ✨", description: "Establishing connection node..." }); 
+                router.push(`/messages/${res.id}`);
+            }
+        } catch (error) {
+            toast({ variant: 'destructive', title: "Signal Failure", description: "Failed to initialize group node." });
+        } finally {
+            setIsCreatingGroup(false);
         }
     };
 
@@ -291,7 +308,7 @@ export default function MessagesPage() {
                 <MessageSquarePlus className="h-6 w-6" />
             </Button>
 
-            <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
+            <Dialog open={isCreateGroupOpen} onOpenChange={(v) => !isCreatingGroup && setIsCreateGroupOpen(v)}>
                 <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
                     <div className="bg-primary p-8 text-white text-center space-y-2">
                         <Shield className="mx-auto h-12 w-12 mb-2" />
@@ -301,24 +318,37 @@ export default function MessagesPage() {
                     <div className="p-8 space-y-8">
                         <div className="space-y-3">
                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Identity Name</Label>
-                            <Input value={newGroupName} onChange={e => setNewGroupName(e.target.value)} placeholder="e.g. Arusha Retailers Network" className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" />
+                            <Input 
+                                value={newGroupName} 
+                                onChange={e => setNewGroupName(e.target.value)} 
+                                placeholder="e.g. Arusha Retailers Network" 
+                                className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"
+                                disabled={isCreatingGroup}
+                            />
                         </div>
                         <div className="space-y-3">
                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Engagement Logic</Label>
                             <RadioGroup value={newGroupType} onValueChange={v => setNewGroupType(v as any)} className="grid grid-cols-2 gap-4">
-                                <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'socializing' ? "bg-primary/5 border-primary/20" : "bg-muted/20 border-transparent")} onClick={() => setNewGroupType('socializing')}>
-                                    <RadioGroupItem value="socializing" id="g-social" />
+                                <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'socializing' ? "bg-primary/5 border-primary/20" : "bg-muted/20 border-transparent")} onClick={() => !isCreatingGroup && setNewGroupType('socializing')}>
+                                    <RadioGroupItem value="socializing" id="g-social" disabled={isCreatingGroup} />
                                     <Label htmlFor="g-social" className="font-bold cursor-pointer">Social Hub</Label>
                                 </div>
-                                <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'professional' ? "bg-indigo-50 border-indigo-200" : "bg-muted/20 border-transparent")} onClick={() => setNewGroupType('professional')}>
-                                    <RadioGroupItem value="professional" id="g-prof" />
+                                <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'professional' ? "bg-indigo-50 border-indigo-200" : "bg-muted/20 border-transparent")} onClick={() => !isCreatingGroup && setNewGroupType('professional')}>
+                                    <RadioGroupItem value="professional" id="g-prof" disabled={isCreatingGroup} />
                                     <Label htmlFor="g-prof" className="font-bold cursor-pointer text-indigo-700">Professional</Label>
                                 </div>
                             </RadioGroup>
                         </div>
                     </div>
                     <DialogFooter className="p-8 pt-0">
-                        <Button onClick={handleCreateGroup} className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl">Execute Deployment</Button>
+                        <Button 
+                            onClick={handleCreateGroup} 
+                            disabled={isCreatingGroup || !newGroupName.trim()} 
+                            className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl"
+                        >
+                            {isCreatingGroup ? <Loader2 className="animate-spin h-5 w-5 mr-2" /> : null}
+                            {isCreatingGroup ? "Deploying..." : "Execute Deployment"}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
