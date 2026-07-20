@@ -38,7 +38,6 @@ export function FloatingButtons() {
         setMounted(true);
         
         // Stagger activation Protocol: Only wake up neural pulses when the main thread is idle
-        // Timeout reduced from 4000ms to 1500ms for faster tactical response
         if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
             (window as any).requestIdleCallback(() => {
                 setIsIdleReady(true);
@@ -57,9 +56,10 @@ export function FloatingButtons() {
                 <AnimatePresence initial={false}>
                     {showChatbot && isIdleReady && (
                         <m.div 
-                            initial={{ opacity: 0, scale: 0.5 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.5 }}
+                            key="estel-ai-node"
+                            initial={{ opacity: 0, scale: 0.5, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.5, y: 20 }}
                             layout="position"
                             transition={{ type: "spring", damping: 20, stiffness: 300 }}
                             className="fixed bottom-24 right-4 pointer-events-auto"
