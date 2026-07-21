@@ -31,8 +31,20 @@ export function TopBar() {
   if (isConversation || isOnboarding) return null;
 
   const isBackArrowMode = useMemo(() => {
-    const mainRoots = ['/', '/en/', '/sw/', '/fr/', '/en', '/sw', '/fr', '/socialize', '/reels', '/messages', '/messages/'];
-    return !mainRoots.some(r => pathname === r);
+    // 1. Standardize path by stripping locale prefixes (en, sw, fr)
+    const segments = pathname.split('/').filter(Boolean);
+    const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
+    const cleanPath = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
+    
+    // 2. Define standard root hubs where back button is prohibited
+    const rootHubs = ['/', '/socialize', '/reels', '/messages'];
+    
+    // 3. Normalize trailing slashes
+    const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
+        ? cleanPath.slice(0, -1) 
+        : (cleanPath === '' ? '/' : cleanPath);
+    
+    return !rootHubs.includes(normalized);
   }, [pathname]);
 
   return (
@@ -51,7 +63,7 @@ export function TopBar() {
               <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
             </div>
             {!isReels && (
-              <div className="hidden md:flex flex-col">
+              <div className="flex flex-col">
                 <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
                 <span className="text-[7px] font-bold uppercase tracking-[0.2em] opacity-40">Ecosystem</span>
               </div>
