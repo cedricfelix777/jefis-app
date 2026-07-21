@@ -19,18 +19,25 @@ import {
   TrendingUp,
   Cloud,
   ShoppingBag,
-  Info
+  Info,
+  BookOpen,
+  ChevronRight
 } from 'lucide-react';
 import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
 import { useInteractionStore } from '@/lib/store';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 /**
  * @fileOverview Refined Lifestyle Suite Hub.
- * Optimized with dedicated sections for Gaming and Operations.
- * Includes Protocol Guides (Instructions) for all 8 core tools.
+ * Optimized with centralized instructions node and minimal tool grid.
  */
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
@@ -63,7 +70,7 @@ export function LifestyleWidget() {
             </div>
           </div>
           <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Suite</h4>
-          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Ecosystem Strategic Center</p>
+          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Strategic Center</p>
         </div>
 
         <ScrollArea className="h-[70vh]">
@@ -79,7 +86,6 @@ export function LifestyleWidget() {
                         icon={<Gamepad2 className="h-5 w-5 text-orange-600" />} 
                         label="Gaming Zone" 
                         desc="Play Tactical Games & Win Matches"
-                        guide="Protocol: Select Checkers, Last Card, or Puzzles. Earn XP by completing matches. Multiplayer matches use real-time RTDB sync."
                         color="bg-orange-50"
                         badge="HOT"
                     />
@@ -99,7 +105,6 @@ export function LifestyleWidget() {
                             icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
                             label="Operations Node" 
                             desc="Business Progress & Team Sync"
-                            guide="Protocol: Log commercial income/outflow and track inventory. Generate professional statements for your business node."
                             color="bg-indigo-50"
                         />
 
@@ -108,7 +113,6 @@ export function LifestyleWidget() {
                             icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
                             label="Scheduler" 
                             desc="Timeline & Reminders"
-                            guide="Protocol: Schedule tasks with alarms. Keywords trigger automated notes drafting in your Smart Archive."
                             color="bg-blue-50"
                         />
 
@@ -117,7 +121,6 @@ export function LifestyleWidget() {
                             icon={<ShoppingBag className="h-5 w-5 text-pink-600" />} 
                             label="Shopping List" 
                             desc="Strategic Procurement"
-                            guide="Protocol: Create shopping baskets. Bridge items to your scheduler for timed procurement alerts and notifications."
                             color="bg-pink-50"
                         />
 
@@ -126,7 +129,6 @@ export function LifestyleWidget() {
                             icon={<Wallet className="h-5 w-5 text-emerald-600" />} 
                             label="Budgeting Tool" 
                             desc="High-Precision Cash Ledger"
-                            guide="Protocol: Track multi-currency inflows. Visualize trends using the analytical engine for strategic financial planning."
                             color="bg-emerald-50"
                         />
 
@@ -135,7 +137,6 @@ export function LifestyleWidget() {
                             icon={<TrendingUp className="h-5 w-5 text-amber-600" />} 
                             label="Appraisal Tool" 
                             desc="NPV, IRR & Analytics"
-                            guide="Protocol: Input capital and yearly profit flows. Deterministic logic provides an instant Accept/Reject signal."
                             color="bg-amber-50"
                         />
 
@@ -144,7 +145,6 @@ export function LifestyleWidget() {
                             icon={<FileText className="h-5 w-5 text-purple-600" />} 
                             label="Smart Notes" 
                             desc="Knowledge Archive & Drafting"
-                            guide="Protocol: Organize ideas into folder nodes. Capture vision snippets bridged from your scheduler or marketplace."
                             color="bg-purple-50"
                         />
                         
@@ -153,9 +153,37 @@ export function LifestyleWidget() {
                             icon={<LayoutList className="h-5 w-5 text-primary" />} 
                             label="Strategic Plans" 
                             desc="Vision Execution Hub"
-                            guide="Protocol: Define high-level goals and subdivisions. Mark stages as complete and perform the audit once fulfilled."
                             color="bg-primary/5"
                         />
+
+                        {/* NEW: SYSTEM MANUAL NODE */}
+                        <div className="mt-4 pt-4 border-t border-dashed">
+                             <Accordion type="single" collapsible className="w-full">
+                                <AccordionItem value="manual" className="border-none">
+                                    <AccordionTrigger className="p-4 rounded-2xl bg-muted/30 hover:no-underline group">
+                                        <div className="flex items-center gap-4">
+                                            <div className="h-11 w-11 rounded-[1.2rem] bg-slate-900 flex items-center justify-center shrink-0 shadow-inner">
+                                                <BookOpen className="h-5 w-5 text-white" />
+                                            </div>
+                                            <div className="text-left">
+                                                <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">System Manual</p>
+                                                <p className="text-[10px] font-bold text-muted-foreground uppercase mt-1">Ecosystem Protocol Guide</p>
+                                            </div>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="pt-4 px-2 space-y-4">
+                                        <ManualEntry title="Gaming" text="Win matches in Checkers, Last Card, or Puzzles to earn XP." />
+                                        <ManualEntry title="Operations" text="Log income/outflow and track inventory assets." />
+                                        <ManualEntry title="Scheduler" text="Set alarms; keywords trigger automated notes drafting." />
+                                        <ManualEntry title="Shopping" text="Create baskets and bridge items to your scheduler." />
+                                        <ManualEntry title="Budgeting" text="Track multi-currency inflows and visualize your data." />
+                                        <ManualEntry title="Appraisal" text="Input capital/profits for instant Accept/Reject signals." />
+                                        <ManualEntry title="Smart Notes" text="Organize ideas into cloud-synced folder nodes." />
+                                        <ManualEntry title="Plans" text="Define visions and mark subdivisions as complete." />
+                                    </AccordionContent>
+                                </AccordionItem>
+                             </Accordion>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -169,40 +197,41 @@ export function LifestyleWidget() {
   );
 }
 
+function ManualEntry({ title, text }: { title: string, text: string }) {
+    return (
+        <div className="bg-background/50 rounded-xl p-3 border border-dashed border-primary/10">
+            <p className="text-[10px] font-black uppercase text-primary mb-0.5">{title}</p>
+            <p className="text-[9px] font-medium leading-relaxed italic text-muted-foreground/80">{text}</p>
+        </div>
+    );
+}
+
 interface ToolLinkProps {
     href: string;
     icon: React.ReactNode;
     label: string;
     desc: string;
-    guide: string;
     color: string;
     badge?: string;
 }
 
-function ToolLink({ href, icon, label, desc, guide, color, badge }: ToolLinkProps) {
+function ToolLink({ href, icon, label, desc, color, badge }: ToolLinkProps) {
   return (
     <Link href={href} className="block group">
       <div className={cn(
-        "flex flex-col gap-3 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 border-2 border-transparent hover:border-primary/10",
+        "flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 border-2 border-transparent hover:border-primary/10",
       )}>
-        <div className="flex items-center gap-4">
-            <div className={cn("h-11 w-11 rounded-[1.2rem] flex items-center justify-center shrink-0 shadow-inner", color)}>
-            {icon}
-            </div>
-            <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-0.5">
-                <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">{label}</p>
-                {badge && <span className="bg-primary text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-lg">{badge}</span>}
-            </div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase truncate opacity-60 tracking-wider">{desc}</p>
-            </div>
+        <div className={cn("h-11 w-11 rounded-[1.2rem] flex items-center justify-center shrink-0 shadow-inner", color)}>
+        {icon}
         </div>
-        <div className="bg-background/50 rounded-2xl p-3 border border-dashed group-hover:border-primary/20 transition-colors">
-            <div className="flex items-start gap-2">
-                <Info className="h-3 w-3 text-primary shrink-0 mt-0.5" />
-                <p className="text-[9px] font-medium leading-relaxed italic text-muted-foreground/80">{guide}</p>
-            </div>
+        <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between mb-0.5">
+            <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">{label}</p>
+            {badge && <span className="bg-primary text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-lg">{badge}</span>}
         </div>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase truncate opacity-60 tracking-wider">{desc}</p>
+        </div>
+        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
       </div>
     </Link>
   );
