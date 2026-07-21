@@ -12,6 +12,7 @@ import {
     Globe,
     Radio,
     Zap,
+    SearchX
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit } from "firebase/firestore";
@@ -30,7 +31,7 @@ import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { useSocializeStore } from '@/lib/stores/socializeStore';
 import { syncSocialPosts } from '@/lib/firebase/socialSync';
-import { useSocialFuzzySearch } from '@/hooks/useSocialFuzzySearch';
+import { useSocializeSearch, type SearchCategory } from '@/hooks/useSocializeSearch';
 
 // Dynamic Deferral Node: split heavy social components
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
@@ -44,7 +45,7 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Localized Socialize Hub.
- * Optimized with Persistent Local Cache + Client-Side Fuzzy Search.
+ * Optimized with Persistent Local Cache + Client-Side Weighted Search.
  * Strictly maintains 0ms latency for the GLOBAL DIGITAL COMMUNITY via Hydration Guards.
  */
 export default function SocializePage() {
@@ -54,11 +55,13 @@ export default function SocializePage() {
     
     const [activeTab, setActiveTab] = useState('global');
     const [isSyncing, setIsSyncing] = useState(false);
+    
     const searchQuery = searchParams.get('s_query') || '';
+    const searchCat = (searchParams.get('s_cat') as SearchCategory) || 'All';
     const tabParam = searchParams.get('tab');
 
-    // 1. Local Search Engine with Hydration Guard
-    const { results: posts, isInitialLoading } = useSocialFuzzySearch(searchQuery);
+    // 1. Local Weighted Search Engine
+    const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
     const { isHydrated } = useSocializeStore();
 
     // 2. Sync Tab with URL coordinate
@@ -134,10 +137,12 @@ export default function SocializePage() {
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                     <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Community Hub</p>
-                    {isSyncing && (
+                    {(isSyncing || isSearching) && (
                         <div className="flex items-center gap-1.5 animate-in fade-in">
                             <Loader2 className="h-2.5 w-2.5 animate-spin text-primary" />
-                            <span className="text-[8px] font-black uppercase text-primary">Syncing...</span>
+                            <span className="text-[8px] font-black uppercase text-primary">
+                                {isSearching ? 'Indexing...' : 'Syncing...'}
+                            </span>
                         </div>
                     )}
                 </div>
@@ -173,7 +178,7 @@ export default function SocializePage() {
             </TabsList>
 
             <TabsContent value="global" className="flex-1 m-0 min-h-[500px]">
-                {isInitialLoading ? (
+                {!isHydrated ? (
                     <div className="space-y-8">
                         <SkeletonLoader count={3} variant="card" className="p-0" />
                     </div>
@@ -194,15 +199,19 @@ export default function SocializePage() {
                         </AutoSizer>
                     </div>
                 ) : (
-                    <div className="py-40 text-center space-y-4 opacity-20">
-                        <Zap className="h-16 w-16 mx-auto" />
-                        <p className="font-black uppercase tracking-widest text-sm">No vibrations found</p>
+                    <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
+                        <SearchX className="h-16 w-16 mx-auto text-muted-foreground" />
+                        <div className="space-y-1">
+                            <h3 className="text-xl font-black italic uppercase tracking-tighter">Coordinate Missing</h3>
+                            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-8">
+                                "No transmissions match your current search parameters."
+                            </p>
+                        </div>
                     </div>
                 )}
             </TabsContent>
 
             <TabsContent value="community" className="space-y-10 m-0 overflow-y-auto scrollbar-hide">
-                {/* Find New connections */}
                 <div className="space-y-6">
                     <div className="flex items-center justify-between px-2">
                         <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
@@ -215,7 +224,6 @@ export default function SocializePage() {
                     </div>
                 </div>
 
-                {/* Current Circle (The Cycle) */}
                 {followingList && followingList.length > 0 && (
                     <div className="space-y-6 pt-10 border-t border-dashed">
                         <div className="flex items-center justify-between px-2">
@@ -241,7 +249,6 @@ export default function SocializePage() {
                     </div>
                 )}
 
-                {/* Vertical Feed Placeholder */}
                 <div className="pt-10 border-t border-dashed">
                     <div className="py-16 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
                         <Radio className="h-16 w-16 mx-auto opacity-10 mb-4" />
