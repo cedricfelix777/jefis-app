@@ -2,23 +2,20 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collectionGroup, query, where, orderBy, limit, updateDoc, doc, arrayUnion, serverTimestamp } from 'firebase/firestore';
+import { useFirebase } from '@/firebase';
+import { useStoriesEngine } from '@/hooks/useStoriesEngine';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { 
     X, 
-    ChevronLeft, 
-    ChevronRight, 
     Heart, 
     MessageCircle, 
     Send, 
-    MoreHorizontal,
     Loader2,
     Sparkles,
-    ShieldCheck
+    BookOpen,
+    Clock
 } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { RelativeTime } from '@/components/relative-time';
@@ -26,47 +23,24 @@ import Image from 'next/image';
 
 /**
  * @fileOverview High-Fidelity Stories Viewer.
- * Features 24-hour ephemeral content, progress bars, and interaction logic.
+ * Powered by the hardened useStoriesEngine with 24-hour verification.
  */
 
 export default function StoriesPage() {
-    const { firestore, user } = useFirebase();
+    const { user } = useFirebase() || {};
     const router = useRouter();
     
-    // Fetch all active stories across the ecosystem
-    const storiesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(
-            collectionGroup(firestore, 'stories'),
-            where('status', '==', 'active'),
-            where('expiresAt', '>', new Date()), // Ephemeral filter
-            orderBy('expiresAt', 'desc'),
-            limit(50)
-        );
-    }, [firestore]);
-
-    const { data: rawStories, isLoading } = useCollection<any>(storiesQuery);
-
-    // Group stories by user for the initial horizontal bar
-    const userGroups = useMemo(() => {
-        if (!rawStories) return [];
-        const groups: Record<string, any[]> = {};
-        rawStories.forEach(s => {
-            if (!groups[s.userId]) groups[s.userId] = [];
-            groups[s.userId].push(s);
-        });
-        return Object.entries(groups).map(([userId, stories]) => ({
-            userId,
-            userName: stories[0].userName,
-            userAvatar: stories[0].userAvatar,
-            stories: stories.sort((a, b) => a.createdAt?.toMillis() - b.createdAt?.toMillis())
-        }));
-    }, [rawStories]);
+    const { storyGroups, isLoading, isEmpty } = useStoriesEngine();
 
     const [activeUserIdx, setActiveUserIdx] = useState<number | null>(null);
     const [activeStoryIdx, setActiveStoryIdx] = useState(0);
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center bg-black"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
+    if (isLoading) return (
+        <div className="h-screen flex flex-col items-center justify-center bg-black gap-4">
+            <Loader2 className="animate-spin text-primary h-12 w-12" />
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/20">Syncing Moments Archive</p>
+        </div>
+    );
 
     if (activeUserIdx === null) {
         return (
@@ -80,18 +54,18 @@ export default function StoriesPage() {
                 </header>
 
                 <div className="flex gap-6 overflow-x-auto pb-8 scrollbar-hide">
-                    {/* Post Story Button */}
+                    {/* Post Story Button Node */}
                     <div className="flex flex-col items-center gap-3 shrink-0">
                         <Button 
                             className="h-20 w-20 rounded-[1.8rem] bg-primary shadow-xl border-4 border-background transition-transform active:scale-95" 
                             onClick={() => router.push('/publish/story')}
                         >
-                            <X className="h-8 w-8 rotate-45" />
+                            <PlusIcon className="h-8 w-8" />
                         </Button>
                         <span className="text-[10px] font-black uppercase tracking-tighter">Your Moment</span>
                     </div>
 
-                    {userGroups.map((group, idx) => (
+                    {storyGroups.map((group, idx) => (
                         <button 
                             key={group.userId} 
                             className="flex flex-col items-center gap-3 shrink-0 animate-in zoom-in-95"
@@ -108,7 +82,7 @@ export default function StoriesPage() {
                     ))}
                 </div>
 
-                {userGroups.length === 0 && (
+                {isEmpty && (
                     <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
                         <BookOpen className="h-12 w-12 mx-auto opacity-10 mb-4" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Airwaves Silent</h3>
@@ -120,19 +94,19 @@ export default function StoriesPage() {
         );
     }
 
-    const currentGroup = userGroups[activeUserIdx];
+    const currentGroup = storyGroups[activeUserIdx];
     const currentStory = currentGroup.stories[activeStoryIdx];
 
     return (
         <div className="fixed inset-0 z-[1000] bg-black flex items-center justify-center animate-in fade-in duration-300">
             <div className="relative h-full w-full max-w-lg bg-zinc-900 shadow-2xl flex flex-col overflow-hidden">
-                {/* Progress Bars */}
+                {/* Progress Indicators */}
                 <div className="absolute top-4 left-0 right-0 z-50 flex gap-1 px-4">
                     {currentGroup.stories.map((_, i) => (
                         <StoryProgress key={i} active={i === activeStoryIdx} completed={i < activeStoryIdx} onComplete={() => {
                             if (activeStoryIdx < currentGroup.stories.length - 1) {
                                 setActiveStoryIdx(prev => prev + 1);
-                            } else if (activeUserIdx < userGroups.length - 1) {
+                            } else if (activeUserIdx < storyGroups.length - 1) {
                                 setActiveUserIdx(prev => prev + 1);
                                 setActiveStoryIdx(0);
                             } else {
@@ -142,7 +116,7 @@ export default function StoriesPage() {
                     ))}
                 </div>
 
-                {/* Header */}
+                {/* Header Info */}
                 <header className="absolute top-8 left-0 right-0 z-50 px-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10 border-2 border-white shadow-lg">
@@ -163,7 +137,7 @@ export default function StoriesPage() {
                     </Button>
                 </header>
 
-                {/* Media */}
+                {/* Media Body */}
                 <div className="flex-1 relative bg-black">
                     {currentStory.mediaType === 'video' ? (
                         <video 
@@ -182,7 +156,7 @@ export default function StoriesPage() {
                         />
                     )}
 
-                    {/* Interaction Overlays */}
+                    {/* Interaction Gates */}
                     <div className="absolute inset-0 flex items-center justify-between px-2 z-20">
                         <button 
                             className="h-full w-1/4" 
@@ -190,7 +164,7 @@ export default function StoriesPage() {
                                 if (activeStoryIdx > 0) setActiveStoryIdx(prev => prev - 1);
                                 else if (activeUserIdx > 0) {
                                     setActiveUserIdx(prev => prev - 1);
-                                    setActiveStoryIdx(userGroups[activeUserIdx - 1].stories.length - 1);
+                                    setActiveStoryIdx(storyGroups[activeUserIdx - 1].stories.length - 1);
                                 }
                             }}
                         />
@@ -198,7 +172,7 @@ export default function StoriesPage() {
                             className="h-full w-3/4" 
                             onClick={() => {
                                 if (activeStoryIdx < currentGroup.stories.length - 1) setActiveStoryIdx(prev => prev + 1);
-                                else if (activeUserIdx < userGroups.length - 1) {
+                                else if (activeUserIdx < storyGroups.length - 1) {
                                     setActiveUserIdx(prev => prev + 1);
                                     setActiveStoryIdx(0);
                                 } else setActiveUserIdx(null);
@@ -207,7 +181,7 @@ export default function StoriesPage() {
                     </div>
                 </div>
 
-                {/* Footer / Interaction */}
+                {/* Interaction Node */}
                 <footer className="p-6 bg-gradient-to-t from-black via-black/80 to-transparent z-40 space-y-6">
                     {currentStory.caption && (
                         <p className="text-white text-lg font-medium italic leading-relaxed text-center px-4 animate-in slide-in-from-bottom-2">
@@ -220,16 +194,21 @@ export default function StoriesPage() {
                             placeholder="Reply to moment..." 
                             className="rounded-full bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 px-6" 
                         />
-                        <Button size="icon" className="h-12 w-12 rounded-full bg-primary text-white shadow-xl shadow-primary/20 shrink-0">
+                        <Button size="icon" className="h-12 w-12 rounded-full bg-primary text-white shadow-xl shrink-0">
                             <Send className="h-5 w-5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full text-white">
-                            <Heart className="h-6 w-6" />
                         </Button>
                     </div>
                 </footer>
             </div>
         </div>
+    );
+}
+
+function PlusIcon(props: any) {
+    return (
+        <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
     );
 }
 
@@ -242,8 +221,8 @@ function StoryProgress({ active, completed, onComplete }: { active: boolean, com
             return;
         }
 
-        const duration = 5000; // 5 seconds per story
-        const interval = 50; // Update every 50ms
+        const duration = 5000; 
+        const interval = 50; 
         const step = (interval / duration) * 100;
 
         const timer = setInterval(() => {

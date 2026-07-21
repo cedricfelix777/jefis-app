@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collectionGroup, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
+import { useFirebase } from '@/firebase';
+import { useStoriesEngine } from '@/hooks/useStoriesEngine';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { Sparkles, Loader2, BookOpen, Plus } from 'lucide-react';
+import { Sparkles, Loader2, Plus } from 'lucide-react';
 import Image from 'next/image';
 
 interface StoriesBarProps {
@@ -17,47 +17,13 @@ interface StoriesBarProps {
 
 /**
  * @fileOverview Horizontal Stories Bar for the Socialize tab.
- * Uses Firestore with a 24h TTL filter via expiresAt.
+ * Uses the hardened Stories Engine for peak performance and ephemeral accuracy.
  */
 export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
-    const { firestore, user } = useFirebase();
+    const { user } = useFirebase() || {};
     const router = useRouter();
 
-    const storiesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        
-        const now = Timestamp.now();
-        
-        // Fetch all active stories across the ecosystem
-        let q = query(
-            collectionGroup(firestore, 'stories'),
-            where('status', '==', 'active'),
-            where('expiresAt', '>', now),
-            orderBy('expiresAt', 'desc'),
-            limit(40)
-        );
-
-        return q;
-    }, [firestore]);
-
-    const { data: stories, isLoading } = useCollection<any>(storiesQuery);
-
-    const userStories = useMemo(() => {
-        if (!stories) return [];
-        const uniqueUsers = new Map();
-        
-        // Filter locally for "circle" logic if followingIds are present
-        const filtered = followingIds.length > 0 
-            ? stories.filter(s => followingIds.includes(s.userId) || s.userId === currentUserId)
-            : stories.filter(s => s.userId === currentUserId);
-
-        filtered.forEach(s => {
-            if (!uniqueUsers.has(s.userId)) {
-                uniqueUsers.set(s.userId, s);
-            }
-        });
-        return Array.from(uniqueUsers.values());
-    }, [stories, followingIds, currentUserId]);
+    const { storyGroups, isLoading } = useStoriesEngine();
 
     return (
         <div className="space-y-3 mb-8">
@@ -69,6 +35,7 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
             
             <ScrollArea className="w-full whitespace-nowrap">
                 <div className="flex gap-4 pb-4">
+                    {/* Post Story Node */}
                     <div className="flex flex-col items-center gap-2 shrink-0 group">
                         <button 
                             onClick={() => router.push('/publish/story')}
@@ -95,33 +62,33 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                                 <div key={i} className="w-16 h-24 rounded-2xl bg-muted animate-pulse shrink-0" />
                             ))}
                         </div>
-                    ) : userStories.length > 0 ? (
-                        userStories.map((story) => (
+                    ) : storyGroups.length > 0 ? (
+                        storyGroups.map((group) => (
                             <button 
-                                key={story.id}
+                                key={group.userId}
                                 onClick={() => router.push('/stories')}
                                 className="group relative flex-shrink-0 w-16 h-24 flex flex-col items-center gap-2 animate-in zoom-in-95"
                             >
                                 <div className="relative p-1 rounded-2xl border-2 border-primary group-hover:scale-105 transition-transform duration-300">
                                     <div className="w-14 h-16 relative rounded-xl overflow-hidden shadow-md">
-                                        <Image src={story.mediaUrl} alt={story.userName} fill sizes="64px" className="w-full h-full object-cover" />
+                                        <Image src={group.stories[0].mediaUrl} alt={group.userName} fill sizes="64px" className="w-full h-full object-cover" />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                                     </div>
                                     <div className="absolute -bottom-1 left-1/2 -translate-x-1/2">
                                         <Avatar className="h-6 w-6 border-2 border-background shadow-lg">
-                                            <AvatarImage src={story.userAvatar} />
-                                            <AvatarFallback>{story.userName[0]}</AvatarFallback>
+                                            <AvatarImage src={group.userAvatar} />
+                                            <AvatarFallback>{group.userName[0]}</AvatarFallback>
                                         </Avatar>
                                     </div>
                                 </div>
                                 <span className="text-[8px] font-black uppercase tracking-tighter truncate w-full text-center opacity-60 group-hover:opacity-100">
-                                    {story.userName.split(' ')[0]}
+                                    {group.userName.split(' ')[0]}
                                 </span>
                             </button>
                         ))
                     ) : (
                         <div className="flex items-center gap-4 px-2 py-4 opacity-20">
-                            <p className="text-[10px] font-black uppercase tracking-widest italic">No moments in your circle</p>
+                            <p className="text-[10px] font-black uppercase tracking-widest italic">No active moments</p>
                         </div>
                     )}
                 </div>
