@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -18,6 +17,10 @@ const navItems = [
   { href: '/messages', icon: MessagesSquare, label: 'Messages', badge: true },
 ];
 
+/**
+ * @fileOverview High-Fidelity Bottom Navigation.
+ * Optimized with Immersive Suppression for Reels and Gaming sections.
+ */
 export function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -37,10 +40,12 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
+  // Immersive Suppression Logic
   const isReels = pathname.includes('/reels');
+  const isGaming = pathname.includes('/gaming');
   const isConversationRoute = pathname.match(/\/messages\/[^/]+/);
   const hidePaths = ['/onboarding', '/login', '/signup', '/profile/edit'];
-  const isHidePath = hidePaths.some(p => pathname.includes(p)) || !!isConversationRoute || isReels;
+  const isHidePath = hidePaths.some(p => pathname.includes(p)) || !!isConversationRoute || isReels || isGaming;
   
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
