@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, CSSProperties, useMemo, useEffect } from 'react';
+import React, { useState, CSSProperties, useMemo, useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,10 +11,10 @@ import {
     Bookmark, 
     Share2,
     Loader2,
-    Trash2
+    Trash2,
+    MoreHorizontal
 } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
@@ -26,6 +26,7 @@ import { RelativeTime } from './relative-time';
 import { doc, updateDoc, arrayUnion, arrayRemove, increment as fsIncrement, setDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
+import { SafeImage } from './SafeImage';
 import { CommentsPanel } from './CommentsPanel';
 import {
     DropdownMenu,
@@ -46,7 +47,7 @@ const fontFamilies: Record<string, string> = {
 const fontSizes: Record<string, string> = {
     'small': '0.75rem',
     'normal': '1rem',
-    'big': '1.5rem',
+    'big': '1.25rem',
 };
 
 const REACTION_EMOJIS = [
@@ -58,25 +59,54 @@ const REACTION_EMOJIS = [
 ];
 
 /**
- * @fileOverview Optimized Social Post Card.
- * Enhanced with Layout Isolation to eliminate scroll jank by skipping off-screen painting.
+ * @fileOverview High-Fidelity Social Post Card.
+ * Exclusively designed for the Socialize Hub with Instagram-style carousel and captioning.
+ * Engineered for zero layout shift and 60FPS fluid motion.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
+    // 1. RTDB Sync Node
     const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
 
     const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const [isExpanded, setIsExpanded] = useState(false);
+    
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (user && post.likedBy) {
             setIsLikedLocally(post.likedBy.includes(user.uid));
         }
     }, [post.likedBy, user]);
+
+    // 2. Multi-Media Hybrid Payload Normalization
+    const slides = useMemo(() => {
+        const s = [];
+        // Prioritize Video Node (1 max)
+        if (post.mediaType === 'video' && post.mediaUrl) {
+            s.push({ type: 'video', url: post.mediaUrl });
+        }
+        // Then Images (Up to 6)
+        if (Array.isArray(post.images)) {
+            post.images.slice(0, 6).forEach(url => s.push({ type: 'image', url }));
+        } else if (post.mediaType === 'image' && post.mediaUrl) {
+            s.push({ type: 'image', url: post.mediaUrl });
+        }
+        return s;
+    }, [post]);
+
+    const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+        const width = e.currentTarget.offsetWidth;
+        const left = e.currentTarget.scrollLeft;
+        const index = Math.round(left / width);
+        if (index !== activeIndex) setActiveIndex(index);
+    };
 
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -106,11 +136,8 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleReaction = async (label: string, emoji: string) => {
         if (!user || !database) return router.push('/login');
-        
         audioManager.vibrate(30);
-        
         const pulseRef = ref(database, `talkRoomStates/${post.id}/reactions`);
-        
         try {
             await Promise.all([
                 push(pulseRef, { emoji, userId: user.uid, userName: user.displayName, timestamp: Date.now() }),
@@ -119,24 +146,21 @@ export function SocialPostCard({ post }: { post: any }) {
                     [`counters/${post.id}/likesCount`]: rtdbIncrement(1)
                 })
             ]);
-
             const postRef = doc(firestore!, 'socialPosts', post.id);
             updateDocumentNonBlocking(postRef, { 
                 likes: fsIncrement(1), 
                 [`reactions.${label}`]: fsIncrement(1)
             });
         } catch (error) { 
-            console.warn("Reaction node skipped server sync", error);
+            console.warn("Reaction node skipped sync", error);
         }
     };
 
     const handleSaveToggle = async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (!user || !firestore) return router.push('/login');
-        
         audioManager.vibrate(30);
         const saveRef = doc(firestore, 'users', user.uid, 'savedItems', post.id);
-        
         try {
             await setDoc(saveRef, {
                 itemId: post.id,
@@ -148,7 +172,7 @@ export function SocialPostCard({ post }: { post: any }) {
             setIsSaved(true);
             toast({ title: "Saved to Vault! 🔖" });
         } catch (error) {
-            toast({ variant: 'destructive', title: "Could not save post" });
+            toast({ variant: 'destructive', title: "Save Failed" });
         }
     }
 
@@ -159,81 +183,157 @@ export function SocialPostCard({ post }: { post: any }) {
         toast({ title: "Link Copied! 🔗" });
     };
 
-    const contentStyle: CSSProperties = {
-        fontWeight: post.contentStyle?.fontWeight || 'normal',
-        fontStyle: post.contentStyle?.fontStyle || 'normal',
-        fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'],
-        fontSize: fontSizes[post.contentStyle?.fontSize || 'normal'],
-        textAlign: post.contentStyle?.textAlign || 'left',
-    };
+    const captionText = post.content || post.caption || '';
+    const shouldTruncate = captionText.length > 90 && !isExpanded;
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both layout-isolate">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both layout-isolate w-full">
             <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
-                <CardHeader className="flex-row items-center gap-4 p-6">
+                {/* Header: Identity Node */}
+                <CardHeader className="flex-row items-center gap-3 p-5">
                     <Link href={`/profile/${post.userId}`}>
-                        <Avatar className="h-12 w-12 border-2 border-primary/10 shadow-sm">
+                        <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
                             <AvatarImage src={post.userAvatar} />
-                            <AvatarFallback>{post.userName?.charAt(0)}</AvatarFallback>
+                            <AvatarFallback className="bg-muted font-black italic">{post.userName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                     </Link>
-                    <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                            <Link href={`/profile/${post.userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors">{post.userName}</Link>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                            <Link href={`/profile/${post.userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
+                                {post.userName}
+                            </Link>
                             <VerificationBadge status={post.userVerificationStatus === 'verified'} />
                         </div>
-                        <p className="text-[10px] font-black uppercase tracking-widest opacity-30">
+                        <p className="text-[9px] font-black uppercase tracking-widest opacity-30 mt-0.5">
                             <RelativeTime date={post.createdAt} />
                         </p>
                     </div>
                     <UserActionsMenu reportedUserId={post.userId} reportedContentId={post.id} reportedContentType="post" />
                 </CardHeader>
-                <CardContent className="px-6 pb-6">
-                    {post.content && (
-                        <div className={cn("p-6 rounded-[2rem] mb-4 min-h-[120px] flex items-center justify-center relative overflow-hidden", post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-muted/30")} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
-                            {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />}
-                            <p className="whitespace-pre-wrap relative z-10 w-full" style={contentStyle}>{post.content}</p>
-                        </div>
-                    )}
-                    {post.mediaType === 'image' && post.mediaUrl && (
-                        <div className="relative aspect-video w-full rounded-[2rem] overflow-hidden shadow-md border bg-muted">
-                            <Image src={post.mediaUrl} alt="Post media" fill className="object-cover" sizes="(max-width: 640px) 100vw, 600px" unoptimized />
-                        </div>
-                    )}
-                    {post.mediaType === 'video' && post.mediaUrl && (
-                        <LazyVideo src={post.mediaUrl} className="aspect-video w-full rounded-[2rem] shadow-md border" controls playsInline />
-                    )}
-                    {post.caption && <p className="mt-4 text-sm font-medium italic opacity-80">"{post.caption}"</p>}
-                </CardContent>
-                <CardFooter className="flex justify-between items-center px-6 py-4 bg-muted/10">
-                    <div className="flex items-center gap-4">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" className={cn("rounded-full gap-2 transition-colors", isLikedLocally && "text-red-500 bg-red-50")} onClick={handleToggleLike}>
-                                    <Heart className={cn("h-5 w-5", isLikedLocally && "fill-current")} />
-                                    <span className="font-black text-[10px]">{liveLikes}</span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background shadow-2xl border-none">
-                                {REACTION_EMOJIS.map(r => (
-                                    <button key={r.label} onClick={() => handleReaction(r.label, r.emoji)} className="text-xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
 
-                        <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => setIsCommentsOpen(true)}>
-                            <MessageCircle className="h-5 w-5" />
-                            <span className="font-black text-[10px]">{post.commentsCount || 0}</span>
-                        </Button>
+                {/* Media: Hybrid Carousel Node */}
+                <CardContent className="p-0 relative group">
+                    {slides.length > 0 ? (
+                        <div className="relative w-full">
+                            <div 
+                                ref={scrollRef}
+                                onScroll={handleScroll}
+                                className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-black aspect-square"
+                            >
+                                {slides.map((slide, idx) => (
+                                    <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
+                                        {slide.type === 'video' ? (
+                                            <LazyVideo 
+                                                src={slide.url} 
+                                                className="h-full w-full object-cover jefis-camera-preview" 
+                                                autoPlayInView 
+                                                loop 
+                                                muted 
+                                                playsInline 
+                                            />
+                                        ) : (
+                                            <SafeImage 
+                                                src={slide.url} 
+                                                alt="Social node" 
+                                                fill 
+                                                unoptimized
+                                                className="object-cover transition-all" 
+                                                sizes="(max-width: 640px) 100vw, 600px" 
+                                            />
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            {/* Pagination Indicators */}
+                            {slides.length > 1 && (
+                                <div className="absolute -bottom-6 left-0 right-0 flex justify-center gap-1.5 z-20">
+                                    {slides.map((_, i) => (
+                                        <div 
+                                            key={i} 
+                                            className={cn(
+                                                "h-1 rounded-full transition-all duration-300",
+                                                activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-muted/40"
+                                            )} 
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    ) : post.content && (
+                        /* Text-Only Post Fallback */
+                        <div className={cn(
+                            "p-10 min-h-[260px] flex items-center justify-center text-center relative overflow-hidden bg-muted/20",
+                            post.contentBackgroundImageUrl && "bg-cover bg-center text-white"
+                        )} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
+                            {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />}
+                            <p className="text-xl relative z-10 leading-tight italic font-black uppercase tracking-tighter" style={{ fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'] }}>
+                                "{post.content}"
+                            </p>
+                        </div>
+                    )}
+                </CardContent>
+
+                {/* Footer: IG-Style Interaction & Captions */}
+                <CardFooter className="flex flex-col items-start p-5 pt-10 gap-4">
+                    <div className="flex justify-between items-center w-full">
+                        <div className="flex items-center gap-4">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button className={cn("transition-transform active:scale-90", isLikedLocally && "text-red-500")}>
+                                        <Heart className={cn("h-7 w-7", isLikedLocally && "fill-current")} onClick={handleToggleLike} />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95">
+                                    {REACTION_EMOJIS.map(r => (
+                                        <button key={r.label} onClick={() => handleReaction(r.label, r.emoji)} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            <button className="transition-transform active:scale-90" onClick={() => setIsCommentsOpen(true)}>
+                                <MessageCircle className="h-7 w-7" />
+                            </button>
+                            
+                            <button className="transition-transform active:scale-90" onClick={handleShare}>
+                                <Send className="h-7 w-7" />
+                            </button>
+                        </div>
                         
-                        <Button variant="ghost" size="sm" className="rounded-full h-10 w-10" onClick={handleShare}>
-                            <Share2 className="h-5 w-5" />
-                        </Button>
+                        <button className="transition-transform active:scale-90" onClick={handleSaveToggle}>
+                            <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-500")} />
+                        </button>
                     </div>
-                    
-                    <Button variant="ghost" size="icon" className={cn("rounded-full h-10 w-10 transition-colors", isSaved && "text-yellow-500 bg-yellow-50")} onClick={handleSaveToggle}>
-                        <Bookmark className={cn("h-5 w-5", isSaved && "fill-current")} />
-                    </Button>
+
+                    <div className="space-y-1">
+                        <p className="text-sm font-black italic tracking-tighter">
+                            {liveLikes.toLocaleString()} Liked transmissions
+                        </p>
+                        
+                        <div className="text-sm leading-snug">
+                            <span className="font-black italic uppercase tracking-tighter mr-2">{post.userName}</span>
+                            <span className="font-medium text-foreground/90 italic">
+                                {isExpanded ? captionText : captionText.slice(0, 90)}
+                            </span>
+                            {shouldTruncate && (
+                                <button 
+                                    onClick={() => setIsExpanded(true)}
+                                    className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors"
+                                >
+                                    ...more
+                                </button>
+                            )}
+                        </div>
+
+                        {post.commentsCount > 0 && (
+                            <button 
+                                onClick={() => setIsCommentsOpen(true)}
+                                className="text-muted-foreground text-xs font-bold uppercase tracking-tighter mt-1 hover:text-primary transition-colors"
+                            >
+                                View all {post.commentsCount} thoughts
+                            </button>
+                        )}
+                    </div>
                 </CardFooter>
             </Card>
 
@@ -243,6 +343,7 @@ export function SocialPostCard({ post }: { post: any }) {
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)}
                 commentCount={post.commentsCount}
+                ownerId={post.userId}
             />
         </div>
     );
