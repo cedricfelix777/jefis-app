@@ -19,7 +19,7 @@ const navItems = [
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Immersive Suppression for Reels and Gaming sections.
+ * Optimized with Immersive Suppression for Reels, Gaming, Talk Rooms, and Chatrooms.
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -43,9 +43,17 @@ export function BottomNav() {
   // Immersive Suppression Logic
   const isReels = pathname.includes('/reels');
   const isGaming = pathname.includes('/gaming');
+  const isTalkRooms = pathname.includes('/talkrooms');
+  const isChatrooms = pathname.includes('/chatrooms');
   const isConversationRoute = pathname.match(/\/messages\/[^/]+/);
+  
   const hidePaths = ['/onboarding', '/login', '/signup', '/profile/edit'];
-  const isHidePath = hidePaths.some(p => pathname.includes(p)) || !!isConversationRoute || isReels || isGaming;
+  const isHidePath = hidePaths.some(p => pathname.includes(p)) || 
+                     !!isConversationRoute || 
+                     isReels || 
+                     isGaming || 
+                     isTalkRooms || 
+                     isChatrooms;
   
   if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
 
