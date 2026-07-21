@@ -25,9 +25,11 @@ export function TopBar() {
 
   const isReels = pathname.includes('/reels');
   const isSocialize = pathname.includes('/socialize');
+  const isMessages = pathname.includes('/messages');
   const isConversation = pathname.match(/\/messages\/[^/]+/);
   const isOnboarding = pathname.startsWith('/onboarding');
   
+  // Entirely suppress top bar for individual conversations and onboarding flows
   if (isConversation || isOnboarding) return null;
 
   const isBackArrowMode = useMemo(() => {
@@ -50,29 +52,34 @@ export function TopBar() {
   return (
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300",
-        isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-md shadow-sm border-b",
+        isReels ? "bg-transparent border-transparent" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
+      {/* Visual Bottom Glow Accent */}
+      {!isReels && (
+          <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+      )}
+
       <div className="container flex h-16 items-center px-4 gap-2 sm:gap-4 justify-between">
         
         {/* Left Node: Back Button + Logo/Identity */}
         <div className="flex items-center gap-2 shrink-0">
           {isBackArrowMode && !isReels && <BackButton />}
           <Link href="/" prefetch={false} className="group flex items-center gap-2">
-            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105">
+            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105 active:scale-95">
               <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
             </div>
             {!isReels && (
               <div className="flex flex-col">
                 <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-                <span className="text-[7px] font-bold uppercase tracking-[0.2em] opacity-40">Ecosystem</span>
+                <span className="text-[7px] font-black uppercase tracking-[0.2em] opacity-40">Ecosystem</span>
               </div>
             )}
           </Link>
         </div>
 
-        {/* Center Node: Search (Suppressed in Reels) */}
-        {!isReels && (
+        {/* Center Node: Search (Suppressed in Reels and Messages) */}
+        {!isReels && !isMessages && (
             <div className="flex-1 max-w-sm sm:max-w-md animate-in fade-in duration-700 mx-1 sm:mx-2">
                 {isSocialize ? <SocializeSearch /> : <SearchForm />}
             </div>
