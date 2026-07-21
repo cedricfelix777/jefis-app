@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -18,8 +17,6 @@ import {
   Gamepad2,
   Briefcase,
   TrendingUp,
-  Radio,
-  Languages,
   Cloud,
   ShoppingBag
 } from 'lucide-react';
@@ -28,6 +25,11 @@ import { cn } from '@/lib/utils';
 import { useInteractionStore } from '@/lib/store';
 import { ScrollArea } from './ui/scroll-area';
 
+/**
+ * @fileOverview Refined Lifestyle Suite Hub.
+ * Strictly focuses on the 8 core lifestyle and gaming utilities.
+ * Categories: Tactical Gaming, Commercial Operations, Personal Productivity.
+ */
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
   const setIsLifestyleOpen = useInteractionStore(state => state.setIsLifestyleOpen);
@@ -72,22 +74,6 @@ export function LifestyleWidget() {
                         desc="Tactical Arena & Duels"
                         color="bg-orange-50"
                         badge="HOT"
-                    />
-
-                    <ToolLink 
-                        href="/talkrooms" 
-                        icon={<Radio className="h-5 w-5 text-red-600" />} 
-                        label="Live Talk" 
-                        desc="Audio Stages & Broadcast"
-                        color="bg-red-50"
-                    />
-
-                    <ToolLink 
-                        href="/translate" 
-                        icon={<Languages className="h-5 w-5 text-green-600" />} 
-                        label="Translator" 
-                        desc="Mirror Pulse AI"
-                        color="bg-green-50"
                     />
 
                     <ToolLink 
@@ -148,6 +134,10 @@ export function LifestyleWidget() {
                 </div>
             </div>
         </ScrollArea>
+        
+        <div className="p-4 border-t bg-muted/20 text-center pb-6">
+            <p className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 italic">Secure Ecosystem Node</p>
+        </div>
       </PopoverContent>
     </Popover>
   );
