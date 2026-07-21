@@ -1,18 +1,17 @@
 'use client';
 
-import React, { useState, CSSProperties, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
     MessageCircle, 
     Heart, 
     Send, 
     Bookmark, 
-    Share2,
     Loader2,
     Trash2,
-    MoreHorizontal
+    Share2
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -23,18 +22,17 @@ import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
-import { doc, updateDoc, arrayUnion, arrayRemove, increment as fsIncrement, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, arrayUnion, arrayRemove, increment as fsIncrement, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
 import { SafeImage } from './SafeImage';
-import { CommentsPanel } from './CommentsPanel';
+import { CommentPopupDrawer } from './socialize/CommentPopupDrawer';
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { m, AnimatePresence } from 'framer-motion';
+import { m } from 'framer-motion';
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 
@@ -42,12 +40,6 @@ const fontFamilies: Record<string, string> = {
     'font-1': 'var(--font-sans)',
     'font-2': 'var(--font-serif)',
     'font-3': 'var(--font-mono)',
-};
-  
-const fontSizes: Record<string, string> = {
-    'small': '0.75rem',
-    'normal': '1rem',
-    'big': '1.25rem',
 };
 
 const REACTION_EMOJIS = [
@@ -59,17 +51,16 @@ const REACTION_EMOJIS = [
 ];
 
 /**
- * @fileOverview High-Fidelity Social Post Card.
- * Exclusively designed for the Socialize Hub with Instagram-style carousel and captioning.
- * Engineered for zero layout shift and 60FPS fluid motion.
+ * @fileOverview High-Fidelity Social Post Card (IG Aesthetic).
+ * Optimized with Hybrid Carousel, Smart Captions, and Optimistic Comments Drawer.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    // 1. RTDB Sync Node
     const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
+    const liveCommentsCount = useRTDBCounter(post.id, 'commentsCount', post.commentsCount || 0);
 
     const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
@@ -85,19 +76,11 @@ export function SocialPostCard({ post }: { post: any }) {
         }
     }, [post.likedBy, user]);
 
-    // 2. Multi-Media Hybrid Payload Normalization
     const slides = useMemo(() => {
         const s = [];
-        // Prioritize Video Node (1 max)
-        if (post.mediaType === 'video' && post.mediaUrl) {
-            s.push({ type: 'video', url: post.mediaUrl });
-        }
-        // Then Images (Up to 6)
-        if (Array.isArray(post.images)) {
-            post.images.slice(0, 6).forEach(url => s.push({ type: 'image', url }));
-        } else if (post.mediaType === 'image' && post.mediaUrl) {
-            s.push({ type: 'image', url: post.mediaUrl });
-        }
+        if (post.mediaType === 'video' && post.mediaUrl) s.push({ type: 'video', url: post.mediaUrl });
+        if (Array.isArray(post.images)) post.images.slice(0, 6).forEach(url => s.push({ type: 'image', url }));
+        else if (post.mediaType === 'image' && post.mediaUrl) s.push({ type: 'image', url: post.mediaUrl });
         return s;
     }, [post]);
 
@@ -119,9 +102,8 @@ export function SocialPostCard({ post }: { post: any }) {
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         try {
-            const rtdbPath = `counters/${post.id}`;
             await rtdbUpdate(ref(database), {
-                [`${rtdbPath}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
+                [`counters/${post.id}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
             });
 
             const postRef = doc(firestore!, 'socialPosts', post.id);
@@ -146,13 +128,12 @@ export function SocialPostCard({ post }: { post: any }) {
                     [`counters/${post.id}/likesCount`]: rtdbIncrement(1)
                 })
             ]);
-            const postRef = doc(firestore!, 'socialPosts', post.id);
-            updateDocumentNonBlocking(postRef, { 
+            updateDocumentNonBlocking(doc(firestore!, 'socialPosts', post.id), { 
                 likes: fsIncrement(1), 
                 [`reactions.${label}`]: fsIncrement(1)
             });
         } catch (error) { 
-            console.warn("Reaction node skipped sync", error);
+            console.warn("Reaction node sync deferred", error);
         }
     };
 
@@ -166,7 +147,6 @@ export function SocialPostCard({ post }: { post: any }) {
                 itemId: post.id,
                 type: 'post',
                 savedAt: serverTimestamp(),
-                content: post.content?.substring(0, 100),
                 userName: post.userName
             });
             setIsSaved(true);
@@ -174,7 +154,7 @@ export function SocialPostCard({ post }: { post: any }) {
         } catch (error) {
             toast({ variant: 'destructive', title: "Save Failed" });
         }
-    }
+    };
 
     const handleShare = () => {
         audioManager.vibrate(20);
@@ -189,7 +169,6 @@ export function SocialPostCard({ post }: { post: any }) {
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both layout-isolate w-full">
             <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
-                {/* Header: Identity Node */}
                 <CardHeader className="flex-row items-center gap-3 p-5">
                     <Link href={`/profile/${post.userId}`}>
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
@@ -211,8 +190,7 @@ export function SocialPostCard({ post }: { post: any }) {
                     <UserActionsMenu reportedUserId={post.userId} reportedContentId={post.id} reportedContentType="post" />
                 </CardHeader>
 
-                {/* Media: Hybrid Carousel Node */}
-                <CardContent className="p-0 relative group">
+                <CardContent className="p-0 relative">
                     {slides.length > 0 ? (
                         <div className="relative w-full">
                             <div 
@@ -223,58 +201,35 @@ export function SocialPostCard({ post }: { post: any }) {
                                 {slides.map((slide, idx) => (
                                     <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
                                         {slide.type === 'video' ? (
-                                            <LazyVideo 
-                                                src={slide.url} 
-                                                className="h-full w-full object-cover jefis-camera-preview" 
-                                                autoPlayInView 
-                                                loop 
-                                                muted 
-                                                playsInline 
-                                            />
+                                            <LazyVideo src={slide.url} className="h-full w-full object-cover jefis-camera-preview" autoPlayInView loop muted playsInline />
                                         ) : (
-                                            <SafeImage 
-                                                src={slide.url} 
-                                                alt="Social node" 
-                                                fill 
-                                                unoptimized
-                                                className="object-cover transition-all" 
-                                                sizes="(max-width: 640px) 100vw, 600px" 
-                                            />
+                                            <SafeImage src={slide.url} alt="Social node" fill unoptimized className="object-cover" sizes="(max-width: 640px) 100vw, 600px" />
                                         )}
                                     </div>
                                 ))}
                             </div>
                             
-                            {/* Pagination Indicators */}
                             {slides.length > 1 && (
                                 <div className="absolute -bottom-6 left-0 right-0 flex justify-center gap-1.5 z-20">
                                     {slides.map((_, i) => (
-                                        <div 
-                                            key={i} 
-                                            className={cn(
-                                                "h-1 rounded-full transition-all duration-300",
-                                                activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-muted/40"
-                                            )} 
-                                        />
+                                        <div key={i} className={cn("h-1 rounded-full transition-all duration-300", activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-muted/40")} />
                                     ))}
                                 </div>
                             )}
                         </div>
                     ) : post.content && (
-                        /* Text-Only Post Fallback */
                         <div className={cn(
                             "p-10 min-h-[260px] flex items-center justify-center text-center relative overflow-hidden bg-muted/20",
                             post.contentBackgroundImageUrl && "bg-cover bg-center text-white"
                         )} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
                             {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />}
-                            <p className="text-xl relative z-10 leading-tight italic font-black uppercase tracking-tighter" style={{ fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'] }}>
+                            <p className="text-xl relative z-10 font-black uppercase tracking-tighter" style={{ fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'] }}>
                                 "{post.content}"
                             </p>
                         </div>
                     )}
                 </CardContent>
 
-                {/* Footer: IG-Style Interaction & Captions */}
                 <CardFooter className="flex flex-col items-start p-5 pt-10 gap-4">
                     <div className="flex justify-between items-center w-full">
                         <div className="flex items-center gap-4">
@@ -316,33 +271,23 @@ export function SocialPostCard({ post }: { post: any }) {
                                 {isExpanded ? captionText : captionText.slice(0, 90)}
                             </span>
                             {shouldTruncate && (
-                                <button 
-                                    onClick={() => setIsExpanded(true)}
-                                    className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors"
-                                >
-                                    ...more
-                                </button>
+                                <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors">...more</button>
                             )}
                         </div>
 
-                        {post.commentsCount > 0 && (
-                            <button 
-                                onClick={() => setIsCommentsOpen(true)}
-                                className="text-muted-foreground text-xs font-bold uppercase tracking-tighter mt-1 hover:text-primary transition-colors"
-                            >
-                                View all {post.commentsCount} thoughts
+                        {liveCommentsCount > 0 && (
+                            <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-xs font-bold uppercase tracking-tighter mt-1 hover:text-primary transition-colors">
+                                View all {liveCommentsCount} thoughts
                             </button>
                         )}
                     </div>
                 </CardFooter>
             </Card>
 
-            <CommentsPanel 
+            <CommentPopupDrawer 
                 postId={post.id} 
-                contentType="post" 
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)}
-                commentCount={post.commentsCount}
                 ownerId={post.userId}
             />
         </div>
