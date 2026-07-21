@@ -4,20 +4,18 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, onSnapshot } from 'firebase/firestore';
-import { format } from 'date-fns';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, onSnapshot, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { 
     ArrowLeft, 
     Send, 
-    CheckCheck,
-    Check,
     Paperclip,
     Loader2,
-    Info,
-    Briefcase
+    Briefcase,
+    X,
+    Reply
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +27,8 @@ import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-sheet';
 import { LifestyleWidget } from '@/components/lifestyle-widget';
+import { MessageBubble } from '@/components/chat/MessageBubble';
+import { MessageActionDrawer } from '@/components/chat/MessageActionDrawer';
 
 type Message = {
     id: string;
@@ -38,12 +38,11 @@ type Message = {
     status?: 'sent' | 'read';
     mediaUrl?: string;
     mediaType?: 'image' | 'video';
+    replyToId?: string;
+    replyToText?: string;
+    reactions?: Record<string, string[]>;
 };
 
-/**
- * @fileOverview High-Fidelity Immersive Conversation Node.
- * Standard global layouts are suppressed on this route.
- */
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
     const { conversationId } = React.use(params);
     const router = useRouter();
@@ -58,6 +57,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const [isUploading, setIsUploading] = useState(false);
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     const [realtimeMessages, setRealtimeMessages] = useState<Message[]>([]);
+    
+    // Tactical Interaction States
+    const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
+    const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
+    const [isActionDrawerOpen, setIsActionDrawerOpen] = useState(false);
 
     const listRef = useRef<List>(null);
     const myId = currentUser?.uid || 'current';
@@ -84,38 +88,73 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     const handleSend = async (payload: Partial<Message>) => {
         if (!firestore || !currentUser || !conversationId) return;
         audioManager.vibrate(30);
-        const msgRef = collection(firestore, 'chats', conversationId, 'messages');
-        addDocumentNonBlocking(msgRef, {
+        
+        const msgPayload = {
             ...payload,
             senderId: currentUser.uid,
             timestamp: serverTimestamp(),
-            status: 'sent'
-        });
+            status: 'sent',
+            replyToId: replyToMessage?.id || null,
+            replyToText: replyToMessage?.text || (replyToMessage?.mediaUrl ? 'Media Node' : null)
+        };
+
+        const msgRef = collection(firestore, 'chats', conversationId, 'messages');
+        addDocumentNonBlocking(msgRef, msgPayload);
+        
         updateDoc(doc(firestore, 'chats', conversationId), { 
             lastMessage: payload.text || 'Media node shared', 
             lastMessageTimestamp: serverTimestamp(), 
             unreadCount: increment(1) 
         });
+
         setMessageText('');
+        setReplyToMessage(null);
+    };
+
+    const handleAction = async (type: string, emoji?: string) => {
+        if (!selectedMessage || !firestore || !conversationId) return;
+
+        const msgRef = doc(firestore, 'chats', conversationId, 'messages', selectedMessage.id);
+
+        switch (type) {
+            case 'react':
+                if (emoji) {
+                    await updateDoc(msgRef, {
+                        [`reactions.${emoji}`]: arrayUnion(myId)
+                    });
+                }
+                break;
+            case 'reply':
+                setReplyToMessage(selectedMessage);
+                break;
+            case 'reply_private':
+                toast({ title: "Redirecting...", description: "Establishing private signal node." });
+                router.push(`/messages/${selectedMessage.senderId}?replyContext=${encodeURIComponent(selectedMessage.text || '')}`);
+                break;
+            case 'copy':
+                navigator.clipboard.writeText(selectedMessage.text || '');
+                toast({ title: "Copied to Clipboard" });
+                break;
+            case 'delete':
+                // For MVP we do a simple client-side toast, in production this would call a cloud function
+                toast({ title: "Request Sent", description: "Purge protocol initiated." });
+                break;
+        }
+        setIsActionDrawerOpen(false);
     };
 
     const MessageRow = ({ index, style }: { index: number, style: React.CSSProperties }) => {
         const msg = realtimeMessages[index];
         const isMe = msg.senderId === myId;
         return (
-            <div style={style} className="px-6 py-2 flex flex-col gap-1">
-                <div className={cn("rounded-[1.5rem] p-4 text-sm shadow-sm max-w-[85%]", isMe ? currentTheme.bubbleMe : currentTheme.bubbleThem, isMe ? "ml-auto" : "mr-auto")}>
-                    {msg.mediaUrl && (
-                        <div className="mb-2 relative rounded-xl overflow-hidden aspect-square w-full min-w-[120px] border bg-muted">
-                            <img src={msg.mediaUrl} alt="Media" className="w-full h-full object-cover" />
-                        </div>
-                    )}
-                    {msg.text && <p className="font-medium whitespace-pre-wrap">{msg.text}</p>}
-                    <div className="flex justify-end mt-2 opacity-60 text-[8px] font-black uppercase">
-                        {msg.timestamp?.toDate ? format(msg.timestamp.toDate(), 'h:mm a') : '...'}
-                        {isMe && (msg.status === 'read' ? <CheckCheck className="h-3 w-3 ml-1 text-blue-400" /> : <Check className="h-3 w-3 ml-1" />)}
-                    </div>
-                </div>
+            <div style={style} className="px-6 py-2">
+                <MessageBubble 
+                    message={msg} 
+                    isMe={isMe} 
+                    theme={currentTheme} 
+                    onReply={setReplyToMessage}
+                    onLongPress={(m) => { setSelectedMessage(m); setIsActionDrawerOpen(true); }}
+                />
             </div>
         );
     };
@@ -129,7 +168,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
 
     return (
         <div className={cn("fixed inset-0 z-[1000] flex flex-col animate-in fade-in duration-300", currentTheme.container)}>
-            {/* IMMERSIVE HEADER: REPLACES GLOBAL TOPBAR */}
             <header className={cn("flex items-center gap-4 py-4 px-4 shadow-sm z-[1001] bg-background/95 backdrop-blur-md shrink-0 border-b", currentTheme.header)}>
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full">
                     <ArrowLeft className={currentTheme.textMain}/>
@@ -163,7 +201,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </div>
             </header>
 
-            {/* VIRTUALIZED MESSAGES: FILLS VIEWPORT */}
             <div className="flex-1 min-h-0 relative">
                 <AutoSizer>
                     {({ height, width }) => (
@@ -182,8 +219,23 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 </AutoSizer>
             </div>
 
-            {/* IMMERSIVE INPUT: REPLACES GLOBAL BOTTOMNAV */}
             <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-safe shrink-0", currentTheme.header)}>
+                {/* Reply Indicator UI */}
+                {replyToMessage && (
+                    <div className="px-6 py-2 bg-muted/20 border-b flex items-center justify-between animate-in slide-in-from-bottom-2">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                            <Reply className="h-3 w-3 text-primary shrink-0" />
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-black uppercase text-primary">Replying to {replyToMessage.senderId === myId ? 'yourself' : 'Member'}</p>
+                                <p className="text-[11px] truncate opacity-60 italic">"{replyToMessage.text || 'Media Node'}"</p>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full" onClick={() => setReplyToMessage(null)}>
+                            <X className="h-3 w-3" />
+                        </Button>
+                    </div>
+                )}
+
                 <div className="p-4 flex items-center gap-2 max-w-3xl mx-auto">
                     <Button type="button" variant="ghost" size="icon" className="rounded-full h-11 w-11 bg-muted/50" onClick={() => setIsPickerOpen(true)}>
                         <Paperclip className={cn("h-5 w-5", currentTheme.textMain)} />
@@ -215,6 +267,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 isOpen={isToolboxOpen} 
                 onOpenChange={setIsToolboxOpen} 
                 convoId={conversationId} 
+            />
+
+            <MessageActionDrawer 
+                isOpen={isActionDrawerOpen} 
+                onClose={() => setIsActionDrawerOpen(false)}
+                message={selectedMessage}
+                isMe={selectedMessage?.senderId === myId}
+                isGroup={convo?.isGroup}
+                onAction={handleAction}
             />
         </div>
     );
