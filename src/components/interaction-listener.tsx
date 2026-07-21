@@ -4,13 +4,12 @@ import { useEffect, useRef } from 'react';
 import { useInteractionStore } from '@/lib/store';
 
 /**
- * @fileOverview Throttled background listener for global ecosystem interactions.
- * HARDENED: Implemented a 10px scroll-delta threshold to reduce React 
- * state-update frequency by 70%. Prevents CPU battery drain during rapid scrolling.
+ * @fileOverview High-Refresh Ecosystem Interaction Monitor.
+ * Stripped of delta thresholds for sub-pixel animation smoothness.
+ * Injects raw scroll telemetry into the CSS layer for GPU-accelerated effects.
  */
 export function InteractionListener() {
     const setScrollY = useInteractionStore(state => state.setScrollY);
-    const lastY = useRef(0);
     const ticking = useRef(false);
 
     useEffect(() => {
@@ -21,12 +20,9 @@ export function InteractionListener() {
                 window.requestAnimationFrame(() => {
                     const currentY = window.scrollY;
                     
-                    // Delta Threshold: Only notify the store if the user moved more than 10px
-                    // This eliminates thousands of tiny re-renders on sensitive touch screens.
-                    if (Math.abs(currentY - lastY.current) > 10) {
-                        setScrollY(currentY);
-                        lastY.current = currentY;
-                    }
+                    // High-Fidelity Telemetry: Instant broadcast to store and CSS
+                    setScrollY(currentY);
+                    document.documentElement.style.setProperty('--scroll-y', `${currentY}px`);
                     
                     ticking.current = false;
                 });

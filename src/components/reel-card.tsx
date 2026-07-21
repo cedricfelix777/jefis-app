@@ -21,8 +21,8 @@ const REACTION_EMOJIS = ["❤️", "🔥", "😂", "💯", "🙌"];
 
 /**
  * @fileOverview High-Fidelity Adaptive Reel Node.
- * Optimized with Dynamic HLS.js loading and a 200ms "Stabilization Gate" 
- * to prevent HLS thrashing during rapid vertical flicking.
+ * Optimized with Dynamic HLS.js loading and Zero-Delay Pipeline.
+ * Hardened hardware recovery and instant mount logic.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const { database, user } = useFirebase() || {};
@@ -35,11 +35,9 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<any>(null);
-    const initTimer = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         if (!isActive) {
-            if (initTimer.current) clearTimeout(initTimer.current);
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
@@ -54,9 +52,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
 
-        // Anti-Thrash Protocol: Delay HLS initialization by 200ms
-        // If user continues scrolling before 200ms, the effect cleans up and prevents CPU spike.
-        initTimer.current = setTimeout(async () => {
+        // ZERO-DELAY PIPELINE: Instantiate HLS immediately upon active signal
+        const initHls = async () => {
             const Hls = (await import('hls.js')).default;
 
             if (src.includes('.m3u8')) {
@@ -76,11 +73,14 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 video.src = src;
             }
 
-            video.play().catch(() => {});
-        }, 200);
+            video.play().catch(() => {
+                console.warn("Autoplay blocked by ecosystem node policy.");
+            });
+        };
+
+        initHls();
 
         return () => {
-            if (initTimer.current) clearTimeout(initTimer.current);
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
@@ -166,7 +166,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     <p className="text-white text-sm font-medium line-clamp-3 italic opacity-90 pr-16 leading-relaxed">"{reel.caption}"</p>
                 </div>
 
-                <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
+                <div className="absolute right-4 bottom-12 flex flex-col items-center gap-6 z-50">
                     <div className="flex flex-col items-center gap-1">
                         <button 
                             className={cn(
