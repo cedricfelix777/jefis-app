@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -15,6 +14,11 @@ import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
 import { ThemeToggle } from '../theme-toggle';
 
+/**
+ * @fileOverview High-Fidelity Ecosystem Header.
+ * Optimized for immersive Reels playback and localized utility restoration.
+ * Features: Contextual search, identity branding, and zero-latency transition nodes.
+ */
 export function TopBar() {
   const pathname = usePathname();
   const isHidden = useScrollDirection(10, 50);
@@ -33,35 +37,42 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 left-0 right-0 z-50 h-16 border-b transition-all duration-300",
-        isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-sm shadow-sm",
+        "fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300",
+        isReels ? "bg-transparent border-transparent" : "bg-background/95 backdrop-blur-md shadow-sm border-b",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
-      <div className="container flex h-16 items-center px-4 gap-4">
+      <div className="container flex h-16 items-center px-4 gap-2 sm:gap-4 justify-between">
         
-        <div className="flex items-center gap-3 shrink-0">
-          {isBackArrowMode && <BackButton />}
-          <Link href="/" prefetch={false} className="group">
-            <div className="relative h-10 w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background">
+        {/* Left Node: Back Button + Logo/Identity */}
+        <div className="flex items-center gap-2 shrink-0">
+          {isBackArrowMode && !isReels && <BackButton />}
+          <Link href="/" prefetch={false} className="group flex items-center gap-2">
+            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105">
               <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
             </div>
+            {!isReels && (
+              <div className="hidden md:flex flex-col">
+                <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
+                <span className="text-[7px] font-bold uppercase tracking-[0.2em] opacity-40">Ecosystem</span>
+              </div>
+            )}
           </Link>
         </div>
 
+        {/* Center Node: Search (Suppressed in Reels) */}
         {!isReels && (
-            <div className="flex-1 max-w-md hidden sm:block animate-in fade-in duration-700">
+            <div className="flex-1 max-w-sm sm:max-w-md animate-in fade-in duration-700 mx-1 sm:mx-2">
                 {isSocialize ? <SocializeSearch /> : <SearchForm />}
             </div>
         )}
 
-        <div className="flex-1" />
-
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right Node: Utility Cluster + Navigation Menu */}
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           {!isReels && (
             <>
                 <NotificationBell />
                 <LifestyleWidget />
-                <div className="hidden xs:block">
+                <div className="hidden sm:block">
                     <ThemeToggle />
                 </div>
             </>
