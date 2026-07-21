@@ -20,8 +20,9 @@ function getServices() {
 // Simple deterministic hashing for cache keys
 function generateCacheKey(text: string): string {
   let hash = 0;
-  for (let i = 0; i < text.length; i++) {
-    const char = text.charCodeAt(i);
+  const cleanText = text.toLowerCase().trim();
+  for (let i = 0; i < cleanText.length; i++) {
+    const char = cleanText.charCodeAt(i);
     hash = ((hash << 5) - hash) + char;
     hash = hash & hash; 
   }
@@ -40,14 +41,14 @@ export async function POST(request: NextRequest) {
     const cacheKey = generateCacheKey(message);
     const cacheRef = db.ref(`ai_cache/${cacheKey}`);
 
-    // 1. Check Neural Cache Node (RTDB)
-    const cachedResponse = await cacheRef.get();
-    if (cachedResponse.exists()) {
+    // 1. Check Neural Cache Node (RTDB) - <20ms Latency
+    const cachedSnapshot = await cacheRef.get();
+    if (cachedSnapshot.exists()) {
       console.log('Jefis Signal: Intelligence retrieved from cache archive.');
-      return NextResponse.json({ reply: cachedResponse.val(), cached: true });
+      return NextResponse.json({ reply: cachedSnapshot.val(), cached: true });
     }
 
-    // 2. Execute Neural Pulse (LLM)
+    // 2. Execute Neural Pulse (LLM) if cache miss
     const result = await askEstel({
       message,
       history: chatHistory
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     const reply = result.response;
 
-    // 3. Archive to Cache (Background)
+    // 3. Archive to Cache (Background) - Do not cache "synchronizing" errors
     if (reply && !reply.includes("synchronizing")) {
       cacheRef.set(reply).catch(e => console.warn("Cache write skipped", e));
     }
