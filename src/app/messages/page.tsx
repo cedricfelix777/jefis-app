@@ -19,7 +19,8 @@ import {
     PhoneMissed, 
     MessageSquarePlus, 
     Phone, 
-    Inbox 
+    Inbox,
+    Globe
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useEffect, useRef } from "react";
@@ -74,16 +75,14 @@ type Conversation = {
     isGroup?: boolean;
     groupName?: string;
     groupType?: 'socializing' | 'professional';
+    type?: 'public' | 'private' | 'closed';
+    isPublic?: boolean;
+    maxMembers?: number;
     unreadCount?: number;
     isFavorite?: boolean;
     mode?: 'discussion' | 'meeting';
 };
 
-/**
- * @fileOverview Messaging Hub.
- * Features Direct Messages, Group Nodes, and Call Logs.
- * Optimized with high-fidelity cards and real-time archival sync.
- */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase();
     const { toast } = useToast();
@@ -95,6 +94,7 @@ export default function MessagesPage() {
     const [isCreatingGroup, setIsCreatingGroup] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
     const [newGroupType, setNewGroupType] = useState<'socializing' | 'professional'>('socializing');
+    const [groupVisibilityType, setGroupVisibilityType] = useState<'public' | 'private' | 'closed'>('private');
     const [headerBg, setHeaderBg] = useLocalStorage('messages-header-bg', 'https://picsum.photos/seed/messages/1200/400');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -112,15 +112,12 @@ export default function MessagesPage() {
     const filteredChats = useMemo(() => {
         if (!conversations) return [];
         return conversations.filter(c => {
-            // Filter by Tab
             if (activeTab === 'messages' && c.isGroup) return false;
             if (activeTab === 'groups' && !c.isGroup) return false;
             
-            // Filter by Quick Filters
             if (messageFilter === 'unread' && !(c.unreadCount && c.unreadCount > 0)) return false;
             if (messageFilter === 'favorite' && !c.isFavorite) return false;
 
-            // Filter by Search
             const term = searchQuery.toLowerCase();
             const otherId = c.participants?.find(p => p !== user?.uid) || '';
             const otherName = c.participantDetails?.[otherId]?.displayName || '';
@@ -140,6 +137,9 @@ export default function MessagesPage() {
             const res = await addDocumentNonBlocking(collection(firestore, 'chats'), {
                 groupName: newGroupName,
                 groupType: newGroupType,
+                type: groupVisibilityType,
+                isPublic: groupVisibilityType === 'public',
+                maxMembers: groupVisibilityType === 'public' ? 10000 : 500,
                 isGroup: true,
                 participants: [user.uid],
                 adminId: user.uid,
@@ -149,7 +149,9 @@ export default function MessagesPage() {
                 participantDetails: { [user.uid]: { displayName: user.displayName, profilePictureUrl: user.photoURL } },
                 unreadCount: 0,
                 createdAt: serverTimestamp(),
-                mode: 'discussion'
+                mode: 'discussion',
+                onlyAdminsCanPost: false,
+                allowMemberInvites: true
             });
             
             if (res) { 
@@ -299,38 +301,16 @@ export default function MessagesPage() {
                 </TabsContent>
             </Tabs>
 
-            {/* Floating Compose Button */}
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button 
-                            size="icon" 
-                            className="fixed bottom-24 right-6 h-16 w-16 rounded-full shadow-[0_10px_40px_rgba(217,72,15,0.4)] bg-primary text-white transition-all hover:scale-110 hover:rotate-12 active:scale-95 z-50 md:hidden border-4 border-background"
-                            onClick={() => {
-                                audioManager.vibrate(40);
-                                router.push('/socialize');
-                            }}
-                        >
-                            <MessageSquarePlus className="h-8 w-8" />
-                            <span className="sr-only">Start New Conversation</span>
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="left" className="rounded-xl font-black uppercase text-[10px] bg-zinc-900 text-white border-none shadow-2xl px-4 py-2 mb-2 mr-2">
-                        Compose Transmission
-                    </TooltipContent>
-                </Tooltip>
-            </TooltipProvider>
-
             <Dialog open={isCreateGroupOpen} onOpenChange={(v) => !isCreatingGroup && setIsCreateGroupOpen(v)}>
-                <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
+                <DialogContent className="rounded-[3rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-lg">
                     <div className="bg-primary p-8 text-white text-center space-y-2">
                         <Shield className="mx-auto h-12 w-12 mb-2" />
-                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Draft Group</DialogTitle>
-                        <DialogDescription className="text-white/80 font-medium">Establish a community or professional node within the ecosystem.</DialogDescription>
+                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none">Initialize Group</DialogTitle>
+                        <DialogDescription className="text-white/80 font-medium">Establish a communication node within the Jefis Ecosystem.</DialogDescription>
                     </div>
                     <div className="p-8 space-y-8">
                         <div className="space-y-3">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Identity Name</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Group Identification</Label>
                             <Input 
                                 value={newGroupName} 
                                 onChange={e => setNewGroupName(e.target.value)} 
@@ -339,8 +319,31 @@ export default function MessagesPage() {
                                 disabled={isCreatingGroup}
                             />
                         </div>
+
+                        <div className="space-y-4">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Visibility & Capacity</Label>
+                            <RadioGroup value={groupVisibilityType} onValueChange={v => setGroupVisibilityType(v as any)} className="grid grid-cols-1 gap-3">
+                                <VisibilityOption 
+                                    id="v-public" 
+                                    value="public" 
+                                    title="Public Group" 
+                                    desc="Discoverable by anyone • Up to 10,000 members" 
+                                    icon={<Globe className="h-5 w-5" />} 
+                                    active={groupVisibilityType === 'public'} 
+                                />
+                                <VisibilityOption 
+                                    id="v-private" 
+                                    value="private" 
+                                    title="Private Group" 
+                                    desc="Hidden from search • Members added by link or invite" 
+                                    icon={<Shield className="h-5 w-5" />} 
+                                    active={groupVisibilityType === 'private'} 
+                                />
+                            </RadioGroup>
+                        </div>
+
                         <div className="space-y-3">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Engagement Logic</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Deployment Logic</Label>
                             <RadioGroup value={newGroupType} onValueChange={v => setNewGroupType(v as any)} className="grid grid-cols-2 gap-4">
                                 <div className={cn("flex items-center space-x-2 p-4 rounded-2xl border transition-all cursor-pointer", newGroupType === 'socializing' ? "bg-primary/5 border-primary/20" : "bg-muted/20 border-transparent")} onClick={() => !isCreatingGroup && setNewGroupType('socializing')}>
                                     <RadioGroupItem value="socializing" id="g-social" disabled={isCreatingGroup} />
@@ -357,14 +360,34 @@ export default function MessagesPage() {
                         <Button 
                             onClick={handleCreateGroup} 
                             disabled={isCreatingGroup || !newGroupName.trim()} 
-                            className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl"
+                            className="w-full h-16 rounded-[1.8rem] font-black uppercase italic tracking-widest shadow-xl text-lg"
                         >
                             {isCreatingGroup ? <Loader2 className="animate-spin h-5 w-5 mr-2" /> : null}
-                            {isCreatingGroup ? "Deploying..." : "Execute Deployment"}
+                            {isCreatingGroup ? "Archiving Node..." : "Establish Signal"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+        </div>
+    );
+}
+
+function VisibilityOption({ id, value, title, desc, icon, active }: any) {
+    return (
+        <div className={cn(
+            "flex items-start gap-4 p-4 rounded-2xl border-2 transition-all cursor-pointer group",
+            active ? "bg-primary/5 border-primary shadow-sm" : "bg-muted/10 border-transparent hover:border-primary/10"
+        )}>
+            <RadioGroupItem value={value} id={id} className="mt-1" />
+            <div className="flex-1 min-w-0">
+                <label htmlFor={id} className="cursor-pointer block">
+                    <div className="flex items-center gap-2 mb-0.5">
+                        {React.cloneElement(icon, { className: cn("h-4 w-4", active ? "text-primary" : "text-muted-foreground") })}
+                        <p className={cn("font-black italic uppercase tracking-tighter text-sm", active ? "text-primary" : "text-foreground")}>{title}</p>
+                    </div>
+                    <p className="text-[10px] font-medium text-muted-foreground leading-relaxed italic">{desc}</p>
+                </label>
+            </div>
         </div>
     );
 }
@@ -385,6 +408,11 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
                         {convo.mode === 'meeting' && (
                             <div className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full shadow-lg border-2 border-background animate-pulse">
                                 <Zap className="h-2.5 w-2.5 text-white fill-current"/>
+                            </div>
+                        )}
+                        {convo.type === 'public' && (
+                             <div className="absolute -bottom-1 -right-1 bg-primary p-1 rounded-full shadow-lg border-2 border-background">
+                                <Globe className="h-2.5 w-2.5 text-white"/>
                             </div>
                         )}
                     </div>
