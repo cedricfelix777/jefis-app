@@ -52,7 +52,7 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Localized Socialize Hub.
- * Optimized with Persistent Local Cache + Client-Side Weighted Search.
+ * Optimized with Nested Community Navigation and Persistent Local Cache.
  */
 export default function SocializePage() {
     const router = useRouter();
@@ -60,13 +60,16 @@ export default function SocializePage() {
     const { toast } = useToast();
     const { user, firestore } = useFirebase() || {};
     
-    const [activeTab, setActiveTab] = useState('global');
+    // Default to 'global' if no valid tab is provided in URL
+    const tabParam = searchParams.get('tab');
+    const initialTab = (tabParam === 'discovery' || tabParam === 'community') ? 'community-hub' : 'global';
+    const [activeTab, setActiveTab] = useState(initialTab);
+    
     const [isSyncing, setIsSyncing] = useState(false);
     const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
     
     const searchQuery = searchParams.get('s_query') || '';
     const searchCat = (searchParams.get('s_cat') as SearchCategory) || 'All';
-    const tabParam = searchParams.get('tab');
 
     // 1. Local Weighted Search Engine
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
@@ -85,8 +88,10 @@ export default function SocializePage() {
 
     // Sync Tab with URL coordinate
     useEffect(() => {
-        if (tabParam === 'community' || tabParam === 'global' || tabParam === 'discovery') {
-            setActiveTab(tabParam);
+        if (tabParam === 'community' || tabParam === 'discovery') {
+            setActiveTab('community-hub');
+        } else if (tabParam === 'global') {
+            setActiveTab('global');
         }
     }, [tabParam]);
 
@@ -229,10 +234,9 @@ export default function SocializePage() {
         {user && <StoriesBar currentUserId={user.uid} followingIds={followingIds} />}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
-            <TabsList className="grid w-full grid-cols-3 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0 overflow-hidden">
+            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0 overflow-hidden">
                 <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Globe className="h-3.5 w-3.5" /> Global</TabsTrigger>
-                <TabsTrigger value="discovery" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Zap className="h-3.5 w-3.5" /> Discover</TabsTrigger>
-                <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Users className="h-3.5 w-3.5" /> Circle</TabsTrigger>
+                <TabsTrigger value="community-hub" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Users className="h-3.5 w-3.5" /> Community</TabsTrigger>
             </TabsList>
 
             <TabsContent value="global" className="flex-1 m-0 min-h-[500px]">
@@ -269,102 +273,111 @@ export default function SocializePage() {
                 )}
             </TabsContent>
 
-            <TabsContent value="discovery" className="space-y-10 m-0 overflow-y-auto scrollbar-hide">
-                {/* 1. Public Groups discovery */}
-                <div className="space-y-6">
-                    <div className="flex items-center justify-between px-2">
-                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                            <Globe className="h-4 w-4" /> Public Groups
-                        </h2>
-                        <span className="text-[8px] font-black uppercase opacity-40">10k Capacity Nodes</span>
-                    </div>
-                    
-                    <div className="space-y-3">
-                        {groupsLoading ? (
-                            <div className="py-10 flex justify-center"><Loader2 className="animate-spin h-6 w-6 opacity-20" /></div>
-                        ) : publicGroups?.map(group => (
-                            <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card">
-                                <CardContent className="p-5 flex items-center justify-between gap-4">
-                                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                                        <Avatar className="h-14 w-14 border-2 border-primary/10 shadow-sm shrink-0">
-                                            <AvatarImage src={group.groupAvatar} />
-                                            <AvatarFallback className="font-black italic text-lg">{group.groupName?.[0]}</AvatarFallback>
-                                        </Avatar>
-                                        <div className="min-w-0">
-                                            <h3 className="font-black italic uppercase tracking-tighter text-sm truncate leading-none group-hover:text-primary transition-colors">{group.groupName}</h3>
-                                            <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60">
-                                                <Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} / {group.maxMembers?.toLocaleString() || '10,000'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <Button 
-                                        onClick={() => handleJoinGroup(group)} 
-                                        disabled={joiningGroupId === group.id}
-                                        className={cn(
-                                            "rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest transition-all",
-                                            group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground hover:bg-muted" : "bg-primary text-white"
-                                        )}
-                                    >
-                                        {joiningGroupId === group.id ? (
-                                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        ) : group.participants?.includes(user?.uid) ? (
-                                            <><Check className="h-3 w-3 mr-1" /> Enter</>
-                                        ) : (
-                                            'Join Node'
-                                        )}
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                </div>
+            <TabsContent value="community-hub" className="flex-1 m-0 flex flex-col overflow-hidden">
+                <Tabs defaultValue={tabParam === 'community' ? 'circle' : 'discovery'} className="w-full h-full flex flex-col">
+                    <TabsList className="grid w-full grid-cols-2 h-11 p-1 bg-primary/5 rounded-2xl border-none shadow-inner mb-6 shrink-0">
+                        <TabsTrigger value="discovery" className="rounded-xl font-black uppercase text-[9px] tracking-widest gap-2"><Zap className="h-3 w-3" /> Discover</TabsTrigger>
+                        <TabsTrigger value="circle" className="rounded-xl font-black uppercase text-[9px] tracking-widest gap-2"><Users className="h-3 w-3" /> Circle</TabsTrigger>
+                    </TabsList>
 
-                {/* 2. Suggested Members */}
-                <div className="space-y-6 pt-10 border-t border-dashed">
-                    <div className="flex items-center justify-between px-2">
-                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                            <UserPlus className="h-4 w-4" /> Global Discovery
-                        </h2>
-                        <span className="text-[8px] font-black uppercase opacity-40">Identity Nodes</span>
-                    </div>
-                    <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                        {suggestedUsers.map(s => <UserCard key={s.id} user={s} initialIsFollowing={false} />)}
-                    </div>
-                </div>
-            </TabsContent>
+                    <TabsContent value="discovery" className="flex-1 overflow-y-auto scrollbar-hide space-y-10 pb-20">
+                        {/* 1. Public Groups discovery */}
+                        <div className="space-y-6">
+                            <div className="flex items-center justify-between px-2">
+                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                    <Globe className="h-4 w-4" /> Public Groups
+                                </h2>
+                                <span className="text-[8px] font-black uppercase opacity-40">10k Capacity Nodes</span>
+                            </div>
+                            
+                            <div className="space-y-3">
+                                {groupsLoading ? (
+                                    <div className="py-10 flex justify-center"><Loader2 className="animate-spin h-6 w-6 opacity-20" /></div>
+                                ) : publicGroups?.map(group => (
+                                    <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card">
+                                        <CardContent className="p-5 flex items-center justify-between gap-4">
+                                            <div className="flex items-center gap-4 flex-1 min-w-0">
+                                                <Avatar className="h-14 w-14 border-2 border-primary/10 shadow-sm shrink-0">
+                                                    <AvatarImage src={group.groupAvatar} />
+                                                    <AvatarFallback className="font-black italic text-lg">{group.groupName?.[0]}</AvatarFallback>
+                                                </Avatar>
+                                                <div className="min-w-0">
+                                                    <h3 className="font-black italic uppercase tracking-tighter text-sm truncate leading-none group-hover:text-primary transition-colors">{group.groupName}</h3>
+                                                    <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60">
+                                                        <Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} / {group.maxMembers?.toLocaleString() || '10,000'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <Button 
+                                                onClick={() => handleJoinGroup(group)} 
+                                                disabled={joiningGroupId === group.id}
+                                                className={cn(
+                                                    "rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest transition-all",
+                                                    group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground hover:bg-muted" : "bg-primary text-white"
+                                                )}
+                                            >
+                                                {joiningGroupId === group.id ? (
+                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                ) : group.participants?.includes(user?.uid) ? (
+                                                    <><Check className="h-3 w-3 mr-1" /> Enter</>
+                                                ) : (
+                                                    'Join Node'
+                                                )}
+                                            </Button>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </div>
+                        </div>
 
-            <TabsContent value="community" className="space-y-10 m-0 overflow-y-auto scrollbar-hide">
-                {followingList && followingList.length > 0 ? (
-                    <div className="space-y-6">
-                        <div className="flex items-center justify-between px-2">
-                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                                <Zap className="h-4 w-4" /> My Circle
-                            </h2>
-                            <span className="text-[8px] font-black uppercase opacity-40">{followingList.length} Connected</span>
+                        {/* 2. Suggested Members */}
+                        <div className="space-y-6 pt-10 border-t border-dashed">
+                            <div className="flex items-center justify-between px-2">
+                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                    <UserPlus className="h-4 w-4" /> Global Discovery
+                                </h2>
+                                <span className="text-[8px] font-black uppercase opacity-40">Identity Nodes</span>
+                            </div>
+                            <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                                {suggestedUsers.map(s => <UserCard key={s.id} user={s} initialIsFollowing={false} />)}
+                            </div>
                         </div>
-                        <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                            {followingList.map(f => (
-                                <UserCard 
-                                    key={f.id} 
-                                    user={{ 
-                                        id: f.id, 
-                                        displayName: f.name || 'Member', 
-                                        avatarUrl: f.avatarUrl || '', 
-                                        location: 'Following' 
-                                    }} 
-                                    initialIsFollowing={true} 
-                                />
-                            ))}
-                        </div>
-                    </div>
-                ) : (
-                    <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
-                        <Radio className="h-16 w-16 mx-auto opacity-10 mb-4" />
-                        <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Signal Silent</h3>
-                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Follow members or join public groups to establish your circle signal. 🌿</p>
-                        <Button variant="outline" className="mt-6 rounded-full border-primary/20 text-primary font-black uppercase text-[10px]" onClick={() => setActiveTab('discovery')}>Explore Discovery</Button>
-                    </div>
-                )}
+                    </TabsContent>
+
+                    <TabsContent value="circle" className="flex-1 overflow-y-auto scrollbar-hide space-y-10 pb-20">
+                        {followingList && followingList.length > 0 ? (
+                            <div className="space-y-6">
+                                <div className="flex items-center justify-between px-2">
+                                    <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                        <Zap className="h-4 w-4" /> My Circle
+                                    </h2>
+                                    <span className="text-[8px] font-black uppercase opacity-40">{followingList.length} Connected</span>
+                                </div>
+                                <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                                    {followingList.map(f => (
+                                        <UserCard 
+                                            key={f.id} 
+                                            user={{ 
+                                                id: f.id, 
+                                                displayName: f.name || 'Member', 
+                                                avatarUrl: f.avatarUrl || '', 
+                                                location: 'Following' 
+                                            }} 
+                                            initialIsFollowing={true} 
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
+                                <Radio className="h-16 w-16 mx-auto opacity-10 mb-4" />
+                                <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Signal Silent</h3>
+                                <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Follow members or join public groups to establish your circle signal. 🌿</p>
+                                <Button variant="outline" className="mt-6 rounded-full border-primary/20 text-primary font-black uppercase text-[10px]" onClick={() => router.push('/socialize?tab=discovery')}>Explore Discovery</Button>
+                            </div>
+                        )}
+                    </TabsContent>
+                </Tabs>
             </TabsContent>
         </Tabs>
       </div>
