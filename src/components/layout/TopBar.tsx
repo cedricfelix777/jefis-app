@@ -16,14 +16,12 @@ import { ThemeToggle } from '../theme-toggle';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
- * Optimized for immersive Reels playback and localized utility restoration.
- * Features: Contextual search, identity branding, and zero-latency transition nodes.
+ * Optimized with expanded height (h-20) to support two-tier search nodes.
  */
 export function TopBar() {
   const pathname = usePathname();
   const isHidden = useScrollDirection(10, 50);
 
-  // Normalize path by stripping locale prefix for routing logic
   const segments = pathname.split('/').filter(Boolean);
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
   const cleanPath = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
@@ -34,11 +32,9 @@ export function TopBar() {
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
   
-  // Entirely suppress top bar for individual conversations and onboarding flows
   if (isConversation || isOnboarding) return null;
 
   const isBackArrowMode = useMemo(() => {
-    // Define standard root hubs where back button is prohibited
     const rootHubs = ['/', '/socialize', '/reels', '/messages'];
     const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
         ? cleanPath.slice(0, -1) 
@@ -49,7 +45,7 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300",
+        "fixed top-0 left-0 right-0 z-50 h-20 transition-all duration-300",
         isReels ? "bg-transparent border-transparent" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
@@ -57,7 +53,7 @@ export function TopBar() {
           <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
       )}
 
-      <div className="container flex h-16 items-center px-4 gap-2 sm:gap-4 justify-between">
+      <div className="container flex h-full items-center px-4 gap-2 sm:gap-4 justify-between py-2">
         <div className="flex items-center gap-2 shrink-0">
           {isBackArrowMode && !isReels && <BackButton />}
           <Link href="/" prefetch={false} className="group flex items-center gap-2">
@@ -65,7 +61,7 @@ export function TopBar() {
               <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
             </div>
             {!isReels && (
-              <div className="flex flex-col">
+              <div className="hidden sm:flex flex-col">
                 <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
                 <span className="text-[7px] font-black uppercase tracking-[0.2em] opacity-40">Ecosystem</span>
               </div>

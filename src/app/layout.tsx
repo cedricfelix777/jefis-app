@@ -18,8 +18,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Hardened with suppressHydrationWarning to eliminate 3rd-party extension interference 
- * which often triggers the "stuck" state on initial load.
+ * Hardened with expanded padding (pt-20) to match the high-fidelity header.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -62,11 +61,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     <HydratedStateGuard>
                         <DeferredBackgroundServices />
                         <div className="relative flex min-h-screen flex-col bg-background">
-                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
+                          <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
                             <TopBar />
                           </Suspense>
                           
-                          <main className="flex-1 pb-24 pt-16 bg-background h-full">
+                          <main className="flex-1 pb-24 pt-20 bg-background h-full">
                             {children}
                           </main>
                           
