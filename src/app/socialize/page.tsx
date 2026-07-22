@@ -1,24 +1,22 @@
 'use client';
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
     Users, 
     Handshake, 
     Loader2, 
-    Sparkles, 
     MessageSquare,
     Globe,
     Radio,
     Zap,
     SearchX,
-    ChevronRight,
     UserPlus,
     Check
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, limit, where, getDoc, doc, updateDoc, arrayUnion, serverTimestamp } from "firebase/firestore";
+import { collection, query, limit, where, doc, updateDoc, arrayUnion } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -51,16 +49,23 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 });
 
 /**
- * @fileOverview High-Fidelity Localized Socialize Hub.
- * Optimized with Nested Community Navigation and Persistent Local Cache.
+ * @fileOverview High-Fidelity Socialize Hub.
+ * Hardened: Wrapped view in Suspense to protect against useSearchParams() hydration errors.
  */
 export default function SocializePage() {
+    return (
+        <Suspense fallback={<div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
+            <SocializeView />
+        </Suspense>
+    );
+}
+
+function SocializeView() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
     const { user, firestore } = useFirebase() || {};
     
-    // Default to 'global' if no valid tab is provided in URL
     const tabParam = searchParams.get('tab');
     const initialTab = (tabParam === 'discovery' || tabParam === 'community') ? 'community-hub' : 'global';
     const [activeTab, setActiveTab] = useState(initialTab);
@@ -71,11 +76,9 @@ export default function SocializePage() {
     const searchQuery = searchParams.get('s_query') || '';
     const searchCat = (searchParams.get('s_cat') as SearchCategory) || 'All';
 
-    // 1. Local Weighted Search Engine
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
     const { isHydrated } = useSocializeStore();
 
-    // 2. Public Groups Sync
     const groupsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(
@@ -86,7 +89,6 @@ export default function SocializePage() {
     }, [firestore]);
     const { data: publicGroups, isLoading: groupsLoading } = useCollection<any>(groupsQuery);
 
-    // Sync Tab with URL coordinate
     useEffect(() => {
         if (tabParam === 'community' || tabParam === 'discovery') {
             setActiveTab('community-hub');
@@ -95,24 +97,14 @@ export default function SocializePage() {
         }
     }, [tabParam]);
 
-    // Incremental Sync Trigger
     useEffect(() => {
         if (!firestore || !isHydrated) return;
-
         const performSync = async () => {
             setIsSyncing(true);
-            try {
-                const count = await syncSocialPosts(firestore);
-                if (count > 0) {
-                    console.log(`Jefis Signal: Cached ${count} new vibrations.`);
-                }
-            } catch (e) {
-                console.warn("Ecosystem Sync Postponed:", e);
-            } finally {
-                setIsSyncing(false);
-            }
+            try { await syncSocialPosts(firestore); } 
+            catch (e) { console.warn("Sync deferred", e); } 
+            finally { setIsSyncing(false); }
         };
-
         performSync();
     }, [firestore, isHydrated]);
 
@@ -157,7 +149,7 @@ export default function SocializePage() {
             const maxMembers = group.maxMembers || 10000;
 
             if (currentMembers >= maxMembers) {
-                toast({ variant: 'destructive', title: "Signal Rejected", description: `This public group has reached its maximum capacity of ${maxMembers.toLocaleString()} members.` });
+                toast({ variant: 'destructive', title: "Signal Rejected", description: "Group is full." });
                 setJoiningGroupId(null);
                 return;
             }
@@ -171,13 +163,10 @@ export default function SocializePage() {
                 }
             });
 
-            toast({ title: "Signal established! 🎙️", description: `You have joined ${group.groupName}.` });
+            toast({ title: "Signal established! 🎙️" });
             router.push(`/messages/${group.id}`);
-        } catch (e) {
-            toast({ variant: 'destructive', title: "Handshake Failed" });
-        } finally {
-            setJoiningGroupId(null);
-        }
+        } catch (e) { toast({ variant: 'destructive', title: "Handshake Failed" }); } 
+        finally { setJoiningGroupId(null); }
     };
 
     const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
@@ -194,17 +183,14 @@ export default function SocializePage() {
         <header className="flex justify-between items-start mb-8 shrink-0">
             <div className="flex flex-col gap-1">
                 <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">
-                    Socialize
-                    <Handshake className="h-8 w-8 text-primary/40" />
+                    Socialize <Handshake className="h-8 w-8 text-primary/40" />
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                     <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Community Hub</p>
                     {(isSyncing || isSearching) && (
                         <div className="flex items-center gap-1.5 animate-in fade-in">
                             <Loader2 className="h-2.5 w-2.5 animate-spin text-primary" />
-                            <span className="text-[8px] font-black uppercase text-primary">
-                                {isSearching ? 'Indexing...' : 'Syncing...'}
-                            </span>
+                            <span className="text-[8px] font-black uppercase text-primary">{isSearching ? 'Indexing...' : 'Syncing...'}</span>
                         </div>
                     )}
                 </div>
@@ -263,12 +249,7 @@ export default function SocializePage() {
                 ) : (
                     <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
                         <SearchX className="h-16 w-16 mx-auto text-muted-foreground" />
-                        <div className="space-y-1">
-                            <h3 className="text-xl font-black italic uppercase tracking-tighter">Coordinate Missing</h3>
-                            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-8">
-                                "No transmissions match your current search parameters."
-                            </p>
-                        </div>
+                        <h3 className="text-xl font-black italic uppercase tracking-tighter">Coordinate Missing</h3>
                     </div>
                 )}
             </TabsContent>
@@ -281,65 +262,27 @@ export default function SocializePage() {
                     </TabsList>
 
                     <TabsContent value="discovery" className="flex-1 overflow-y-auto scrollbar-hide space-y-10 pb-20">
-                        {/* 1. Public Groups discovery */}
                         <div className="space-y-6">
                             <div className="flex items-center justify-between px-2">
-                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                                    <Globe className="h-4 w-4" /> Public Groups
-                                </h2>
-                                <span className="text-[8px] font-black uppercase opacity-40">10k Capacity Nodes</span>
+                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="h-4 w-4" /> Public Groups</h2>
                             </div>
-                            
                             <div className="space-y-3">
-                                {groupsLoading ? (
-                                    <div className="py-10 flex justify-center"><Loader2 className="animate-spin h-6 w-6 opacity-20" /></div>
-                                ) : publicGroups?.map(group => (
+                                {groupsLoading ? <div className="py-10 flex justify-center"><Loader2 className="animate-spin h-6 w-6 opacity-20" /></div> : publicGroups?.map(group => (
                                     <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card">
                                         <CardContent className="p-5 flex items-center justify-between gap-4">
                                             <div className="flex items-center gap-4 flex-1 min-w-0">
-                                                <Avatar className="h-14 w-14 border-2 border-primary/10 shadow-sm shrink-0">
-                                                    <AvatarImage src={group.groupAvatar} />
-                                                    <AvatarFallback className="font-black italic text-lg">{group.groupName?.[0]}</AvatarFallback>
-                                                </Avatar>
+                                                <Avatar className="h-14 w-14 border-2 border-primary/10 shadow-sm shrink-0"><AvatarImage src={group.groupAvatar} /><AvatarFallback className="font-black italic text-lg">{group.groupName?.[0]}</AvatarFallback></Avatar>
                                                 <div className="min-w-0">
                                                     <h3 className="font-black italic uppercase tracking-tighter text-sm truncate leading-none group-hover:text-primary transition-colors">{group.groupName}</h3>
-                                                    <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60">
-                                                        <Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} / {group.maxMembers?.toLocaleString() || '10,000'}
-                                                    </p>
+                                                    <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60"><Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} Members</p>
                                                 </div>
                                             </div>
-                                            <Button 
-                                                onClick={() => handleJoinGroup(group)} 
-                                                disabled={joiningGroupId === group.id}
-                                                className={cn(
-                                                    "rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest transition-all",
-                                                    group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground hover:bg-muted" : "bg-primary text-white"
-                                                )}
-                                            >
-                                                {joiningGroupId === group.id ? (
-                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                ) : group.participants?.includes(user?.uid) ? (
-                                                    <><Check className="h-3 w-3 mr-1" /> Enter</>
-                                                ) : (
-                                                    'Join Node'
-                                                )}
+                                            <Button onClick={() => handleJoinGroup(group)} disabled={joiningGroupId === group.id} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest", group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground" : "bg-primary text-white")}>
+                                                {joiningGroupId === group.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : group.participants?.includes(user?.uid) ? 'Enter' : 'Join Node'}
                                             </Button>
                                         </CardContent>
                                     </Card>
                                 ))}
-                            </div>
-                        </div>
-
-                        {/* 2. Suggested Members */}
-                        <div className="space-y-6 pt-10 border-t border-dashed">
-                            <div className="flex items-center justify-between px-2">
-                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                                    <UserPlus className="h-4 w-4" /> Global Discovery
-                                </h2>
-                                <span className="text-[8px] font-black uppercase opacity-40">Identity Nodes</span>
-                            </div>
-                            <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                                {suggestedUsers.map(s => <UserCard key={s.id} user={s} initialIsFollowing={false} />)}
                             </div>
                         </div>
                     </TabsContent>
@@ -347,33 +290,14 @@ export default function SocializePage() {
                     <TabsContent value="circle" className="flex-1 overflow-y-auto scrollbar-hide space-y-10 pb-20">
                         {followingList && followingList.length > 0 ? (
                             <div className="space-y-6">
-                                <div className="flex items-center justify-between px-2">
-                                    <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                                        <Zap className="h-4 w-4" /> My Circle
-                                    </h2>
-                                    <span className="text-[8px] font-black uppercase opacity-40">{followingList.length} Connected</span>
-                                </div>
+                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2">My Circle</h2>
                                 <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                                    {followingList.map(f => (
-                                        <UserCard 
-                                            key={f.id} 
-                                            user={{ 
-                                                id: f.id, 
-                                                displayName: f.name || 'Member', 
-                                                avatarUrl: f.avatarUrl || '', 
-                                                location: 'Following' 
-                                            }} 
-                                            initialIsFollowing={true} 
-                                        />
-                                    ))}
+                                    {followingList.map(f => <UserCard key={f.id} user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Following' }} initialIsFollowing={true} />)}
                                 </div>
                             </div>
                         ) : (
                             <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
-                                <Radio className="h-16 w-16 mx-auto opacity-10 mb-4" />
                                 <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Signal Silent</h3>
-                                <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto px-6 italic">Follow members or join public groups to establish your circle signal. 🌿</p>
-                                <Button variant="outline" className="mt-6 rounded-full border-primary/20 text-primary font-black uppercase text-[10px]" onClick={() => router.push('/socialize?tab=discovery')}>Explore Discovery</Button>
                             </div>
                         )}
                     </TabsContent>

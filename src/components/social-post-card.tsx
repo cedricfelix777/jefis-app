@@ -51,15 +51,14 @@ const REACTION_EMOJIS = [
 ];
 
 /**
- * @fileOverview High-Fidelity Social Post Card (IG Aesthetic).
- * Optimized for 1M DAU with RTDB Pulse Interaction Nodes.
+ * @fileOverview High-Fidelity Social Post Card.
+ * Hardened: Replaced will-change with contain-content to preserve GPU memory on mobile hardware.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    // High-Concurrency Counters (RTDB)
     const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
     const liveCommentsCount = useRTDBCounter(post.id, 'commentsCount', post.commentsCount || 0);
 
@@ -103,7 +102,6 @@ export function SocialPostCard({ post }: { post: any }) {
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         try {
-            // SCALING PROTOCOL: RTDB Pulse for atomic increments at scale
             await rtdbUpdate(ref(database), {
                 [`counters/${post.id}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
             });
@@ -169,7 +167,7 @@ export function SocialPostCard({ post }: { post: any }) {
     const shouldTruncate = captionText.length > 90 && !isExpanded;
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both layout-isolate w-full">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full">
             <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
                 <CardHeader className="flex-row items-center gap-3 p-5">
                     <Link href={`/profile/${post.userId}`}>

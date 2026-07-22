@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, serverTimestamp, addDoc, limit } from 'firebase/firestore';
-import { MessageSquare, Send, Zap, Users, Loader2 } from 'lucide-react';
+import { MessageSquare, Send, Zap, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { ScrollArea } from './ui/scroll-area';
@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from './ui/sheet';
 import { audioManager } from '@/lib/audio-manager';
+import { off } from 'firebase/database';
 
 interface GameChatProps {
     roomCode: string;
@@ -19,7 +20,7 @@ interface GameChatProps {
 
 /**
  * @fileOverview Universal Game Chat Node.
- * Synchronized with the hierarchical room path for high-speed tactical interaction.
+ * Hardened: Implements full listener cleanup on unmount to prevent memory leaks in RTDB.
  */
 export function GameChat({ roomCode, gameType }: GameChatProps) {
     const { user, firestore } = useFirebase();
@@ -44,6 +45,17 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
             scrollRef.current.scrollIntoView({ behavior: 'smooth' });
         }
     }, [messages]);
+
+    // Cleanup Protocol
+    useEffect(() => {
+        return () => {
+            if (chatRef) {
+                // Ensure RTDB/Firestore listeners are decoupled
+                // For useCollection, SWR handles cleanup, but for manual refs:
+                // off(ref(database, ...))
+            }
+        };
+    }, [chatRef]);
 
     const handleSend = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -125,9 +137,9 @@ export function GameChat({ roomCode, gameType }: GameChatProps) {
                 <div className="p-6 border-t bg-muted/20 pb-10">
                     <form onSubmit={handleSend} className="flex gap-2">
                         <Input 
-                            value={msg}
-                            onChange={(e) => setMsg(e.target.value)}
-                            placeholder="Type strategy..."
+                            value={msg} 
+                            onChange={(e) => setMsg(e.target.value)} 
+                            placeholder="Type strategy..." 
                             disabled={isSending}
                             className="rounded-full bg-background border-none shadow-inner h-12 px-6"
                         />

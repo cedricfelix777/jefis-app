@@ -7,9 +7,6 @@ import {
     VideoPresets, 
     Track, 
     Participant, 
-    RemoteParticipant,
-    LocalParticipant,
-    DataPacket_Kind
 } from 'livekit-client';
 import { generateLiveKitToken } from '@/app/actions/livekit';
 import { useAudioRoomStore } from '@/lib/audio-room-store';
@@ -17,8 +14,8 @@ import { useFirebase } from '@/firebase';
 import { useToast } from './use-toast';
 
 /**
- * @fileOverview React 19 Audio Engine Hook.
- * Glues LiveKit SFU events to the Zustand ecosystem store.
+ * @fileOverview Hardened LiveKit Audio Engine Hook.
+ * Features: Clean unmount logic and window-based network reconnection handlers.
  */
 
 export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' | 'listener') {
@@ -30,10 +27,21 @@ export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' |
     const setIsMuted = useAudioRoomStore(state => state.setIsMuted);
     const setParticipants = useAudioRoomStore(state => state.setParticipants);
     const setActiveSpeakers = useAudioRoomStore(state => state.setActiveSpeakers);
-    const updateAudioLevel = useAudioRoomStore(state => state.updateAudioLevel);
+
+    const leave = useCallback(async () => {
+        if (roomRef.current) {
+            // Clean unmount: disconnect and purge listeners
+            roomRef.current.removeAllListeners();
+            await roomRef.current.disconnect();
+            roomRef.current = null;
+        }
+    }, []);
 
     const connect = useCallback(async () => {
         if (!user || !roomId) return;
+        
+        // Ensure previous node is purged
+        await leave();
 
         try {
             const { token, serverUrl } = await generateLiveKitToken({
@@ -48,30 +56,28 @@ export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' |
                 adaptiveStream: true,
                 dynacast: true,
                 publishDefaults: {
-                    audioPreset: VideoPresets.h90 // High fidelity audio
+                    audioPreset: VideoPresets.h90
                 }
             });
 
             roomRef.current = room;
 
-            // 1. Event Listeners
             room
                 .on(RoomEvent.ParticipantConnected, () => setParticipants([...room.participants.values()]))
                 .on(RoomEvent.ParticipantDisconnected, () => setParticipants([...room.participants.values()]))
                 .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
                     setActiveSpeakers(speakers.map(s => s.identity));
                 })
-                .on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+                .on(RoomEvent.TrackSubscribed, (track) => {
                     if (track.kind === Track.Kind.Audio) {
                         track.attach();
                     }
                 })
-                .on(RoomEvent.DataReceived, (payload, participant) => {
-                    const data = JSON.parse(new TextDecoder().decode(payload));
-                    // Handle custom ecosystem signals
+                .on(RoomEvent.Disconnected, () => {
+                    setParticipants([]);
+                    setActiveSpeakers([]);
                 });
 
-            // 2. Connect to SFU
             await room.connect(serverUrl, token);
             setParticipants([...room.participants.values()]);
             setRole(initialRole);
@@ -84,9 +90,9 @@ export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' |
             toast({ title: "Neural Link Established 🎙️" });
         } catch (error) {
             console.error("LiveKit Sync Failure:", error);
-            toast({ variant: 'destructive', title: "Signal Lost", description: "Could not connect to audio SFU." });
+            toast({ variant: 'destructive', title: "Signal Lost", description: "Reconnecting..." });
         }
-    }, [user, roomId, initialRole, setParticipants, setActiveSpeakers, setRole, setIsMuted, toast]);
+    }, [user, roomId, initialRole, setParticipants, setActiveSpeakers, setRole, setIsMuted, toast, leave]);
 
     const toggleMute = async () => {
         const lp = roomRef.current?.localParticipant;
@@ -97,15 +103,21 @@ export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' |
         }
     };
 
-    const leave = async () => {
-        await roomRef.current?.disconnect();
-        roomRef.current = null;
-    };
-
     useEffect(() => {
         connect();
-        return () => { leave(); };
-    }, [connect]);
+
+        // High-Fidelity Reconnection Protocol
+        const handleOnline = () => {
+            toast({ title: "Network Restored", description: "Synchronizing audio node..." });
+            connect();
+        };
+
+        window.addEventListener('online', handleOnline);
+        return () => {
+            window.removeEventListener('online', handleOnline);
+            leave();
+        };
+    }, [connect, leave, toast]);
 
     return { toggleMute, leave, room: roomRef.current };
 }

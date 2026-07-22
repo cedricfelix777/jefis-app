@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Localized Hub Entry Node.
- * Next.js 15 Protocol: Awaits dynamic locale parameter for stable SSR.
+ * Hardened: Implemented Suspense boundary to prevent SSR hydration bailouts due to useSearchParams().
  */
 
 export async function generateStaticParams() {
@@ -16,7 +16,7 @@ export async function generateStaticParams() {
 }
 
 export default async function Page(props: { params: Promise<{ locale: string }> }) {
-  // Enforce Next.js 15 async params pattern
+  // Next.js 15 Protocol: Await route parameters
   const { locale } = await props.params;
   
   unstable_setRequestLocale(locale);

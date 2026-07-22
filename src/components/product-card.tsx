@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo, useState, useEffect } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
 import type { Product } from "@/lib/data";
@@ -29,14 +29,14 @@ import { ref, update as rtdbUpdate, increment as rtdbIncrement } from "firebase/
 
 /**
  * @fileOverview Optimized Product Card for 1M DAU.
- * Features: RTDB Interaction Pulse to prevent Firestore write contention.
+ * Hardened: Removed will-change-transform to prevent GPU layer exhaustion.
+ * Implemented: contain-content for optimized rendering boundaries.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
   const { database, user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
-  // High-Frequency Pulse Sync (RTDB)
   const liveLikes = useRTDBCounter(product.id, 'likesCount', product.likes || 0);
   const [isLikedLocally, setIsLikedLocally] = useState(false);
 
@@ -69,7 +69,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     audioManager.vibrate(wasLiked ? 10 : [40, 20]);
 
     try {
-        // SCALING PROTOCOL: Atomic increment in RTDB to handle high-concurrency virality
         await rtdbUpdate(ref(database), {
             [`counters/${product.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
         });
@@ -88,7 +87,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   }, [product.sellerName, product.seller]);
 
   return (
-    <div className="h-full animate-in fade-in duration-500 fill-mode-both">
+    <div className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
         <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border-2 relative bg-card active:scale-[0.98] rounded-[1.8rem]">
             <Link 
               href={`/phones/${product.id}`} 

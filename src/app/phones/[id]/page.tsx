@@ -3,16 +3,15 @@ import { PhoneDetailClient } from './PhoneDetailClient';
 
 /**
  * @fileOverview High-Fidelity Phone Detail Entry Node.
- * Strictly compliant with Next.js 15 asynchronous routing architecture.
+ * Hardened: Declarative async params unwrapping for Next.js 15.
  */
 
 export function generateStaticParams() {
-  // Mobile Deployment Protocol: Provide initial coordinate for build engine
   return [{ id: 'p1' }];
 }
 
 export default async function PhoneDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  // Next.js 15 Enforced: Explicitly await the params Promise to ensure stable coordinate resolution.
+  // Next.js 15: params is a Promise in Server Components
   const { id } = await params;
   
   return (
