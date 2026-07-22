@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Link } from '@/navigation';
+import { Link, useRouter } from '@/navigation';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -16,11 +16,11 @@ import { UserNav } from '../user-nav';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
- * Optimized with expanded height (h-20) to support two-tier search nodes.
- * Refactored: Replaced ThemeToggle with UserNav (Profile Tab).
+ * Optimized with Hover-Intent Prefetching and Transition Deferral.
  */
 export function TopBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const isHidden = useScrollDirection(10, 50);
 
   const segments = pathname.split('/').filter(Boolean);
@@ -57,7 +57,12 @@ export function TopBar() {
       <div className="container flex h-full items-center px-4 gap-2 sm:gap-4 justify-between py-2">
         <div className="flex items-center gap-2 shrink-0">
           {isBackArrowMode && !isReels && <BackButton />}
-          <Link href="/" prefetch={false} className="group flex items-center gap-2">
+          <Link 
+            href="/" 
+            prefetch={false} 
+            onMouseEnter={() => router.prefetch('/')}
+            className="group flex items-center gap-2"
+          >
             <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105 active:scale-95">
               <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
             </div>

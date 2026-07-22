@@ -19,7 +19,7 @@ const navItems = [
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Immersive Suppression for Reels, Gaming, Talk Rooms, and Chatrooms.
+ * Optimized with Hover-Intent Prefetching and Immersive Suppression.
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -73,7 +73,8 @@ export function BottomNav() {
                 key={item.href}
                 href={item.href} 
                 prefetch={false}
-                onMouseEnter={() => router.prefetch(item.href)}
+                onMouseEnter={() => router.prefetch(item.href)} // Predictive Prefetch
+                onTouchStart={() => router.prefetch(item.href)}
                 className="relative flex-1 flex flex-col items-center justify-center group h-full"
             >
                 {isActive && (
