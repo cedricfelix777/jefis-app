@@ -12,29 +12,40 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, useDoc, useMemoFirebase, useFirebase } from "@/firebase";
 import { Settings, ShieldAlert, User, LogOut, PlusCircle, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { doc } from 'firebase/firestore';
 
 /**
  * @fileOverview High-Fidelity Profile Tab Node.
- * Replaces the theme toggle as the primary identity gateway in the TopBar.
- * Features: High-density dropdown with all ecosystem management nodes.
+ * Manages the transition between "Sign In" gateway and the "Member Identity" node.
+ * Features: High-density dropdown with all ecosystem management coordinates.
  */
 export function UserNav() {
   const { user, isUserLoading } = useUser();
+  const firebase = useFirebase();
   const auth = useAuth();
 
+  const firestore = firebase?.firestore;
+
+  // Real-time Role Sync: Determines if the Admin Command Center should be visible
+  const userRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'users', user.uid) : null), [firestore, user]);
+  const { data: userData } = useDoc<any>(userRef);
+  const isAdmin = userData?.role === 'admin';
+
   const handleLogout = () => {
-    auth.signOut();
+    if (auth) auth.signOut();
   };
 
+  // Stage 1: Initial Sync Pulse (Loading)
   if (isUserLoading) {
     return (
         <div className="h-10 w-10 rounded-full bg-muted animate-pulse border-2 border-muted/20" />
     );
   }
 
+  // Stage 2: Public Access (Logged Out)
   if (!user) {
     return (
         <Button asChild variant="ghost" className="rounded-full h-10 px-4 font-black uppercase italic tracking-tighter text-primary hover:bg-primary/5 active:scale-95 transition-all">
@@ -43,12 +54,13 @@ export function UserNav() {
     );
   }
 
+  // Stage 3: Member Identity (Logged In)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-primary/10 p-0 overflow-hidden transition-all hover:ring-primary/40 active:scale-90">
+        <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-primary/10 p-0 overflow-hidden transition-all hover:ring-primary/40 active:scale-90 shadow-lg">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
+            <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "Member"} className="object-cover" />
             <AvatarFallback className="font-black italic uppercase bg-primary/5 text-primary text-[10px]">
               {user.displayName?.charAt(0) || user.email?.charAt(0) || 'U'}
             </AvatarFallback>
@@ -97,18 +109,21 @@ export function UserNav() {
           </DropdownMenuItem>
         </DropdownMenuGroup>
         
-        <DropdownMenuSeparator className="bg-muted/50" />
-        
-        <DropdownMenuGroup className="p-1">
-          <DropdownMenuItem asChild className="rounded-xl gap-3 py-3 text-red-600 bg-red-50/50 cursor-pointer group">
-            <Link href="/admin" className="flex items-center w-full">
-                <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center group-hover:bg-red-600 group-hover:text-white transition-colors">
-                    <ShieldAlert className="h-4 w-4" />
-                </div>
-                <span className="font-black italic uppercase tracking-tighter">Command Center</span>
-            </Link>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
+        {isAdmin && (
+            <>
+                <DropdownMenuSeparator className="bg-muted/50" />
+                <DropdownMenuGroup className="p-1">
+                    <DropdownMenuItem asChild className="rounded-xl gap-3 py-3 text-red-600 bg-red-50/50 cursor-pointer group">
+                        <Link href="/admin" className="flex items-center w-full">
+                            <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center group-hover:bg-red-600 group-hover:text-white transition-colors">
+                                <ShieldAlert className="h-4 w-4" />
+                            </div>
+                            <span className="font-black italic uppercase tracking-tighter">Command Center</span>
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuGroup>
+            </>
+        )}
         
         <DropdownMenuSeparator className="bg-muted/50" />
         
