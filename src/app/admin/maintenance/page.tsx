@@ -14,11 +14,13 @@ import {
   RefreshCw,
   Trash2,
   Smartphone,
-  HardDrive
+  HardDrive,
+  FileX
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { deleteExpiredSampleData } from '@/lib/seedSampleData';
 
 /**
  * @fileOverview High-Fidelity Maintenance Hub.
@@ -28,6 +30,7 @@ export default function MaintenancePage() {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const [isRunning, setIsRunning] = useState(false);
+  const [isPurging, setIsPurging] = useState(false);
   const [stats, setStats] = useState({ checked: 0, updated: 0 });
 
   const runStructureMigration = async () => {
@@ -86,6 +89,20 @@ export default function MaintenancePage() {
       toast({ variant: 'destructive', title: "Audit Failed" });
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handlePurgeSampleData = async () => {
+    if (!firestore) return;
+    setIsPurging(true);
+    audioManager.vibrate(40);
+    try {
+        await deleteExpiredSampleData(firestore);
+        toast({ title: "Sample Purge Complete 🧹" });
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Purge Node Busy" });
+    } finally {
+        setIsPurging(false);
     }
   };
 
@@ -150,6 +167,27 @@ export default function MaintenancePage() {
                 {isRunning ? <Loader2 className="animate-spin mr-2" /> : <><Zap className="mr-2 h-5 w-5" /> Execute Schema Sync</>}
               </Button>
             </CardContent>
+          </Card>
+
+          <Card className="rounded-[2.5rem] border-2 border-dashed p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-2xl bg-red-50 flex items-center justify-center text-red-600 shadow-inner">
+                      <FileX className="h-6 w-6" />
+                  </div>
+                  <div className="text-left">
+                      <p className="text-sm font-bold uppercase italic tracking-tighter">Sample Node Purge</p>
+                      <p className="text-[10px] text-muted-foreground font-medium">Remove all test documents tagged as sample data.</p>
+                  </div>
+              </div>
+              <Button 
+                variant="outline" 
+                onClick={handlePurgeSampleData} 
+                disabled={isPurging}
+                className="rounded-full border-red-200 text-red-600 hover:bg-red-50 h-10 px-6 font-black uppercase text-[10px] tracking-widest"
+              >
+                  {isPurging ? <Loader2 className="animate-spin mr-2" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                  Purge Test Data
+              </Button>
           </Card>
         </div>
 

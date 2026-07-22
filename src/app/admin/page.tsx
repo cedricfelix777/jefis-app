@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useCollection, useFirebase } from '@/firebase';
 import { collection, query, limit, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,17 +12,25 @@ import {
   TrendingUp,
   Activity,
   ArrowUpRight,
-  Clock
+  Clock,
+  Zap,
+  Database,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { RelativeTime } from '@/components/relative-time';
+import { Button } from '@/components/ui/button';
+import { runSampleSeeder } from '@/lib/seedSampleData';
+import { useToast } from '@/hooks/use-toast';
+import { audioManager } from '@/lib/audio-manager';
 
 /**
- * @fileOverview Admin Overview Stats.
- * Synchronized with the unified 'listings' collection.
+ * @fileOverview Admin Overview Stats & Developer Utilities.
  */
 export default function AdminOverview() {
-  const { firestore } = useFirebase();
+  const { firestore, user } = useFirebase();
+  const { toast } = useToast();
+  const [isSeeding, setIsSeeding] = useState(false);
 
   // Basic counters for the dashboard
   const { data: users } = useCollection(collection(firestore!, 'users'));
@@ -37,11 +45,46 @@ export default function AdminOverview() {
     { label: 'Pending Reports', value: reports?.filter(r => r.status === 'pending').length || 0, icon: ShieldAlert, color: 'text-red-600', bg: 'bg-red-50' },
   ], [users, listings, chatrooms, reports]);
 
+  const handleSeedData = async () => {
+    if (!firestore || !user) return;
+    setIsSeeding(true);
+    audioManager.vibrate(50);
+    
+    try {
+        const success = await runSampleSeeder(firestore, user.uid);
+        if (success) {
+            toast({ title: "Seeding Complete ✨", description: "10 sample nodes deployed to the ecosystem." });
+        } else {
+            throw new Error();
+        }
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Seeding Failed" });
+    } finally {
+        setIsSeeding(false);
+    }
+  };
+
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
-      <header>
-        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Overview</h1>
-        <p className="text-muted-foreground font-medium">Ecosystem pulse and unified health metrics.</p>
+      <header className="flex justify-between items-center">
+        <div>
+          <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Overview</h1>
+          <p className="text-muted-foreground font-medium">Ecosystem pulse and unified health metrics.</p>
+        </div>
+        <Card className="bg-primary/5 border-dashed border-2 border-primary/20 p-4 rounded-3xl flex items-center gap-6">
+            <div className="text-right">
+                <p className="text-[10px] font-black uppercase text-primary tracking-widest">Test Node Control</p>
+                <p className="text-[9px] text-muted-foreground font-medium italic mt-0.5">Deploy 10 verified sample nodes.</p>
+            </div>
+            <Button 
+                onClick={handleSeedData} 
+                disabled={isSeeding}
+                className="rounded-xl h-11 px-6 font-black uppercase italic tracking-widest shadow-xl transition-all active:scale-95"
+            >
+                {isSeeding ? <Loader2 className="animate-spin mr-2" /> : <Zap className="mr-2 h-4 w-4" />}
+                Seed Test Data
+            </Button>
+        </Card>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

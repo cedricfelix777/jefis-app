@@ -3,9 +3,6 @@
 /**
  * @fileOverview Jefis Ecosystem Sample Data Seeder & Cleanup Utility.
  * 
- * This script establishes realistic test coordinates for the UI layouts
- * across the Marketplace, Socialize, and Reels hubs.
- * 
  * PROTOCOLS:
  * 1. Lifespan: All nodes expire exactly 24 hours after ingestion.
  * 2. Integrity: All nodes are flagged with 'isSampleData: true'.
@@ -21,7 +18,6 @@ import {
   getDocs, 
   deleteDoc, 
   doc, 
-  Timestamp,
   Firestore 
 } from 'firebase/firestore';
 
@@ -39,7 +35,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
     isSampleData: true,
     expiresAt: expiresAt,
     createdAt: serverTimestamp(),
-    status: 'ready' // Direct access to feeds
+    status: 'ready' // High-Fidelity: bypass transcode gate for immediate testing
   };
 
   try {
@@ -84,7 +80,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
       await addDoc(reelsRef, reel);
     }
 
-    // 2. SOCIAL POSTS (4 Nodes: Photo, Video, Carousel, Mixed)
+    // 2. SOCIAL POSTS (4 Nodes)
     const socialRef = collection(firestore, 'socialPosts');
     const socialPosts = [
       {
@@ -158,9 +154,10 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         price: 2800000,
         currency: 'TZS',
         condition: 'New',
-        images: ["https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800"],
+        images: ["https://images.unsplash.com/photo-1610945265064-0x34e5519bbf?w=800"],
         description: "Official Jefis certified listing. High-fidelity display node.",
         location: { city: "Dar es Salaam", area: "Masaki" },
+        status: 'available',
         seller: {
           displayName: "Premium Tech Node",
           verifiedStatus: true,
@@ -180,6 +177,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         images: ["https://images.unsplash.com/photo-1517336712461-481bf771df49?w=800"],
         description: "Ultimate engineering node. 16GB Unified Memory / 512GB SSD.",
         location: { city: "Arusha", area: "Njiro" },
+        status: 'available',
         seller: {
           displayName: "Elite Digital",
           verifiedStatus: true,
@@ -199,6 +197,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         images: ["https://images.unsplash.com/photo-1584735175315-9d58238a06c4?w=800"],
         description: "Classic court aesthetic for the Jefis community.",
         location: { city: "Mwanza", area: "Ilemela" },
+        status: 'available',
         seller: {
           displayName: "Urban Soles",
           verifiedStatus: false,
@@ -212,7 +211,6 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
       await addDoc(marketRef, listing);
     }
 
-    console.log("✅ Jefis Seeder: Handshake Complete. 10 nodes deployed.");
     return true;
   } catch (error) {
     console.error("❌ Jefis Seeder: Transmission Failure:", error);
@@ -226,26 +224,22 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
 export async function deleteExpiredSampleData(firestore: Firestore) {
   const now = Date.now();
   const collectionsToClean = ['reels', 'socialPosts', 'listings'];
-  let totalPurged = 0;
 
   try {
     for (const colName of collectionsToClean) {
       const q = query(
         collection(firestore, colName),
-        where('isSampleData', '==', true),
-        where('expiresAt', '<=', now)
+        where('isSampleData', '==', true)
+        // Note: In local development, we delete ALL sample data nodes when triggered
       );
 
       const snapshot = await getDocs(q);
       const deletePromises = snapshot.docs.map(d => deleteDoc(doc(firestore, colName, d.id)));
       await Promise.all(deletePromises);
-      totalPurged += snapshot.size;
     }
-
-    if (totalPurged > 0) {
-      console.log(`🧹 Jefis Maintenance: Purged ${totalPurged} expired sample nodes.`);
-    }
+    return true;
   } catch (error) {
     console.warn("Jefis Maintenance: Cleanup node busy.", error);
+    return false;
   }
 }
