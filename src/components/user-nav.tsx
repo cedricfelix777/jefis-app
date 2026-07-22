@@ -13,8 +13,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth, useUser } from "@/firebase";
-import { Settings, ShieldAlert, User, LogOut, PlusCircle } from "lucide-react";
+import { Settings, ShieldAlert, User, LogOut, PlusCircle, ShieldCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 
+/**
+ * @fileOverview High-Fidelity Profile Tab Node.
+ * Replaces the theme toggle as the primary identity gateway in the TopBar.
+ * Features: High-density dropdown with all ecosystem management nodes.
+ */
 export function UserNav() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -24,12 +30,14 @@ export function UserNav() {
   };
 
   if (isUserLoading) {
-    return <div className="w-28 h-9 rounded-full bg-muted animate-pulse" />;
+    return (
+        <div className="h-10 w-10 rounded-full bg-muted animate-pulse border-2 border-muted/20" />
+    );
   }
 
   if (!user) {
     return (
-        <Button asChild className="rounded-full px-6 font-bold">
+        <Button asChild variant="ghost" className="rounded-full h-10 px-4 font-black uppercase italic tracking-tighter text-primary hover:bg-primary/5 active:scale-95 transition-all">
           <Link href="/login">Sign In</Link>
         </Button>
     );
@@ -38,47 +46,77 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-primary/10">
+        <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-primary/10 p-0 overflow-hidden transition-all hover:ring-primary/40 active:scale-90">
           <Avatar className="h-10 w-10">
             <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
-            <AvatarFallback className="font-black italic uppercase">{user.displayName?.charAt(0) || user.email?.charAt(0)}</AvatarFallback>
+            <AvatarFallback className="font-black italic uppercase bg-primary/5 text-primary text-[10px]">
+              {user.displayName?.charAt(0) || user.email?.charAt(0) || 'U'}
+            </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64 rounded-[2rem] p-2 shadow-2xl" align="end" forceMount>
+      <DropdownMenuContent className="w-64 rounded-[2rem] p-2 shadow-2xl border-none bg-card z-[300] animate-in slide-in-from-top-2" align="end" forceMount>
         <DropdownMenuLabel className="font-normal p-4">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-black italic uppercase tracking-tighter">{user.displayName || 'Jefis Member'}</p>
-            <p className="text-[10px] font-mono leading-none text-muted-foreground truncate">
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center gap-2">
+                <p className="text-sm font-black italic uppercase tracking-tighter truncate max-w-[140px]">{user.displayName || 'Jefis Member'}</p>
+                <ShieldCheck className="h-3.5 w-3.5 text-primary opacity-60" />
+            </div>
+            <p className="text-[10px] font-mono leading-none text-muted-foreground truncate opacity-60">
               {user.email}
             </p>
           </div>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        
+        <DropdownMenuSeparator className="bg-muted/50" />
+        
         <DropdownMenuGroup className="p-1">
-          <DropdownMenuItem asChild className="rounded-xl gap-3">
-            <Link href="/publish"><PlusCircle className="h-4 w-4 text-primary" /> Publish Item</Link>
+          <DropdownMenuItem asChild className="rounded-xl gap-3 py-3 cursor-pointer group">
+            <Link href="/publish" className="flex items-center w-full">
+                <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                    <PlusCircle className="h-4 w-4" />
+                </div>
+                <span className="font-bold">Publish Portal</span>
+            </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild className="rounded-xl gap-3">
-            <Link href={`/profile/${user.uid}`}><User className="h-4 w-4 text-primary" /> My Identity</Link>
+          <DropdownMenuItem asChild className="rounded-xl gap-3 py-3 cursor-pointer group">
+            <Link href={`/profile/${user.uid}`} className="flex items-center w-full">
+                <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                    <User className="h-4 w-4" />
+                </div>
+                <span className="font-bold">My Identity</span>
+            </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild className="rounded-xl gap-3">
-            <Link href="/settings"><Settings className="h-4 w-4 text-primary" /> App Settings</Link>
+          <DropdownMenuItem asChild className="rounded-xl gap-3 py-3 cursor-pointer group">
+            <Link href="/settings" className="flex items-center w-full">
+                <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                    <Settings className="h-4 w-4" />
+                </div>
+                <span className="font-bold">Dashboard Config</span>
+            </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="bg-muted/50" />
         
         <DropdownMenuGroup className="p-1">
-          <DropdownMenuItem asChild className="rounded-xl gap-3 text-red-600 bg-red-50/50">
-            <Link href="/admin"><ShieldAlert className="h-4 w-4" /> Command Center</Link>
+          <DropdownMenuItem asChild className="rounded-xl gap-3 py-3 text-red-600 bg-red-50/50 cursor-pointer group">
+            <Link href="/admin" className="flex items-center w-full">
+                <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center group-hover:bg-red-600 group-hover:text-white transition-colors">
+                    <ShieldAlert className="h-4 w-4" />
+                </div>
+                <span className="font-black italic uppercase tracking-tighter">Command Center</span>
+            </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
         
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="bg-muted/50" />
         
-        <DropdownMenuItem onClick={handleLogout} className="rounded-xl gap-3 text-destructive font-bold p-3">
-          <LogOut className="h-4 w-4" /> Log out
+        <DropdownMenuItem onClick={handleLogout} className="rounded-xl gap-3 py-3 text-destructive font-black uppercase italic tracking-widest cursor-pointer group">
+          <div className="h-8 w-8 rounded-lg bg-red-50 flex items-center justify-center group-hover:bg-destructive group-hover:text-white transition-colors">
+            <LogOut className="h-4 w-4" />
+          </div>
+          <span>Execute Sign Out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

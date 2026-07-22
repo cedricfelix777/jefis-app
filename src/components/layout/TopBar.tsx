@@ -12,11 +12,12 @@ import { SocializeSearch } from '../socialize-search';
 import { NotificationBell } from '../notification-bell';
 import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
-import { ThemeToggle } from '../theme-toggle';
+import { UserNav } from '../user-nav';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
  * Optimized with expanded height (h-20) to support two-tier search nodes.
+ * Refactored: Replaced ThemeToggle with UserNav (Profile Tab).
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -80,9 +81,7 @@ export function TopBar() {
             <>
                 <NotificationBell />
                 <LifestyleWidget />
-                <div className="hidden sm:block">
-                    <ThemeToggle />
-                </div>
+                <UserNav />
             </>
           )}
           <MainNav />
