@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, Star, MapPin } from "lucide-react";
+import { Bookmark, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -26,7 +26,7 @@ import { resolveSafeImageUrl } from "@/lib/placeholder-images";
 
 /**
  * @fileOverview Optimized Product Card.
- * Enhanced with Layout Isolation to skip browser paint costs for off-screen cards.
+ * Enhanced for high-density 4-column grid layouts.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -61,8 +61,8 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   }, [product.sellerName, product.seller]);
 
   return (
-    <div className="h-full animate-in fade-in duration-500 fill-mode-both layout-isolate">
-        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 border-2 relative bg-card active:scale-[0.98]">
+    <div className="h-full animate-in fade-in duration-500 fill-mode-both">
+        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border-2 relative bg-card active:scale-[0.98] rounded-[1.8rem]">
             <Link 
               href={`/phones/${product.id}`} 
               prefetch={false}
@@ -76,65 +76,66 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                           fill 
                           unoptimized
                           className="object-cover transition-transform duration-500 group-hover:scale-105" 
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 350px"
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
                         />
                         
-                        <div className="absolute top-4 right-4 flex flex-col gap-2">
+                        <div className="absolute top-3 right-3 flex flex-col gap-2">
                             <Button 
                               variant="secondary" 
                               size="icon" 
-                              className="h-9 w-9 rounded-full bg-black/40 text-white backdrop-blur-md border-none" 
+                              className="h-8 w-8 rounded-full bg-black/40 text-white backdrop-blur-md border-none" 
                               onClick={handleSaveToggle}
                             >
-                                <Bookmark className={cn("h-4 w-4 transition-transform duration-300", isSaved && "fill-current text-yellow-400 scale-125")} />
+                                <Bookmark className={cn("h-3.5 w-3.5 transition-transform duration-300", isSaved && "fill-current text-yellow-400 scale-125")} />
                             </Button>
                             <ReportButton 
                                 reportedUserId={product.userId || product.sellerId || product.seller?.id || ''} 
                                 contentId={product.id} 
                                 contentType="listing"
-                                className="h-9 w-9 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center"
+                                showLabel={false}
+                                className="h-8 w-8 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center"
                             />
                         </div>
                         
-                        <div className="absolute bottom-4 left-4">
-                            <Badge className="bg-primary font-black uppercase italic tracking-tighter text-[10px] px-3 py-1">
-                                {product.category || 'Product'}
+                        <div className="absolute bottom-3 left-3">
+                            <Badge className="bg-primary/90 backdrop-blur-sm font-black uppercase italic tracking-tighter text-[9px] px-2 py-0.5 rounded-lg border-none shadow-lg">
+                                {product.category || 'Item'}
                             </Badge>
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="flex-grow p-5 space-y-4">
+                <CardContent className="flex-grow p-4 space-y-3">
                     <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
-                            <span>{product.brand || 'Item'}</span>
+                        <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
+                            <span>{product.brand || 'Original'}</span>
                             <span>{product.createdAt ? <RelativeTime date={product.createdAt} /> : ''}</span>
                         </div>
-                        <CardTitle className="text-xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
+                        <CardTitle className="text-lg font-black italic uppercase tracking-tighter leading-tight line-clamp-1 group-hover:text-primary transition-colors">
                             {product.title || product.model || "Untitled Listing"}
                         </CardTitle>
                     </div>
 
                     <div className="flex items-center justify-between">
-                        <p className="text-2xl font-black text-primary tracking-tighter">
+                        <p className="text-xl font-black text-primary tracking-tighter">
                             {product.currency || 'TZS'} {product.price?.toLocaleString() || '0'}
                         </p>
-                        <Badge variant="outline" className="rounded-lg text-[9px] font-black uppercase border-primary/20 text-primary">{product.condition || 'Used'}</Badge>
+                        <Badge variant="outline" className="h-4 rounded-md text-[8px] font-black uppercase border-primary/20 text-primary px-1.5">{product.condition || 'Used'}</Badge>
                     </div>
 
-                    <div className="pt-3 border-t flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <Avatar className="h-7 w-7 border shadow-sm">
+                    <div className="pt-3 border-t border-dashed flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <Avatar className="h-6 w-6 border shadow-sm shrink-0">
                                 <AvatarImage src={product.seller?.avatarUrl} />
-                                <AvatarFallback className="bg-muted text-[10px] font-black italic">{sellerName[0]}</AvatarFallback>
+                                <AvatarFallback className="bg-muted text-[8px] font-black italic">{sellerName[0]}</AvatarFallback>
                             </Avatar>
-                            <span className="text-[10px] font-black tracking-tight leading-none truncate max-w-[80px]">{sellerName}</span>
+                            <span className="text-[9px] font-black tracking-tight leading-none truncate">{sellerName}</span>
                         </div>
                         <VerificationBadge status={!!product.seller?.verifiedStatus} />
                     </div>
                 </CardContent>
-                <CardFooter className="p-5 pt-0">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground opacity-60">
-                        <MapPin className="h-3.5 w-3.5 text-primary" />
+                <CardFooter className="p-4 pt-0">
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground opacity-50 truncate">
+                        <MapPin className="h-3 w-3 text-primary shrink-0" />
                         <span className="truncate">{product.location?.city || product.seller?.location || "Unknown"}</span>
                     </div>
                 </CardFooter>

@@ -11,16 +11,13 @@ import { MapPin, Zap, Loader2 } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { RentalCard } from '@/components/rental-card';
-import { FixedSizeList as List } from 'react-window';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 
 const PAGE_SIZE = 48;
 
 /**
- * @fileOverview High-Performance Virtualized Marketplace Feed.
- * OPTIMIZED: Removed internal layout-isolate classes from rows to allow 
- * react-window to manage the hardware layer exclusively.
+ * @fileOverview High-Performance Responsive Marketplace Feed.
+ * Optimized for grid presentation to fit up to 4 horizontal items on desktop.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -92,22 +89,12 @@ export function MarketplaceFeed() {
     );
   }, [listings, cachedFeed, searchTerm]);
 
-  const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
-    const item = displayListings[index];
-    return (
-        <div style={style} className="px-4 py-4">
-            {/* Removed layout-isolate from here as virtualization already handles off-screen management */}
-            {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
-        </div>
-    );
-  };
-
   if (!displayListings.length && isValidating) {
-      return <SkeletonLoader count={6} variant="card" className="p-0" />;
+      return <SkeletonLoader count={8} variant="card" className="p-0" />;
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 min-h-[800px] h-full flex flex-col bg-background">
+    <div className="space-y-6 animate-in fade-in duration-700 min-h-[600px] h-full flex flex-col bg-background">
         <div className="flex items-center justify-between px-4 shrink-0">
             <div className="flex items-center gap-3">
                 <div className={cn(
@@ -128,23 +115,15 @@ export function MarketplaceFeed() {
             </div>
         </div>
 
-        <div className="flex-1 min-h-[600px] w-full bg-background">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 px-4 pb-12">
             {displayListings.length > 0 ? (
-                <AutoSizer>
-                    {({ height, width }) => (
-                        <List
-                            height={height || 800}
-                            width={width}
-                            itemCount={displayListings.length}
-                            itemSize={480} 
-                            className="scrollbar-hide"
-                        >
-                            {Row}
-                        </List>
-                    )}
-                </AutoSizer>
+                displayListings.map(item => (
+                    <div key={item.id} className="h-full">
+                        {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
+                    </div>
+                ))
             ) : (
-                <div className="py-40 text-center space-y-4 opacity-20">
+                <div className="col-span-full py-40 text-center space-y-4 opacity-20">
                     <MapPin className="h-16 w-16 mx-auto" />
                     <p className="font-black uppercase tracking-widest text-sm">Coordinate Silent</p>
                 </div>

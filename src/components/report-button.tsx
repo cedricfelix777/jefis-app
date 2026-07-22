@@ -12,31 +12,36 @@ interface ReportButtonProps {
     contentType?: 'post' | 'comment' | 'profile' | 'listing';
     className?: string;
     variant?: 'ghost' | 'outline' | 'default';
+    showLabel?: boolean;
 }
 
 /**
  * @fileOverview Universal Reporting entry point for the Jefis Ecosystem.
+ * Updated with showLabel protocol for high-density grid layouts.
  */
 export function ReportButton({ 
     reportedUserId, 
     contentId, 
     contentType = 'profile', 
     className,
-    variant = 'ghost'
+    variant = 'ghost',
+    showLabel = true
 }: ReportButtonProps) {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
         <>
-            <Button
-                variant={variant}
-                size="sm"
-                onClick={() => setIsOpen(true)}
-                className={cn("gap-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-full", className)}
+            <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsOpen(true); }}
+                className={cn(
+                    "flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-full transition-all active:scale-95", 
+                    className
+                )}
             >
                 <ShieldAlert className="h-4 w-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest">Report Misconduct</span>
-            </Button>
+                {showLabel && <span className="text-[10px] font-black uppercase tracking-widest">Report Misconduct</span>}
+            </button>
 
             <ReportDialog 
                 isOpen={isOpen}
