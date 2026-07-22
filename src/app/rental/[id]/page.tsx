@@ -13,11 +13,11 @@ export function generateStaticParams() {
 
 export default async function RentalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   // Next.js 15 Enforced: Explicitly await params before passing to client hydration.
-  const resolvedParams = await params;
+  const { id } = await params;
   
   return (
     <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
-        <RentalDetailClient params={resolvedParams} />
+        <RentalDetailClient params={{ id }} />
     </Suspense>
   );
 }

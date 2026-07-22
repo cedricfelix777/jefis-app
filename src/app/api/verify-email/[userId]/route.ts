@@ -3,7 +3,7 @@ import * as admin from 'firebase-admin';
 
 /**
  * @fileOverview Backend endpoint for handling email verification logic.
- * Hardened with lazy admin initialization.
+ * Hardened with Next.js 15 Async Params protocol.
  */
 
 function getDb() {
@@ -17,6 +17,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
+  // Next.js 15 Protocol: Await params
   const { userId } = await params;
 
   try {

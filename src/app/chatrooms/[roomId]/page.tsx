@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { ChatroomClient } from './ChatroomClient';
 
 /**
@@ -12,8 +12,12 @@ export function generateStaticParams() {
 }
 
 export default async function ChatroomPage({ params }: { params: Promise<{ roomId: string }> }) {
-  // Explicitly await the params Promise to ensure stable coordinate resolution
-  // and prevent "Internal Node Failure" during rapid room transitions.
-  const resolvedParams = await params;
-  return <ChatroomClient params={resolvedParams} />;
+  // Explicitly await the params Promise to ensure stable coordinate resolution.
+  const { roomId } = await params;
+  
+  return (
+    <Suspense fallback={<div className="h-screen flex items-center justify-center bg-zinc-950"><div className="h-8 w-8 animate-spin border-4 border-green-600 border-t-transparent rounded-full" /></div>}>
+        <ChatroomClient params={{ roomId }} />
+    </Suspense>
+  );
 }

@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, use } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, onSnapshot, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, onSnapshot, arrayUnion } from 'firebase/firestore';
 import { 
     ArrowLeft, 
     Send, 
@@ -43,8 +43,13 @@ type Message = {
     reactions?: Record<string, string[]>;
 };
 
-export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
-    const { conversationId } = React.use(params);
+interface ConversationPageProps {
+    params: Promise<{ conversationId: string }>;
+}
+
+export default function ConversationPage({ params }: ConversationPageProps) {
+    // Next.js 15 Protocol: Unwrap params Promise
+    const { conversationId } = use(params);
     const router = useRouter();
     const { toast } = useToast();
     const { firestore, user: currentUser } = useFirebase();
@@ -136,7 +141,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                 toast({ title: "Copied to Clipboard" });
                 break;
             case 'delete':
-                // For MVP we do a simple client-side toast, in production this would call a cloud function
                 toast({ title: "Request Sent", description: "Purge protocol initiated." });
                 break;
         }
@@ -220,7 +224,6 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             </div>
 
             <footer className={cn("border-t bg-background/95 backdrop-blur-md pb-safe shrink-0", currentTheme.header)}>
-                {/* Reply Indicator UI */}
                 {replyToMessage && (
                     <div className="px-6 py-2 bg-muted/20 border-b flex items-center justify-between animate-in slide-in-from-bottom-2">
                         <div className="flex items-center gap-3 overflow-hidden">

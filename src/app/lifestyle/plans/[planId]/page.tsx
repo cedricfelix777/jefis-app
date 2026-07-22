@@ -1,18 +1,15 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, CheckCircle2, Clock, Calendar, AlertCircle, Edit, Trash2, Send, XCircle, Loader2, Zap, Info, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, Calendar, Loader2, Zap } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { Textarea } from '@/components/ui/textarea';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { format, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -23,9 +20,13 @@ import { audioManager } from '@/lib/audio-manager';
  * Upgraded to Next.js 15 async routing using React.use(params).
  */
 
-export default function PlanDetailPage({ params }: { params: Promise<{ planId: string }> }) {
-    // Resolving asynchronous route parameters via React.use in a client-side pass
-    const { planId } = React.use(params);
+interface PlanDetailPageProps {
+    params: Promise<{ planId: string }>;
+}
+
+export default function PlanDetailPage({ params }: PlanDetailPageProps) {
+    // Resolving asynchronous route parameters via use hook
+    const { planId } = use(params);
     const { user, firestore } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
@@ -36,9 +37,6 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
     }, [user, firestore, planId]);
 
     const { data: plan, isLoading } = useDoc<any>(planRef);
-
-    const [approvalNote, setApprovalNote] = useState('');
-    const [workedAsExpected, setWorkedAsExpected] = useState('yes');
 
     const progress = useMemo(() => {
         if (!plan?.strategies?.length) return 0;

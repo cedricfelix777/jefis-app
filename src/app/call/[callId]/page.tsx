@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { use } from 'react';
 import { CallView } from '@/components/call-view';
 
 /**
@@ -8,8 +8,12 @@ import { CallView } from '@/components/call-view';
  * Upgraded to Next.js 15 async routing using React.use(params).
  */
 
-export default function CallPage({ params }: { params: Promise<{ callId: string }> }) {
-    // React.use unwrap pattern for high-fidelity client-side route params
-    const { callId } = React.use(params);
+interface CallPageProps {
+    params: Promise<{ callId: string }>;
+}
+
+export default function CallPage({ params }: CallPageProps) {
+    // Next.js 15 Protocol: Unwrap params Promise in a client component
+    const { callId } = use(params);
     return <CallView callId={callId} />;
 }

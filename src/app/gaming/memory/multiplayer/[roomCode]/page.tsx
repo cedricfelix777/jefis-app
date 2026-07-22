@@ -1,23 +1,27 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, onValue, set, update, off } from 'firebase/database';
+import { ref, onValue, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Zap, Timer, Brain, Sparkles, XCircle } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Loader2, ArrowLeft, Trophy, Zap, XCircle, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Progress } from '@/components/ui/progress';
 import { getGridSize, getFlashSpeed, generateNextTile, GRID_COLORS } from '@/lib/memory-game-logic';
 
 export async function generateStaticParams() {
     return [{ roomCode: 'lobby' }];
 }
 
-export default function MemoryMultiplayerRoom({ params }: { params: Promise<{ roomCode: string }> }) {
-    const { roomCode } = React.use(params);
+interface MemoryMultiplayerRoomProps {
+    params: Promise<{ roomCode: string }>;
+}
+
+export default function MemoryMultiplayerRoom({ params }: MemoryMultiplayerRoomProps) {
+    // Next.js 15 Protocol: Unwrap params Promise
+    const { roomCode } = use(params);
     const { database, user } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
@@ -123,12 +127,6 @@ export default function MemoryMultiplayerRoom({ params }: { params: Promise<{ ro
         setStatus('gameOver');
         if (database && user) {
             update(ref(database, `games/memory/${roomCode}/players/${user.uid}`), { status: 'dead' });
-            
-            // Logic: if other player is already dead, set winner
-            const other = Object.values(game.players).find((p: any) => p.id !== user.uid) as any;
-            if (other && (other.status === 'dead' || game.status === 'finished')) {
-                // Game actually finishes when both are done or someone wins
-            }
         }
     };
 
@@ -149,8 +147,6 @@ export default function MemoryMultiplayerRoom({ params }: { params: Promise<{ ro
                 status: 'finished',
                 winner: winnerId
             });
-        } else if (game?.status === 'playing' && me?.status === 'alive' && opponent?.status === 'dead') {
-             // You can keep playing until you die, then winner determined.
         }
     }, [game, me, opponent, database, roomCode]);
 

@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { ref, onValue, set, update, off } from 'firebase/database';
+import { ref, onValue, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Trophy, Zap, Timer, CheckCircle2, Sparkles } from 'lucide-react';
+import { Loader2, ArrowLeft, Trophy, Zap, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Grid, generateLevel, checkConnectivity, isLevelComplete, TileType } from '@/lib/circuit-game-logic';
@@ -17,8 +17,13 @@ export async function generateStaticParams() {
     return [{ roomCode: 'lobby' }];
 }
 
-export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ roomCode: string }> }) {
-    const { roomCode } = React.use(params);
+interface PageProps {
+    params: Promise<{ roomCode: string }>;
+}
+
+export default function CircuitMultiplayerRoom({ params }: PageProps) {
+    // Next.js 15 Protocol: Unwrap params Promise
+    const { roomCode } = use(params);
     const { database, user } = useFirebase();
     const [game, setGame] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -123,7 +128,6 @@ export default function CircuitMultiplayerRoom({ params }: { params: Promise<{ r
         )}>
              <GameChat roomCode={roomCode} gameType="circuit" />
              
-             {/* SUCCESS LIGHTNING OVERLAY */}
              {isLevelJustWon && (
                 <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
                     <div className="absolute inset-0 bg-purple-500/10 animate-pulse" />

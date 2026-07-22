@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, use } from 'react';
 import { notFound, useRouter } from 'next/navigation';
 import { useAuction } from '@/firebase/rtdb/use-auction';
 import { useFirebase } from '@/firebase';
-import { set, ref, update } from 'firebase/database';
+import { ref, update } from 'firebase/database';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,9 +20,13 @@ import { doc } from 'firebase/firestore';
  * Upgraded to Next.js 15 async routing using React.use(params).
  */
 
-export default function AuctionPage({ params }: { params: Promise<{ auctionId: string }> }) {
-    // Utilize React.use hook to unwrap params Promise in a client component pass
-    const { auctionId } = React.use(params);
+interface AuctionPageProps {
+    params: Promise<{ auctionId: string }>;
+}
+
+export default function AuctionPage({ params }: AuctionPageProps) {
+    // Utilize use hook to unwrap params Promise in a client component
+    const { auctionId } = use(params);
     const { toast } = useToast();
     const router = useRouter();
 

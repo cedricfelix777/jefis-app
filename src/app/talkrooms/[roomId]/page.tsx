@@ -1,12 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { use } from 'react';
 import { useLiveKitRoom } from '@/hooks/useLiveKitRoom';
 import { AudioStage } from '@/components/talk-room/AudioStage';
 import { ControlsBar } from '@/components/talk-room/ControlsBar';
 import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { Loader2, Radio, Users, ShieldCheck, X } from 'lucide-react';
+import { Loader2, Radio, X, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
@@ -14,11 +14,16 @@ import { LazyMotion, domMax } from 'framer-motion';
 
 /**
  * @fileOverview LiveKit Audio Room Entry Point.
- * Optimized with LazyMotion and HydratedStateGuard for peak React 19 performance.
+ * Optimized with Next.js 15 Async Params Protocol.
  */
 
-export default function TalkRoomPage({ params: paramsPromise }: { params: Promise<{ roomId: string }> }) {
-    const { roomId } = React.use(paramsPromise);
+interface TalkRoomPageProps {
+    params: Promise<{ roomId: string }>;
+}
+
+export default function TalkRoomPage({ params }: TalkRoomPageProps) {
+    // Next.js 15 Protocol: Unwrap params Promise in a client component
+    const { roomId } = use(params);
     const router = useRouter();
     const { firestore, user } = useFirebase() || {};
 
@@ -53,7 +58,7 @@ export default function TalkRoomPage({ params: paramsPromise }: { params: Promis
                                 <div className="flex items-center gap-2">
                                      <span className="text-[8px] font-black uppercase text-primary tracking-widest">{roomDoc.category}</span>
                                      <div className="h-1 w-1 rounded-full bg-white/20" />
-                                     <span className="text-[8px] font-bold text-white/40 uppercase flex items-center gap-1"><Users className="h-2 w-2"/> SFU Optimized</span>
+                                     <span className="text-[8px] font-bold text-white/40 uppercase flex items-center gap-1">SFU Optimized</span>
                                 </div>
                             </div>
                         </div>

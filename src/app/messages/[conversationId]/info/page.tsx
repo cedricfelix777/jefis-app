@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDoc, useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
@@ -18,19 +18,15 @@ import {
     Trash2, 
     UserPlus, 
     Shield, 
-    Smartphone,
-    Info,
-    Volume2,
-    HardDrive,
-    LogOut,
     Loader2,
     Settings2,
-    Globe
+    Globe,
+    LogOut,
+    HardDrive
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
@@ -57,8 +53,13 @@ type ConversationData = {
     groupType?: 'socializing' | 'professional';
 };
 
-export default function ChatInfoPage({ params }: { params: Promise<{ conversationId: string }> }) {
-    const { conversationId } = React.use(params);
+interface ChatInfoPageProps {
+    params: Promise<{ conversationId: string }>;
+}
+
+export default function ChatInfoPage({ params }: ChatInfoPageProps) {
+    // Next.js 15 Protocol: Unwrap params Promise
+    const { conversationId } = use(params);
     const router = useRouter();
     const { toast } = useToast();
     const { firestore, user } = useFirebase();
@@ -104,7 +105,7 @@ export default function ChatInfoPage({ params }: { params: Promise<{ conversatio
         toast({ title: "Manage Storage", description: "Chat cache cleared. Firestore history remains." });
     };
 
-    if (isConvoLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>;
+    if (isConvoLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
     if (!convo) return <div className="p-20 text-center italic opacity-40">Conversation node unreachable.</div>;
 
     return (

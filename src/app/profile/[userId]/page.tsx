@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { ProfileClient } from './ProfileClient';
 
 /**
@@ -13,6 +13,11 @@ export function generateStaticParams() {
 
 export default async function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
   // Next.js 15 Enforced: Explicitly await the params Promise to ensure stable coordinate resolution.
-  const resolvedParams = await params;
-  return <ProfileClient params={resolvedParams} />;
+  const { userId } = await params;
+  
+  return (
+    <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
+        <ProfileClient params={{ userId }} />
+    </Suspense>
+  );
 }
