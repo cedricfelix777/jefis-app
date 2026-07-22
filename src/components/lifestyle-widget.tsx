@@ -21,7 +21,6 @@ import {
   ShoppingBag,
   BookOpen,
   ChevronRight,
-  Info,
   ShieldCheck
 } from 'lucide-react';
 import { Link } from '@/navigation';
@@ -29,12 +28,6 @@ import { cn } from '@/lib/utils';
 import { useInteractionStore } from '@/lib/store';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import {
   Dialog,
   DialogContent,
@@ -49,7 +42,7 @@ import {
 /**
  * @fileOverview High-Fidelity Lifestyle Suite Hub.
  * Optimized with Instruction Centralization Protocol.
- * NOTES: Descriptions removed from main grid; centralized in System Manual tool.
+ * NOTES: Clean grid focus; instructions moved to "System Manual" node.
  */
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
@@ -73,7 +66,7 @@ export function LifestyleWidget() {
           <span className="sr-only">Open Lifestyle Suite</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[320px] p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>
+      <PopoverContent className="w-[300px] p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>
         <div className="bg-primary p-6 text-white text-center space-y-1">
           <div className="flex justify-between items-center mb-2">
             <Zap className="h-4 w-4 opacity-50" />
@@ -85,9 +78,8 @@ export function LifestyleWidget() {
           <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Strategic Center</p>
         </div>
 
-        <ScrollArea className="h-[65vh]">
+        <ScrollArea className="h-[60vh]">
             <div className="p-4 space-y-6">
-                {/* SECTION: TACTICAL GAMING */}
                 <div className="space-y-2">
                     <div className="px-3">
                         <h5 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Tactical Arena</h5>
@@ -103,7 +95,6 @@ export function LifestyleWidget() {
 
                 <Separator className="bg-muted/50" />
 
-                {/* SECTION: LIFESTYLE & OPERATIONS */}
                 <div className="space-y-2">
                     <div className="px-3">
                         <h5 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Operations</h5>
@@ -116,42 +107,36 @@ export function LifestyleWidget() {
                             label="Operations Node" 
                             color="bg-indigo-50"
                         />
-
                         <ToolLink 
                             href="/lifestyle/scheduler" 
                             icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
                             label="Scheduler" 
                             color="bg-blue-50"
                         />
-
                         <ToolLink 
                             href="/lifestyle/shopping-list" 
                             icon={<ShoppingBag className="h-5 w-5 text-pink-600" />} 
                             label="Shopping List" 
                             color="bg-pink-50"
                         />
-
                         <ToolLink 
                             href="/lifestyle/budgeting" 
                             icon={<Wallet className="h-5 w-5 text-emerald-600" />} 
                             label="Budgeting Tool" 
                             color="bg-emerald-50"
                         />
-
                         <ToolLink 
                             href="/lifestyle/investment-appraisal" 
                             icon={<TrendingUp className="h-5 w-5 text-amber-600" />} 
                             label="Appraisal Tool" 
                             color="bg-amber-50"
                         />
-
                         <ToolLink 
                             href="/lifestyle/notes" 
                             icon={<FileText className="h-5 w-5 text-purple-600" />} 
                             label="Smart Notes" 
                             color="bg-purple-50"
                         />
-                        
                         <ToolLink 
                             href="/lifestyle/plans" 
                             icon={<LayoutList className="h-5 w-5 text-primary" />} 
@@ -163,8 +148,7 @@ export function LifestyleWidget() {
 
                 <Separator className="bg-muted/50" />
 
-                {/* SECTION: SYSTEM MANUAL TOOL */}
-                <div className="pb-8">
+                <div className="pb-6">
                     <Dialog>
                         <DialogTrigger asChild>
                             <button className="w-full flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 group">
@@ -173,7 +157,7 @@ export function LifestyleWidget() {
                                 </div>
                                 <div className="flex-1 text-left">
                                     <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">System Manual</p>
-                                    <p className="text-[8px] font-bold text-muted-foreground uppercase mt-1">Ecosystem Protocol Guide</p>
+                                    <p className="text-[8px] font-bold text-muted-foreground uppercase mt-1">Protocol Instructions</p>
                                 </div>
                                 <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20" />
                             </button>
@@ -190,23 +174,23 @@ export function LifestyleWidget() {
                             </DialogHeader>
                             <ScrollArea className="flex-1 p-8">
                                 <div className="space-y-6">
-                                    <ManualEntry title="Tactical Gaming" text="Access the Arena to play Checkers, Last Card, or Puzzles. Win matches to earn XP nodes." />
-                                    <ManualEntry title="Operations Node" text="High-precision business management. Track inventory, team progress, and commercial history." />
-                                    <ManualEntry title="Scheduler" text="Log timeline tasks with custom alarms. Keywords trigger automated Smart Note drafts." />
-                                    <ManualEntry title="Shopping List" text="Create procurement baskets and bridge items directly to your scheduler for timed alerts." />
-                                    <ManualEntry title="Budgeting Tool" text="Multi-currency cash ledger. Synchronize income and outflows with real-time visualization." />
-                                    <ManualEntry title="Appraisal Tool" text="Strategic financial engine. Input capital and cashflows for deterministic Accept/Reject signals." />
-                                    <ManualEntry title="Smart Notes" text="Capture knowledge in cloud-synced folders. Uses AI-assisted drafting for speed." />
-                                    <ManualEntry title="Strategic Plans" text="Execute long-term visions by breaking them into manageable tactical subdivisions." />
+                                    <ManualEntry title="Tactical Gaming" text="Access the Arena for Checkers, Last Card, and Puzzles. Earn XP to unlock high-tier campaign nodes." />
+                                    <ManualEntry title="Operations Node" text="Professional business progress tracking. Log inventory, team results, and commercial history." />
+                                    <ManualEntry title="Scheduler" text="Precision timeline management. Set alarms and bridge meeting tasks directly to your smart notes." />
+                                    <ManualEntry title="Shopping List" text="Create procurement baskets and set reminders to ensure high-velocity inventory restocking." />
+                                    <ManualEntry title="Budgeting Tool" text="Multi-currency ledger for tracking income and expenses. Visualizes cash flow in real-time." />
+                                    <ManualEntry title="Appraisal Tool" text="Strategic NPV and IRR calculator. Input capital and cashflows to verify investment viability." />
+                                    <ManualEntry title="Smart Notes" text="Capture knowledge in cloud-synced folders. Perfect for business strategy or spiritual study nodes." />
+                                    <ManualEntry title="Strategic Plans" text="Long-term vision management. Break your goals into manageable tactical subdivisions." />
                                     
                                     <div className="pt-6 flex flex-col items-center gap-3 opacity-20 border-t border-dashed">
                                         <ShieldCheck className="h-8 w-8" />
-                                        <p className="text-[9px] font-black uppercase tracking-[0.4em]">Jefis Standard Operating Protocol</p>
+                                        <p className="text-[9px] font-black uppercase tracking-[0.4em]">Jefis Standard Protocol</p>
                                     </div>
                                 </div>
                             </ScrollArea>
                             <DialogFooter className="p-4 border-t bg-muted/20">
-                                <DialogClose asChild><Button className="w-full rounded-xl font-black uppercase italic tracking-widest">Close Manual</Button></DialogClose>
+                                <DialogClose asChild><Button className="w-full rounded-xl font-black uppercase italic">Exit Manual</Button></DialogClose>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -234,22 +218,12 @@ function ManualEntry({ title, text }: { title: string, text: string }) {
     );
 }
 
-interface ToolLinkProps {
-    href: string;
-    icon: React.ReactNode;
-    label: string;
-    color: string;
-    badge?: string;
-}
-
-function ToolLink({ href, icon, label, color, badge }: ToolLinkProps) {
+function ToolLink({ href, icon, label, color, badge }: { href: string, icon: React.ReactNode, label: string, color: string, badge?: string }) {
   return (
     <Link href={href} className="block group">
-      <div className={cn(
-        "flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 border-2 border-transparent hover:border-primary/10",
-      )}>
+      <div className="flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 border-2 border-transparent hover:border-primary/10">
         <div className={cn("h-11 w-11 rounded-[1.2rem] flex items-center justify-center shrink-0 shadow-inner", color)}>
-        {icon}
+          {icon}
         </div>
         <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between">

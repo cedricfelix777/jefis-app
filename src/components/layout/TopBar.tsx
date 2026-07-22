@@ -23,31 +23,29 @@ export function TopBar() {
   const pathname = usePathname();
   const isHidden = useScrollDirection(10, 50);
 
-  const isReels = pathname.includes('/reels');
-  const isSocialize = pathname.includes('/socialize');
-  const isMessages = pathname.includes('/messages');
-  const isConversation = pathname.match(/\/messages\/[^/]+/);
-  const isOnboarding = pathname.startsWith('/onboarding');
+  // Normalize path by stripping locale prefix for routing logic
+  const segments = pathname.split('/').filter(Boolean);
+  const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
+  const cleanPath = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
+
+  const isReels = cleanPath.includes('/reels');
+  const isSocialize = cleanPath.includes('/socialize');
+  const isMessages = cleanPath.includes('/messages');
+  const isConversation = cleanPath.match(/\/messages\/[^/]+/);
+  const isOnboarding = cleanPath.startsWith('/onboarding');
   
   // Entirely suppress top bar for individual conversations and onboarding flows
   if (isConversation || isOnboarding) return null;
 
   const isBackArrowMode = useMemo(() => {
-    // 1. Standardize path by stripping locale prefixes (en, sw, fr)
-    const segments = pathname.split('/').filter(Boolean);
-    const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
-    const cleanPath = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
-    
-    // 2. Define standard root hubs where back button is prohibited
+    // Define standard root hubs where back button is prohibited
     const rootHubs = ['/', '/socialize', '/reels', '/messages'];
-    
-    // 3. Normalize trailing slashes
     const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
         ? cleanPath.slice(0, -1) 
         : (cleanPath === '' ? '/' : cleanPath);
     
     return !rootHubs.includes(normalized);
-  }, [pathname]);
+  }, [cleanPath]);
 
   return (
     <header className={cn(
@@ -55,14 +53,11 @@ export function TopBar() {
         isReels ? "bg-transparent border-transparent" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
-      {/* Visual Bottom Glow Accent */}
       {!isReels && (
           <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
       )}
 
       <div className="container flex h-16 items-center px-4 gap-2 sm:gap-4 justify-between">
-        
-        {/* Left Node: Back Button + Logo/Identity */}
         <div className="flex items-center gap-2 shrink-0">
           {isBackArrowMode && !isReels && <BackButton />}
           <Link href="/" prefetch={false} className="group flex items-center gap-2">
@@ -78,14 +73,12 @@ export function TopBar() {
           </Link>
         </div>
 
-        {/* Center Node: Search (Suppressed in Reels and Messages) */}
         {!isReels && !isMessages && (
             <div className="flex-1 max-w-sm sm:max-w-md animate-in fade-in duration-700 mx-1 sm:mx-2">
                 {isSocialize ? <SocializeSearch /> : <SearchForm />}
             </div>
         )}
 
-        {/* Right Node: Utility Cluster + Navigation Menu */}
         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           {!isReels && (
             <>

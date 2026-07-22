@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
         }
 
         // 2. HARD BUDGET: Input boundary firewall (Context window threshold ceiling)
-        // Strictly enforced 500 token approximate limit (2000 chars)
+        // Strictly enforced ~500 token approximate limit (2000 chars)
         if (body.message.length > 2000) {
             return NextResponse.json({ error: "Context window threshold exceeded. (500 token cap)" }, { status: 413 });
         }
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
             system: "Mode: Succinct. Max 3 sentences. Access ONLY queryProductDatabase tool.",
             prompt: body.message,
             config: {
-                // HARD BUDGET: Save credits by restricting text output to ~40 words
+                // HARD BUDGET: Restricting text output to ~40 words to save credits
                 maxOutputTokens: 50,
                 temperature: 0.2,
             }
