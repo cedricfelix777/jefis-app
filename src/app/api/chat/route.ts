@@ -5,13 +5,13 @@ import { googleAI } from '@genkit-ai/google-genai';
 
 /**
  * @fileOverview Hardened Estel AI API Gateway.
- * Features: Cost Optimization, Input Firewalls, and Tool Call Interception.
- * Model: Powered by Gemini 3.1 Flash-Lite for sub-second reasoning.
+ * Optimized for Cost Efficiency and Security in Next.js 15.
+ * MODEL: Powered by Gemini 3.1 Flash-Lite for sub-second reasoning.
  */
 
 export async function POST(req: NextRequest) {
     try {
-        // 1. FAIL-SAFE: Robust payload validation with async catch-gate
+        // 1. FAIL-SAFE: Robust payload validation
         const body = await req.json().catch(() => null);
         
         if (!body || !body.message) {
@@ -19,9 +19,9 @@ export async function POST(req: NextRequest) {
         }
 
         // 2. HARD BUDGET: Input boundary firewall (Context window threshold ceiling)
-        // ~500 tokens approximation (approx 2000 characters)
+        // Strictly enforced 500 token approximate limit (2000 chars)
         if (body.message.length > 2000) {
-            return NextResponse.json({ error: "Context window threshold exceeded." }, { status: 413 });
+            return NextResponse.json({ error: "Context window threshold exceeded. (500 token cap)" }, { status: 413 });
         }
 
         // 3. EXECUTION: High-fidelity generation with strict output limits
@@ -33,14 +33,14 @@ export async function POST(req: NextRequest) {
             system: "Mode: Succinct. Max 3 sentences. Access ONLY queryProductDatabase tool.",
             prompt: body.message,
             config: {
-                // HARD BUDGET: Save credits by restricting text word-count (approx 35-40 words max)
+                // HARD BUDGET: Save credits by restricting text output to ~40 words
                 maxOutputTokens: 50,
                 temperature: 0.2,
             }
         });
 
         // 4. STAGE 2 & 3: Zero-Cost Code Interception Gateway
-        // Inspect generated parts for unauthorized function calls safely
+        // Inspect generated parts for unauthorized function calls before execution
         const parts = response.message?.parts || [];
         for (const part of parts) {
             if (part.toolRequest) {

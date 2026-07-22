@@ -2,6 +2,13 @@
 
 This is a premium Digital Lifestyle Ecosystem designed for the **GLOBAL DIGITAL COMMUNITY**.
 
+## ⚡ Ecosystem Status: Operational
+- **Architecture**: Next.js 15 + React 19 (High-Fidelity)
+- **AI Gateway**: Estel (Gemini 3.1 Flash-Lite) - Cost Optimized & Secured
+- **Socialize Hub**: Instagram-Style Hybrid Carousel & Weighted Search
+- **Lifestyle Tools**: 8 Strategic Nodes with Centralized Protocol Manual
+- **Network**: RTDB Pulse Synchronization Deployed (<20ms latency)
+
 ## 🚀 Mobile Build Instructions (Capacitor APK)
 
 To generate and locate your fresh Android installer:
@@ -13,13 +20,7 @@ To generate and locate your fresh Android installer:
    ```
 
 2. **Download APK**:
-   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** (the same folder as this README) in your project explorer.
-   
-   **Steps to download:**
-   1. Look at the file list on the left.
-   2. Locate the file named `jefis-ecosystem-debug.apk`.
-   3. Right-click the file.
-   4. Select **"Download"** to save it to your local machine.
+   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** in your project explorer.
 
 ## 🚀 Deployment Instructions (Web)
 

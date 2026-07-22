@@ -19,9 +19,10 @@ import {
   TrendingUp,
   Cloud,
   ShoppingBag,
-  Info,
   BookOpen,
-  ChevronRight
+  ChevronRight,
+  Info,
+  ShieldCheck
 } from 'lucide-react';
 import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
@@ -34,10 +35,21 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogDescription,
+  DialogFooter,
+  DialogClose
+} from "@/components/ui/dialog";
 
 /**
- * @fileOverview Refined Lifestyle Suite Hub.
- * Optimized with centralized instructions node and minimal tool grid.
+ * @fileOverview High-Fidelity Lifestyle Suite Hub.
+ * Optimized with Instruction Centralization Protocol.
+ * NOTES: Descriptions removed from main grid; centralized in System Manual tool.
  */
 export function LifestyleWidget() {
   const [isMounted, setIsMounted] = useState(false);
@@ -61,7 +73,7 @@ export function LifestyleWidget() {
           <span className="sr-only">Open Lifestyle Suite</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[340px] p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>
+      <PopoverContent className="w-[320px] p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>
         <div className="bg-primary p-6 text-white text-center space-y-1">
           <div className="flex justify-between items-center mb-2">
             <Zap className="h-4 w-4 opacity-50" />
@@ -73,38 +85,35 @@ export function LifestyleWidget() {
           <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Strategic Center</p>
         </div>
 
-        <ScrollArea className="h-[70vh]">
+        <ScrollArea className="h-[65vh]">
             <div className="p-4 space-y-6">
                 {/* SECTION: TACTICAL GAMING */}
-                <div className="space-y-3">
-                    <div className="px-3 flex items-center justify-between">
-                        <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Tactical Arena</h5>
-                        <span className="bg-orange-100 text-orange-600 text-[7px] font-black uppercase px-2 py-0.5 rounded-full">RTDB Pulse</span>
+                <div className="space-y-2">
+                    <div className="px-3">
+                        <h5 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Tactical Arena</h5>
                     </div>
                     <ToolLink 
                         href="/gaming" 
                         icon={<Gamepad2 className="h-5 w-5 text-orange-600" />} 
                         label="Gaming Zone" 
-                        desc="Play Tactical Games & Win Matches"
                         color="bg-orange-50"
-                        badge="HOT"
+                        badge="LIVE"
                     />
                 </div>
 
                 <Separator className="bg-muted/50" />
 
                 {/* SECTION: LIFESTYLE & OPERATIONS */}
-                <div className="space-y-3 pb-8">
+                <div className="space-y-2">
                     <div className="px-3">
-                        <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Lifestyle & Operations</h5>
+                        <h5 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Operations</h5>
                     </div>
                     
-                    <div className="grid gap-2">
+                    <div className="grid gap-1">
                         <ToolLink 
                             href="/lifestyle/business-progress" 
                             icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
                             label="Operations Node" 
-                            desc="Business Progress & Team Sync"
                             color="bg-indigo-50"
                         />
 
@@ -112,7 +121,6 @@ export function LifestyleWidget() {
                             href="/lifestyle/scheduler" 
                             icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
                             label="Scheduler" 
-                            desc="Timeline & Reminders"
                             color="bg-blue-50"
                         />
 
@@ -120,7 +128,6 @@ export function LifestyleWidget() {
                             href="/lifestyle/shopping-list" 
                             icon={<ShoppingBag className="h-5 w-5 text-pink-600" />} 
                             label="Shopping List" 
-                            desc="Strategic Procurement"
                             color="bg-pink-50"
                         />
 
@@ -128,7 +135,6 @@ export function LifestyleWidget() {
                             href="/lifestyle/budgeting" 
                             icon={<Wallet className="h-5 w-5 text-emerald-600" />} 
                             label="Budgeting Tool" 
-                            desc="High-Precision Cash Ledger"
                             color="bg-emerald-50"
                         />
 
@@ -136,7 +142,6 @@ export function LifestyleWidget() {
                             href="/lifestyle/investment-appraisal" 
                             icon={<TrendingUp className="h-5 w-5 text-amber-600" />} 
                             label="Appraisal Tool" 
-                            desc="NPV, IRR & Analytics"
                             color="bg-amber-50"
                         />
 
@@ -144,7 +149,6 @@ export function LifestyleWidget() {
                             href="/lifestyle/notes" 
                             icon={<FileText className="h-5 w-5 text-purple-600" />} 
                             label="Smart Notes" 
-                            desc="Knowledge Archive & Drafting"
                             color="bg-purple-50"
                         />
                         
@@ -152,39 +156,60 @@ export function LifestyleWidget() {
                             href="/lifestyle/plans" 
                             icon={<LayoutList className="h-5 w-5 text-primary" />} 
                             label="Strategic Plans" 
-                            desc="Vision Execution Hub"
                             color="bg-primary/5"
                         />
-
-                        {/* NEW: SYSTEM MANUAL NODE */}
-                        <div className="mt-4 pt-4 border-t border-dashed">
-                             <Accordion type="single" collapsible className="w-full">
-                                <AccordionItem value="manual" className="border-none">
-                                    <AccordionTrigger className="p-4 rounded-2xl bg-muted/30 hover:no-underline group">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-11 w-11 rounded-[1.2rem] bg-slate-900 flex items-center justify-center shrink-0 shadow-inner">
-                                                <BookOpen className="h-5 w-5 text-white" />
-                                            </div>
-                                            <div className="text-left">
-                                                <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">System Manual</p>
-                                                <p className="text-[10px] font-bold text-muted-foreground uppercase mt-1">Ecosystem Protocol Guide</p>
-                                            </div>
-                                        </div>
-                                    </AccordionTrigger>
-                                    <AccordionContent className="pt-4 px-2 space-y-4">
-                                        <ManualEntry title="Gaming" text="Win matches in Checkers, Last Card, or Puzzles to earn XP." />
-                                        <ManualEntry title="Operations" text="Log income/outflow and track inventory assets." />
-                                        <ManualEntry title="Scheduler" text="Set alarms; keywords trigger automated notes drafting." />
-                                        <ManualEntry title="Shopping" text="Create baskets and bridge items to your scheduler." />
-                                        <ManualEntry title="Budgeting" text="Track multi-currency inflows and visualize your data." />
-                                        <ManualEntry title="Appraisal" text="Input capital/profits for instant Accept/Reject signals." />
-                                        <ManualEntry title="Smart Notes" text="Organize ideas into cloud-synced folder nodes." />
-                                        <ManualEntry title="Plans" text="Define visions and mark subdivisions as complete." />
-                                    </AccordionContent>
-                                </AccordionItem>
-                             </Accordion>
-                        </div>
                     </div>
+                </div>
+
+                <Separator className="bg-muted/50" />
+
+                {/* SECTION: SYSTEM MANUAL TOOL */}
+                <div className="pb-8">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <button className="w-full flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 group">
+                                <div className="h-11 w-11 rounded-[1.2rem] bg-slate-900 flex items-center justify-center shrink-0 shadow-inner">
+                                    <BookOpen className="h-5 w-5 text-white" />
+                                </div>
+                                <div className="flex-1 text-left">
+                                    <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">System Manual</p>
+                                    <p className="text-[8px] font-bold text-muted-foreground uppercase mt-1">Ecosystem Protocol Guide</p>
+                                </div>
+                                <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20" />
+                            </button>
+                        </DialogTrigger>
+                        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-background max-h-[80vh] flex flex-col">
+                            <DialogHeader className="bg-slate-900 p-8 text-white shrink-0">
+                                <div className="flex items-center gap-4">
+                                    <BookOpen className="h-8 w-8 text-primary" />
+                                    <div className="text-left">
+                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">System Manual</DialogTitle>
+                                        <DialogDescription className="text-white/60 font-medium italic">Ecosystem Protocol Guide V1.0</DialogDescription>
+                                    </div>
+                                </div>
+                            </DialogHeader>
+                            <ScrollArea className="flex-1 p-8">
+                                <div className="space-y-6">
+                                    <ManualEntry title="Tactical Gaming" text="Access the Arena to play Checkers, Last Card, or Puzzles. Win matches to earn XP nodes." />
+                                    <ManualEntry title="Operations Node" text="High-precision business management. Track inventory, team progress, and commercial history." />
+                                    <ManualEntry title="Scheduler" text="Log timeline tasks with custom alarms. Keywords trigger automated Smart Note drafts." />
+                                    <ManualEntry title="Shopping List" text="Create procurement baskets and bridge items directly to your scheduler for timed alerts." />
+                                    <ManualEntry title="Budgeting Tool" text="Multi-currency cash ledger. Synchronize income and outflows with real-time visualization." />
+                                    <ManualEntry title="Appraisal Tool" text="Strategic financial engine. Input capital and cashflows for deterministic Accept/Reject signals." />
+                                    <ManualEntry title="Smart Notes" text="Capture knowledge in cloud-synced folders. Uses AI-assisted drafting for speed." />
+                                    <ManualEntry title="Strategic Plans" text="Execute long-term visions by breaking them into manageable tactical subdivisions." />
+                                    
+                                    <div className="pt-6 flex flex-col items-center gap-3 opacity-20 border-t border-dashed">
+                                        <ShieldCheck className="h-8 w-8" />
+                                        <p className="text-[9px] font-black uppercase tracking-[0.4em]">Jefis Standard Operating Protocol</p>
+                                    </div>
+                                </div>
+                            </ScrollArea>
+                            <DialogFooter className="p-4 border-t bg-muted/20">
+                                <DialogClose asChild><Button className="w-full rounded-xl font-black uppercase italic tracking-widest">Close Manual</Button></DialogClose>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
                 </div>
             </div>
         </ScrollArea>
@@ -199,9 +224,12 @@ export function LifestyleWidget() {
 
 function ManualEntry({ title, text }: { title: string, text: string }) {
     return (
-        <div className="bg-background/50 rounded-xl p-3 border border-dashed border-primary/10">
-            <p className="text-[10px] font-black uppercase text-primary mb-0.5">{title}</p>
-            <p className="text-[9px] font-medium leading-relaxed italic text-muted-foreground/80">{text}</p>
+        <div className="space-y-1.5 p-4 rounded-2xl bg-muted/30 border border-transparent hover:border-primary/20 transition-all">
+            <div className="flex items-center gap-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                <p className="text-[11px] font-black uppercase text-primary tracking-tight">{title}</p>
+            </div>
+            <p className="text-xs font-medium leading-relaxed italic text-muted-foreground pl-3.5">"{text}"</p>
         </div>
     );
 }
@@ -210,12 +238,11 @@ interface ToolLinkProps {
     href: string;
     icon: React.ReactNode;
     label: string;
-    desc: string;
     color: string;
     badge?: string;
 }
 
-function ToolLink({ href, icon, label, desc, color, badge }: ToolLinkProps) {
+function ToolLink({ href, icon, label, color, badge }: ToolLinkProps) {
   return (
     <Link href={href} className="block group">
       <div className={cn(
@@ -225,11 +252,10 @@ function ToolLink({ href, icon, label, desc, color, badge }: ToolLinkProps) {
         {icon}
         </div>
         <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between mb-0.5">
-            <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">{label}</p>
-            {badge && <span className="bg-primary text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-lg">{badge}</span>}
-        </div>
-        <p className="text-[10px] font-bold text-muted-foreground uppercase truncate opacity-60 tracking-wider">{desc}</p>
+            <div className="flex items-center justify-between">
+                <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">{label}</p>
+                {badge && <span className="bg-primary text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-lg">{badge}</span>}
+            </div>
         </div>
         <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
       </div>
