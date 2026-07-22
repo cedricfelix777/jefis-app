@@ -17,8 +17,8 @@ import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
 
 /**
- * @fileOverview Absolute Root Shell (Next.js 15 Static Optimized).
- * Hardened with expanded padding (pt-20) to match the high-fidelity header.
+ * @fileOverview Absolute Root Shell (Next.js 15 & React 19 Optimized).
+ * Hardened with HydratedStateGuard to eliminate hydration kontention.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
-                {/* LazyMotion: Defer animation logic to background chunks */}
+                {/* LazyMotion: Animation logic is deferred to background chunks */}
                 <LazyMotion features={domMax} strict>
                   <ComplianceProvider>
                     <HydratedStateGuard>
@@ -65,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             <TopBar />
                           </Suspense>
                           
-                          <main className="flex-1 pb-24 pt-20 bg-background h-full">
+                          <main className="flex-1 pb-24 pt-20 bg-background h-full overflow-y-auto">
                             {children}
                           </main>
                           

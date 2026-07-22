@@ -6,7 +6,8 @@ import { GameLoading } from '@/components/game-loading';
 
 /**
  * @fileOverview Checkers Game Room Page.
- * Refactored to Client Component to support Next.js 15 dynamic imports with ssr: false.
+ * HARDENED: Implements Next.js 15 Async Params Protocol using React.use().
+ * Prevents "Internal Node Failure" during dynamic chunk resolution.
  */
 
 const CheckersGame = dynamic(() => import('./CheckersGame'), {
@@ -19,6 +20,7 @@ interface PageProps {
 }
 
 export default function Page({ params }: PageProps) {
+    // Next.js 15 Protocol: Await params Promise before render
     const resolvedParams = use(params);
     return <CheckersGame params={resolvedParams} />;
 }
