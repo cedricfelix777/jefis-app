@@ -19,7 +19,7 @@ import { firebaseConfig } from './config';
 /**
  * @fileOverview Jefis Core Firebase Node.
  * Hardened with Persistent Local Cache (IndexedDB) and Reconnection Backoff.
- * Resolves "Backend didn't respond" by leveraging the local archival node for first paint.
+ * Optimized for Cloud Workstations with auto-detecting Long Polling.
  */
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -27,7 +27,7 @@ const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) 
 let db: Firestore;
 try {
   // Resilience Node: Enable persistent local cache with multi-tab management.
-  // This allows the app to load instantly from IndexedDB while offline.
+  // experimentalAutoDetectLongPolling: Forces Firestore to fallback to long-polling if WebSockets fail.
   db = initializeFirestore(app, {
     localCache: persistentLocalCache({ 
         tabManager: persistentMultipleTabManager() 
@@ -38,10 +38,13 @@ try {
   db = getFirestore(app);
 }
 
-// Global Connection Backoff Strategy
+/**
+ * Global Connection Backoff Strategy.
+ * Ensures the network node reconnects gracefully after a drop.
+ */
 export async function resilientConnect(firestore: Firestore, retryCount = 0) {
     const MAX_RETRIES = 3;
-    const START_DELAY = 500;
+    const START_DELAY = 1000;
     const MAX_DELAY = 5000;
 
     try {

@@ -1,8 +1,9 @@
+
 'use client';
 
 import React from 'react';
 import { useParams } from 'next/navigation';
-import dynamic from 'next/dynamic';
+import { safeDynamic } from '@/lib/safe-dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
@@ -12,14 +13,14 @@ import { Card } from "@/components/ui/card";
 import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
+import { ChunkErrorBoundary } from "@/components/ui/ChunkErrorBoundary";
 
 /**
  * @fileOverview High-Fidelity Localized View Node.
- * Optimized with standard next/dynamic setup that explicitly turns off SSR.
+ * Hardened with safeDynamic and ChunkErrorBoundary for resilient loading.
  */
 
-// Force the bundler to compile this component safely without splitting it out into an orphan chunk
-const LiveMapPulse = dynamic(
+const LiveMapPulse = safeDynamic(
   () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
   { 
     ssr: false, 
@@ -34,12 +35,12 @@ const LiveMapPulse = dynamic(
   }
 );
 
-const MarketplaceFeed = dynamic(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed), {
+const MarketplaceFeed = safeDynamic(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed), {
     ssr: false,
     loading: () => <SkeletonLoader count={6} variant="card" className="p-0" />
 });
 
-const ReelsRow = dynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
+const ReelsRow = safeDynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
     ssr: false,
     loading: () => <div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
         <Rocket className="h-5 w-5 opacity-10 animate-bounce" />
@@ -67,7 +68,9 @@ export default function LocalePageView() {
 
             <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
                 <SafetyBanner />
-                <LiveMapPulse />
+                <ChunkErrorBoundary>
+                    <LiveMapPulse />
+                </ChunkErrorBoundary>
             </div>
 
             <section className="space-y-6">
@@ -80,7 +83,9 @@ export default function LocalePageView() {
                         Node: {locale.toString().toUpperCase()}
                     </div>
                 </div>
-                <MarketplaceFeed />
+                <ChunkErrorBoundary>
+                    <MarketplaceFeed />
+                </ChunkErrorBoundary>
             </section>
 
             <section className="space-y-8 pt-12 border-t border-dashed layout-isolate">
@@ -102,7 +107,9 @@ export default function LocalePageView() {
             </section>
 
             <div className="py-8 border-y border-dashed border-primary/10 layout-isolate">
-                <ReelsRow type="social" />
+                <ChunkErrorBoundary>
+                    <ReelsRow type="social" />
+                </ChunkErrorBoundary>
             </div>
             
             <div className="py-8 layout-isolate">
