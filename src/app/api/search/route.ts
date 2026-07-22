@@ -3,8 +3,8 @@ import { detectSearchIntent, generateQueryEmbedding } from '@/ai/flows/search-in
 import * as admin from 'firebase-admin';
 
 /**
- * @fileOverview Intelligent Search Endpoint.
- * Hardened with lazy admin initialization to prevent server-side startup crashes.
+ * @fileOverview Intelligent Search Endpoint Optimized for 1M DAU.
+ * Features: Browser Cache-Control and Intent Sharding.
  */
 
 function getDb() {
@@ -42,18 +42,21 @@ export async function POST(request: NextRequest) {
       vectorField: 'embedding',
       queryVector: embedding,
       distanceMeasure: 'COSINE',
-      limit: 20
+      limit: 24 // Optimized for 4-column grid layout
     });
 
     const snapshot = await vectorQuery.get();
     const results = snapshot.docs.map(doc => {
         const data = doc.data();
-        // Remove high-payload embedding from client response
         const { embedding, ...safeData } = data;
         return { id: doc.id, ...safeData };
     });
 
-    return NextResponse.json({ type: 'results', data: results });
+    // SCALING PROTOCOL: Edge Caching for frequent queries
+    const response = NextResponse.json({ type: 'results', data: results });
+    response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    
+    return response;
 
   } catch (error) {
     console.error("Advanced Search Engine Error:", error);

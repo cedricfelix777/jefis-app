@@ -52,13 +52,14 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Post Card (IG Aesthetic).
- * Optimized with Hybrid Carousel, Smart Captions, and Optimistic Comments Drawer.
+ * Optimized for 1M DAU with RTDB Pulse Interaction Nodes.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
+    // High-Concurrency Counters (RTDB)
     const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
     const liveCommentsCount = useRTDBCounter(post.id, 'commentsCount', post.commentsCount || 0);
 
@@ -102,6 +103,7 @@ export function SocialPostCard({ post }: { post: any }) {
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         try {
+            // SCALING PROTOCOL: RTDB Pulse for atomic increments at scale
             await rtdbUpdate(ref(database), {
                 [`counters/${post.id}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
             });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useState, useEffect } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
 import type { Product } from "@/lib/data";
@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, MapPin } from "lucide-react";
+import { Bookmark, MapPin, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -23,15 +23,23 @@ import { RelativeTime } from "./relative-time";
 import { ReportButton } from "./report-button";
 import { audioManager } from '@/lib/audio-manager';
 import { resolveSafeImageUrl } from "@/lib/placeholder-images";
+import { useRTDBCounter } from "@/hooks/use-rtdb-counter";
+import { useFirebase } from "@/firebase";
+import { ref, update as rtdbUpdate, increment as rtdbIncrement } from "firebase/database";
 
 /**
- * @fileOverview Optimized Product Card.
- * Enhanced for high-density 4-column grid layouts.
+ * @fileOverview Optimized Product Card for 1M DAU.
+ * Features: RTDB Interaction Pulse to prevent Firestore write contention.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
+  const { database, user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
+  // High-Frequency Pulse Sync (RTDB)
+  const liveLikes = useRTDBCounter(product.id, 'likesCount', product.likes || 0);
+  const [isLikedLocally, setIsLikedLocally] = useState(false);
+
   const isSaved = useMemo(() => {
     if (!Array.isArray(savedItems)) return false;
     return savedItems.includes(product.id);
@@ -50,6 +58,25 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
         toast({ title: "Product Saved! 🔖" });
     }
   }
+
+  const handleLike = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user || !database) return;
+
+    const wasLiked = isLikedLocally;
+    setIsLikedLocally(!wasLiked);
+    audioManager.vibrate(wasLiked ? 10 : [40, 20]);
+
+    try {
+        // SCALING PROTOCOL: Atomic increment in RTDB to handle high-concurrency virality
+        await rtdbUpdate(ref(database), {
+            [`counters/${product.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
+        });
+    } catch (err) {
+        setIsLikedLocally(wasLiked);
+    }
+  };
 
   const imageToDisplay = useMemo(() => {
     const primary = product.images?.[0] || product.imageUrls?.[0];
@@ -108,9 +135,12 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="space-y-1">
                         <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
                             <span>{product.brand || 'Original'}</span>
-                            <span>{product.createdAt ? <RelativeTime date={product.createdAt} /> : ''}</span>
+                            <span className="flex items-center gap-1">
+                                <Heart className={cn("h-2.5 w-2.5", isLikedLocally && "fill-current text-red-500")} /> 
+                                {liveLikes.toLocaleString()}
+                            </span>
                         </div>
-                        <CardTitle className="text-lg font-black italic uppercase tracking-tighter leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+                        <CardTitle className="text-lg font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
                             {product.title || product.model || "Untitled Listing"}
                         </CardTitle>
                     </div>
