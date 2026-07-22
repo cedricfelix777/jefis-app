@@ -1,9 +1,9 @@
-
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
-import { safeDynamic } from '@/lib/safe-dynamic';
+import { createResilientLoader } from '@/lib/safe-dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
@@ -17,11 +17,11 @@ import { ChunkErrorBoundary } from "@/components/ui/ChunkErrorBoundary";
 
 /**
  * @fileOverview High-Fidelity Localized View Node.
- * Hardened with safeDynamic and ChunkErrorBoundary for resilient loading.
+ * Hardened with createResilientLoader and ChunkErrorBoundary for resilient loading.
  */
 
-const LiveMapPulse = safeDynamic(
-  () => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse),
+const LiveMapPulse = dynamic(
+  createResilientLoader(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse)),
   { 
     ssr: false, 
     loading: () => (
@@ -35,18 +35,26 @@ const LiveMapPulse = safeDynamic(
   }
 );
 
-const MarketplaceFeed = safeDynamic(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed), {
+const MarketplaceFeed = dynamic(
+  createResilientLoader(() => import('@/components/marketplace/MarketplaceFeed').then(mod => mod.MarketplaceFeed)), 
+  {
     ssr: false,
     loading: () => <SkeletonLoader count={6} variant="card" className="p-0" />
-});
+  }
+);
 
-const ReelsRow = safeDynamic(() => import('@/components/reels-row').then(mod => mod.ReelsRow), {
+const ReelsRow = dynamic(
+  createResilientLoader(() => import('@/components/reels-row').then(mod => mod.ReelsRow)), 
+  {
     ssr: false,
-    loading: () => <div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
+    loading: () => (
+      <div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
         <Rocket className="h-5 w-5 opacity-10 animate-bounce" />
         <span className="text-[9px] font-black uppercase tracking-widest opacity-20">Syncing Media Row</span>
-    </div>
-});
+      </div>
+    )
+  }
+);
 
 const DEFAULT_NEWS = [
     "Jefis Ecosystem: Strategic branding unified. 🌿",

@@ -1,46 +1,32 @@
-'use client';
-
-import dynamic from 'next/dynamic';
-import React, { ComponentType } from 'react';
+import dynamic, { DynamicOptions, Loader } from 'next/dynamic';
 
 /**
- * @fileOverview High-Fidelity Safe Dynamic Loader.
- * Wraps Next.js dynamic() with an automated retry protocol for ChunkLoadErrors.
- * Implements exponential backoff: 1s -> 2s -> 4s.
+ * Creates a resilient component loader that automatically retries downloading 
+ * dynamic JavaScript chunks if a network drop triggers a ChunkLoadError.
  */
-
-export function safeDynamic<T extends ComponentType<any>>(
-  loader: () => Promise<T | { default: T }>,
-  options?: Parameters<typeof dynamic>[1]
-) {
-  const resilientLoader = async () => {
-    let retries = 0;
-    const maxRetries = 3;
-
-    const attempt = async (): Promise<T | { default: T }> => {
+export function createResilientLoader<T>(
+  importFn: () => Promise<T>,
+  retries = 3,
+  interval = 1000
+): () => Promise<T> {
+  return async () => {
+    for (let i = 0; i < retries; i++) {
       try {
-        return await loader();
+        return await importFn();
       } catch (error: any) {
-        // Identify ChunkLoadError nodes
+        // Identify ChunkLoadError nodes or similar network-related download failures
         const isChunkError = 
           error.name === 'ChunkLoadError' || 
           error.message?.includes('Loading chunk') || 
           error.message?.includes('Failed to fetch dynamically imported module');
 
-        if (isChunkError && retries < maxRetries) {
-          retries++;
-          const delay = Math.pow(2, retries) * 1000;
-          console.warn(`Ecosystem Signal: Chunk failed to load. Retrying node (Attempt ${retries}/${maxRetries}) in ${delay}ms...`);
-          
-          await new Promise((resolve) => setTimeout(resolve, delay));
-          return attempt();
-        }
-        throw error;
+        // If it's not a chunk error or it's the last attempt, throw it to the boundary
+        if (!isChunkError || i === retries - 1) throw error;
+        
+        // Wait with exponential backoff before retrying chunk download
+        await new Promise((resolve) => setTimeout(resolve, interval * Math.pow(2, i)));
       }
-    };
-
-    return attempt();
+    }
+    return importFn();
   };
-
-  return dynamic(resilientLoader, options);
 }
