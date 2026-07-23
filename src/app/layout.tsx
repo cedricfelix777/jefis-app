@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
-import '@livekit/components-styles';
+import '@livekit/components-styles/dist/index.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -39,18 +39,10 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
-      <body 
-        className={cn(
-          'min-h-screen bg-background font-sans antialiased', 
-          ptSans.variable, 
-          notoSerif.variable, 
-          courierPrime.variable
-        )} 
-        suppressHydrationWarning
-      >
+      <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
@@ -60,12 +52,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <ComplianceProvider>
                     <HydratedStateGuard>
                         <DeferredBackgroundServices />
-                        <div className="relative flex min-h-screen flex-col bg-background">
-                          <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
+                        <div className="relative flex min-h-screen flex-col overflow-hidden">
+                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
                             <TopBar />
                           </Suspense>
                           
-                          <main className="flex-1 pb-24 pt-20 bg-background h-full overflow-y-auto">
+                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
                             {children}
                           </main>
                           
