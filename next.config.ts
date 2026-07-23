@@ -4,7 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Capacitor Deployment.
- * Cleaned transpilePackages to boost compilation speed.
+ * Cleaned transpilePackages to boost compilation speed and resolve LiveKit module errors.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -25,8 +25,9 @@ const nextConfig: NextConfig = {
   // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in webviews
   trailingSlash: true,
 
-  // 4. Module Optimization: Resolve component-specific resolution errors
+  // 4. Module Optimization: Resolve package resolution errors for ESM components
   transpilePackages: [
+    'lucide-react',
     '@livekit/components-react', 
     '@livekit/components-styles'
   ],
@@ -35,7 +36,7 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true },
 
   experimental: {
-    // Force internal bundling of icons to prevent orphan vendor chunks in static export
+    // Force internal bundling of heavy nodes to prevent orphan vendor chunks in static export
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
 };
