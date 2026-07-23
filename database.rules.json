@@ -1,5 +1,8 @@
+
 {
   "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null",
     "presence": {
       "$uid": {
         ".read": "auth != null",
@@ -10,15 +13,7 @@
       ".read": "auth != null",
       "$uid": {
         ".write": "auth != null && $uid === auth.uid",
-        ".validate": "newData.hasChildren(['lat', 'lng', 'timestamp']) && (newData.child('lat').val() * 1000) % 1 == 0 && (newData.child('lng').val() * 1000) % 1 == 0"
-      }
-    },
-    "games": {
-      "$gameType": {
-        "$roomCode": {
-           ".read": "auth != null",
-           ".write": "auth != null"
-        }
+        ".validate": "newData.hasChildren(['lat', 'lng', 'timestamp'])"
       }
     },
     "auctions": {

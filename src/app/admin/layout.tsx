@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ import { audioManager } from '@/lib/audio-manager';
 const MASTER_KEY = "JEFIS-2025-NODE"; // Primary authorization coordinate
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, isUserLoading } = useFirebase() || {};
   const router = useRouter();
   const { toast } = useToast();
   
@@ -50,21 +51,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const checkAuth = async () => {
-      if (!isUserLoading && !isAdminDocLoading && !isUserDocLoading) {
+      // Identity Pulse: Ensure services and user nodes are hydrated
+      if (!firestore || isUserLoading) return;
+
+      if (!isAdminDocLoading && !isUserDocLoading) {
         const isGlobalAdmin = !!adminDoc;
         const hasPrivilegedRole = userData?.role === 'admin' || userData?.role === 'moderator';
 
         if (isGlobalAdmin || hasPrivilegedRole) {
           setAuthorized(true);
-        } else if (firestore) {
+        } else {
+          // Diagnostic: Check if registry is empty (First user scenario)
           try {
             const q = query(collection(firestore, 'admins'), limit(1));
             const snap = await getDocs(q);
             if (snap.empty) {
               setIsAdminRegistryEmpty(true);
             }
-          } catch (e) {
-            console.warn("Ecosystem Signal: Authorization check throttled.");
+          } catch (e: any) {
+            // If permissions error here, it means registry is likely not empty and user is denied
+            if (e.code !== 'permission-denied') {
+                console.warn("Ecosystem Signal: Admin registry check throttled.");
+            }
           }
           setAuthorized(false);
         }
@@ -97,7 +105,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       setAuthorized(true);
       setIsAdminRegistryEmpty(false);
     } catch (e) {
-      toast({ variant: 'destructive', title: "Signal Rejected" });
+      toast({ variant: 'destructive', title: "Signal Rejected", description: "Authorization node is currently locked." });
     } finally {
       setIsPromoting(false);
     }
@@ -146,7 +154,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             "The Admin Registry is empty. Claim the Super Admin role for this ecosystem."
                         </p>
                     </div>
-                    <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white gap-2 transition-all active:scale-95" onClick={promoteIdentity} disabled={isPromoting}>
+                    <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-tighter shadow-xl bg-primary text-white gap-2 transition-all active:scale-95" onClick={promoteIdentity} disabled={isPromoting}>
                         {isPromoting ? <Loader2 className="animate-spin h-5 w-5" /> : <><CheckCircle2 className="h-5 w-5" /> Claim Admin Node</>}
                     </Button>
                 </Card>
@@ -171,7 +179,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         </div>
                         <div className="flex gap-2">
                             <Button variant="ghost" onClick={() => setShowKeyInput(false)} className="rounded-xl h-12 uppercase text-[10px] font-black">Cancel</Button>
-                            <Button className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-widest shadow-lg" onClick={handleKeyAuth}>Authorize Signal</Button>
+                            <Button className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-tighter shadow-lg" onClick={handleKeyAuth}>Authorize Signal</Button>
                         </div>
                     </div>
                 )}
