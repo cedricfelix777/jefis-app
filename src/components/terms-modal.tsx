@@ -39,6 +39,7 @@ interface TermsModalProps {
 /**
  * @fileOverview Unified Compliance Modal for Jefis Ecosystem.
  * Hardened with exhaustive legal disclosures and dual-node persistence.
+ * Optimized with compacted header/footer for increased content visibility.
  */
 export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
   const { user, firestore } = useFirebase() || {};
@@ -112,17 +113,17 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
       <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[3rem] bg-card flex flex-col h-[90vh]">
         {step === 'terms' ? (
           <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-500">
-            <DialogHeader className="bg-primary p-8 text-white text-center shrink-0">
-              <FileText className="mx-auto h-12 w-12 mb-2" />
+            <DialogHeader className="bg-primary p-5 text-white text-center shrink-0">
+              <FileText className="mx-auto h-10 w-10 mb-2" />
               <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Terms of Service</DialogTitle>
               <DialogDescription className="text-white/80 font-medium italic">Ecosystem Protocol V1.2</DialogDescription>
             </DialogHeader>
             
-            <ScrollArea className="flex-1 bg-muted/5 p-8">
+            <ScrollArea className="flex-1 bg-muted/5 p-6">
               <TermsOfService />
             </ScrollArea>
 
-            <DialogFooter className="p-8 border-t bg-background shrink-0 flex-col gap-4">
+            <DialogFooter className="p-6 border-t bg-background shrink-0 flex-col gap-4">
               <div className="flex items-center space-x-3 bg-primary/5 p-4 rounded-2xl border border-primary/20 w-full">
                 <Checkbox 
                   id="terms-check" 
@@ -145,17 +146,17 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
           </div>
         ) : (
           <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-500">
-            <DialogHeader className="bg-[#A32D2D] p-8 text-white text-center shrink-0">
-              <ShieldAlert className="mx-auto h-12 w-12 mb-2 animate-pulse" />
+            <DialogHeader className="bg-[#A32D2D] p-5 text-white text-center shrink-0">
+              <ShieldAlert className="mx-auto h-10 w-10 mb-2 animate-pulse" />
               <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Safety Disclaimer</DialogTitle>
               <DialogDescription className="text-white/80 font-medium italic">User Integrity & Liability Waiver</DialogDescription>
             </DialogHeader>
 
-            <ScrollArea className="flex-1 bg-red-50/10 p-8">
+            <ScrollArea className="flex-1 bg-red-50/10 p-6">
               <SafetyDisclaimer />
             </ScrollArea>
 
-            <DialogFooter className="p-8 border-t bg-background shrink-0 flex flex-col gap-4">
+            <DialogFooter className="p-6 border-t bg-background shrink-0 flex-col gap-4">
                <div className="flex items-center space-x-3 bg-red-50 p-4 rounded-2xl border border-red-200 w-full">
                 <Checkbox 
                   id="disclaimer-check" 
