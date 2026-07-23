@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Link } from '@/navigation';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -19,11 +19,10 @@ const navItems = [
 
 /**
  * @fileOverview High-Fidelity Bottom Navigation.
- * Optimized with Hover-Intent Prefetching and Immersive Suppression.
+ * Optimized with explicit prefetch for zero-latency secondary navigation.
  */
 export function BottomNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, firestore } = useFirebase() || {};
 
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
@@ -40,7 +39,6 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  // Immersive Suppression Logic
   const isReels = pathname.includes('/reels');
   const isGaming = pathname.includes('/gaming');
   const isTalkRooms = pathname.includes('/talkrooms');
@@ -72,16 +70,14 @@ export function BottomNav() {
             <Link 
                 key={item.href}
                 href={item.href} 
-                prefetch={false}
-                onMouseEnter={() => router.prefetch(item.href)} // Predictive Prefetch
-                onTouchStart={() => router.prefetch(item.href)}
+                prefetch={true} // High-Velocity Prefetching
                 className="relative flex-1 flex flex-col items-center justify-center group h-full"
             >
                 {isActive && (
                     <m.div 
-                    layoutId="active-nav-node" 
-                    className="absolute inset-0 bg-primary/5 rounded-2xl" 
-                    transition={{ type: "spring", stiffness: 400, damping: 35 }} 
+                        layoutId="active-nav-node" 
+                        className="absolute inset-0 bg-primary/5 rounded-2xl" 
+                        transition={{ type: "spring", stiffness: 400, damping: 35 }} 
                     />
                 )}
                 <div className={cn(

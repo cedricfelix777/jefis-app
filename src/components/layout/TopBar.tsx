@@ -16,7 +16,7 @@ import { UserNav } from '../user-nav';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
- * Optimized with Hover-Intent Prefetching and Transition Deferral.
+ * Optimized with immediate prefetching for primary branding nodes.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -59,8 +59,7 @@ export function TopBar() {
           {isBackArrowMode && !isReels && <BackButton />}
           <Link 
             href="/" 
-            prefetch={false} 
-            onMouseEnter={() => router.prefetch('/')}
+            prefetch={true} // Immediate prefetch for core hub
             className="group flex items-center gap-2"
           >
             <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105 active:scale-95">
