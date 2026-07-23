@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   // 1. Capacitor Mobilization: Enable static export node
   output: 'export',
   
-  // 2. Image Protocol: Static exports require unoptimized images
+  // 2. Image Protocol: Static exports require unoptimized images to prevent build freezes
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],
@@ -40,7 +40,9 @@ const nextConfig: NextConfig = {
       'lucide-react', 
       'framer-motion', 
       '@livekit/components-react',
-      'recharts'
+      'recharts',
+      '@radix-ui/react-icons',
+      '@lucide/lab'
     ],
   },
 };
