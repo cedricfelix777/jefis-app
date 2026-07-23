@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { useInteractionStore } from '@/lib/store';
 
 /**
- * @fileOverview Optimized Estel AI Widget.
+ * @fileOverview Optimized Estel AI Widget with Hardware Recovery.
  * HARDENED: Implemented hardware-accelerated layer isolation and visibility-based 
  * animation pausing to eliminate GPU idle load and battery drain on mobile nodes.
  */
@@ -38,11 +38,15 @@ export function ChatbotWidget() {
 
     // Hardware Node Observer: Pause animations when the widget is off-screen
     const observer = new IntersectionObserver(
-      ([entry]) => setIsInView(entry.isIntersecting),
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
       { threshold: 0.1 }
     );
 
     if (containerRef.current) observer.observe(containerRef.current);
+    
+    // Memory Hygiene: Explicit teardown of the observer node
     return () => observer.disconnect();
   }, []);
 

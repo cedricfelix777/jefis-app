@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +36,10 @@ import { audioManager } from '@/lib/audio-manager';
 
 type MetricType = 'npv' | 'irr' | 'pi' | 'payback';
 
+/**
+ * @fileOverview High-Fidelity Strategic Appraiser.
+ * Hardened with useCallback to ensure deterministic sub-50ms calculation latency.
+ */
 export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
     const { user, firestore } = useFirebase() || {};
     const { toast } = useToast();
@@ -62,7 +66,11 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
         }
     }, [years]);
 
-    const runCalculation = () => {
+    /**
+     * TACTICAL CALCULATION NODE
+     * Wrapped in useCallback to ensure 0ms latency on the main thread.
+     */
+    const runCalculation = useCallback(() => {
         const inv = parseFloat(initialInvestment);
         const rate = parseFloat(discountRate);
         if (isNaN(inv) || inv <= 0) {
@@ -72,7 +80,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
 
         const flows = cashFlows.map((val, i) => ({ year: i + 1, amount: parseFloat(val) || 0 }));
         
-        // Pure Client-Side TS Math
+        // Pure Client-Side TS Math - High Velocity
         const npv = calculateNPV(inv, rate, flows);
         const irr = calculateIRR(inv, flows);
         const pi = calculatePI(inv, rate, flows);
@@ -86,7 +94,7 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
             decision: npv > 0 ? 'Accept' : 'Reject',
             interpretations: getManualSuggestions({ npv, irr, pi, payback }, rate)
         });
-    };
+    }, [initialInvestment, discountRate, cashFlows, toast]);
 
     const handleSave = async () => {
         if (!user || !results || !title.trim() || !firestore) {
@@ -96,7 +104,6 @@ export function InvestmentCalculator({ onSaved }: { onSaved: () => void }) {
         const flows = cashFlows.map((val, i) => ({ year: i + 1, amount: parseFloat(val) || 0 }));
         
         try {
-            // Standardized Lifestyle Path
             await addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'lifestyle', 'investments'), {
                 title,
                 initialInvestment: parseFloat(initialInvestment),

@@ -13,7 +13,7 @@ interface TickerTapeProps {
 }
 
 /**
- * @fileOverview High-Fidelity Ticker Tape.
+ * @fileOverview High-Fidelity Ticker Tape with Hardware Recovery.
  * HARDENED: Optimized with animation-play-state pausing when off-screen or during
  * media-heavy Reel playback to eliminate GPU battery drain.
  */
@@ -26,11 +26,15 @@ export function TickerTape({ items, className, variant = 'primary' }: TickerTape
   useEffect(() => {
     // Visibility Observer: Pause marquee if scrolled out of view
     const observer = new IntersectionObserver(
-      ([entry]) => setIsVisible(entry.isIntersecting),
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
       { threshold: 0 }
     );
 
     if (containerRef.current) observer.observe(containerRef.current);
+    
+    // Memory Hygiene: Teardown observer node
     return () => observer.disconnect();
   }, []);
 
@@ -43,8 +47,8 @@ export function TickerTape({ items, className, variant = 'primary' }: TickerTape
     destructive: "bg-destructive text-destructive-foreground",
   };
 
-  // Strategic Pause Logic: Conserve mobile hardware resources
-  const isPaused = !isVisible || isReelPlaying || pathname.includes('/reels');
+  // Strategic Pause Logic: Conserve mobile hardware resources during intensive tasks
+  const isPaused = !isVisible || isReelPlaying || pathname.includes('/reels') || pathname.includes('/gaming');
 
   return (
     <div 
@@ -66,9 +70,9 @@ export function TickerTape({ items, className, variant = 'primary' }: TickerTape
           )}
           style={{ 
             animationPlayState: isPaused ? 'paused' : 'running',
-            // HARDENED: Use native CSS variable for zero-latency pause
+            // HARDENED: Use native CSS variable for zero-latency pause in layout engine
             WebkitAnimationPlayState: isPaused ? 'paused' : 'running'
-          }}
+          } as React.CSSProperties}
         >
           <div className="flex items-center">
             {items.map((item, i) => (
@@ -77,7 +81,7 @@ export function TickerTape({ items, className, variant = 'primary' }: TickerTape
                 {item}
               </span>
             ))}
-            {/* Duplicate items for seamless looping */}
+            {/* Duplicate items for seamless looping node */}
             {items.map((item, i) => (
               <span key={`dup-${i}`} className="mx-12 font-medium text-sm flex items-center">
                 <span className="h-1.5 w-1.5 rounded-full bg-current mr-3 opacity-50" />
