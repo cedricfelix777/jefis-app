@@ -40,6 +40,7 @@ interface TermsModalProps {
  * @fileOverview Unified Compliance Modal for Jefis Ecosystem.
  * Hardened with exhaustive legal disclosures and dual-node persistence.
  * Optimized with compacted header/footer and increased total length to fit the screen.
+ * REFINED: Typography updated to tracking-tighter for premium aesthetics.
  */
 export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
   const { user, firestore } = useFirebase() || {};
@@ -136,7 +137,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
               <Button 
                 onClick={handleAcceptTerms}
                 disabled={!agreed}
-                className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest shadow-xl bg-primary text-white gap-2"
+                className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-tighter shadow-xl bg-primary text-white gap-2"
               >
                 Proceed to Safety Disclaimer <ArrowRight className="h-4 w-4" />
               </Button>
@@ -170,14 +171,14 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
                 <Button 
                     variant="ghost" 
                     onClick={() => { setStep('terms'); setAgreed(true); }}
-                    className="h-16 rounded-[1.5rem] font-black uppercase italic text-[10px] tracking-widest opacity-40 hover:opacity-100"
+                    className="h-16 rounded-[1.5rem] font-black uppercase italic text-[11px] tracking-tighter opacity-40 hover:opacity-100"
                 >
                     <ChevronLeft className="h-3 w-3 mr-1" /> Back
                 </Button>
                 <Button 
                     onClick={handleFinalAccept}
                     disabled={!agreed || loading}
-                    className="h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest shadow-xl bg-[#A32D2D] hover:bg-[#8B2626] text-white gap-2"
+                    className="h-16 rounded-[1.5rem] font-black uppercase italic tracking-tighter shadow-xl bg-[#A32D2D] hover:bg-[#8B2626] text-white gap-2"
                 >
                     {loading ? <Loader2 className="animate-spin h-5 w-5" /> : <><ShieldCheck className="h-5 w-5" /> Confirm & Enter</>}
                 </Button>
