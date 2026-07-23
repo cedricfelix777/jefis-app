@@ -1,37 +1,71 @@
 'use client';
 
+import React from 'react';
+import { TermsOfService } from '@/components/legal/TermsOfService';
+import { SafetyDisclaimer } from '@/components/legal/SafetyDisclaimer';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FileText, ShieldAlert, Zap, ShieldCheck } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+/**
+ * @fileOverview Branded Terms and Conditions Page.
+ * Utilizes modular legal nodes to ensure consistency across the ecosystem.
+ */
 export default function TermsPage() {
   return (
-    <div className="container max-w-4xl mx-auto py-12 px-4 pb-24">
-      <h1 className="text-4xl font-headline font-bold text-primary mb-8">Terms and Conditions</h1>
+    <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-700">
+      <header className="text-center space-y-4">
+        <div className="h-16 w-16 bg-primary/10 rounded-[1.5rem] flex items-center justify-center text-primary mx-auto shadow-inner">
+            <FileText className="h-8 w-8" />
+        </div>
+        <div>
+            <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Protocol Central</h1>
+            <p className="text-muted-foreground font-medium italic">Ecosystem Guidelines & Safety Disclosures</p>
+        </div>
+      </header>
 
-      <div className="space-y-6 text-foreground/80 leading-relaxed">
-        <p>Welcome to Jefis. By creating an account and using our application, you agree to be bound by the following terms and conditions. Please read them carefully.</p>
+      <Tabs defaultValue="terms" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-10 max-w-md mx-auto">
+            <TabsTrigger value="terms" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">
+                <FileText className="h-3.5 w-3.5" /> Terms
+            </TabsTrigger>
+            <TabsTrigger value="disclaimer" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">
+                <ShieldAlert className="h-3.5 w-3.5" /> Safety
+            </TabsTrigger>
+        </TabsList>
 
-        <h2 className="text-2xl font-headline font-bold mt-8 mb-4 pt-4 border-t">User Accounts</h2>
-        <p>You must be at least 18 years old to create an account. You are responsible for maintaining the confidentiality of your account information, including your password, and for all activities that occur under your account.</p>
+        <TabsContent value="terms" className="m-0 focus-visible:ring-0">
+            <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden">
+                <CardHeader className="bg-primary/5 p-10 border-b">
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">Terms of Service</CardTitle>
+                </CardHeader>
+                <CardContent className="p-10">
+                    <TermsOfService />
+                </CardContent>
+            </Card>
+        </TabsContent>
 
-        <h2 className="text-2xl font-headline font-bold mt-8 mb-4 pt-4 border-t">User Content</h2>
-        <p>You are solely responsible for the photos, videos, text, and other information (collectively, "Content") that you post on the Service. You grant Jefis a non-exclusive, worldwide, royalty-free license to use, reproduce, and display your Content in connection with the service.</p>
+        <TabsContent value="disclaimer" className="m-0 focus-visible:ring-0">
+            <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden">
+                <CardHeader className="bg-[#A32D2D]/5 p-10 border-b border-[#A32D2D]/10">
+                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter text-[#A32D2D]">Safety Disclaimer</CardTitle>
+                </CardHeader>
+                <CardContent className="p-10">
+                    <SafetyDisclaimer />
+                </CardContent>
+            </Card>
+        </TabsContent>
+      </Tabs>
 
-        <h2 className="text-2xl font-headline font-bold mt-8 mb-4 pt-4 border-t">Prohibited Conduct</h2>
-        <p>You agree not to engage in any of the following prohibited activities:</p>
-        <ul className="list-disc list-inside space-y-2">
-            <li>Posting any Content that is illegal, fraudulent, harassing, abusive, or obscene.</li>
-            <li>Using the service for any unauthorized commercial purposes.</li>
-            <li>Impersonating another person or entity or creating a false identity.</li>
-            <li>Violating our Community Guidelines, including policies against hate speech and spam.</li>
-        </ul>
-
-        <h2 className="text-2xl font-headline font-bold mt-8 mb-4 pt-4 border-t">Disclaimers and Limitation of Liability</h2>
-        <p>The Service is provided 'as is' without warranties of any kind. Jefis is not responsible for any transactions between users. We do not guarantee the accuracy, quality, or safety of any items listed.</p>
-
-        <h2 className="text-2xl font-headline font-bold mt-8 mb-4 pt-4 border-t">Termination</h2>
-        <p>We may terminate or suspend your account at any time, without prior notice or liability, for any reason, including if you breach these Terms.</p>
-
-        <h2 className="text-2xl font-headline font-bold mt-8 mb-4 pt-4 border-t">Changes to Terms</h2>
-        <p>We reserve the right to modify these terms at any time. We will provide notice of changes by posting the new terms on this site. Your continued use of the service after any change constitutes your acceptance of the new Terms.</p>
-      </div>
+      <footer className="pt-12 border-t border-dashed text-center space-y-6">
+          <div className="flex items-center justify-center gap-2 opacity-20">
+              <ShieldCheck className="h-5 w-5" />
+              <span className="text-[10px] font-black uppercase tracking-[0.4em]">Jefis Compliance Standard v1.2</span>
+          </div>
+          <p className="text-[10px] text-muted-foreground max-w-sm mx-auto font-medium italic">
+            "These protocols are designed to maintain a high-fidelity, safe, and respectful digital community for all members."
+          </p>
+      </footer>
     </div>
   );
 }
