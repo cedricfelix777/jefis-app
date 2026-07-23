@@ -14,8 +14,9 @@ interface LazyVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
 
 /**
  * @fileOverview High-Fidelity Lazy Video Hub with Anti-Thrash Logic.
- * 1. Pre-mounts (metadata only) when 300px off-screen.
+ * 1. Pre-mounts (metadata only) when 400px off-screen.
  * 2. Playback logic only stabilizes at 0.6 threshold with a 150ms scroll-velocity check.
+ * HARDENED: Unified rootMargin to 400px for consistent pre-hydration.
  */
 export function LazyVideo({ src, poster, className, autoPlayInView = false, ...props }: LazyVideoProps) {
   const [isMounted, setIsMounted] = useState(false);
@@ -37,7 +38,7 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
           setIsLoaded(false);
         }
       },
-      { rootMargin: '300px 0px', threshold: 0.01 }
+      { rootMargin: '400px 0px', threshold: 0.01 }
     );
 
     // Stage 2: Playback Observer (Strict Visibility)

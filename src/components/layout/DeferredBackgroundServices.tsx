@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
  * @fileOverview Strategic System Deferral Node.
  * Hardened with ChunkLoadError handling to prevent fatal crashes if network chunks fail.
  * Utilizes 'requestIdleCallback' to ensure initial hydration is 100% focused on UI.
+ * VERIFIED: Added 2000ms threshold for the idle timeout fallback.
  */
 
 // Robust Dynamic Loaders with Graceful Fallbacks
@@ -67,16 +68,17 @@ export default function DeferredBackgroundServices() {
                     router.prefetch('/socialize');
                     router.prefetch('/gaming');
                     router.prefetch('/publish');
-                }, { timeout: 5000 });
+                }, { timeout: 2000 }); // Threshold set to 2000ms
             } else {
+                // Fallback for Safari/Legacy nodes
                 setTimeout(() => {
                     setShouldLoad(true);
-                }, 3000);
+                }, 2000);
             }
         };
 
         // Delay background execution until initial paint node is verified stable
-        const timer = setTimeout(trigger, 1500);
+        const timer = setTimeout(trigger, 1000);
         return () => clearTimeout(timer);
     }, [router]);
 

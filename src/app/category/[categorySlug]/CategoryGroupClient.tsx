@@ -35,6 +35,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { countries } from '@/lib/filterConfig';
 import { Badge } from '@/components/ui/badge';
 
+/**
+ * @fileOverview High-Fidelity Category Group Engine.
+ * Optimized with useTransition for fluid sort/filter shifts.
+ */
 export function CategoryGroupClient({ params }: { params: { categorySlug: string } }) {
     const { categorySlug } = params;
     const searchParams = useSearchParams();
@@ -83,6 +87,12 @@ export function CategoryGroupClient({ params }: { params: { categorySlug: string
         });
     }, [listings, priceRange, selectedCities]);
 
+    const handleSortChange = (val: string) => {
+        startTransition(() => {
+            setSortBy(val);
+        });
+    };
+
     return (
         <div className="container py-8 space-y-8 animate-in fade-in duration-500">
             <nav className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground mb-4">
@@ -96,14 +106,39 @@ export function CategoryGroupClient({ params }: { params: { categorySlug: string
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b pb-8">
                 <div className="space-y-1">
                     <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">{groupInfo.name}</h1>
-                    <Badge variant="outline" className={cn(isLoading || isSyncing ? "text-amber-500" : "text-green-600")}>
-                        {isLoading || isSyncing ? "Syncing Signal" : "Node Verified"}
+                    <Badge variant="outline" className={cn(isLoading || isSyncing || isPending ? "text-amber-500" : "text-green-600")}>
+                        {isLoading || isSyncing || isPending ? "Syncing Signal" : "Node Verified"}
                     </Badge>
+                </div>
+                
+                <div className="flex items-center gap-3">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" className="rounded-full gap-2 border-primary/10">
+                                <ArrowUpDown className="h-4 w-4" /> 
+                                <span className="text-xs font-bold uppercase">Sort</span>
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl p-2 min-w-[160px]">
+                            <DropdownMenuItem onClick={() => handleSortChange('newest')} className="rounded-lg gap-2">
+                                <Clock className="h-4 w-4" /> Newest
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleSortChange('price-low')} className="rounded-lg gap-2">
+                                <TrendingUp className="h-4 w-4" /> Price Low
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleSortChange('price-high')} className="rounded-lg gap-2">
+                                <TrendingDown className="h-4 w-4" /> Price High
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
 
             {(isLoading || isPending) ? (
-                <div className="flex items-center justify-center py-32"><Loader2 className="animate-spin text-primary" /></div>
+                <div className="flex items-center justify-center py-32 flex-col gap-4">
+                    <Loader2 className="animate-spin text-primary h-8 w-8 opacity-20" />
+                    <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Re-indexing Category Node</p>
+                </div>
             ) : filteredResults.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                     {filteredResults.map((product) => (
@@ -115,4 +150,16 @@ export function CategoryGroupClient({ params }: { params: { categorySlug: string
             )}
         </div>
     );
+}
+
+function Clock(props: any) {
+    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+}
+
+function TrendingUp(props: any) {
+    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 16 8.5 11 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+}
+
+function TrendingDown(props: any) {
+    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 17 13.5 8 8.5 13 2 7"/><polyline points="16 17 22 17 22 11"/></svg>
 }

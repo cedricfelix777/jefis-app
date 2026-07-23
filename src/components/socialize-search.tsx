@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from './ui/input';
 import { Search, Loader2, X, Zap, Hash, Users, Film, LayoutGrid } from 'lucide-react';
@@ -9,7 +9,7 @@ import { type SearchCategory } from '@/hooks/useSocializeSearch';
 
 /**
  * @fileOverview Refined Modern Instant-Search UI for Socialize.
- * Features: High-visibility border, tight category arrangement, and instant clear.
+ * Optimized with useTransition for 60FPS fluid motion during filtering.
  */
 
 const CATEGORIES: { id: SearchCategory; icon: any; label: string }[] = [
@@ -22,6 +22,7 @@ const CATEGORIES: { id: SearchCategory; icon: any; label: string }[] = [
 export function SocializeSearch() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const [isPending, startTransition] = useTransition();
     
     const [localQuery, setLocalQuery] = useState(searchParams.get('s_query') || '');
     const [activeCategory, setActiveCategory] = useState<SearchCategory>(
@@ -39,14 +40,19 @@ export function SocializeSearch() {
         else params.delete('s_cat');
 
         const timeout = setTimeout(() => {
-            router.push(`?${params.toString()}`, { scroll: false });
+            // Decouple navigation from input focus for smoothness
+            startTransition(() => {
+                router.push(`?${params.toString()}`, { scroll: false });
+            });
         }, 150);
 
         return () => clearTimeout(timeout);
     }, [localQuery, activeCategory, router, searchParams]);
 
     const handleCategoryClick = (cat: SearchCategory) => {
-        setActiveCategory(cat);
+        startTransition(() => {
+            setActiveCategory(cat);
+        });
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
             navigator.vibrate(10);
         }
@@ -57,10 +63,14 @@ export function SocializeSearch() {
             {/* 1. High-Visibility Search Input */}
             <div className="relative group">
                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2">
-                    <Search className={cn(
-                        "h-4 w-4 transition-colors duration-300",
-                        isFocused ? "text-primary" : "text-muted-foreground"
-                    )} />
+                    {isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    ) : (
+                        <Search className={cn(
+                            "h-4 w-4 transition-colors duration-300",
+                            isFocused ? "text-primary" : "text-muted-foreground"
+                        )} />
+                    )}
                 </div>
                 
                 <Input
