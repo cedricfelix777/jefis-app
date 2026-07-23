@@ -2,8 +2,9 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
- * @fileOverview Hardened Next.js Configuration for Jefis.
- * Optimized for Static Export and Capacitor Deployment.
+ * @fileOverview Hardened Next.js 15 Configuration for Jefis.
+ * Optimized for Static Export and Build Resilience.
+ * Unified with root configuration to prevent watcher loops.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -12,47 +13,35 @@ const nextConfig: NextConfig = {
   // 1. Capacitor Mobilization: Enable static export node
   output: 'export',
   
-  // 2. Image Protocol: Static exports require unoptimized images (no runtime server)
+  // 2. Image Protocol: Static exports require unoptimized images
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
-      { protocol: 'https', hostname: '**' },
-      { protocol: 'https', hostname: '**.googleapis.com' },
-      { protocol: 'https', hostname: 'firebasestorage.googleapis.com' },
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'picsum.photos' },
-      { protocol: 'https', hostname: 'assets.mixkit.co' },
-      { protocol: 'https', hostname: '**.firebaseapp.com', pathname: '/**' }
+      { protocol: 'https', hostname: '**' }
     ],
   },
 
   // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in webviews
   trailingSlash: true,
 
-  // 4. Module Optimization: Force transpilation of lucide-react to resolve vendor-chunk errors
-  transpilePackages: ['lucide-react'],
+  // 4. Module Optimization: Resolve package resolution errors for ESM components
+  transpilePackages: [
+    '@livekit/components-react', 
+    '@livekit/components-styles'
+  ],
 
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: true },
 
   experimental: {
-    optimizePackageImports: ['lucide-react'],
-  },
-  
-  // High-Fidelity Security & CORS Headers
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "Access-Control-Allow-Origin", value: "*" },
-          { key: "Access-Control-Allow-Methods", value: "GET,OPTIONS,PATCH,DELETE,POST,PUT" },
-          { key: "Access-Control-Allow-Headers", value: "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization" },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-        ],
-      },
-    ];
+    // Force internal bundling of heavy nodes to prevent orphan vendor chunks in static export
+    optimizePackageImports: [
+      'lucide-react', 
+      'framer-motion', 
+      '@livekit/components-react',
+      'recharts'
+    ],
   },
 };
 

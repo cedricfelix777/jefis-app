@@ -1,21 +1,13 @@
-
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Build Resilience.
- * HARDENED: Diagnostic resolution check for critical CSS nodes.
+ * HARDENED: Resolved incompatibility between 'output: export' and 'headers()'.
  */
 
 const withNextIntl = createNextIntlPlugin();
-
-// Pre-build Resolution Check: Non-fatal diagnostic node
-try {
-  require.resolve('@livekit/components-styles');
-} catch (e) {
-  console.warn('⚠️ Ecosystem Build Warning: @livekit/components-styles node not found in root resolution map. Ensure dependencies are synced.');
-}
 
 const nextConfig: NextConfig = {
   // 1. Capacitor Mobilization: Enable static export node
@@ -35,7 +27,6 @@ const nextConfig: NextConfig = {
 
   // 4. Module Optimization: Resolve package resolution errors for ESM components
   transpilePackages: [
-    'lucide-react',
     '@livekit/components-react', 
     '@livekit/components-styles'
   ],
