@@ -39,7 +39,7 @@ interface TermsModalProps {
 /**
  * @fileOverview Unified Compliance Modal for Jefis Ecosystem.
  * Hardened with exhaustive legal disclosures and dual-node persistence.
- * Optimized with compacted header/footer for increased content visibility.
+ * Optimized with compacted header/footer and increased total length to fit the screen.
  */
 export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
   const { user, firestore } = useFirebase() || {};
@@ -58,7 +58,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
 
   const handleAcceptTerms = () => {
     if (!agreed) return;
-    setAgreed(false); // Reset for disclaimer step
+    setAgreed(false); 
     setStep('disclaimer');
   };
 
@@ -82,11 +82,9 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
         deviceInfo: typeof window !== 'undefined' ? navigator.userAgent : 'unknown',
       };
 
-      // 1. Primary Compliance Node
       const agreementRef = doc(firestore, 'userAgreements', user.uid);
       setDocumentNonBlocking(agreementRef, agreementData, {});
       
-      // 2. User Profile Identity Sync
       const userRef = doc(firestore, 'users', user.uid);
       updateDocumentNonBlocking(userRef, {
         termsAccepted: true,
@@ -110,7 +108,7 @@ export function TermsModal({ isOpen, onAccept, userEmail }: TermsModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[3rem] bg-card flex flex-col h-[90vh]">
+      <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[3rem] bg-card flex flex-col h-[95vh]">
         {step === 'terms' ? (
           <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-4 duration-500">
             <DialogHeader className="bg-primary p-5 text-white text-center shrink-0">
