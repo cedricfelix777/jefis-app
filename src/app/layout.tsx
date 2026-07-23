@@ -1,7 +1,8 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
-import '@livekit/components-styles';
+import '@livekit/components-styles'; // Standard entrypoint for build resilience
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -18,8 +19,7 @@ import { Suspense } from 'react';
 
 /**
  * @fileOverview Absolute Root Shell (Next.js 15 & React 19 Optimized).
- * Hardened with HydratedStateGuard to eliminate hydration kontention.
- * Styles: Unified LiveKit standard style node injection.
+ * Hardened with Build Resilience nodes and standard package entrypoints.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -48,7 +48,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <FirebaseClientProvider>
             <AuthLoadingBarrier>
               <GlobalErrorBoundary>
-                {/* LazyMotion: Animation logic is deferred to background chunks */}
                 <LazyMotion features={domMax} strict>
                   <ComplianceProvider>
                     <HydratedStateGuard>
