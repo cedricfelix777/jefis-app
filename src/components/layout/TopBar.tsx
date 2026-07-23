@@ -13,11 +13,14 @@ import { NotificationBell } from '../notification-bell';
 import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
 import { UserNav } from '../user-nav';
+import { PlusCircle } from 'lucide-react';
+import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
  * Optimized with immediate prefetching for primary branding nodes.
  * UPDATED: UserNav relocated to the branding cluster for improved UX.
+ * UPDATED: Added Publish Portal shortcut for high-velocity creation.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -89,6 +92,11 @@ export function TopBar() {
             <>
                 <NotificationBell />
                 <LifestyleWidget />
+                <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary hover:bg-primary/5 active:scale-90 transition-all" asChild title="Publish Portal">
+                  <Link href="/publish">
+                    <PlusCircle className="h-5 w-5" />
+                  </Link>
+                </Button>
             </>
           )}
           <MainNav />
