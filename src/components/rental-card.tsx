@@ -56,7 +56,7 @@ export function RentalCard({ rental }: { rental: Product }) {
 
   return (
     <div className="layout-isolate h-full">
-        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 border-2 relative bg-card">
+        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border-2 relative bg-card">
             <Link href={`/rental/${rental.id}`} className="flex-1 flex flex-col">
                 <CardHeader className="p-0 relative">
                     <div className="relative aspect-[4/3] w-full">

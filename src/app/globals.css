@@ -69,15 +69,20 @@
 
     /**
      * High-Fidelity Layout Isolation Protocol.
-     * contain: content optimizes scroll performance by limiting browser scope.
+     * content-visibility: auto skips rendering for off-screen nodes.
+     * contain-intrinsic-size prevents layout shift during scroll.
      */
-    .contain-content {
-      contain: content;
-    }
-
     .layout-isolate {
       content-visibility: auto;
       contain-intrinsic-size: 1px 400px;
+    }
+
+    /**
+     * GPU Node Isolation.
+     * contain: content optimizes scroll performance by limiting browser re-paint scope.
+     */
+    .contain-content {
+      contain: content;
     }
 
     .jefis-camera-preview {

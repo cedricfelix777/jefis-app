@@ -18,6 +18,7 @@ const PAGE_SIZE = 48;
 /**
  * @fileOverview High-Performance Responsive Marketplace Feed.
  * Optimized for grid presentation to fit up to 4 horizontal items on desktop.
+ * Hardened with .layout-isolate to enable browser content-visibility optimizations.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -118,7 +119,7 @@ export function MarketplaceFeed() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 px-4 pb-12">
             {displayListings.length > 0 ? (
                 displayListings.map(item => (
-                    <div key={item.id} className="h-full">
+                    <div key={item.id} className="h-full layout-isolate">
                         {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                     </div>
                 ))

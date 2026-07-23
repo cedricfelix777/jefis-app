@@ -18,6 +18,7 @@ import { ChunkErrorBoundary } from "@/components/ui/ChunkErrorBoundary";
 /**
  * @fileOverview High-Fidelity Localized View Node.
  * Hardened with createResilientLoader and ChunkErrorBoundary for resilient loading.
+ * Applied .layout-isolate to heavy scroll segments to optimize browser paint performance.
  */
 
 const LiveMapPulse = dynamic(
