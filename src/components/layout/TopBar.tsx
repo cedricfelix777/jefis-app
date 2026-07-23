@@ -17,6 +17,7 @@ import { UserNav } from '../user-nav';
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
  * Optimized with immediate prefetching for primary branding nodes.
+ * UPDATED: UserNav relocated to the branding cluster for improved UX.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -72,6 +73,9 @@ export function TopBar() {
               </div>
             )}
           </Link>
+          
+          {/* Identity Node relocated here for Marketplace, Socialize, and Messages */}
+          {!isReels && <UserNav />}
         </div>
 
         {!isReels && !isMessages && (
@@ -85,7 +89,6 @@ export function TopBar() {
             <>
                 <NotificationBell />
                 <LifestyleWidget />
-                <UserNav />
             </>
           )}
           <MainNav />

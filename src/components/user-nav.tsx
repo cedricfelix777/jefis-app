@@ -20,7 +20,7 @@ import { doc } from 'firebase/firestore';
 /**
  * @fileOverview High-Fidelity Profile Tab Node.
  * Manages the transition between "Sign In" gateway and the "Member Identity" node.
- * Features: High-density dropdown with all ecosystem management coordinates.
+ * UPDATED: Switched align to "start" for left-side placement in TopBar.
  */
 export function UserNav() {
   const { user, isUserLoading } = useUser();
@@ -41,14 +41,14 @@ export function UserNav() {
   // Stage 1: Initial Sync Pulse (Loading)
   if (isUserLoading) {
     return (
-        <div className="h-10 w-10 rounded-full bg-muted animate-pulse border-2 border-muted/20" />
+        <div className="h-8 w-8 rounded-full bg-muted animate-pulse border-2 border-muted/20 ml-1" />
     );
   }
 
   // Stage 2: Public Access (Logged Out)
   if (!user) {
     return (
-        <Button asChild variant="ghost" className="rounded-full h-10 px-4 font-black uppercase italic tracking-tighter text-primary hover:bg-primary/5 active:scale-95 transition-all">
+        <Button asChild variant="ghost" className="rounded-full h-8 px-3 font-black uppercase italic tracking-tighter text-primary hover:bg-primary/5 active:scale-95 transition-all text-[10px] ml-1">
           <Link href="/login">Sign In</Link>
         </Button>
     );
@@ -58,8 +58,8 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full ring-2 ring-primary/10 p-0 overflow-hidden transition-all hover:ring-primary/40 active:scale-90 shadow-lg">
-          <Avatar className="h-10 w-10">
+        <Button variant="ghost" className="relative h-9 w-9 rounded-full ring-2 ring-primary/10 p-0 overflow-hidden transition-all hover:ring-primary/40 active:scale-90 shadow-md ml-1">
+          <Avatar className="h-9 w-9">
             <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "Member"} className="object-cover" />
             <AvatarFallback className="font-black italic uppercase bg-primary/5 text-primary text-[10px]">
               {user.displayName?.charAt(0) || user.email?.charAt(0) || 'U'}
@@ -67,7 +67,7 @@ export function UserNav() {
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64 rounded-[2rem] p-2 shadow-2xl border-none bg-card z-[300] animate-in slide-in-from-top-2" align="end" forceMount>
+      <DropdownMenuContent className="w-64 rounded-[2rem] p-2 shadow-2xl border-none bg-card z-[300] animate-in slide-in-from-top-2" align="start" forceMount>
         <DropdownMenuLabel className="font-normal p-4">
           <div className="flex flex-col space-y-2">
             <div className="flex items-center gap-2">
