@@ -8,6 +8,7 @@ import { useFirebase } from '@/firebase';
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
  * Hardened with Auth Readiness Guard and detailed diagnostic logging.
+ * UPDATED: Query synchronized with firestore.indexes.json for COLLECTION_GROUP accuracy.
  */
 
 export interface StoryNode {
@@ -42,13 +43,14 @@ export function useStoriesEngine(followingIds?: string[]) {
         }
 
         // TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
-        // Uses expiresAt for efficient server-side filtering of active moments
+        // Uses expiresAt for efficient server-side filtering of active moments.
+        // HARDENED: Query order matches explicit COLLECTION_GROUP index in firestore.indexes.json.
         const now = new Date();
         const q = query(
             collectionGroup(firestore, 'stories'),
-            where('status', '==', 'active'),
             where('expiresAt', '>', Timestamp.fromDate(now)),
-            orderBy('expiresAt', 'desc')
+            orderBy('expiresAt', 'asc'),
+            orderBy('createdAt', 'desc')
         );
 
         // DIAGNOSTIC LOGGING: Pulse verification
@@ -61,11 +63,12 @@ export function useStoriesEngine(followingIds?: string[]) {
             } as StoryNode));
 
             // TIER 2: STRUCTURAL SAFETY SHIELD
-            // Verification node to ensure zero-leak of expired content
+            // Verification node to ensure zero-leak of expired content and active status.
             const absoluteThreshold = Date.now();
             const validatedNodes = fetchedNodes.filter(node => {
                 const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
-                return nodeExp >= absoluteThreshold;
+                const isActive = node.status !== 'expired';
+                return nodeExp >= absoluteThreshold && isActive;
             });
 
             setRawStories(validatedNodes);
@@ -104,7 +107,7 @@ export function useStoriesEngine(followingIds?: string[]) {
             userId,
             userName: nodes[0].userName,
             userAvatar: nodes[0].userAvatar,
-            stories: nodes.sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis())
+            stories: nodes.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
         }));
     }, [stories]);
 
