@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -7,7 +8,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Engineered for Next.js 15 / React 19 with strict memory cleanup.
+ * Hardened with detailed diagnostic logging for permission audit.
  */
 
 export interface StoryNode {
@@ -33,7 +34,6 @@ export function useStoriesEngine(followingIds?: string[]) {
         if (!firestore) return;
 
         // TIER 1: THE 24-HOUR ABSOLUTE TIME FIREWALL (Firestore Query)
-        // Strictly fetch nodes archived within the last 24 hours
         const thresholdDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
         
         const q = query(
@@ -43,53 +43,47 @@ export function useStoriesEngine(followingIds?: string[]) {
             orderBy('createdAt', 'desc')
         );
 
+        // DIAGNOSTIC LOGGING: Pulse verification
+        console.log('[Firestore Query Target] Collection Group: stories', {
+            where: [
+                ['status', '==', 'active'],
+                ['createdAt', '>=', thresholdDate.toISOString()]
+            ],
+            orderBy: [['createdAt', 'desc']]
+        });
+
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedNodes = snapshot.docs.map(doc => ({ 
                 id: doc.id, 
                 ...doc.data() 
             } as StoryNode));
 
-            // TIER 2: STRUCTURAL SAFETY SHIELD (Client-side Filter)
-            // Hardened pass to purge expired nodes if hardware clock is misaligned
+            // TIER 2: STRUCTURAL SAFETY SHIELD
             const absoluteThreshold = Date.now() - 86400000;
             const validatedNodes = fetchedNodes.filter(node => {
                 const nodeTime = node.createdAt?.toMillis?.() || new Date(node.createdAt as any).getTime();
                 return nodeTime >= absoluteThreshold;
             });
 
-            // RUNTIME STABILITY DIAGNOSTIC LOGS
-            if (process.env.NODE_ENV === 'development') {
-                console.group('🌿 Jefis Stories Audit');
-                console.log('Pulse Triggered:', new Date().toLocaleTimeString());
-                console.log('Total Raw Nodes:', fetchedNodes.length);
-                console.log('Validated Sync Nodes:', validatedNodes.length);
-                
-                const staleCount = fetchedNodes.length - validatedNodes.length;
-                if (staleCount > 0) {
-                    console.warn(`🛡️ Security Guard: ${staleCount} stale nodes detected and dropped from memory.`);
-                }
-                console.groupEnd();
-            }
-
             setRawStories(validatedNodes);
             setIsLoading(false);
-        }, (error) => {
-            console.error("Ecosystem Stories Sync Failure:", error);
+        }, (error: any) => {
+            console.error("❌ [Firestore Permission Audit] Stories Sync Failure:", {
+                code: error.code,
+                message: error.message,
+                path: 'collectionGroup("stories")'
+            });
             setIsLoading(false);
         });
 
-        // ROBUST CLEANUP PROTOCOL
         return () => unsubscribe();
     }, [firestore]);
 
-    // Derived Logic for Circle Discovery
     const stories = useMemo(() => {
         if (!followingIds) return rawStories;
-        // In a high-fidelity circle feed, we include self + following list
         return rawStories.filter(s => followingIds.includes(s.userId));
     }, [rawStories, followingIds]);
 
-    // Grouping logic for Story Carousel UI
     const storyGroups = useMemo(() => {
         const groups: Record<string, StoryNode[]> = {};
         stories.forEach(s => {

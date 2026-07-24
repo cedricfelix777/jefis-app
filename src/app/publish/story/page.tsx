@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -11,10 +12,15 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Loader2, BookOpen, Globe, Users, ShieldCheck, Zap, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, BookOpen, Globe, Users, ShieldCheck, Zap, Trash2, Plus } from 'lucide-react';
 import { MediaPicker } from '@/components/MediaPicker';
 import { uploadMedia } from '@/lib/media-upload';
 import Image from 'next/image';
+
+/**
+ * @fileOverview Story Publication Node.
+ * Hardened with diagnostic logging for write permissions.
+ */
 
 export default function PublishStoryPage() {
     const { user, firestore } = useFirebase();
@@ -42,7 +48,10 @@ export default function PublishStoryPage() {
             const url = await uploadMedia(mediaFile, user.uid, type, () => {});
             const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-            await addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'stories'), {
+            const storiesCollectionPath = `users/${user.uid}/stories`;
+            console.log('[Firestore Query Target] Collection:', storiesCollectionPath);
+
+            const storyData = {
                 userId: user.uid,
                 userName: user.displayName || "Member",
                 userAvatar: user.photoURL || "",
@@ -56,11 +65,18 @@ export default function PublishStoryPage() {
                 views: [],
                 likes: [],
                 commentsCount: 0
-            });
+            };
+
+            await addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'stories'), storyData);
+            
             toast({ title: "Story Published! 📖✨" });
-            router.push('/stories');
-        } catch (e) { toast({ variant: 'destructive', title: "Publish Failed" }); }
-        finally { setIsUploading(false); }
+            router.push('/socialize');
+        } catch (e: any) { 
+            console.error("❌ [Firestore Permission Audit] Story Publication Failure:", e);
+            toast({ variant: 'destructive', title: "Publish Failed" }); 
+        } finally { 
+            setIsUploading(false); 
+        }
     };
 
     return (
@@ -76,15 +92,27 @@ export default function PublishStoryPage() {
                     <div className="space-y-6">
                         <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Media Archive</Label>
                         {!mediaUrl ? (
-                            <Button type="button" onClick={() => setIsPickerOpen(true)} className="h-48 w-full rounded-[2rem] border-4 border-dashed bg-muted/20 text-muted-foreground flex-col gap-3">
+                            <Button 
+                                type="button" 
+                                onClick={() => setIsPickerOpen(true)} 
+                                className="h-48 w-full rounded-[2rem] border-4 border-dashed bg-muted/20 text-muted-foreground flex-col gap-3"
+                            >
                                 <Plus className="h-10 w-10 opacity-20" />
                                 <span className="font-black uppercase tracking-widest text-[10px]">Open Studio Node</span>
                             </Button>
                         ) : (
                             <div className="relative aspect-[9/16] max-w-[280px] mx-auto rounded-[2rem] overflow-hidden shadow-2xl border-4 group">
-                                {mediaFile?.type.startsWith('video') ? <video src={mediaUrl} className="w-full h-full object-cover" /> : <Image src={mediaUrl} alt="Preview" fill sizes="280px" className="object-cover" />}
+                                {mediaFile?.type.startsWith('video') ? (
+                                    <video src={mediaUrl} className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="relative w-full h-full">
+                                        <Image src={mediaUrl} alt="Preview" fill sizes="280px" className="object-cover" />
+                                    </div>
+                                )}
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3">
-                                    <Button variant="destructive" className="rounded-full font-black uppercase italic" onClick={() => { setMediaUrl(null); setMediaFile(null); }}><Trash2 className="h-4 w-4 mr-2" /> Discard</Button>
+                                    <Button variant="destructive" className="rounded-full font-black uppercase italic" onClick={() => { setMediaUrl(null); setMediaFile(null); }}>
+                                        <Trash2 className="h-4 w-4 mr-2" /> Discard
+                                    </Button>
                                     <Button variant="secondary" className="rounded-full font-black uppercase italic" onClick={() => setIsPickerOpen(true)}>Replace</Button>
                                 </div>
                             </div>
@@ -93,13 +121,18 @@ export default function PublishStoryPage() {
                     <div className="space-y-6 pt-6 border-t border-dashed">
                         <Textarea placeholder="Archive caption (optional)..." value={caption} onChange={e => setCaption(e.target.value)} className="rounded-2xl min-h-[80px]" />
                         <Select value={visibleTo} onValueChange={setVisibleTo}>
-                            <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none font-bold"><SelectValue /></SelectValue></SelectTrigger>
-                            <SelectContent><SelectItem value="both">Followers & Following</SelectItem><SelectItem value="followers">Followers Only</SelectItem></SelectContent>
+                            <SelectTrigger className="h-14 rounded-2xl bg-muted/30 border-none font-bold">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-2xl">
+                                <SelectItem value="both" className="rounded-xl">Followers & Following</SelectItem>
+                                <SelectItem value="followers" className="rounded-xl">Followers Only</SelectItem>
+                            </SelectContent>
                         </Select>
                     </div>
                 </CardContent>
                 <CardFooter className="p-10 bg-muted/10">
-                    <Button onClick={handlePublish} className="w-full h-14 rounded-2xl text-lg font-black uppercase italic shadow-xl" disabled={isUploading || !mediaFile}>
+                    <Button onClick={handlePublish} className="w-full h-14 rounded-2xl text-lg font-black uppercase italic tracking-widest shadow-xl bg-primary text-white" disabled={isUploading || !mediaFile}>
                         {isUploading ? <Loader2 className="animate-spin h-5 w-5" /> : <><Zap className="mr-2 h-5 w-5" /> Deploy Story</>}
                     </Button>
                 </CardFooter>
