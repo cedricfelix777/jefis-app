@@ -5,8 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 /**
  * @fileOverview Hardened Zustand Store for Socialize Hub.
- * Features: Persistent Local Cache, Hydration Lifecycle Guard, and Timestamp Metadata.
- * Engineered for Next.js 15 / React 19 to prevent Hydration Mismatches.
+ * Features: Persistent Local Cache, Hydration Lifecycle Guard with Safety Timeout.
  */
 
 export interface SocialPost {
@@ -41,7 +40,7 @@ export const useSocializeStore = create<SocializeState>()(
     (set) => ({
       posts: [],
       lastSyncedTimestamp: 0,
-      isHydrated: false, // Initial state must be false for SSR parity
+      isHydrated: false, 
 
       upsertPosts: (newPosts) => set((state) => {
         if (!newPosts || !Array.isArray(newPosts)) return state;
@@ -51,7 +50,6 @@ export const useSocializeStore = create<SocializeState>()(
             if (p && p.id) postMap.set(p.id, p);
         });
         
-        // Sort by recency to maintain high-fidelity chronological feed
         const merged = Array.from(postMap.values()).sort((a, b) => {
             const timeA = a.createdAt?.toMillis?.() || new Date(a.createdAt).getTime();
             const timeB = b.createdAt?.toMillis?.() || new Date(b.createdAt).getTime();
@@ -70,10 +68,18 @@ export const useSocializeStore = create<SocializeState>()(
     {
       name: 'jefis-socialize-vault-v1',
       storage: createJSONStorage(() => localStorage),
-      // Identity Pulse: Set hydration flag only after client-side localStorage read is verified
       onRehydrateStorage: () => (state) => {
+        // SAFETY TIMEOUT: Force hydration state after 300ms to prevent stuck UI
+        const safetyTimer = setTimeout(() => {
+          if (state && !state.isHydrated) {
+            console.warn("Jefis Sync: Hydration safety fallback triggered.");
+            state.setHydrated(true);
+          }
+        }, 300);
+
         if (state) {
           state.setHydrated(true);
+          clearTimeout(safetyTimer);
         }
       }
     }

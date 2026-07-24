@@ -29,7 +29,7 @@ import {
   CheckCircle2,
   Send
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { useFirebase } from "@/firebase";
@@ -51,7 +51,7 @@ import { audioManager } from '@/lib/audio-manager';
 /**
  * @fileOverview Refined Publish Post Page.
  * Optimized with LazyMotion m.div nodes and spring physics staggering.
- * Hardened: Enforces data integrity to prevent ingesting empty nodes into the Socialize feed.
+ * Hardened: Memory Hygiene Node – Revokes Object URLs on unmount or replace.
  */
 
 export default function PublishPostPage() {
@@ -76,7 +76,23 @@ export default function PublishPostPage() {
   const { user, firestore } = useFirebase();
   const router = useRouter();
 
+  /**
+   * MEMORY HYGIENE PROTOCOL
+   * Ensures generated blob URLs are purged from the device hardware nodes.
+   */
+  useEffect(() => {
+    return () => {
+        if (mediaUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(mediaUrl);
+        }
+    };
+  }, [mediaUrl]);
+
   const handleUpload = (url: string, metadata?: any) => {
+    // Purge old node if replacing
+    if (mediaUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(mediaUrl);
+    }
     setMediaUrl(url);
     if (metadata) setMediaMetadata(metadata);
     toast({ title: "Media Anchored ⚓", description: "Node established on the stage." });

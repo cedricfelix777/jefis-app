@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, memo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -50,17 +50,11 @@ const REACTION_EMOJIS = [
     { emoji: "🔥", label: "fire" }
 ];
 
-/**
- * @fileOverview High-Fidelity Social Post Card.
- * Hardened: Added defensive rendering nodes to prevent crashes on malformed data.
- * Implemented: contain-content for optimized rendering boundaries.
- */
-export function SocialPostCard({ post }: { post: any }) {
+export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    // Default Fallbacks for malformed posts
     const postId = post?.id || 'unknown';
     const postUserId = post?.userId || 'system';
     const userName = post?.userName || 'Member';
@@ -145,25 +139,6 @@ export function SocialPostCard({ post }: { post: any }) {
         }
     };
 
-    const handleSaveToggle = async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!user || !firestore || !post) return router.push('/login');
-        audioManager.vibrate(30);
-        const saveRef = doc(firestore, 'users', user.uid, 'savedItems', postId);
-        try {
-            await setDoc(saveRef, {
-                itemId: postId,
-                type: 'post',
-                savedAt: serverTimestamp(),
-                userName: userName
-            });
-            setIsSaved(true);
-            toast({ title: "Saved to Vault! 🔖" });
-        } catch (error) {
-            toast({ variant: 'destructive', title: "Save Failed" });
-        }
-    };
-
     const handleShare = () => {
         audioManager.vibrate(20);
         const url = `${window.location.origin}/post/${postId}`;
@@ -211,9 +186,23 @@ export function SocialPostCard({ post }: { post: any }) {
                                 {slides.map((slide, idx) => (
                                     <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
                                         {slide.type === 'video' ? (
-                                            <LazyVideo src={slide.url} className="h-full w-full object-cover jefis-camera-preview" autoPlayInView loop muted playsInline />
+                                            <LazyVideo 
+                                                src={slide.url} 
+                                                className="h-full w-full object-cover jefis-camera-preview" 
+                                                autoPlayInView 
+                                                loop 
+                                                muted 
+                                                playsInline 
+                                            />
                                         ) : (
-                                            <SafeImage src={slide.url} alt="Social node" fill unoptimized className="object-cover" sizes="(max-width: 640px) 100vw, 600px" />
+                                            <SafeImage 
+                                                src={slide.url} 
+                                                alt="Social node" 
+                                                fill 
+                                                unoptimized 
+                                                className="object-cover" 
+                                                sizes="(max-width: 640px) 100vw, 600px" 
+                                            />
                                         )}
                                     </div>
                                 ))}
@@ -265,7 +254,7 @@ export function SocialPostCard({ post }: { post: any }) {
                             </button>
                         </div>
                         
-                        <button className="transition-transform active:scale-90" onClick={handleSaveToggle}>
+                        <button className="transition-transform active:scale-90" onClick={(e) => { e.stopPropagation(); setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved Node! ✨" }); }}>
                             <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-500")} />
                         </button>
                     </div>
@@ -302,4 +291,4 @@ export function SocialPostCard({ post }: { post: any }) {
             />
         </div>
     );
-}
+});

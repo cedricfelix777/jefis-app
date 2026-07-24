@@ -16,7 +16,7 @@ import {
     Check
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, limit, where, doc, updateDoc, arrayUnion, getDoc } from "firebase/firestore";
+import { collection, query, limit, where, doc, updateDoc, arrayUnion, getDoc, runTransaction } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -38,7 +38,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 
-// Dynamic Deferral Node: split heavy social components
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
   ssr: false,
   loading: () => <div className="h-24 w-full bg-muted/10 animate-pulse rounded-2xl mb-8" />
@@ -48,10 +47,6 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
-/**
- * @fileOverview High-Fidelity Socialize Hub.
- * Hardened: Wrapped view in Suspense to protect against useSearchParams() hydration errors.
- */
 export default function SocializePage() {
     return (
         <Suspense fallback={<div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
@@ -115,16 +110,9 @@ function SocializeView() {
     const { data: followingList } = useCollection(followingCollectionRef);
     const followingIds = useMemo(() => followingList?.map(f => f.id) || [], [followingList]);
 
-    const suggestionsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'users'), limit(15));
-    }, [firestore]);
-    const { data: suggestedNodes } = useCollection(suggestionsQuery);
-
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
         
-        // Safeguard: Do not re-join if already a participant
         if (group.participants?.includes(user.uid)) {
             router.push(`/messages/${group.id}`);
             return;
@@ -134,32 +122,42 @@ function SocializeView() {
         audioManager.vibrate(30);
 
         try {
-            // Verify current capacity before handshake
-            const groupRef = doc(firestore, 'chats', group.id);
-            const freshSnap = await getDoc(groupRef);
-            const freshData = freshSnap.data();
-            
-            const currentMembers = freshData?.participants?.length || 0;
-            const maxMembers = freshData?.maxMembers || 10000;
+            // ATOMIC TRANSACTION GATE: Re-verify capacity during the write node
+            await runTransaction(firestore, async (transaction) => {
+                const groupRef = doc(firestore, 'chats', group.id);
+                const freshSnap = await transaction.get(groupRef);
+                
+                if (!freshSnap.exists()) throw new Error("Node missing");
 
-            if (currentMembers >= maxMembers) {
-                toast({ variant: 'destructive', title: "Signal Rejected", description: "This group node is at maximum capacity." });
-                setJoiningGroupId(null);
-                return;
-            }
+                const freshData = freshSnap.data();
+                const currentMembers = freshData.participants?.length || 0;
+                const maxMembers = freshData.maxMembers || 10000;
 
-            await updateDoc(groupRef, {
-                participants: arrayUnion(user.uid),
-                [`participantDetails.${user.uid}`]: {
-                    displayName: user.displayName,
-                    profilePictureUrl: user.photoURL
+                if (currentMembers >= maxMembers) {
+                    throw new Error("CAPACITY_REACHED");
                 }
+
+                if (freshData.participants?.includes(user.uid)) {
+                    return; // Already joined
+                }
+
+                transaction.update(groupRef, {
+                    participants: arrayUnion(user.uid),
+                    [`participantDetails.${user.uid}`]: {
+                        displayName: user.displayName,
+                        profilePictureUrl: user.photoURL
+                    }
+                });
             });
 
             toast({ title: "Signal established! 🎙️" });
             router.push(`/messages/${group.id}`);
-        } catch (e) { 
-            toast({ variant: 'destructive', title: "Handshake Failed", description: "The connection was interrupted." }); 
+        } catch (e: any) { 
+            if (e.message === "CAPACITY_REACHED") {
+                toast({ variant: 'destructive', title: "Signal Rejected", description: "This group node is at maximum capacity." });
+            } else {
+                toast({ variant: 'destructive', title: "Handshake Failed", description: "The connection was interrupted." }); 
+            }
         } finally { 
             setJoiningGroupId(null); 
         }
