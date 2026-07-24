@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -7,8 +8,8 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Auth Readiness Guard and detailed diagnostic logging.
- * UPDATED: Query synchronized with firestore.indexes.json for COLLECTION_GROUP accuracy.
+ * Hardened with Auth Readiness Guard and explicit scalar error property logging.
+ * UPDATED: Consistently uses specific property mapping in error handler for visibility.
  */
 
 export interface StoryNode {
@@ -63,24 +64,24 @@ export function useStoriesEngine(followingIds?: string[]) {
             } as StoryNode));
 
             // TIER 2: STRUCTURAL SAFETY SHIELD
-            // Verification node to ensure zero-leak of expired content and active status.
+            // Verification node to ensure zero-leak of expired content.
             const absoluteThreshold = Date.now();
             const validatedNodes = fetchedNodes.filter(node => {
                 const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
-                const isActive = node.status !== 'expired';
-                return nodeExp >= absoluteThreshold && isActive;
+                return nodeExp >= absoluteThreshold;
             });
 
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            // ENUMERABLE ERROR LOGGING: Capturing scalar properties explicitly for diagnostic precision
+            // ENUMERABLE ERROR LOGGING: Capturing scalar properties explicitly for diagnostic precision.
+            // Errors in Firestore are not fully enumerable; we must extract properties into a new object.
             console.error('❌ [Firestore Permission Audit] Stories Sync Failure Detail:', {
                 code: error?.code || 'UNKNOWN_CODE',
                 message: error?.message || 'No message provided by Firestore',
                 path: 'collectionGroup("stories")',
                 currentUser: user?.uid || 'NONE',
-                stack: error?.stack
+                stack: error?.stack || 'No stack trace available'
             });
             setIsLoading(false);
         });
