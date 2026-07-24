@@ -52,15 +52,22 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Post Card.
- * Hardened: Replaced will-change with contain-content to preserve GPU memory on mobile hardware.
+ * Hardened: Added defensive rendering nodes to prevent crashes on malformed data.
+ * Implemented: contain-content for optimized rendering boundaries.
  */
 export function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    const liveLikes = useRTDBCounter(post.id, 'likesCount', post.likes || 0);
-    const liveCommentsCount = useRTDBCounter(post.id, 'commentsCount', post.commentsCount || 0);
+    // Default Fallbacks for malformed posts
+    const postId = post?.id || 'unknown';
+    const postUserId = post?.userId || 'system';
+    const userName = post?.userName || 'Member';
+    const userAvatar = post?.userAvatar || '';
+    
+    const liveLikes = useRTDBCounter(postId, 'likesCount', post?.likes || 0);
+    const liveCommentsCount = useRTDBCounter(postId, 'commentsCount', post?.commentsCount || 0);
 
     const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
@@ -71,12 +78,13 @@ export function SocialPostCard({ post }: { post: any }) {
     const scrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (user && post.likedBy) {
+        if (user && post?.likedBy) {
             setIsLikedLocally(post.likedBy.includes(user.uid));
         }
-    }, [post.likedBy, user]);
+    }, [post?.likedBy, user]);
 
     const slides = useMemo(() => {
+        if (!post) return [];
         const s = [];
         if (post.mediaType === 'video' && post.mediaUrl) s.push({ type: 'video', url: post.mediaUrl });
         if (Array.isArray(post.images)) post.images.slice(0, 6).forEach(url => s.push({ type: 'image', url }));
@@ -93,7 +101,7 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user || !database) return router.push('/login');
+        if (!user || !database || !post) return router.push('/login');
 
         const wasLiked = isLikedLocally;
         const newLikeStatus = !wasLiked;
@@ -103,10 +111,10 @@ export function SocialPostCard({ post }: { post: any }) {
 
         try {
             await rtdbUpdate(ref(database), {
-                [`counters/${post.id}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
+                [`counters/${postId}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
             });
 
-            const postRef = doc(firestore!, 'socialPosts', post.id);
+            const postRef = doc(firestore!, 'socialPosts', postId);
             updateDocumentNonBlocking(postRef, {
                 likes: fsIncrement(newLikeStatus ? 1 : -1),
                 likedBy: newLikeStatus ? arrayUnion(user.uid) : arrayRemove(user.uid)
@@ -117,18 +125,18 @@ export function SocialPostCard({ post }: { post: any }) {
     };
 
     const handleReaction = async (label: string, emoji: string) => {
-        if (!user || !database) return router.push('/login');
+        if (!user || !database || !post) return router.push('/login');
         audioManager.vibrate(30);
-        const pulseRef = ref(database, `talkRoomStates/${post.id}/reactions`);
+        const pulseRef = ref(database, `talkRoomStates/${postId}/reactions`);
         try {
             await Promise.all([
                 push(pulseRef, { emoji, userId: user.uid, userName: user.displayName, timestamp: Date.now() }),
                 rtdbUpdate(ref(database), {
-                    [`counters/${post.id}/reactions/${label}`]: rtdbIncrement(1),
-                    [`counters/${post.id}/likesCount`]: rtdbIncrement(1)
+                    [`counters/${postId}/reactions/${label}`]: rtdbIncrement(1),
+                    [`counters/${postId}/likesCount`]: rtdbIncrement(1)
                 })
             ]);
-            updateDocumentNonBlocking(doc(firestore!, 'socialPosts', post.id), { 
+            updateDocumentNonBlocking(doc(firestore!, 'socialPosts', postId), { 
                 likes: fsIncrement(1), 
                 [`reactions.${label}`]: fsIncrement(1)
             });
@@ -139,15 +147,15 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleSaveToggle = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user || !firestore) return router.push('/login');
+        if (!user || !firestore || !post) return router.push('/login');
         audioManager.vibrate(30);
-        const saveRef = doc(firestore, 'users', user.uid, 'savedItems', post.id);
+        const saveRef = doc(firestore, 'users', user.uid, 'savedItems', postId);
         try {
             await setDoc(saveRef, {
-                itemId: post.id,
+                itemId: postId,
                 type: 'post',
                 savedAt: serverTimestamp(),
-                userName: post.userName
+                userName: userName
             });
             setIsSaved(true);
             toast({ title: "Saved to Vault! 🔖" });
@@ -158,10 +166,12 @@ export function SocialPostCard({ post }: { post: any }) {
 
     const handleShare = () => {
         audioManager.vibrate(20);
-        const url = `${window.location.origin}/post/${post.id}`;
+        const url = `${window.location.origin}/post/${postId}`;
         navigator.clipboard.writeText(url);
         toast({ title: "Link Copied! 🔗" });
     };
+
+    if (!post) return null;
 
     const captionText = post.content || post.caption || '';
     const shouldTruncate = captionText.length > 90 && !isExpanded;
@@ -170,16 +180,16 @@ export function SocialPostCard({ post }: { post: any }) {
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full">
             <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
                 <CardHeader className="flex-row items-center gap-3 p-5">
-                    <Link href={`/profile/${post.userId}`}>
+                    <Link href={`/profile/${postUserId}`}>
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
-                            <AvatarImage src={post.userAvatar} />
-                            <AvatarFallback className="bg-muted font-black italic">{post.userName?.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={userAvatar} />
+                            <AvatarFallback className="bg-muted font-black italic">{userName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                     </Link>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <Link href={`/profile/${post.userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
-                                {post.userName}
+                            <Link href={`/profile/${postUserId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
+                                {userName}
                             </Link>
                             <VerificationBadge status={post.userVerificationStatus === 'verified'} />
                         </div>
@@ -187,7 +197,7 @@ export function SocialPostCard({ post }: { post: any }) {
                             <RelativeTime date={post.createdAt} />
                         </p>
                     </div>
-                    <UserActionsMenu reportedUserId={post.userId} reportedContentId={post.id} reportedContentType="post" />
+                    <UserActionsMenu reportedUserId={postUserId} reportedContentId={postId} reportedContentType="post" />
                 </CardHeader>
 
                 <CardContent className="p-0 relative">
@@ -266,7 +276,7 @@ export function SocialPostCard({ post }: { post: any }) {
                         </p>
                         
                         <div className="text-sm leading-snug">
-                            <span className="font-black italic uppercase tracking-tighter mr-2">{post.userName}</span>
+                            <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
                             <span className="font-medium text-foreground/90 italic">
                                 {isExpanded ? captionText : captionText.slice(0, 90)}
                             </span>
@@ -285,10 +295,10 @@ export function SocialPostCard({ post }: { post: any }) {
             </Card>
 
             <CommentPopupDrawer 
-                postId={post.id} 
+                postId={postId} 
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)}
-                ownerId={post.userId}
+                ownerId={postUserId}
             />
         </div>
     );

@@ -44,8 +44,12 @@ export const useSocializeStore = create<SocializeState>()(
       isHydrated: false, // Initial state must be false for SSR parity
 
       upsertPosts: (newPosts) => set((state) => {
+        if (!newPosts || !Array.isArray(newPosts)) return state;
+        
         const postMap = new Map(state.posts.map(p => [p.id, p]));
-        newPosts.forEach(p => postMap.set(p.id, p));
+        newPosts.forEach(p => {
+            if (p && p.id) postMap.set(p.id, p);
+        });
         
         // Sort by recency to maintain high-fidelity chronological feed
         const merged = Array.from(postMap.values()).sort((a, b) => {
@@ -64,7 +68,7 @@ export const useSocializeStore = create<SocializeState>()(
       clearCache: () => set({ posts: [], lastSyncedTimestamp: 0 }),
     }),
     {
-      name: 'jefis-socialize-vault',
+      name: 'jefis-socialize-vault-v1',
       storage: createJSONStorage(() => localStorage),
       // Identity Pulse: Set hydration flag only after client-side localStorage read is verified
       onRehydrateStorage: () => (state) => {

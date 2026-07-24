@@ -51,6 +51,7 @@ import { audioManager } from '@/lib/audio-manager';
 /**
  * @fileOverview Refined Publish Post Page.
  * Optimized with LazyMotion m.div nodes and spring physics staggering.
+ * Hardened: Enforces data integrity to prevent ingesting empty nodes into the Socialize feed.
  */
 
 export default function PublishPostPage() {
@@ -81,16 +82,17 @@ export default function PublishPostPage() {
     toast({ title: "Media Anchored ⚓", description: "Node established on the stage." });
   };
 
+  const isFormValid = useMemo(() => {
+    if (activeTab === 'framez') return postContent.trim().length > 0;
+    return !!mediaUrl;
+  }, [activeTab, postContent, mediaUrl]);
+
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !firestore) return router.push('/login');
     
-    if (activeTab === 'framez' && !postContent.trim()) {
-        toast({ variant: 'destructive', title: "Archive Empty" });
-        return;
-    }
-    if (activeTab !== 'framez' && !mediaUrl) {
-        toast({ variant: 'destructive', title: "Signal Missing" });
+    if (!isFormValid) {
+        toast({ variant: 'destructive', title: "Signal Missing", description: "Please add content or media before broadcasting." });
         return;
     }
 
@@ -103,16 +105,17 @@ export default function PublishPostPage() {
             userName: user.displayName || "Member",
             userAvatar: user.photoURL || "",
             type: activeTab,
-            content: postContent,
+            content: postContent.trim(),
             contentStyle: activeTab === 'framez' ? textStyle : null,
             caption: caption.trim(),
             mediaUrl,
-            mediaType: activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : 'file',
+            mediaType: activeTab === 'photo' ? 'image' : activeTab === 'video' ? 'video' : (activeTab === 'document' ? 'file' : null),
             mediaMetadata: mediaMetadata,
             filter: activeFilter,
             createdAt: serverTimestamp(),
             likes: 0,
             views: 0,
+            commentsCount: 0,
             status: 'active',
             audience
         };
@@ -273,6 +276,7 @@ export default function PublishPostPage() {
                         </div>
                         <div className="space-y-1">
                             <p className="text-2xl font-black italic uppercase tracking-tighter">Transmission Node Ready</p>
+                            <p className="text-[10px] text-indigo-200 uppercase font-black tracking-widest">{mediaMetadata?.originalName || 'Unlabeled Resource'}</p>
                         </div>
                         <Button type="button" variant="ghost" className="text-indigo-300 hover:bg-white/5 rounded-full" onClick={() => setMediaUrl(null)}>
                             <X className="h-5 w-5 mr-2" /> Discard Resource
@@ -283,7 +287,10 @@ export default function PublishPostPage() {
 
             <div className="grid sm:grid-cols-2 gap-8 pt-8 border-t border-dashed">
                 <div className="space-y-3">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Archive Caption</Label>
+                    <div className="flex justify-between px-1">
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Archive Caption</Label>
+                        <span className="text-[9px] font-bold opacity-30">{caption.length}/280</span>
+                    </div>
                     <Input 
                         placeholder="Establish the context for this vibe..." 
                         value={caption} 
@@ -303,7 +310,7 @@ export default function PublishPostPage() {
             <m.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
                 <Button 
                     onClick={handlePublish}
-                    disabled={isUploading || (activeTab === 'framez' ? !postContent.trim() : !mediaUrl)}
+                    disabled={isUploading || !isFormValid}
                     className="w-full h-18 py-8 rounded-[2.5rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 transition-all group"
                 >
                     {isUploading ? (

@@ -16,7 +16,7 @@ import {
     Check
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, limit, where, doc, updateDoc, arrayUnion } from "firebase/firestore";
+import { collection, query, limit, where, doc, updateDoc, arrayUnion, getDoc } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -121,21 +121,10 @@ function SocializeView() {
     }, [firestore]);
     const { data: suggestedNodes } = useCollection(suggestionsQuery);
 
-    const suggestedUsers = useMemo(() => {
-        if (!suggestedNodes) return [];
-        return suggestedNodes
-            .filter(n => n.id !== user?.uid && !followingIds.includes(n.id))
-            .slice(0, 10)
-            .map(n => ({
-                id: n.id,
-                displayName: n.displayName || 'Member',
-                avatarUrl: n.profilePictureUrl || n.photoURL || '',
-                location: n.city || 'Ecosystem'
-            }));
-    }, [suggestedNodes, user?.uid, followingIds]);
-
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
+        
+        // Safeguard: Do not re-join if already a participant
         if (group.participants?.includes(user.uid)) {
             router.push(`/messages/${group.id}`);
             return;
@@ -145,16 +134,20 @@ function SocializeView() {
         audioManager.vibrate(30);
 
         try {
-            const currentMembers = group.participants?.length || 0;
-            const maxMembers = group.maxMembers || 10000;
+            // Verify current capacity before handshake
+            const groupRef = doc(firestore, 'chats', group.id);
+            const freshSnap = await getDoc(groupRef);
+            const freshData = freshSnap.data();
+            
+            const currentMembers = freshData?.participants?.length || 0;
+            const maxMembers = freshData?.maxMembers || 10000;
 
             if (currentMembers >= maxMembers) {
-                toast({ variant: 'destructive', title: "Signal Rejected", description: "Group is full." });
+                toast({ variant: 'destructive', title: "Signal Rejected", description: "This group node is at maximum capacity." });
                 setJoiningGroupId(null);
                 return;
             }
 
-            const groupRef = doc(firestore, 'chats', group.id);
             await updateDoc(groupRef, {
                 participants: arrayUnion(user.uid),
                 [`participantDetails.${user.uid}`]: {
@@ -165,12 +158,16 @@ function SocializeView() {
 
             toast({ title: "Signal established! 🎙️" });
             router.push(`/messages/${group.id}`);
-        } catch (e) { toast({ variant: 'destructive', title: "Handshake Failed" }); } 
-        finally { setJoiningGroupId(null); }
+        } catch (e) { 
+            toast({ variant: 'destructive', title: "Handshake Failed", description: "The connection was interrupted." }); 
+        } finally { 
+            setJoiningGroupId(null); 
+        }
     };
 
     const Row = ({ index, style }: { index: number, style: React.CSSProperties }) => {
         const post = posts[index];
+        if (!post) return null;
         return (
             <div style={style} className="px-1 py-4">
                 <SocialPostCard post={post} />
@@ -249,7 +246,8 @@ function SocializeView() {
                 ) : (
                     <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
                         <SearchX className="h-16 w-16 mx-auto text-muted-foreground" />
-                        <h3 className="text-xl font-black italic uppercase tracking-tighter">Coordinate Missing</h3>
+                        <h3 className="text-xl font-black italic uppercase tracking-tighter">No Active Signals</h3>
+                        <p className="text-sm italic">"Try adjusting your search tags or following more members."</p>
                     </div>
                 )}
             </TabsContent>
@@ -296,8 +294,9 @@ function SocializeView() {
                                 </div>
                             </div>
                         ) : (
-                            <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10">
+                            <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
                                 <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Signal Silent</h3>
+                                <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6">Follow members to build your community loop. 🌿</p>
                             </div>
                         )}
                     </TabsContent>
