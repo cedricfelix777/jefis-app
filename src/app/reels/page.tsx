@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import useSWRInfinite from 'swr/infinite';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
-import { Loader2, ChevronDown, Plus, Video } from "lucide-react";
+import { Loader2, ChevronDown, Plus, Video, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -23,8 +23,9 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 });
 
 /**
- * @fileOverview Hybrid Sync Reels Hub.
- * Optimized with Predictive Scroll Handlers and HLS pre-hydration.
+ * @fileOverview High-Fidelity Reels Discovery Tab.
+ * Consumes 9:16 vertical video nodes published via /publish/reel.
+ * Features: Infinite Scroll, Intersection Active State, and HLS Transcode verification.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -40,6 +41,7 @@ export default function ReelsPage() {
         },
         async ([_, index]) => {
             const reelsRef = collection(firestore!, 'reels');
+            // CONSUMPTION LOGIC: Only show "ready" (transcoded) nodes
             let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
@@ -65,8 +67,6 @@ export default function ReelsPage() {
     useEffect(() => {
         if (!reels.length) return;
 
-        // Predictive Active Node Observer
-        // rootMargin '50% 0px' ensures we start detecting the next reel early for metadata pre-load
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
@@ -76,7 +76,7 @@ export default function ReelsPage() {
                     }
                 }
             });
-        }, { threshold: 0.5, rootMargin: '50% 0px' });
+        }, { threshold: 0.5, rootMargin: '0px' });
 
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
         elements?.forEach((el) => observer.observe(el));
@@ -86,16 +86,21 @@ export default function ReelsPage() {
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden">
             <m.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="absolute top-20 right-4 z-40">
-                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-10 w-10 text-white backdrop-blur-md border border-white/10" onClick={() => router.push('/publish/reel')}>
-                    <Plus className="h-5 w-5" />
+                <Button variant="ghost" size="icon" className="rounded-full bg-white/10 h-12 w-12 text-white backdrop-blur-md border border-white/10 shadow-2xl active:scale-90 transition-transform" onClick={() => router.push('/publish/reel')}>
+                    <Plus className="h-6 w-6" />
                 </Button>
             </m.div>
+
+            <div className="absolute top-24 left-6 z-40 flex items-center gap-3 pointer-events-none opacity-60">
+                <Radio className="h-4 w-4 text-red-600 animate-pulse" />
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white">Discovery Stream</span>
+            </div>
 
             <div ref={containerRef} className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black">
                 {!reels.length && isValidating ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-white gap-6">
                         <Loader2 className="h-12 w-12 animate-spin text-primary opacity-80" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60">Syncing Discovery Stream</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-60">Syncing Adaptive Stream</p>
                     </div>
                 ) : (
                     <>

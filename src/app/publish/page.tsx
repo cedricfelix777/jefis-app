@@ -25,10 +25,9 @@ import {
   BookOpen,
   Zap,
   ShoppingBag,
-  ShieldCheck,
-  Building
+  ShieldCheck
 } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from '@/navigation';
 import { cn } from '@/lib/utils';
 
 const categories = [
@@ -76,27 +75,51 @@ export default function PublishPage() {
         <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-primary/10 text-primary mb-2">
           <PlusCircle className="h-8 w-8" />
         </div>
-        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Creation Portal</h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto font-medium">
-          Deploy immersive moments or established business nodes to the ecosystem.
+        <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary leading-none">Creation Portal</h1>
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto font-medium italic">
+          "Establish immersive moments or permanent business nodes."
         </p>
       </div>
 
-      {/* Ephemeral & Social Section */}
+      {/* Broadcast Nodes: Stories, Reels, Social Posts */}
       <section className="space-y-8">
         <div className="flex items-center gap-3 px-2">
             <Zap className="h-5 w-5 text-primary animate-pulse" />
-            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Broadcast & Vibe Nodes</h2>
+            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Broadcast Hub (Socialize & Reels)</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <QuickPublishCard href="/publish/story" icon={<BookOpen />} title="Story" desc="24h Ephemeral Moment" color="bg-primary" />
-            <QuickPublishCard href="/publish/reel" icon={<Video />} title="Reel" desc="Vertical Video Loop" color="bg-zinc-800" />
-            <QuickPublishCard href="/publish/post" icon={<Zap />} title="Post" desc="Social Transmission" color="bg-indigo-600" />
-            <QuickPublishCard href="/chatrooms?action=create" icon={<MessageSquare />} title="Topic" desc="72h Discussion Hub" color="bg-green-600" />
+            <QuickPublishCard 
+                href="/publish/story" 
+                icon={<BookOpen />} 
+                title="Story" 
+                desc="24h Moment • Bar" 
+                color="bg-primary" 
+            />
+            <QuickPublishCard 
+                href="/publish/reel" 
+                icon={<Video />} 
+                title="Reel" 
+                desc="Vertical Loop • Reels" 
+                color="bg-zinc-800" 
+            />
+            <QuickPublishCard 
+                href="/publish/post" 
+                icon={<Zap />} 
+                title="Social Post" 
+                desc="Archive • Socialize" 
+                color="bg-indigo-600" 
+            />
+            <QuickPublishCard 
+                href="/chatrooms?action=create" 
+                icon={<MessageSquare />} 
+                title="Topic" 
+                desc="72h Hub • Discussions" 
+                color="bg-green-600" 
+            />
         </div>
       </section>
 
-      {/* Marketplace Boundary Node */}
+      {/* Marketplace Hub: Category Listings */}
       <section className="space-y-8 relative">
         <div className="absolute -inset-4 bg-primary/5 rounded-[4rem] border-4 border-dashed border-primary/10 -z-10" />
         
@@ -107,12 +130,12 @@ export default function PublishPage() {
                 </div>
                 <div>
                     <h2 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Marketplace Hub</h2>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1 opacity-60">High-Fidelity Business Deployment</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-1 opacity-60">Strategic Business Deployment</p>
                 </div>
             </div>
             <div className="flex items-center gap-2 bg-background/80 backdrop-blur-md px-4 py-2 rounded-full border border-primary/20 shadow-sm">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-primary">Protocol Verified</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-primary">Commerce Node Ready</span>
             </div>
         </div>
 
@@ -134,7 +157,7 @@ export default function PublishPage() {
                             {item.name}
                             <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-1 text-primary" />
                         </CardTitle>
-                        <CardDescription className="text-[10px] mt-1 font-medium opacity-60">Deploy {item.name.toLowerCase()} listing.</CardDescription>
+                        <CardDescription className="text-[10px] mt-1 font-medium opacity-60">Deploy to {item.name} node.</CardDescription>
                         </CardHeader>
                     </Card>
                     </Link>
@@ -145,7 +168,7 @@ export default function PublishPage() {
         </div>
 
         <footer className="px-6 pb-6 text-center">
-            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground opacity-20">Secure Trading Network Node</p>
+            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground opacity-20 italic">"Items published here are indexed for Global Discovery across the Marketplace."</p>
         </footer>
       </section>
     </div>
@@ -161,7 +184,7 @@ function QuickPublishCard({ href, icon, title, desc, color }: any) {
                         {React.cloneElement(icon, { className: "h-7 w-7" })}
                     </div>
                     <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{title}</CardTitle>
-                    <CardDescription className="text-[10px] font-bold mt-2 leading-relaxed uppercase tracking-widest opacity-60 group-hover:opacity-100 transition-opacity">{desc}</CardDescription>
+                    <CardDescription className="text-[10px] font-bold mt-2 leading-relaxed uppercase tracking-widest opacity-60 group-hover:opacity-100 transition-opacity italic">"{desc}"</CardDescription>
                 </CardHeader>
             </Card>
         </Link>

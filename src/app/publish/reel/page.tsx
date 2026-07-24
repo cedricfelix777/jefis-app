@@ -18,8 +18,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview High-Fidelity Reel Deployment Portal.
- * Manages the capture and archival of vertical video loops.
- * Triggered path: /reels/{userId}/{docId}.mp4
+ * Manages the capture and archival of vertical video loops for the /reels discovery feed.
+ * Logic: All uploads trigger the Cloud Transcoder to generate adaptive HLS tier signals.
  */
 export default function PublishReelPage() {
     const { user, firestore, storage } = useFirebase() || {};
@@ -78,12 +78,10 @@ export default function PublishReelPage() {
         audioManager.vibrate(30);
 
         try {
-            // 1. Establish the document node first to get a stable ID
             const reelsCollection = collection(firestore, 'reels');
             const newReelRef = doc(reelsCollection);
             const videoId = newReelRef.id;
 
-            // 2. Storage path is anchored to doc ID to trigger the Cloud Transcoder
             const storagePath = `reels/${user.uid}/${videoId}.mp4`;
             const storageRef = ref(storage, storagePath);
             
@@ -102,26 +100,26 @@ export default function PublishReelPage() {
                 async () => {
                     const sourceUrl = await getDownloadURL(uploadTask.snapshot.ref);
                     
-                    // 3. Finalize document with 'pending' status
-                    // This tells the Discovery Feed to hide it until HLS is ready.
+                    // Finalize document with 'pending' status
+                    // Target: Consumed in /reels tab once status is 'ready'
                     await setDoc(newReelRef, {
                         id: videoId,
                         userId: user.uid,
                         username: user.displayName || "Member",
                         userPhoto: user.photoURL || "",
-                        videoUrl: sourceUrl, // Initial source
+                        videoUrl: sourceUrl,
                         caption: caption.trim(),
                         likesCount: 0,
                         commentsCount: 0,
                         sharesCount: 0,
                         likedBy: [],
                         createdAt: serverTimestamp(),
-                        status: 'pending'
+                        status: 'pending' // HLS Transcoder will flip to 'ready'
                     });
 
                     toast({ 
                         title: "Transmission Received! ✨", 
-                        description: "Your reel is being optimized for adaptive delivery." 
+                        description: "Your reel is being optimized for adaptive delivery in the Reels Feed." 
                     });
                     router.push('/reels');
                 }
@@ -134,7 +132,7 @@ export default function PublishReelPage() {
 
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 pb-24">
-            <Button variant="ghost" onClick={() => router.back()} className="mb-8 rounded-full gap-2">
+            <Button variant="ghost" onClick={() => router.back()} className="mb-8 rounded-full gap-2 hover:bg-muted/20">
                 <ArrowLeft className="h-4 w-4" /> Exit Studio
             </Button>
 
@@ -144,8 +142,8 @@ export default function PublishReelPage() {
                         <div className="absolute top-0 right-0 p-8 opacity-20 rotate-12 transition-transform group-hover:scale-110">
                             <Video className="h-32 w-32" />
                         </div>
-                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter relative z-10">Broadcast Reel</CardTitle>
-                        <CardDescription className="text-white/60 font-medium relative z-10 italic">"Join the Discovery Stream."</CardDescription>
+                        <CardTitle className="text-4xl font-black italic uppercase tracking-tighter relative z-10 leading-none">Broadcast Reel</CardTitle>
+                        <CardDescription className="text-white/60 font-medium relative z-10 italic mt-2">"Destined for the global discovery stream."</CardDescription>
                     </CardHeader>
                     
                     <CardContent className="p-10 space-y-10">
@@ -155,7 +153,7 @@ export default function PublishReelPage() {
                                 <Button 
                                     type="button" 
                                     onClick={() => fileInputRef.current?.click()} 
-                                    className="h-64 w-full rounded-[3rem] border-4 border-dashed bg-muted/20 text-muted-foreground flex-col gap-4 hover:bg-muted/30 transition-all"
+                                    className="h-64 w-full rounded-[3rem] border-4 border-dashed bg-muted/20 text-muted-foreground flex-col gap-4 hover:bg-muted/30 transition-all active:scale-[0.98]"
                                 >
                                     <Plus className="h-12 w-12 opacity-20" />
                                     <span className="font-black uppercase tracking-widest text-xs">Ingest Media Node</span>
@@ -182,10 +180,10 @@ export default function PublishReelPage() {
                         {isUploading && (
                             <div className="space-y-4 animate-in slide-in-from-bottom-2">
                                 <div className="flex justify-between items-end">
-                                    <span className="text-[10px] font-black uppercase text-primary italic">Broadcasting Node...</span>
+                                    <span className="text-[10px] font-black uppercase text-primary italic">Broadcasting to Reels Feed...</span>
                                     <span className="text-[10px] font-mono font-black">{Math.round(uploadProgress)}%</span>
                                 </div>
-                                <Progress value={uploadProgress} className="h-1.5 bg-primary/10" />
+                                <Progress value={uploadProgress} className="h-1 bg-primary/20" />
                             </div>
                         )}
 
@@ -195,16 +193,26 @@ export default function PublishReelPage() {
                                 value={caption} 
                                 onChange={e => setCaption(e.target.value.substring(0, 150))} 
                                 placeholder="Establish the context..." 
-                                className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold px-6" 
+                                className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold px-6 text-lg" 
                             />
                             <div className="flex justify-between px-1">
-                                <p className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">Verified Transmission</p>
+                                <p className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">Visible in Discovery & Socialize</p>
                                 <p className={cn("text-[8px] font-black", caption.length > 140 ? "text-red-500" : "opacity-20")}>{caption.length}/150</p>
+                            </div>
+                        </div>
+
+                        <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 flex items-start gap-4">
+                            <ShieldCheck className="h-6 w-6 text-primary shrink-0 mt-0.5" />
+                            <div className="space-y-1">
+                                <p className="text-xs font-black uppercase tracking-tighter text-primary">Transmission SLA</p>
+                                <p className="text-[10px] font-medium italic text-muted-foreground leading-relaxed">
+                                    "Your reel will be visible in the Discovery Feed once the adaptive signal optimization is complete (typically < 30 seconds)."
+                                </p>
                             </div>
                         </div>
                     </CardContent>
 
-                    <CardFooter className="p-10 bg-muted/10 flex flex-col gap-6">
+                    <CardFooter className="p-10 bg-muted/10">
                         <Button 
                             className="w-full h-18 rounded-[1.8rem] text-2xl font-black uppercase italic tracking-widest shadow-2xl shadow-primary/20 bg-primary text-white" 
                             type="submit" 
@@ -212,10 +220,6 @@ export default function PublishReelPage() {
                         >
                             {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-6 w-6" /> Deploy Broadcast</>}
                         </Button>
-                        <div className="flex items-center gap-2 opacity-30 justify-center">
-                            <ShieldCheck className="h-4 w-4" />
-                            <span className="text-[9px] font-black uppercase tracking-widest">SFU Ready Protocol</span>
-                        </div>
                     </CardFooter>
                 </Card>
             </form>
