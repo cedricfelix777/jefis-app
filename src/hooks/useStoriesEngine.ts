@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -7,7 +8,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Auth Readiness Guard and explicit descriptive error logging.
+ * Hardened with Auth Readiness Guard and detailed descriptive error logging.
  */
 
 export interface StoryNode {
@@ -73,8 +74,11 @@ export function useStoriesEngine(followingIds?: string[]) {
             setIsLoading(false);
         }, (error: any) => {
             // DESCRIPTIVE ERROR LOGGING: Capturing explicit properties to prevent empty {} logs.
-            const errorMsg = `❌ [Firestore Permission Audit] Stories Sync Failure: [${error?.code || 'unknown'}] ${error?.message || 'No details'}`;
-            console.error(errorMsg, {
+            // We log the scalar properties as a formatted string to ensure visibility in all console environments.
+            const errorSummary = `❌ [Firestore Permission Audit] Stories Sync Failure: [${error?.code || 'unknown'}] ${error?.message || 'No details'}`;
+            console.error(errorSummary, {
+                code: error?.code,
+                message: error?.message,
                 path: 'collectionGroup("stories")',
                 userId: user?.uid,
                 timestamp: new Date().toISOString()
