@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -10,73 +9,68 @@
         "fcmToken": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "city": { "type": "string" },
-        "hobbies": { "type": "string" },
-        "bio_snippet": { "type": "string" },
-        "is_private": { "type": "boolean" },
-        "profession": { "type": "string", "description": "Member's primary occupation" },
-        "workplace": { "type": "string", "description": "Name of work or study institution" },
-        "workCity": { "type": "string", "description": "City of work or study" }
+        "profession": { "type": "string" }
       }
     },
-    "Call": {
-      "title": "Call",
-      "type": "object",
-      "properties": {
-        "callerId": { "type": "string" },
-        "receiverId": { "type": "string" },
-        "status": { "type": "string", "enum": ["offered", "answered", "rejected", "ended"] },
-        "type": { "type": "string", "enum": ["audio", "video"] },
-        "offer": { "type": "object" },
-        "answer": { "type": "object" }
-      }
-    },
-    "BusinessGroup": {
-      "title": "BusinessGroup",
-      "type": "object",
-      "properties": {
-        "adminId": { "type": "string" },
-        "businessName": { "type": "string" },
-        "targetAmount": { "type": "number" },
-        "teamMembers": { "type": "array" },
-        "soloMode": { "type": "boolean" }
-      }
-    },
-    "InvestmentAppraisal": {
-        "title": "InvestmentAppraisal",
-        "type": "object",
-        "properties": {
-            "title": { "type": "string" },
-            "initialInvestment": { "type": "number" },
-            "results": { "type": "object" },
-            "cashFlows": { "type": "array" }
-        }
-    },
-    "Listing": {
-      "title": "Listing",
+    "Story": {
+      "title": "Story/Moment",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userAvatar": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "expiresAt": { "type": "object", "description": "Firestore Timestamp" },
+        "createdAt": { "type": "object" },
+        "status": { "type": "string", "enum": ["active", "expired"] }
+      }
+    },
+    "Conversation": {
+      "title": "Public/Private Group",
+      "type": "object",
+      "properties": {
+        "isGroup": { "type": "boolean" },
+        "groupName": { "type": "string" },
+        "type": { "type": "string", "enum": ["public", "private", "closed"] },
+        "participants": { "type": "array" },
+        "admins": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "lastMessageTimestamp": { "type": "object" }
+      }
+    },
+    "TalkRoom": {
+      "title": "Live Talk Node",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "hostId": { "type": "string" },
         "category": { "type": "string" },
-        "brand": { "type": "string" },
-        "model": { "type": "string" },
-        "price": { "type": "number" },
-        "postedAt": { "type": "object" }
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "listenerCount": { "type": "number" },
+        "speakerIds": { "type": "array" }
+      }
+    },
+    "TopicChatroom": {
+      "title": "72h Chatroom",
+      "type": "object",
+      "properties": {
+        "heading": { "type": "string" },
+        "topic": { "type": "string" },
+        "expiresAt": { "type": "object" },
+        "participantCount": { "type": "number" },
+        "status": { "type": "string", "default": "active" }
       }
     }
   },
   "firestore": {
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
-      { "path": "/users/{userId}/lifestyle/investments/{id}", "definition": { "entityName": "InvestmentAppraisal" } },
-      { "path": "/business_groups/{groupId}", "definition": { "entityName": "BusinessGroup" } },
-      { "path": "/business_groups/{groupId}/entries/{entryId}", "description": "Manual financial data points" },
-      { "path": "/phoneListings/{listingId}", "definition": { "entityName": "Listing" } },
-      { "path": "/announcements/{id}", "description": "Global broadcast messages" },
-      { "path": "/reports/{id}", "description": "Safety violation logs" },
-      { "path": "/chatrooms/{roomId}", "description": "72-hour community topics" },
-      { "path": "/calls/{callId}", "definition": { "entityName": "Call" } },
-      { "path": "/calls/{callId}/offerCandidates/{id}", "description": "WebRTC Caller ICE candidates" },
-      { "path": "/calls/{callId}/answerCandidates/{id}", "description": "WebRTC Callee ICE candidates" }
+      { "path": "/users/{userId}/stories/{id}", "definition": { "entityName": "Story" } },
+      { "path": "/chats/{chatId}", "definition": { "entityName": "Conversation" } },
+      { "path": "/chats/{chatId}/messages/{msgId}", "description": "Group/Direct messages" },
+      { "path": "/talkRooms/{roomId}", "definition": { "entityName": "TalkRoom" } },
+      { "path": "/chatrooms/{roomId}", "definition": { "entityName": "TopicChatroom" } }
     ]
   }
 }
