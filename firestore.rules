@@ -73,13 +73,13 @@ service cloud.firestore {
 
     // STORIES & MOMENTS (Collection Group Rules)
     // Required for collectionGroup queries in discovery feeds
-    match /{path=**}/stories/{id} {
+    match /{path=**}/stories/{storyId} {
       allow read: if request.auth != null;
       allow write: if request.auth != null 
         && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid);
     }
 
-    match /{path=**}/moments/{id} {
+    match /{path=**}/moments/{momentId} {
       allow read: if request.auth != null;
       allow write: if request.auth != null 
         && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid);
