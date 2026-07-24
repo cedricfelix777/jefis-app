@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -8,8 +7,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Auth Readiness Guard and explicit scalar error property logging.
- * UPDATED: Consistently uses specific property mapping in error handler for visibility.
+ * Hardened with Auth Readiness Guard and explicit descriptive error logging.
  */
 
 export interface StoryNode {
@@ -45,7 +43,7 @@ export function useStoriesEngine(followingIds?: string[]) {
 
         // TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
         // Uses expiresAt for efficient server-side filtering of active moments.
-        // HARDENED: Query order matches explicit COLLECTION_GROUP index in firestore.indexes.json.
+        // Index Order: expiresAt (ASC) -> createdAt (DESC)
         const now = new Date();
         const q = query(
             collectionGroup(firestore, 'stories'),
@@ -74,14 +72,12 @@ export function useStoriesEngine(followingIds?: string[]) {
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            // ENUMERABLE ERROR LOGGING: Capturing scalar properties explicitly for diagnostic precision.
-            // Errors in Firestore are not fully enumerable; we must extract properties into a new object.
-            console.error('❌ [Firestore Permission Audit] Stories Sync Failure Detail:', {
-                code: error?.code || 'UNKNOWN_CODE',
-                message: error?.message || 'No message provided by Firestore',
+            // DESCRIPTIVE ERROR LOGGING: Capturing explicit properties to prevent empty {} logs.
+            const errorMsg = `❌ [Firestore Permission Audit] Stories Sync Failure: [${error?.code || 'unknown'}] ${error?.message || 'No details'}`;
+            console.error(errorMsg, {
                 path: 'collectionGroup("stories")',
-                currentUser: user?.uid || 'NONE',
-                stack: error?.stack || 'No stack trace available'
+                userId: user?.uid,
+                timestamp: new Date().toISOString()
             });
             setIsLoading(false);
         });

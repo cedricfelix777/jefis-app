@@ -20,6 +20,28 @@ service cloud.firestore {
       );
     }
 
+    // STORIES & MOMENTS (Global Collection Group Rules)
+    // Anchored at the top for unambiguous global discovery authorization.
+    match /{path=**}/stories/{storyId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() 
+        && (
+          (request.resource != null && request.resource.data.userId == request.auth.uid) || 
+          (resource != null && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+    }
+
+    match /{path=**}/moments/{momentId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() 
+        && (
+          (request.resource != null && request.resource.data.userId == request.auth.uid) || 
+          (resource != null && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+    }
+
     // SYSTEM NODES
     match /config/{docId} {
       allow read: if true;
@@ -63,29 +85,6 @@ service cloud.firestore {
 
     match /userAgreements/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    // STORIES & MOMENTS (Unified Collection Group Rules)
-    // Consolidating rules at the global recursive level ensures collectionGroup 
-    // queries are authorized across all nested nodes (users, socialize, etc).
-    match /{path=**}/stories/{storyId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null 
-        && (
-          (request.resource != null && request.resource.data.userId == request.auth.uid) || 
-          (resource != null && resource.data.userId == request.auth.uid) ||
-          isAdmin()
-        );
-    }
-
-    match /{path=**}/moments/{momentId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null 
-        && (
-          (request.resource != null && request.resource.data.userId == request.auth.uid) || 
-          (resource != null && resource.data.userId == request.auth.uid) ||
-          isAdmin()
-        );
     }
 
     // MARKETPLACE & SOCIAL NODES
