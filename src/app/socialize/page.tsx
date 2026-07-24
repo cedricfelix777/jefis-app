@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect, Suspense } from 'react';
+import React, { useMemo, useState, useEffect, Suspense, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
@@ -16,7 +16,7 @@ import {
     Check
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, limit, where, doc, updateDoc, arrayUnion, getDoc, runTransaction } from "firebase/firestore";
+import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -62,17 +62,29 @@ function SocializeView() {
     const { user, firestore } = useFirebase() || {};
     
     const tabParam = searchParams.get('tab');
+    const postIdParam = searchParams.get('postId');
     const initialTab = (tabParam === 'discovery' || tabParam === 'community') ? 'community-hub' : 'global';
     const [activeTab, setActiveTab] = useState(initialTab);
     
     const [isSyncing, setIsSyncing] = useState(false);
     const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
     
+    const listRef = useRef<List>(null);
     const searchQuery = searchParams.get('s_query') || '';
     const searchCat = (searchParams.get('s_cat') as SearchCategory) || 'All';
 
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
     const { isHydrated } = useSocializeStore();
+
+    useEffect(() => {
+        if (!isHydrated || !posts.length || !postIdParam) return;
+        
+        // DEEP LINKING: Scroll to target post node
+        const index = posts.findIndex(p => p.id === postIdParam);
+        if (index !== -1 && listRef.current) {
+            listRef.current.scrollToItem(index, 'start');
+        }
+    }, [isHydrated, posts, postIdParam]);
 
     const groupsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -122,7 +134,6 @@ function SocializeView() {
         audioManager.vibrate(30);
 
         try {
-            // ATOMIC TRANSACTION GATE: Re-verify capacity during the write node
             await runTransaction(firestore, async (transaction) => {
                 const groupRef = doc(firestore, 'chats', group.id);
                 const freshSnap = await transaction.get(groupRef);
@@ -135,10 +146,6 @@ function SocializeView() {
 
                 if (currentMembers >= maxMembers) {
                     throw new Error("CAPACITY_REACHED");
-                }
-
-                if (freshData.participants?.includes(user.uid)) {
-                    return; // Already joined
                 }
 
                 transaction.update(groupRef, {
@@ -154,9 +161,9 @@ function SocializeView() {
             router.push(`/messages/${group.id}`);
         } catch (e: any) { 
             if (e.message === "CAPACITY_REACHED") {
-                toast({ variant: 'destructive', title: "Signal Rejected", description: "This group node is at maximum capacity." });
+                toast({ variant: 'destructive', title: "Signal Rejected", description: "Node capacity reached." });
             } else {
-                toast({ variant: 'destructive', title: "Handshake Failed", description: "The connection was interrupted." }); 
+                toast({ variant: 'destructive', title: "Handshake Failed" }); 
             }
         } finally { 
             setJoiningGroupId(null); 
@@ -230,6 +237,7 @@ function SocializeView() {
                         <AutoSizer>
                             {({ height, width }) => (
                                 <List
+                                    ref={listRef}
                                     height={height || 800}
                                     width={width}
                                     itemCount={posts.length}
@@ -245,7 +253,6 @@ function SocializeView() {
                     <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
                         <SearchX className="h-16 w-16 mx-auto text-muted-foreground" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter">No Active Signals</h3>
-                        <p className="text-sm italic">"Try adjusting your search tags or following more members."</p>
                     </div>
                 )}
             </TabsContent>

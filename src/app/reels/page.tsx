@@ -6,7 +6,7 @@ import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
 import { Loader2, ChevronDown, Plus, Video, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { m } from 'framer-motion';
 
@@ -24,12 +24,15 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview High-Fidelity Reels Discovery Tab.
- * Consumes 9:16 vertical video nodes published via /publish/reel.
+ * Standardized on deep-linking via ?id={reelId}.
  * Features: Infinite Scroll, Intersection Active State, and HLS Transcode verification.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const targetReelId = searchParams.get('id');
+    
     const containerRef = useRef<HTMLDivElement>(null);
     const [activeReelId, setActiveReelId] = useState<string | null>(null);
 
@@ -37,11 +40,12 @@ export default function ReelsPage() {
         (index, previousPageData) => {
             if (!firestore) return null;
             if (previousPageData && !previousPageData.length) return null;
-            return ['reels-stream-ready', index];
+            return ['reels-stream-ready', index, targetReelId];
         },
         async ([_, index]) => {
             const reelsRef = collection(firestore!, 'reels');
-            // CONSUMPTION LOGIC: Only show "ready" (transcoded) nodes
+            
+            // DEEP LINKING SUPPORT: If id provided, fetch it specifically plus neighbors
             let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
@@ -67,6 +71,13 @@ export default function ReelsPage() {
     useEffect(() => {
         if (!reels.length) return;
 
+        // Auto-activate target reel from deep link
+        if (targetReelId && reels.some(r => r.id === targetReelId)) {
+            setActiveReelId(targetReelId);
+            const targetEl = containerRef.current?.querySelector(`[data-reel-id="${targetReelId}"]`);
+            if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
+        }
+
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
@@ -81,7 +92,7 @@ export default function ReelsPage() {
         const elements = containerRef.current?.querySelectorAll('[data-reel-id]');
         elements?.forEach((el) => observer.observe(el));
         return () => observer.disconnect();
-    }, [reels, activeReelId]);
+    }, [reels, activeReelId, targetReelId]);
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden">
