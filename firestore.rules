@@ -62,7 +62,7 @@ service cloud.firestore {
       
       // Nested Stories Node
       match /stories/{id} {
-        allow read: if true;
+        allow read: if isAuthenticated();
         allow write: if isOwner(userId) || isAdmin();
       }
     }
@@ -74,20 +74,20 @@ service cloud.firestore {
     // STORIES & MOMENTS (Root and Recursive for Collection Groups)
     // Required for collectionGroup queries in discovery feeds
     match /{path=**}/stories/{id} {
-      allow read: if true;
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated() && isOwner(request.resource.data.userId);
       allow update, delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     match /{path=**}/moments/{id} {
-      allow read: if true;
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated() && isOwner(request.resource.data.userId);
       allow update, delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     match /socialize/{docId}/stories/{storyId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (isOwner(request.resource.data.userId) || isOwner(resource.data.userId));
+      allow write: if isAuthenticated() && (isOwner(request.resource.data.userId) || isOwner(request.resource.data.userId));
     }
 
     // MARKETPLACE & SOCIAL NODES

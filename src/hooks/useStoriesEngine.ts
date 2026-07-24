@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -8,7 +7,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with detailed diagnostic logging for permission audit.
+ * Hardened with Auth Readiness Guard and detailed diagnostic logging.
  */
 
 export interface StoryNode {
@@ -26,12 +25,20 @@ export interface StoryNode {
 }
 
 export function useStoriesEngine(followingIds?: string[]) {
-    const { firestore } = useFirebase() || {};
+    const { firestore, user, isUserLoading } = useFirebase() || {};
     const [rawStories, setRawStories] = useState<StoryNode[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        if (!firestore) return;
+        // AUTH READINESS GUARD: Prevents permission errors before identity node is established
+        if (!firestore || isUserLoading) return;
+        
+        if (!user) {
+            console.log('[StoriesEngine] User unauthenticated. Suspending sync node.');
+            setRawStories([]);
+            setIsLoading(false);
+            return;
+        }
 
         // TIER 1: THE 24-HOUR ABSOLUTE TIME FIREWALL (Firestore Query)
         const thresholdDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -44,13 +51,7 @@ export function useStoriesEngine(followingIds?: string[]) {
         );
 
         // DIAGNOSTIC LOGGING: Pulse verification
-        console.log('[Firestore Query Target] Collection Group: stories', {
-            where: [
-                ['status', '==', 'active'],
-                ['createdAt', '>=', thresholdDate.toISOString()]
-            ],
-            orderBy: [['createdAt', 'desc']]
-        });
+        console.log(`[StoriesEngine] Initiating sync for user: ${user.uid}`);
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedNodes = snapshot.docs.map(doc => ({ 
@@ -68,16 +69,20 @@ export function useStoriesEngine(followingIds?: string[]) {
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            console.error("❌ [Firestore Permission Audit] Stories Sync Failure:", {
+            console.error("❌ [Firestore Permission Audit] Stories Sync Failure Detail:", {
                 code: error.code,
                 message: error.message,
-                path: 'collectionGroup("stories")'
+                path: 'collectionGroup("stories")',
+                authId: user?.uid
             });
             setIsLoading(false);
         });
 
-        return () => unsubscribe();
-    }, [firestore]);
+        return () => {
+            console.log('[StoriesEngine] De-synchronizing story socket.');
+            unsubscribe();
+        };
+    }, [firestore, user, isUserLoading]);
 
     const stories = useMemo(() => {
         if (!followingIds) return rawStories;
