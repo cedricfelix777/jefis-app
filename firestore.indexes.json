@@ -1,4 +1,3 @@
-
 {
   "indexes": [
     {
@@ -30,7 +29,7 @@
       "queryScope": "COLLECTION_GROUP",
       "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        { "fieldPath": "expiresAt", "order": "DESCENDING" }
       ]
     },
     {
@@ -38,7 +37,7 @@
       "queryScope": "COLLECTION_GROUP",
       "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        { "fieldPath": "expiresAt", "order": "DESCENDING" }
       ]
     },
     {

@@ -33,25 +33,26 @@ export function useStoriesEngine(followingIds?: string[]) {
         // AUTH READINESS GUARD: Prevents permission errors before identity node is established
         if (!firestore || isUserLoading) return;
         
+        // STRICT NULL-SAFE AUTH CHECK: Strictly unsubscribes/stops when unauthenticated
         if (!user) {
-            console.log('[StoriesEngine] User unauthenticated. Suspending sync node.');
+            console.log('[StoriesEngine] Waiting for user authentication...');
             setRawStories([]);
             setIsLoading(false);
             return;
         }
 
-        // TIER 1: THE 24-HOUR ABSOLUTE TIME FIREWALL (Firestore Query)
-        const thresholdDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        
+        // TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
+        // Uses expiresAt for efficient server-side filtering of active moments
+        const now = new Date();
         const q = query(
             collectionGroup(firestore, 'stories'),
             where('status', '==', 'active'),
-            where('createdAt', '>=', Timestamp.fromDate(thresholdDate)),
-            orderBy('createdAt', 'desc')
+            where('expiresAt', '>', Timestamp.fromDate(now)),
+            orderBy('expiresAt', 'desc')
         );
 
         // DIAGNOSTIC LOGGING: Pulse verification
-        console.log(`[StoriesEngine] Initiating sync for user: ${user.uid}`);
+        console.log('[StoriesEngine] Initiating story sync for user:', user.uid);
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedNodes = snapshot.docs.map(doc => ({ 
@@ -60,20 +61,23 @@ export function useStoriesEngine(followingIds?: string[]) {
             } as StoryNode));
 
             // TIER 2: STRUCTURAL SAFETY SHIELD
-            const absoluteThreshold = Date.now() - 86400000;
+            // Verification node to ensure zero-leak of expired content
+            const absoluteThreshold = Date.now();
             const validatedNodes = fetchedNodes.filter(node => {
-                const nodeTime = node.createdAt?.toMillis?.() || new Date(node.createdAt as any).getTime();
-                return nodeTime >= absoluteThreshold;
+                const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
+                return nodeExp >= absoluteThreshold;
             });
 
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            console.error("❌ [Firestore Permission Audit] Stories Sync Failure Detail:", {
-                code: error.code,
-                message: error.message,
+            // ENUMERABLE ERROR LOGGING: Capturing scalar properties explicitly for diagnostic precision
+            console.error('❌ [Firestore Permission Audit] Stories Sync Failure Detail:', {
+                code: error?.code || 'UNKNOWN_CODE',
+                message: error?.message || 'No message provided by Firestore',
                 path: 'collectionGroup("stories")',
-                authId: user?.uid
+                currentUser: user?.uid || 'NONE',
+                stack: error?.stack
             });
             setIsLoading(false);
         });
