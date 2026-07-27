@@ -12,7 +12,6 @@ import {
     Sparkles, 
     Volume2, 
     VolumeX,
-    UserPlus,
     Plus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,11 +19,10 @@ import { CommentsPanel } from "./CommentsPanel";
 import { audioManager } from '@/lib/audio-manager';
 import { m, AnimatePresence } from 'framer-motion';
 import { useFirebase } from '@/firebase';
-import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
-import { doc, updateDoc, increment } from 'firebase/firestore';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useRouter } from 'next/navigation';
 import { useBatchedViews } from '@/hooks/use-batched-views';
+import { useUserReactions } from '@/context/UserReactionsContext';
 
 interface ReelCardProps {
     reel: any;
@@ -33,15 +31,19 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Optimized with high-intent view recording (2s threshold) and atomic counters.
+ * Optimized with high-intent view recording and centralized optimistic reactions.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
-    const { firestore, database, user } = useFirebase() || {};
+    const { user } = useFirebase() || {};
     const router = useRouter();
+    
+    const { hasLiked, toggleLike } = useUserReactions();
+    const isLiked = hasLiked(reel.id);
+    const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
+    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
     
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isReady, setIsReady] = useState(false);
-    const [isLiked, setIsLiked] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
     const [showHeart, setShowHeart] = useState<{ x: number, y: number, id: number } | null>(null);
     
@@ -50,14 +52,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const hlsRef = useRef<any>(null);
     const hasCountedView = useRef(false);
 
-    const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
-    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
-    
-    // Optimized View Recording
     const { recordView } = useBatchedViews({ collectionName: 'reels' });
 
-    // 1. High-Intent Impression Lifecycle
-    // Record view ONLY after 2 seconds of active watch time
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !isActive || !reel.id) return;
@@ -65,7 +61,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const handleTimeUpdate = () => {
             if (video.currentTime >= 2 && !hasCountedView.current) {
                 recordView(reel.id);
-                hasCountedView.current = true; // Count once per session
+                hasCountedView.current = true;
             }
         };
 
@@ -75,7 +71,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         };
     }, [isActive, reel.id, recordView]);
 
-    // Reset view counter if the component unmounts or is recycled
     useEffect(() => {
         return () => {
             hasCountedView.current = false;
@@ -150,23 +145,8 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     };
 
     const handleLike = async () => {
-        if (!user || !database || !firestore) return router.push('/login');
-        const wasLiked = isLiked;
-        setIsLiked(!wasLiked);
-        audioManager.vibrate(wasLiked ? 10 : [40, 20]);
-
-        try {
-            await Promise.all([
-                rtdbUpdate(ref(database), {
-                    [`counters/${reel.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
-                }),
-                updateDoc(doc(firestore, 'reels', reel.id), {
-                    likesCount: increment(wasLiked ? -1 : 1)
-                })
-            ]);
-        } catch (e) {
-            setIsLiked(wasLiked);
-        }
+        if (!user) return router.push('/login');
+        await toggleLike(reel.id, 'reels');
     };
 
     return (
@@ -276,13 +256,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                         onClick={() => router.push('/chatbot')}
                         className="bg-indigo-600/40 text-indigo-400"
                     />
-
-                    <button 
-                        onClick={() => setIsMuted(!isMuted)}
-                        className="h-10 w-10 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/60"
-                    >
-                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                    </button>
                 </div>
             </div>
 

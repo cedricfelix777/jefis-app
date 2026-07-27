@@ -9,23 +9,16 @@ import {
     Heart, 
     Send, 
     Bookmark, 
-    Loader2,
-    Trash2,
-    Share2,
-    Sparkles,
-    MoreHorizontal
+    Sparkles
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
-import { doc, arrayUnion, arrayRemove, increment, serverTimestamp } from 'firebase/firestore';
-import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
 import { SafeImage } from './SafeImage';
 import { CommentPopupDrawer } from './socialize/CommentPopupDrawer';
@@ -34,11 +27,11 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from './ui/badge';
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useInView } from 'react-intersection-observer';
 import { useBatchedViews } from '@/hooks/use-batched-views';
+import { useUserReactions } from '@/context/UserReactionsContext';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -50,10 +43,10 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Optimized with Zero-Read Previews, high-density interaction nodes, and batched view counting.
+ * Optimized with Zero-Read Previews and centralized reaction pulse.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
-    const { firestore, database, user } = useFirebase() || {};
+    const { user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
@@ -62,20 +55,18 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const userName = post?.userName || 'Member';
     const userAvatar = post?.userAvatar || '';
     
+    const { hasLiked, toggleLike } = useUserReactions();
+    const isLiked = hasLiked(postId);
     const liveLikes = useRTDBCounter(postId, 'likesCount', post?.likes || 0);
     const liveCommentsCount = useRTDBCounter(postId, 'commentsCount', post?.commentsCount || 0);
 
-    const [isLikedLocally, setIsLikedLocally] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isExpanded, setIsExpanded] = useState(false);
     
     const scrollRef = useRef<HTMLDivElement>(null);
-
     const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
-    
-    // Optimized View Recording
     const { recordView } = useBatchedViews({ collectionName: 'socialPosts' });
 
     useEffect(() => {
@@ -83,12 +74,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
             recordView(postId);
         }
     }, [inView, postId, recordView]);
-
-    useEffect(() => {
-        if (user && post?.likedBy) {
-            setIsLikedLocally(post.likedBy.includes(user.uid));
-        }
-    }, [post?.likedBy, user]);
 
     const slides = useMemo(() => {
         if (!post) return [];
@@ -108,46 +93,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
 
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user || !database || !firestore) return router.push('/login');
-
-        const wasLiked = isLikedLocally;
-        const newLikeStatus = !wasLiked;
-        
-        setIsLikedLocally(newLikeStatus);
-        audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
-
-        try {
-            await Promise.all([
-                rtdbUpdate(ref(database), {
-                    [`counters/${postId}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
-                }),
-                updateDoc(doc(firestore, 'socialPosts', postId), {
-                    likes: increment(newLikeStatus ? 1 : -1),
-                    likedBy: newLikeStatus ? arrayUnion(user.uid) : arrayRemove(user.uid)
-                })
-            ]);
-        } catch (err) {
-            setIsLikedLocally(wasLiked);
-        }
-    };
-
-    const handleReaction = async (label: string, emoji: string) => {
-        if (!user || !database || !firestore) return router.push('/login');
-        audioManager.vibrate(30);
-        try {
-            await Promise.all([
-                rtdbUpdate(ref(database), {
-                    [`counters/${postId}/reactions/${label}`]: rtdbIncrement(1),
-                    [`counters/${postId}/likesCount`]: rtdbIncrement(1)
-                }),
-                updateDoc(doc(firestore, 'socialPosts', postId), { 
-                    likes: increment(1), 
-                    [`reactions.${label}`]: increment(1)
-                })
-            ]);
-        } catch (error) { 
-            console.warn("Reaction node sync deferred", error);
-        }
+        if (!user) return router.push('/login');
+        await toggleLike(postId, 'socialPosts');
     };
 
     const handleShare = (e: React.MouseEvent) => {
@@ -255,13 +202,13 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                         <div className="flex items-center gap-5">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <button className={cn("transition-transform active:scale-90", isLikedLocally && "text-red-500")}>
-                                        <Heart className={cn("h-7 w-7", isLikedLocally && "fill-current")} onClick={handleToggleLike} />
+                                    <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")}>
+                                        <Heart className={cn("h-7 w-7", isLiked && "fill-current")} onClick={handleToggleLike} />
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95 z-[500]">
                                     {REACTION_EMOJIS.map(r => (
-                                        <button key={r.label} onClick={() => handleReaction(r.label, r.emoji)} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
+                                        <button key={r.label} onClick={handleToggleLike} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -301,7 +248,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                             )}
                         </div>
 
-                        {/* ZERO-READ PREVIEWS NODE */}
                         {post.previewComments && post.previewComments.length > 0 && (
                             <div className="space-y-1.5 p-3 rounded-2xl bg-muted/20 border border-dashed border-primary/5">
                                 {post.previewComments.map((comment: any, i: number) => (
