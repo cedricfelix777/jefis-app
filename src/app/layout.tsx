@@ -16,11 +16,11 @@ import { AuthRouteGuard } from '@/components/guards/AuthRouteGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
-import { UserReactionsProvider } from '@/context/UserReactionsContext';
+import { AppProviders } from '@/components/providers/AppProviders';
 
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
- * Hardened with AuthRouteGuard and UserReactionsProvider for high-fidelity state.
+ * Hardened with Unified AppProviders for high-fidelity context synchronization.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
-            <UserReactionsProvider>
+            <AppProviders>
               <AuthLoadingBarrier>
                 <GlobalErrorBoundary>
                   <LazyMotion features={domMax} strict>
@@ -75,7 +75,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   </LazyMotion>
                 </GlobalErrorBoundary>
               </AuthLoadingBarrier>
-            </UserReactionsProvider>
+            </AppProviders>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
