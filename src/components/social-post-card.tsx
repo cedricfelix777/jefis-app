@@ -50,7 +50,7 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Optimized with denormalized increments and client-side view batching.
+ * Optimized with Zero-Read Previews and high-density interaction nodes.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
@@ -73,7 +73,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     
     const scrollRef = useRef<HTMLDivElement>(null);
 
-    // 1. Impression Protocol: Record view when post is visible
     const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
 
     useEffect(() => {
@@ -115,7 +114,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         try {
-            // Atomic Dual-Sync Node
             await Promise.all([
                 rtdbUpdate(ref(database), {
                     [`counters/${postId}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
@@ -154,13 +152,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         e.stopPropagation();
         navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
         toast({ title: "Link Cached! 🔗" });
-        
-        // INCREMENT SHARE NODE ATOMICALLY
-        if (firestore) {
-            updateDoc(doc(firestore, 'socialPosts', postId), {
-                sharesCount: increment(1)
-            }).catch(() => {});
-        }
     };
 
     if (!post) return null;
@@ -251,9 +242,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 <p className="text-2xl font-black italic uppercase tracking-tighter leading-tight drop-shadow-sm">
                                     "{captionText}"
                                 </p>
-                                <div className="pt-4 flex justify-center">
-                                    <div className="h-1 w-12 bg-primary/20 rounded-full" />
-                                </div>
                             </div>
                         </div>
                     )}
@@ -285,33 +273,44 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                         </div>
                         
                         <div className="flex items-center gap-3">
-                            <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/20 text-[9px] font-black uppercase italic tracking-tighter">
-                                Pulse: {Math.floor(Math.random() * 20 + 80)}%
-                            </Badge>
                             <button className="transition-transform active:scale-90" onClick={() => { setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" }); }}>
                                 <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-400")} />
                             </button>
                         </div>
                     </div>
 
-                    <div className="space-y-1 w-full">
-                        <p className="text-sm font-black italic tracking-tighter">
-                            {liveLikes.toLocaleString()} Signal endorsements
-                        </p>
-                        
-                        {!isFramez && (
-                            <div className="text-sm leading-snug">
-                                <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
-                                <span className="font-medium text-foreground/90 italic">
-                                    {isExpanded ? captionText : captionText.slice(0, 90)}
-                                </span>
-                                {captionText.length > 90 && !isExpanded && (
-                                    <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors">...more</button>
-                                )}
+                    <div className="space-y-4 w-full">
+                        <div className="space-y-1">
+                            <p className="text-sm font-black italic tracking-tighter">
+                                {liveLikes.toLocaleString()} Signal endorsements
+                            </p>
+                            
+                            {!isFramez && (
+                                <div className="text-sm leading-snug">
+                                    <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
+                                    <span className="font-medium text-foreground/90 italic">
+                                        {isExpanded ? captionText : captionText.slice(0, 90)}
+                                    </span>
+                                    {captionText.length > 90 && !isExpanded && (
+                                        <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors">...more</button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* ZERO-READ PREVIEWS NODE */}
+                        {post.previewComments && post.previewComments.length > 0 && (
+                            <div className="space-y-1.5 p-3 rounded-2xl bg-muted/20 border border-dashed border-primary/5">
+                                {post.previewComments.map((comment: any, i: number) => (
+                                    <div key={i} className="text-[11px] leading-tight line-clamp-1">
+                                        <span className="font-black italic uppercase tracking-tighter text-primary/80 mr-2">{comment.userName}</span>
+                                        <span className="font-medium opacity-60 italic">"{comment.text}"</span>
+                                    </div>
+                                ))}
                             </div>
                         )}
 
-                        <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mt-2 hover:text-primary transition-colors flex items-center gap-2">
+                        <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-[10px] font-black uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-2">
                             Open discussion node ({liveCommentsCount})
                         </button>
                     </div>

@@ -31,13 +31,16 @@ interface CommentDrawerProps {
 
 /**
  * @fileOverview High-Fidelity Threaded Comment Drawer.
- * Glassmorphism surface with draggable mobile sheet and desktop panel modes.
+ * Hardened with Cursor-Based Pagination and zero-latency input sync.
  */
 export function CommentDrawer({ postId, isOpen, onClose, collectionName }: CommentDrawerProps) {
     const { 
         rootComments, 
         repliesMap, 
         isLoading, 
+        isLoadingMore,
+        hasMore,
+        fetchMore,
         fetchReplies, 
         sendComment, 
         toggleLike 
@@ -82,7 +85,6 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
         <AnimatePresence>
             {isOpen && (
                 <>
-                    {/* 1. Backdrop Node */}
                     <m.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -91,7 +93,6 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
                         className="fixed inset-0 z-[1000] bg-black/60 backdrop-blur-[2px]"
                     />
 
-                    {/* 2. Primary Drawer Node */}
                     <m.div
                         initial={{ y: "100%" }}
                         animate={{ y: 0 }}
@@ -99,7 +100,7 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
                         transition={{ type: "spring", damping: 25, stiffness: 200 }}
                         className={cn(
                             "fixed bottom-0 left-0 right-0 z-[1001] bg-background/95 backdrop-blur-xl border-t shadow-2xl overflow-hidden flex flex-col",
-                            "h-[80vh] md:h-full md:w-[400px] md:right-0 md:left-auto md:rounded-l-[3rem] md:rounded-tr-none rounded-t-[3rem]"
+                            "h-[85vh] md:h-full md:w-[400px] md:right-0 md:left-auto md:rounded-l-[3rem] md:rounded-tr-none rounded-t-[3rem]"
                         )}
                     >
                         <header className="p-6 border-b flex items-center justify-between shrink-0">
@@ -118,55 +119,73 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
                         </header>
 
                         <ScrollArea className="flex-1">
-                            <div className="p-6 space-y-8">
+                            <div className="p-6 space-y-8 pb-32">
                                 {isLoading ? (
                                     <div className="py-20 flex flex-col items-center justify-center opacity-20 gap-4">
                                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
                                         <p className="text-[10px] font-black uppercase tracking-[0.4em]">Syncing Archive</p>
                                     </div>
-                                ) : rootComments.map(comment => (
-                                    <div key={comment.id} className="space-y-4">
-                                        <CommentItem 
-                                            comment={comment} 
-                                            onLike={() => toggleLike(comment.id)} 
-                                            onReply={() => handleReplyTrigger(comment)} 
-                                        />
-                                        
-                                        {/* Nested Thread Controller */}
-                                        {comment.replyCount > 0 && (
-                                            <div className="pl-12">
-                                                <button 
-                                                    onClick={() => toggleThread(comment.id)}
-                                                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline flex items-center gap-2"
-                                                >
-                                                    <div className="h-px w-6 bg-primary/20" />
-                                                    {expandedThreads.has(comment.id) ? 'Hide Replies' : `View ${comment.replyCount} replies`}
-                                                    <ChevronDown className={cn("h-3 w-3 transition-transform", expandedThreads.has(comment.id) && "rotate-180")} />
-                                                </button>
-
-                                                <AnimatePresence>
-                                                    {expandedThreads.has(comment.id) && (
-                                                        <m.div 
-                                                            initial={{ opacity: 0, height: 0 }}
-                                                            animate={{ opacity: 1, height: 'auto' }}
-                                                            exit={{ opacity: 0, height: 0 }}
-                                                            className="mt-6 space-y-6 overflow-hidden"
+                                ) : (
+                                    <>
+                                        {rootComments.map(comment => (
+                                            <div key={comment.id} className="space-y-4">
+                                                <CommentItem 
+                                                    comment={comment} 
+                                                    onLike={() => toggleLike(comment.id)} 
+                                                    onReply={() => handleReplyTrigger(comment)} 
+                                                />
+                                                
+                                                {comment.replyCount > 0 && (
+                                                    <div className="pl-12">
+                                                        <button 
+                                                            onClick={() => toggleThread(comment.id)}
+                                                            className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline flex items-center gap-2"
                                                         >
-                                                            {(repliesMap[comment.id] || []).map(reply => (
-                                                                <CommentItem 
-                                                                    key={reply.id} 
-                                                                    comment={reply} 
-                                                                    onLike={() => toggleLike(reply.id)}
-                                                                    onReply={() => handleReplyTrigger(reply)}
-                                                                />
-                                                            ))}
-                                                        </m.div>
-                                                    )}
-                                                </AnimatePresence>
+                                                            <div className="h-px w-6 bg-primary/20" />
+                                                            {expandedThreads.has(comment.id) ? 'Hide Replies' : `View ${comment.replyCount} replies`}
+                                                            <ChevronDown className={cn("h-3 w-3 transition-transform", expandedThreads.has(comment.id) && "rotate-180")} />
+                                                        </button>
+
+                                                        <AnimatePresence>
+                                                            {expandedThreads.has(comment.id) && (
+                                                                <m.div 
+                                                                    initial={{ opacity: 0, height: 0 }}
+                                                                    animate={{ opacity: 1, height: 'auto' }}
+                                                                    exit={{ opacity: 0, height: 0 }}
+                                                                    className="mt-6 space-y-6 overflow-hidden"
+                                                                >
+                                                                    {(repliesMap[comment.id] || []).map(reply => (
+                                                                        <CommentItem 
+                                                                            key={reply.id} 
+                                                                            comment={reply} 
+                                                                            onLike={() => toggleLike(reply.id)}
+                                                                            onReply={() => handleReplyTrigger(reply)}
+                                                                        />
+                                                                    ))}
+                                                                </m.div>
+                                                            )}
+                                                        </AnimatePresence>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+
+                                        {hasMore && (
+                                            <div className="pt-4 flex justify-center">
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="sm" 
+                                                    onClick={fetchMore}
+                                                    disabled={isLoadingMore}
+                                                    className="rounded-full h-10 px-8 font-black uppercase text-[10px] tracking-widest text-primary hover:bg-primary/5"
+                                                >
+                                                    {isLoadingMore ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                                                    Load older thoughts
+                                                </Button>
                                             </div>
                                         )}
-                                    </div>
-                                ))}
+                                    </>
+                                )}
                                 {rootComments.length === 0 && !isLoading && (
                                     <div className="py-32 text-center opacity-20 italic">
                                         <MessageCircle className="h-12 w-12 mx-auto mb-4" />
@@ -176,7 +195,6 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
                             </div>
                         </ScrollArea>
 
-                        {/* Sticky Input Node */}
                         <footer className="p-6 border-t bg-background shrink-0 pb-10">
                             {replyingTo && (
                                 <div className="mb-4 p-3 bg-primary/5 rounded-2xl flex items-center justify-between animate-in slide-in-from-bottom-2">
