@@ -23,7 +23,7 @@ service cloud.firestore {
     // Hardened recursive matchers for collectionGroup queries (stories, reels, gameStats)
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(resource.data.userId || request.resource.data.userId);
+      allow write: if isAuthenticated() && (isOwner(resource.data.userId || request.resource.data.userId) || isAdmin());
     }
 
     match /{path=**}/reels/{reelId} {
@@ -66,9 +66,10 @@ service cloud.firestore {
       match /gameStats/{path=**} { allow read, write: if isOwner(userId); }
       match /onboarding/{docId} { allow read, write: if isOwner(userId); }
       match /notifications/{id} { allow read, update, delete: if isOwner(userId); }
+      
       match /stories/{id} { 
         allow read: if isAuthenticated(); 
-        allow write: if isOwner(userId); 
+        allow write: if isOwner(userId) || isAdmin(); 
       }
     }
 

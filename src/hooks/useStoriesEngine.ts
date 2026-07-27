@@ -30,17 +30,17 @@ export function useStoriesEngine(followingIds?: string[]) {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        // AUTH READINESS GUARD: Prevents permission errors before identity node is established
+        // 🛑 1. GUARD: Do not query Firestore if services are not ready or auth is loading
         if (!firestore || isUserLoading) return;
         
-        // STRICT NULL-SAFE AUTH CHECK: Strictly unsubscribes/stops when unauthenticated
+        // 🛑 2. IDENTITY GUARD: Clear state and return if user is not logged in
         if (!user) {
             setRawStories([]);
             setIsLoading(false);
             return;
         }
 
-        // TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
+        // 3. TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
         // Requires composite index: collectionGroup(stories), expiresAt ASC, createdAt DESC
         const now = new Date();
         const q = query(
@@ -50,6 +50,7 @@ export function useStoriesEngine(followingIds?: string[]) {
             orderBy('createdAt', 'desc')
         );
 
+        // 4. Attach real-time listener with explicit error printing
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedNodes = snapshot.docs.map(doc => ({ 
                 id: doc.id, 
@@ -57,7 +58,6 @@ export function useStoriesEngine(followingIds?: string[]) {
             } as StoryNode));
 
             // TIER 2: STRUCTURAL SAFETY SHIELD
-            // Final validation to ensure zero-leak of expired content in edge cases
             const absoluteThreshold = Date.now();
             const validatedNodes = fetchedNodes.filter(node => {
                 const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
@@ -67,14 +67,8 @@ export function useStoriesEngine(followingIds?: string[]) {
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            // DIAGNOSTIC AUDIT LOGGING: Pinpoints exact failure reason
-            console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, {
-                code: error?.code,
-                message: error?.message,
-                path: 'collectionGroup("stories")',
-                userId: user?.uid,
-                timestamp: new Date().toISOString()
-            });
+            // Log error message and code explicitly to avoid empty {} in console
+            console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, error.message || error.code || error);
             setIsLoading(false);
         });
 
