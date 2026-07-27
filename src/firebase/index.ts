@@ -3,14 +3,12 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { 
-  getFirestore, 
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
   setLogLevel,
   type Firestore,
   enableNetwork,
-  disableNetwork
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
@@ -19,44 +17,23 @@ import { firebaseConfig } from './config';
 /**
  * @fileOverview Jefis Core Firebase Node.
  * Hardened with Persistent Local Cache (IndexedDB) and Reconnection Backoff.
- * Optimized for Cloud Workstations with auto-detecting Long Polling.
+ * Optimized for resilience with experimentalAutoDetectLongPolling enabled.
  */
 
+// 1. Initialize App with Singleton Guard for Next.js HMR
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-let db: Firestore;
-try {
-  // Resilience Node: Enable persistent local cache with multi-tab management.
-  // experimentalAutoDetectLongPolling: Forces Firestore to fallback to long-polling if WebSockets fail.
-  db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ 
-        tabManager: persistentMultipleTabManager() 
-    }),
-    experimentalAutoDetectLongPolling: true,
-  });
-} catch (e) {
-  db = getFirestore(app);
-}
-
 /**
- * Global Connection Backoff Strategy.
- * Ensures the network node reconnects gracefully after a drop.
+ * 2. Configure Firestore with Resilience Node
+ * This fixes: "Could not reach Cloud Firestore backend" and connection timeouts.
+ * experimentalAutoDetectLongPolling: Forces Firestore to fallback to long-polling if WebSockets fail.
  */
-export async function resilientConnect(firestore: Firestore, retryCount = 0) {
-    const MAX_RETRIES = 3;
-    const START_DELAY = 1000;
-    const MAX_DELAY = 5000;
-
-    try {
-        await enableNetwork(firestore);
-    } catch (err) {
-        if (retryCount < MAX_RETRIES) {
-            const delay = Math.min(START_DELAY * Math.pow(2, retryCount), MAX_DELAY);
-            await new Promise(resolve => setTimeout(resolve, delay));
-            return resilientConnect(firestore, retryCount + 1);
-        }
-    }
-}
+const db: Firestore = initializeFirestore(app, {
+  localCache: persistentLocalCache({ 
+      tabManager: persistentMultipleTabManager() 
+  }),
+  experimentalAutoDetectLongPolling: true,
+});
 
 setLogLevel('error');
 
