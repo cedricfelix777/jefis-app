@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Link } from '@/navigation';
-import { usePathname } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -12,21 +11,18 @@ import { useInteractionStore } from '@/lib/store';
 import { audioManager } from '@/lib/audio-manager';
 
 const navItems = [
-  { href: '/', icon: Home, label: 'Market' },
-  { href: '/reels', icon: Video, label: 'Reels' },
-  { href: '/socialize', icon: Users, label: 'Socialize' },
-  { href: '/messages', icon: MessagesSquare, label: 'Messages', badge: true },
+  { id: 'market', icon: Home, label: 'Market' },
+  { id: 'reels', icon: Video, label: 'Reels' },
+  { id: 'socialize', icon: Users, label: 'Socialize' },
+  { id: 'messages', icon: MessagesSquare, label: 'Messages', badge: true },
 ];
 
-/**
- * @fileOverview High-Fidelity Hybrid Navigation Shell.
- * Optimized with Tap-Only triggers, Haptic Pulses, and Spring Physics.
- * Uses pb-safe to respect mobile hardware boundaries.
- */
 export function BottomNav() {
-  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, firestore } = useFirebase() || {};
 
+  const activeTab = searchParams.get('tab') || 'market';
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
@@ -41,25 +37,13 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  const isReels = pathname.includes('/reels');
-  const isGaming = pathname.includes('/gaming');
-  const isTalkRooms = pathname.includes('/talkrooms');
-  const isChatrooms = pathname.includes('/chatrooms');
-  const isConversationRoute = pathname.match(/\/messages\/[^/]+/);
-  
-  const hidePaths = ['/onboarding', '/login', '/signup', '/profile/edit'];
-  const isHidePath = hidePaths.some(p => pathname.includes(p)) || 
-                     !!isConversationRoute || 
-                     isReels || 
-                     isGaming || 
-                     isTalkRooms || 
-                     isChatrooms;
-  
-  if (isHidePath || isMenuOpen || isLifestyleOpen) return null;
+  if (isMenuOpen || isLifestyleOpen) return null;
 
-  const handleTabTap = () => {
-    // Principal Directive: Trigger haptic node on tap
-    audioManager.vibrate(10);
+  const handleTabTap = (id: string) => {
+    audioManager.vibrate(15);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', id);
+    router.replace(`?${params.toString()}`, { scroll: false });
   };
 
   return (
@@ -69,16 +53,12 @@ export function BottomNav() {
     >
       <div className="container flex h-16 items-center justify-around px-1 relative">
         {navItems.map((item) => {
-          const isActive = item.href === '/' 
-              ? (pathname === '/' || /^\/(en|sw|fr)\/?$/.test(pathname))
-              : pathname.includes(item.href);
+          const isActive = activeTab === item.id;
           
           return (
-            <Link 
-                key={item.href}
-                href={item.href} 
-                prefetch={true}
-                onClick={handleTabTap}
+            <button 
+                key={item.id}
+                onClick={() => handleTabTap(item.id)}
                 className="relative flex-1 flex flex-col items-center justify-center group h-full transition-all active:scale-90"
             >
                 <AnimatePresence>
@@ -88,7 +68,7 @@ export function BottomNav() {
                             initial={{ opacity: 0, scale: 0.8 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.8 }}
-                            className="absolute inset-x-2 inset-y-1 bg-primary/10 rounded-2xl shadow-[0_0_20px_rgba(var(--primary),0.1)]" 
+                            className="absolute inset-x-2 inset-y-1 bg-primary/10 rounded-2xl" 
                             transition={{ type: "spring", stiffness: 400, damping: 30 }} 
                         />
                     )}
@@ -109,7 +89,7 @@ export function BottomNav() {
                         className="absolute top-2 right-1/4 h-2.5 w-2.5 rounded-full bg-primary border-2 border-background animate-pulse" 
                     />
                 )}
-            </Link>
+            </button>
           );
         })}
       </div>
