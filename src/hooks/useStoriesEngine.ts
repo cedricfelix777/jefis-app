@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -8,7 +7,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Auth Readiness Guard and detailed descriptive error logging.
+ * Hardened with Auth Readiness Guard and detailed diagnostic error logging.
  */
 
 export interface StoryNode {
@@ -36,15 +35,13 @@ export function useStoriesEngine(followingIds?: string[]) {
         
         // STRICT NULL-SAFE AUTH CHECK: Strictly unsubscribes/stops when unauthenticated
         if (!user) {
-            console.log('[StoriesEngine] Waiting for user authentication...');
             setRawStories([]);
             setIsLoading(false);
             return;
         }
 
         // TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
-        // Uses expiresAt for efficient server-side filtering of active moments.
-        // Index Order: expiresAt (ASC) -> createdAt (DESC)
+        // Requires composite index: collectionGroup(stories), expiresAt ASC, createdAt DESC
         const now = new Date();
         const q = query(
             collectionGroup(firestore, 'stories'),
@@ -53,9 +50,6 @@ export function useStoriesEngine(followingIds?: string[]) {
             orderBy('createdAt', 'desc')
         );
 
-        // DIAGNOSTIC LOGGING: Pulse verification
-        console.log('[StoriesEngine] Initiating story sync for user:', user.uid);
-
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedNodes = snapshot.docs.map(doc => ({ 
                 id: doc.id, 
@@ -63,7 +57,7 @@ export function useStoriesEngine(followingIds?: string[]) {
             } as StoryNode));
 
             // TIER 2: STRUCTURAL SAFETY SHIELD
-            // Verification node to ensure zero-leak of expired content.
+            // Final validation to ensure zero-leak of expired content in edge cases
             const absoluteThreshold = Date.now();
             const validatedNodes = fetchedNodes.filter(node => {
                 const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
@@ -73,10 +67,8 @@ export function useStoriesEngine(followingIds?: string[]) {
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            // DESCRIPTIVE ERROR LOGGING: Capturing explicit properties to prevent empty {} logs.
-            // We log the scalar properties as a formatted string to ensure visibility in all console environments.
-            const errorSummary = `❌ [Firestore Permission Audit] Stories Sync Failure: [${error?.code || 'unknown'}] ${error?.message || 'No details'}`;
-            console.error(errorSummary, {
+            // DIAGNOSTIC AUDIT LOGGING: Pinpoints exact failure reason
+            console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, {
                 code: error?.code,
                 message: error?.message,
                 path: 'collectionGroup("stories")',
@@ -86,10 +78,7 @@ export function useStoriesEngine(followingIds?: string[]) {
             setIsLoading(false);
         });
 
-        return () => {
-            console.log('[StoriesEngine] De-synchronizing story socket.');
-            unsubscribe();
-        };
+        return () => unsubscribe();
     }, [firestore, user, isUserLoading]);
 
     const stories = useMemo(() => {

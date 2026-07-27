@@ -17,8 +17,7 @@ export type WithId<T> = T & { id: string };
 /**
  * @fileOverview Hybrid Sync Real-time Collection Hook.
  * Implements SWR with Persistent Local Cache (Offline First).
- * Renders from IndexedDB immediately (0ms), revalidates in the background.
- * Now includes a 400ms delay-gate on isSyncing to prevent UI flickering.
+ * Hardened with Identity Pulse verification to prevent redundant permission errors.
  */
 export function useCollection<T = any>(
     memoizedQuery: Query<DocumentData> | null | undefined,
@@ -31,13 +30,18 @@ export function useCollection<T = any>(
         const snap = await getDocs(q);
         return snap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
     } catch (error: any) {
+        // DIAGNOSTIC AUDIT: Broadcast permission node failure
         if (error.code === 'permission-denied') {
+            const path = (q as any)._query?.path?.toString() || 'unknown';
+            console.warn(`[Firestore Permission Guard] Access Denied at node: ${path}`);
+            
             errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: (q as any)._query?.path?.toString() || 'unknown',
+                path: path,
                 operation: 'list'
             }));
         }
         
+        // Resilience: Attempt to serve from local archive if cloud is unreachable
         try {
             const cachedSnap = await getDocsFromCache(q);
             return cachedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
@@ -58,7 +62,6 @@ export function useCollection<T = any>(
     }
   );
 
-  // Sync State Pulse: Only alert UI if background validation > 400ms
   useEffect(() => {
     let timeout: NodeJS.Timeout;
     if (isValidating) {
@@ -73,7 +76,7 @@ export function useCollection<T = any>(
     data: cachedData || [], 
     isLoading: !cachedData && !isValidating,
     isSyncing,
-    isValidating, // Raw state for internal nodes
+    isValidating,
     mutate
   };
 }

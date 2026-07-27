@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, Timestamp, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -19,11 +18,11 @@ import Image from 'next/image';
 
 /**
  * @fileOverview Story Publication Node.
- * Hardened with diagnostic logging for write permissions.
+ * Hardened with Identity Verification and recursive write-path matching.
  */
 
 export default function PublishStoryPage() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const router = useRouter();
     const { toast } = useToast();
     
@@ -41,16 +40,19 @@ export default function PublishStoryPage() {
     };
 
     const handlePublish = async () => {
-        if (!user || !mediaFile || !firestore) return;
+        // IDENTITY GUARD: Block anonymous writes
+        if (!user || !mediaFile || !firestore) {
+            toast({ variant: 'destructive', title: "Identity Error", description: "You must be signed in to establish a moment node." });
+            return;
+        }
+
         setIsUploading(true);
         try {
             const type = mediaFile.type.startsWith('video/') ? 'video' : 'image';
             const url = await uploadMedia(mediaFile, user.uid, type, () => {});
             const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-            const storiesCollectionPath = `users/${user.uid}/stories`;
-            console.log('[Firestore Query Target] Collection:', storiesCollectionPath);
-
+            // PATH ALIGNMENT: Matching rulesusers/{userId}/stories/{id}
             const storyData = {
                 userId: user.uid,
                 userName: user.displayName || "Member",
@@ -72,8 +74,12 @@ export default function PublishStoryPage() {
             toast({ title: "Story Published! 📖✨" });
             router.push('/socialize');
         } catch (e: any) { 
-            console.error("❌ [Firestore Permission Audit] Story Publication Failure:", e);
-            toast({ variant: 'destructive', title: "Publish Failed" }); 
+            console.error("❌ [Firestore Permission Audit] Story Publication Failure:", {
+                code: e.code,
+                message: e.message,
+                userId: user?.uid
+            });
+            toast({ variant: 'destructive', title: "Signal Failure", description: "Ecosystem rejected the transmission node." }); 
         } finally { 
             setIsUploading(false); 
         }
