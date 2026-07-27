@@ -33,7 +33,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Optimized with atomic increments and client-side view batching hook.
+ * Optimized with high-intent view recording (2s threshold) and atomic counters.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const { firestore, database, user } = useFirebase() || {};
@@ -48,6 +48,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const lastTap = useRef(0);
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<any>(null);
+    const hasCountedView = useRef(false);
 
     const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
     const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
@@ -55,12 +56,31 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     // Optimized View Recording
     const { recordView } = useBatchedViews({ collectionName: 'reels' });
 
-    // 1. Impression Lifecycle: record view when active
+    // 1. High-Intent Impression Lifecycle
+    // Record view ONLY after 2 seconds of active watch time
     useEffect(() => {
-        if (isActive && reel.id) {
-            recordView(reel.id);
-        }
+        const video = videoRef.current;
+        if (!video || !isActive || !reel.id) return;
+
+        const handleTimeUpdate = () => {
+            if (video.currentTime >= 2 && !hasCountedView.current) {
+                recordView(reel.id);
+                hasCountedView.current = true; // Count once per session
+            }
+        };
+
+        video.addEventListener('timeupdate', handleTimeUpdate);
+        return () => {
+            video.removeEventListener('timeupdate', handleTimeUpdate);
+        };
     }, [isActive, reel.id, recordView]);
+
+    // Reset view counter if the component unmounts or is recycled
+    useEffect(() => {
+        return () => {
+            hasCountedView.current = false;
+        };
+    }, [reel.id]);
 
     useEffect(() => {
         if (!isActive) {
