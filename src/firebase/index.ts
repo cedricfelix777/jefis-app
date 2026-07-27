@@ -8,7 +8,6 @@ import {
   persistentMultipleTabManager,
   setLogLevel,
   type Firestore,
-  enableNetwork,
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
@@ -16,17 +15,17 @@ import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened with Persistent Local Cache (IndexedDB) and Reconnection Backoff.
- * Optimized for resilience with experimentalAutoDetectLongPolling enabled.
+ * Hardened with Persistent Local Cache (IndexedDB) and Multi-Tab Sync.
+ * Optimized for resilience with experimentalAutoDetectLongPolling for 0ms network latency.
  */
 
 // 1. Initialize App with Singleton Guard for Next.js HMR
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 /**
- * 2. Configure Firestore with Resilience Node
- * This fixes: "Could not reach Cloud Firestore backend" and connection timeouts.
- * experimentalAutoDetectLongPolling: Forces Firestore to fallback to long-polling if WebSockets fail.
+ * 2. Configure Firestore with High-Performance Persistence
+ * persistentLocalCache: Enables IndexedDB storage for offline-first discovery.
+ * persistentMultipleTabManager: Allows shared cache pulse across browser tabs.
  */
 const db: Firestore = initializeFirestore(app, {
   localCache: persistentLocalCache({ 

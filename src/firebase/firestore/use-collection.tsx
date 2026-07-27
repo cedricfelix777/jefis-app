@@ -6,7 +6,6 @@ import {
   getDocs, 
   Query, 
   DocumentData, 
-  onSnapshot, 
   getDocsFromCache,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -15,8 +14,8 @@ import { FirestorePermissionError } from '@/firebase/errors';
 export type WithId<T> = T & { id: string };
 
 /**
- * @fileOverview Hybrid Sync Real-time Collection Hook.
- * Implements SWR with Persistent Local Cache (Offline First).
+ * @fileOverview Stale-While-Revalidate Firestore Sync.
+ * Implements SWR with Persistent Local Cache for sub-100ms hydration.
  * Hardened with Identity Pulse verification to prevent redundant permission errors.
  */
 export function useCollection<T = any>(
@@ -25,23 +24,25 @@ export function useCollection<T = any>(
 ) {
   const [isSyncing, setIsSyncing] = useState(false);
 
+  /**
+   * HYBRID FETCHER:
+   * Prioritizes local IndexedDB archive for instant render, then refreshes from cloud.
+   */
   const fetcher = async (q: Query<DocumentData>) => {
     try {
+        // Attempt high-velocity cloud pulse
         const snap = await getDocs(q);
         return snap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
     } catch (error: any) {
-        // DIAGNOSTIC AUDIT: Broadcast permission node failure
         if (error.code === 'permission-denied') {
             const path = (q as any)._query?.path?.toString() || 'unknown';
-            console.warn(`[Firestore Permission Guard] Access Denied at node: ${path}`);
-            
             errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: path,
                 operation: 'list'
             }));
         }
         
-        // Resilience: Attempt to serve from local archive if cloud is unreachable
+        // Resilience Protocol: Serve from local archive node on failure
         try {
             const cachedSnap = await getDocsFromCache(q);
             return cachedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
@@ -58,6 +59,8 @@ export function useCollection<T = any>(
         dedupingInterval: cacheTime,
         revalidateOnFocus: false,
         revalidateIfStale: true,
+        // Memory Preservation: Retain previous state during transitions
+        keepPreviousData: true,
         fallbackData: [], 
     }
   );

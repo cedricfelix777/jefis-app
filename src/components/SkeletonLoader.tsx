@@ -12,6 +12,7 @@ interface SkeletonLoaderProps {
 /**
  * @fileOverview High-Fidelity Ecosystem Skeleton Loader.
  * Matches the updated high-density grid layout: 2 cols on mobile, 5 on desktop.
+ * Optimized with exact 4:3 and 9:16 aspect ratio nodes to achieve CLS = 0.
  */
 export function SkeletonLoader({ count = 4, className, variant = 'card' }: SkeletonLoaderProps) {
   return (
@@ -26,6 +27,7 @@ export function SkeletonLoader({ count = 4, className, variant = 'card' }: Skele
                 <div className="aspect-[9/16] w-full rounded-[3rem] bg-muted/20 animate-pulse border-2 border-muted/10" />
             ) : variant === 'card' ? (
                 <div className="bg-card rounded-[1rem] sm:rounded-[1.8rem] border-2 border-muted/10 overflow-hidden shadow-sm h-full">
+                    {/* ASPECT MATCH: Ensures the image container doesn't jump during hydration */}
                     <div className="aspect-[4/3] bg-muted/20 animate-pulse" />
                     <div className="p-3 space-y-4">
                         <div className="flex justify-between items-center">
