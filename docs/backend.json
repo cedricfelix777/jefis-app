@@ -1,7 +1,7 @@
 {
   "entities": {
     "User": {
-      "title": "User",
+      "title": "User Identity Node",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -9,57 +9,56 @@
         "fcmToken": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "city": { "type": "string" },
-        "profession": { "type": "string" }
+        "profession": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "seller", "moderator", "admin"] }
       }
     },
-    "Story": {
-      "title": "Story/Moment",
+    "Listing": {
+      "title": "Marketplace Listing",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "userAvatar": { "type": "string" },
-        "mediaUrl": { "type": "string" },
-        "mediaType": { "type": "string", "enum": ["image", "video"] },
-        "expiresAt": { "type": "object", "description": "Firestore Timestamp" },
-        "createdAt": { "type": "object" },
-        "status": { "type": "string", "enum": ["active", "expired"] }
-      }
-    },
-    "Conversation": {
-      "title": "Public/Private Group",
-      "type": "object",
-      "properties": {
-        "isGroup": { "type": "boolean" },
-        "groupName": { "type": "string" },
-        "type": { "type": "string", "enum": ["public", "private", "closed"] },
-        "participants": { "type": "array" },
-        "admins": { "type": "array" },
-        "lastMessage": { "type": "string" },
-        "lastMessageTimestamp": { "type": "object" }
-      }
-    },
-    "TalkRoom": {
-      "title": "Live Talk Node",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "hostId": { "type": "string" },
         "category": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "closed"] },
-        "listenerCount": { "type": "number" },
-        "speakerIds": { "type": "array" }
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "images": { "type": "array" },
+        "location": { "type": "object" },
+        "geohash": { "type": "string" },
+        "status": { "type": "string", "default": "available" },
+        "createdAt": { "type": "object" }
       }
     },
-    "TopicChatroom": {
-      "title": "72h Chatroom",
+    "SocialPost": {
+      "title": "Community Signal",
       "type": "object",
       "properties": {
-        "heading": { "type": "string" },
-        "topic": { "type": "string" },
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "mediaType": { "type": "string" },
+        "status": { "type": "string", "default": "active" },
+        "likes": { "type": "number" },
+        "views": { "type": "number" },
+        "createdAt": { "type": "object" }
+      }
+    },
+    "Story": {
+      "title": "Ephemeral Moment",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mediaUrl": { "type": "string" },
         "expiresAt": { "type": "object" },
-        "participantCount": { "type": "number" },
         "status": { "type": "string", "default": "active" }
+      }
+    },
+    "LifestyleEntry": {
+      "title": "Private Productivity Node",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["budget", "plan", "note", "task"] },
+        "payload": { "type": "object" },
+        "timestamp": { "type": "object" }
       }
     }
   },
@@ -67,10 +66,14 @@
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
       { "path": "/users/{userId}/stories/{id}", "definition": { "entityName": "Story" } },
-      { "path": "/chats/{chatId}", "definition": { "entityName": "Conversation" } },
-      { "path": "/chats/{chatId}/messages/{msgId}", "description": "Group/Direct messages" },
-      { "path": "/talkRooms/{roomId}", "definition": { "entityName": "TalkRoom" } },
-      { "path": "/chatrooms/{roomId}", "definition": { "entityName": "TopicChatroom" } }
+      { "path": "/users/{userId}/lifestyle/budgeting/entries/{id}", "description": "Private financial ledger" },
+      { "path": "/users/{userId}/lifestyle/plans/{id}", "description": "Private strategic goals" },
+      { "path": "/users/{userId}/lifestyle/notes/{id}", "description": "Private cloud-synced notes" },
+      { "path": "/users/{userId}/lifestyle/scheduler/{id}", "description": "Private timed tasks" },
+      { "path": "/listings/{id}", "definition": { "entityName": "Listing" } },
+      { "path": "/socialPosts/{id}", "definition": { "entityName": "SocialPost" } },
+      { "path": "/chats/{chatId}", "description": "Encrypted P2P/Group messages" },
+      { "path": "/reports/{id}", "description": "User-submitted misconduct reports" }
     ]
   }
 }

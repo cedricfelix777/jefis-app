@@ -22,20 +22,17 @@ service cloud.firestore {
     // COLLECTION GROUP RULES (Global Discovery)
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (
-        (request.method == 'create' && request.resource.data.userId == request.auth.uid) ||
-        (request.method == 'update' && resource.data.userId == request.auth.uid) ||
-        (request.method == 'delete' && resource.data.userId == request.auth.uid)
-      );
+      allow write: if isOwner(resource.data.userId || request.resource.data.userId);
     }
 
     match /{path=**}/moments/{momentId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (
-        (request.method == 'create' && request.resource.data.userId == request.auth.uid) ||
-        (request.method == 'update' && resource.data.userId == request.auth.uid) ||
-        (request.method == 'delete' && resource.data.userId == request.auth.uid)
-      );
+      allow write: if isOwner(resource.data.userId || request.resource.data.userId);
+    }
+
+    match /{path=**}/reels/{reelId} {
+      allow read: if true;
+      allow write: if isOwner(resource.data.userId || request.resource.data.userId) || isAdmin();
     }
 
     // SYSTEM NODES
@@ -49,6 +46,11 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    match /reports/{reportId} {
+      allow create: if isAuthenticated();
+      allow read, update, delete: if isAdmin();
+    }
+
     // IDENTITY & LIFESTYLE NODES
     match /users/{userId} {
       allow read: if true;
@@ -57,6 +59,9 @@ service cloud.firestore {
       match /lifestyle/{path=**} { allow read, write: if isOwner(userId); }
       match /onboarding/{docId} { allow read, write: if isOwner(userId); }
       match /notifications/{id} { allow read, update, delete: if isOwner(userId); }
+      
+      // Legacy path support
+      match /stories/{id} { allow read: if isAuthenticated(); allow write: if isOwner(userId); }
     }
 
     match /userAgreements/{userId} {
@@ -72,6 +77,11 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount'])
       );
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+      }
     }
 
     match /socialPosts/{id} {
@@ -79,9 +89,14 @@ service cloud.firestore {
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (
         isOwner(resource.data.userId) || 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount', 'reactions'])
       );
       allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+      }
     }
 
     // GROUP & COMMUNICATION NODES
@@ -98,6 +113,12 @@ service cloud.firestore {
           get(/databases/$(database)/documents/chats/$(chatId)).data.type == 'public'
         );
         allow write: if isAuthenticated(); 
+      }
+
+      match /professional_data/{path=**} {
+        allow read, write: if isAuthenticated() && (
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+        );
       }
     }
 
