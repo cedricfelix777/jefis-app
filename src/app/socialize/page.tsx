@@ -50,7 +50,7 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Social Hub with Hybrid Swipe Engine.
- * Implements horizontal swipe ONLY for internal tabs (Global <-> Community).
+ * Hardened with strict auth guards to prevent permission-denied crashes.
  */
 export default function SocializePage() {
     return (
@@ -64,7 +64,7 @@ function SocializeView() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
-    const { user, firestore } = useFirebase() || {};
+    const { user, firestore, auth } = useFirebase() || {};
     
     const tabParam = searchParams.get('tab');
     const initialTab = (tabParam === 'discovery' || tabParam === 'community') ? 'community-hub' : 'global';
@@ -72,6 +72,7 @@ function SocializeView() {
     const [activeTab, setActiveTab] = useState(initialTab);
     const [isSyncing, setIsSyncing] = useState(false);
     const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
+    const [groupsLoading, setGroupsLoading] = useState<boolean>(true);
     
     const listRef = useRef<List>(null);
     const touchStartX = useRef<number | null>(null);
@@ -92,7 +93,6 @@ function SocializeView() {
         const touchEndX = e.changedTouches[0].clientX;
         const diff = touchStartX.current - touchEndX;
 
-        // Threshold: 60px horizontal move triggers internal tab shift
         if (Math.abs(diff) > 60) {
             if (diff > 0 && activeTab === 'global') {
                 handleTabChange('community-hub');
@@ -112,29 +112,47 @@ function SocializeView() {
         setActiveTab(val);
     };
 
-    // 2. Incremental Background Sync
+    // 2. Incremental Background Sync - Hardened with Auth Guard
     useEffect(() => {
-        if (!firestore || !isHydrated) return;
+        if (!firestore || !isHydrated || !user) return;
         const performSync = async () => {
             setIsSyncing(true);
-            try { await syncSocialPosts(firestore); } 
-            catch (e) { console.warn("Sync deferred", e); } 
-            finally { setIsSyncing(false); }
+            try { 
+                await syncSocialPosts(firestore); 
+            } catch (e: any) { 
+                if (e.code !== 'permission-denied') {
+                    console.warn("Sync deferred due to network node congestion", e); 
+                }
+            } finally { 
+                setIsSyncing(false); 
+            }
         };
         performSync();
-    }, [firestore, isHydrated]);
+    }, [firestore, isHydrated, user]);
 
+    // 3. User Circle - Hardened with Auth Guard
     const followingCollectionRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'following');
     }, [firestore, user]);
     const { data: followingList } = useCollection(followingCollectionRef);
 
+    // 4. Public Discovery - Hardened with Auth Guard
     const publicGroupsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'chats'), where('isGroup', '==', true), where('type', '==', 'public'), limit(5));
-    }, [firestore]);
-    const { data: publicGroups, isLoading: groupsLoading } = useCollection<any>(publicGroupsQuery);
+        if (!firestore || !user) return null;
+        return query(
+            collection(firestore, 'chats'), 
+            where('isGroup', '==', true), 
+            where('type', '==', 'public'), 
+            limit(5)
+        );
+    }, [firestore, user]);
+
+    const { data: publicGroups, isLoading: isGroupsColLoading } = useCollection<any>(publicGroupsQuery);
+
+    useEffect(() => {
+        setGroupsLoading(isGroupsColLoading);
+    }, [isGroupsColLoading]);
 
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
@@ -160,7 +178,7 @@ function SocializeView() {
             toast({ title: "Signal established! 🎙️" });
             router.push(`/messages/${group.id}`);
         } catch (e) { 
-            toast({ variant: 'destructive', title: "Handshake Failed" }); 
+            toast({ variant: 'destructive', title: "Handshake Failed", description: "Authorization node unreachable." }); 
         } finally { 
             setJoiningGroupId(null); 
         }
@@ -263,7 +281,12 @@ function SocializeView() {
                             <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="h-4 w-4" /> Global Discovery</h2>
                         </div>
                         <div className="space-y-3">
-                            {groupsLoading ? <SkeletonLoader count={2} variant="list" /> : publicGroups?.map(group => (
+                            {groupsLoading ? (
+                                <div className="space-y-3">
+                                    <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                    <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                </div>
+                            ) : publicGroups?.map(group => (
                                 <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card border-2 border-transparent hover:border-primary/10">
                                     <CardContent className="p-5 flex items-center justify-between gap-4">
                                         <div className="flex items-center gap-4 flex-1 min-w-0">
