@@ -7,7 +7,7 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAt, endAt } from "firebase/firestore";
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { MapPin, Zap, Loader2 } from "lucide-react";
+import { MapPin, Zap, Loader2, LayoutGrid } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { RentalCard } from '@/components/rental-card';
@@ -16,9 +16,9 @@ import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 const PAGE_SIZE = 48;
 
 /**
- * @fileOverview High-Performance Responsive Marketplace Feed.
- * Optimized for grid presentation to fit up to 4 horizontal items on desktop.
- * Hardened with .layout-isolate to enable browser content-visibility optimizations.
+ * @fileOverview High-Performance High-Density Marketplace Feed.
+ * Optimized for grid presentation to fit up to 5 horizontal items on desktop.
+ * Breakpoints: Mobile (2 cols), Tablet (3-4 cols), Desktop (5 cols).
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -91,32 +91,37 @@ export function MarketplaceFeed() {
   }, [listings, cachedFeed, searchTerm]);
 
   if (!displayListings.length && isValidating) {
-      return <SkeletonLoader count={8} variant="card" className="p-0" />;
+      return (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-4 px-4">
+            <SkeletonLoader count={15} variant="card" className="p-0" />
+        </div>
+      );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 min-h-[600px] h-full flex flex-col bg-background">
+    <div className="space-y-4 animate-in fade-in duration-700 min-h-[600px] h-full flex flex-col bg-background">
         <div className="flex items-center justify-between px-4 shrink-0">
             <div className="flex items-center gap-3">
                 <div className={cn(
-                    "bg-primary/10 px-4 py-2 rounded-full flex items-center gap-2 border border-primary/20",
-                    !!cityQuery ? "opacity-100" : "opacity-30"
+                    "bg-primary/5 px-3 py-1.5 rounded-full flex items-center gap-2 border border-primary/10",
+                    !!cityQuery ? "opacity-100" : "opacity-40"
                 )}>
-                    <MapPin className="h-3.5 w-3.5 text-primary" />
-                    <span className="text-[10px] font-black uppercase tracking-tighter text-primary">
-                        {cityQuery ? `Discovery: ${cityQuery.replace(/-/g, ' ')}` : 'Global Hub'}
+                    <MapPin className="h-3 w-3 text-primary" />
+                    <span className="text-[9px] font-black uppercase tracking-tighter text-primary">
+                        {cityQuery ? cityQuery.replace(/-/g, ' ') : 'Global Discovery'}
                     </span>
                 </div>
             </div>
             <div className="flex items-center gap-1.5">
                 <Zap className={cn("h-3 w-3", isSyncing && "animate-pulse text-primary")} />
                 <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                    {isSyncing ? 'Syncing...' : 'Live'}
+                    {isSyncing ? 'Syncing' : 'Live'}
                 </span>
             </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 px-4 pb-12">
+        {/* HIGH-DENSITY GRID NODE */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-4 pb-12">
             {displayListings.length > 0 ? (
                 displayListings.map(item => (
                     <div key={item.id} className="h-full layout-isolate">
@@ -125,7 +130,7 @@ export function MarketplaceFeed() {
                 ))
             ) : (
                 <div className="col-span-full py-40 text-center space-y-4 opacity-20">
-                    <MapPin className="h-16 w-16 mx-auto" />
+                    <LayoutGrid className="h-16 w-16 mx-auto" />
                     <p className="font-black uppercase tracking-widest text-sm">Coordinate Silent</p>
                 </div>
             )}

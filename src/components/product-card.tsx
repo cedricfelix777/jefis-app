@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, MapPin, Heart } from "lucide-react";
+import { Bookmark, MapPin, Heart, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -26,14 +26,16 @@ import { resolveSafeImageUrl } from "@/lib/placeholder-images";
 import { useRTDBCounter } from "@/hooks/use-rtdb-counter";
 import { useFirebase } from "@/firebase";
 import { ref, update as rtdbUpdate, increment as rtdbIncrement } from "firebase/database";
+import { useRouter } from 'next/navigation';
 
 /**
- * @fileOverview Optimized Product Card for 1M DAU.
- * Hardened: Removed will-change-transform to prevent GPU layer exhaustion.
- * Implemented: contain-content for optimized rendering boundaries.
+ * @fileOverview High-Density Product Card (4:3 Ratio).
+ * Optimized for grid scalability: 2-col (Mobile) -> 5-col (Desktop).
+ * Features: Absolute Price Overlay and Compact Hierarchy.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
+  const router = useRouter();
   const { database, user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
@@ -48,11 +50,9 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const handleSaveToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
     audioManager.vibrate(30);
     if (isSaved) {
         setSavedItems(savedItems.filter(id => id !== product.id));
-        toast({ title: "Removed from Saved" });
     } else {
         setSavedItems([...(Array.isArray(savedItems) ? savedItems : []), product.id]);
         toast({ title: "Product Saved! 🔖" });
@@ -63,11 +63,9 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     e.preventDefault();
     e.stopPropagation();
     if (!user || !database) return;
-
     const wasLiked = isLikedLocally;
     setIsLikedLocally(!wasLiked);
     audioManager.vibrate(wasLiked ? 10 : [40, 20]);
-
     try {
         await rtdbUpdate(ref(database), {
             [`counters/${product.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
@@ -75,6 +73,13 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     } catch (err) {
         setIsLikedLocally(wasLiked);
     }
+  };
+
+  const handleChat = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const sellerId = product.userId || product.seller?.id;
+      if (sellerId) router.push(`/messages/${sellerId}`);
   };
 
   const imageToDisplay = useMemo(() => {
@@ -88,84 +93,97 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
   return (
     <div className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
-        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border-2 relative bg-card active:scale-[0.98] rounded-[1.8rem]">
+        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border border-muted/20 relative bg-card active:scale-[0.98] rounded-[1.2rem] sm:rounded-[1.8rem]">
             <Link 
               href={`/phones/${product.id}`} 
               prefetch={false}
               className="flex-1 flex flex-col"
             >
                 <CardHeader className="p-0 relative">
-                    <div className="relative aspect-square w-full bg-muted">
+                    {/* STAMP: 4:3 Aspect Node */}
+                    <div className="relative aspect-[4/3] w-full bg-muted">
                         <Image 
                           src={imageToDisplay} 
                           alt={product.title || product.model} 
                           fill 
                           unoptimized
-                          className="object-cover transition-transform duration-500 group-hover:scale-105" 
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+                          className="object-cover transition-transform duration-700 group-hover:scale-105" 
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 250px"
                         />
                         
-                        <div className="absolute top-3 right-3 flex flex-col gap-2">
+                        {/* HIGH-CONTRAST PRICE OVERLAY */}
+                        <div className="absolute top-2 left-2 z-10">
+                            <div className="bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg shadow-lg border border-white/10">
+                                <p className="text-[11px] sm:text-xs font-black text-primary tracking-tighter">
+                                    {product.currency || 'TZS'} {product.price?.toLocaleString() || '0'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="absolute top-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button 
                               variant="secondary" 
                               size="icon" 
-                              className="h-8 w-8 rounded-full bg-black/40 text-white backdrop-blur-md border-none" 
+                              className="h-7 w-7 rounded-full bg-black/40 text-white backdrop-blur-md border-none" 
                               onClick={handleSaveToggle}
                             >
-                                <Bookmark className={cn("h-3.5 w-3.5 transition-transform duration-300", isSaved && "fill-current text-yellow-400 scale-125")} />
+                                <Bookmark className={cn("h-3.5 w-3.5", isSaved && "fill-current text-yellow-400")} />
                             </Button>
                             <ReportButton 
                                 reportedUserId={product.userId || product.sellerId || product.seller?.id || ''} 
                                 contentId={product.id} 
                                 contentType="listing"
                                 showLabel={false}
-                                className="h-8 w-8 bg-black/40 text-white backdrop-blur-md border-none p-0 flex items-center justify-center"
+                                className="h-7 w-7 bg-black/40 text-white backdrop-blur-md border-none"
                             />
                         </div>
                         
-                        <div className="absolute bottom-3 left-3">
-                            <Badge className="bg-primary/90 backdrop-blur-sm font-black uppercase italic tracking-tighter text-[9px] px-2 py-0.5 rounded-lg border-none shadow-lg">
+                        <div className="absolute bottom-2 left-2 flex gap-1">
+                            <Badge className="bg-white/10 backdrop-blur-md text-white text-[7px] font-black uppercase px-1.5 py-0.5 border-none">
                                 {product.category || 'Item'}
                             </Badge>
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="flex-grow p-4 space-y-3">
-                    <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
-                            <span>{product.brand || 'Original'}</span>
-                            <span className="flex items-center gap-1">
-                                <Heart className={cn("h-2.5 w-2.5", isLikedLocally && "fill-current text-red-500")} /> 
-                                {liveLikes.toLocaleString()}
+                <CardContent className="flex-grow p-2 sm:p-3 space-y-2">
+                    <div className="space-y-0.5">
+                        <div className="flex justify-between items-center text-[7px] font-black uppercase text-muted-foreground opacity-60">
+                            <span className="truncate max-w-[60%]">{product.brand || 'Original'}</span>
+                            <span className="flex items-center gap-0.5">
+                                <Heart className={cn("h-2 w-2", isLikedLocally && "fill-current text-red-500")} /> 
+                                {liveLikes}
                             </span>
                         </div>
-                        <CardTitle className="text-lg font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
+                        <CardTitle className="text-[12px] sm:text-[14px] font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.4em] group-hover:text-primary transition-colors">
                             {product.title || product.model || "Untitled Listing"}
                         </CardTitle>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                        <p className="text-xl font-black text-primary tracking-tighter">
-                            {product.currency || 'TZS'} {product.price?.toLocaleString() || '0'}
-                        </p>
-                        <Badge variant="outline" className="h-4 rounded-md text-[8px] font-black uppercase border-primary/20 text-primary px-1.5">{product.condition || 'Used'}</Badge>
-                    </div>
-
-                    <div className="pt-3 border-t border-dashed flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                            <Avatar className="h-6 w-6 border shadow-sm shrink-0">
-                                <AvatarImage src={product.seller?.avatarUrl} />
-                                <AvatarFallback className="bg-muted text-[8px] font-black italic">{sellerName[0]}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-[9px] font-black tracking-tight leading-none truncate">{sellerName}</span>
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1 min-w-0 flex-1">
+                            <MapPin className="h-2.5 w-2.5 text-primary shrink-0" />
+                            <span className="text-[8px] font-bold text-muted-foreground truncate uppercase">{product.location?.city || "Ecosystem"}</span>
                         </div>
-                        <VerificationBadge status={!!product.seller?.verifiedStatus} />
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 rounded-full bg-primary/5 text-primary hover:bg-primary hover:text-white"
+                            onClick={handleChat}
+                        >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                        </Button>
                     </div>
                 </CardContent>
-                <CardFooter className="p-4 pt-0">
-                    <div className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground opacity-50 truncate">
-                        <MapPin className="h-3 w-3 text-primary shrink-0" />
-                        <span className="truncate">{product.location?.city || product.seller?.location || "Unknown"}</span>
+                <CardFooter className="p-2 sm:p-3 pt-0 border-t border-dashed mt-auto">
+                    <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <Avatar className="h-5 w-5 border shadow-xs shrink-0">
+                                <AvatarImage src={product.seller?.avatarUrl} />
+                                <AvatarFallback className="bg-muted text-[6px] font-black italic">{sellerName[0]}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-[8px] font-black tracking-tight truncate">{sellerName}</span>
+                        </div>
+                        <VerificationBadge status={!!product.seller?.verifiedStatus} className="scale-75 origin-right" />
                     </div>
                 </CardFooter>
             </Link>
