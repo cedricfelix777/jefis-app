@@ -30,50 +30,59 @@ export function useStoriesEngine(followingIds?: string[]) {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        // 🛑 1. GUARD: Do not query Firestore if services are not ready or auth is loading
-        if (!firestore || isUserLoading) return;
+        // 🛑 1. GUARD: Do not query Firestore if auth state is still loading
+        if (isUserLoading || !firestore) return;
         
-        // 🛑 2. IDENTITY GUARD: Clear state and return if user is not logged in
+        // 🛑 2. IDENTITY GUARD: Clear state and return if no authenticated user exists
         if (!user) {
             setRawStories([]);
             setIsLoading(false);
             return;
         }
 
-        // 3. TIER 1: THE EPHEMERAL FIREWALL
-        // Added limit(50) to prevent runaway reads in discovery.
-        const now = new Date();
-        const q = query(
-            collectionGroup(firestore, 'stories'),
-            where('expiresAt', '>', Timestamp.fromDate(now)),
-            orderBy('expiresAt', 'asc'),
-            orderBy('createdAt', 'desc'),
-            limit(50)
-        );
+        try {
+            // 3. TIER 1: THE EPHEMERAL FIREWALL
+            const now = new Date();
+            const q = query(
+                collectionGroup(firestore, 'stories'),
+                where('expiresAt', '>', Timestamp.fromDate(now)),
+                orderBy('expiresAt', 'asc'),
+                orderBy('createdAt', 'desc'),
+                limit(50)
+            );
 
-        // 4. Attach real-time listener with explicit diagnostic error handling
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedNodes = snapshot.docs.map(doc => ({ 
-                id: doc.id, 
-                ...doc.data() 
-            } as StoryNode));
+            // 4. Attach real-time listener with explicit diagnostic error handling
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                const fetchedNodes = snapshot.docs.map(doc => ({ 
+                    id: doc.id, 
+                    ...doc.data() 
+                } as StoryNode));
 
-            // TIER 2: STRUCTURAL SAFETY SHIELD
-            const absoluteThreshold = Date.now();
-            const validatedNodes = fetchedNodes.filter(node => {
-                const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
-                return nodeExp >= absoluteThreshold;
+                // TIER 2: STRUCTURAL SAFETY SHIELD (Local verification)
+                const absoluteThreshold = Date.now();
+                const validatedNodes = fetchedNodes.filter(node => {
+                    const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
+                    return nodeExp >= absoluteThreshold;
+                });
+
+                setRawStories(validatedNodes);
+                setIsLoading(false);
+            }, (error: any) => {
+                // Formatting clean error output for diagnostic auditing
+                console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, {
+                    code: error.code,
+                    message: error.message,
+                    userId: user?.uid
+                });
+                setIsLoading(false);
             });
 
-            setRawStories(validatedNodes);
+            // 5. CLEANUP: Mandatory listener unmounting
+            return () => unsubscribe();
+        } catch (e) {
+            console.error("Critical Failure in Stories Node Initialization:", e);
             setIsLoading(false);
-        }, (error: any) => {
-            console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, error.code, error.message);
-            setIsLoading(false);
-        });
-
-        // 5. CLEANUP: Mandatory listener unmounting
-        return () => unsubscribe();
+        }
     }, [firestore, user, isUserLoading]);
 
     const stories = useMemo(() => {
