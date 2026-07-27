@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo, useState, useEffect, useCallback } from 'react';
+import React, { memo, useMemo, useState, useEffect } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
 import type { Product } from "@/lib/data";
@@ -44,7 +44,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const liveLikes = useRTDBCounter(product.id, 'likesCount', product.likes || 0);
   const [isLikedLocally, setIsLikedLocally] = useState(false);
 
-  // 1. Impression Protocol: Record view when card is 50% visible
   const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
 
   useEffect(() => {
@@ -80,7 +79,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     audioManager.vibrate(wasLiked ? 10 : [40, 20]);
 
     try {
-        // Atomic Dual-Sync: RTDB for UI, Firestore for Source of Truth
         await Promise.all([
             rtdbUpdate(ref(database), {
                 [`counters/${product.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
@@ -112,13 +110,14 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
   return (
     <div ref={inViewRef} className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
-        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border border-muted/20 relative bg-card active:scale-[0.98] rounded-[1.2rem] sm:rounded-[1.8rem]">
+        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border border-muted/20 relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]">
             <Link 
               href={`/phones/${product.id}`} 
               prefetch={false}
               className="flex-1 flex flex-col"
             >
                 <CardHeader className="p-0 relative">
+                    {/* MEDIA CONTAINER: Strict 4:3 Aspect Ratio */}
                     <div className="relative aspect-[4/3] w-full bg-muted">
                         <Image 
                           src={imageToDisplay} 
@@ -129,14 +128,16 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 250px"
                         />
                         
+                        {/* HIGH-CONTRAST PRICE OVERLAY */}
                         <div className="absolute top-2 left-2 z-10">
-                            <div className="bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg shadow-lg border border-white/10">
-                                <p className="text-[11px] sm:text-xs font-black text-primary tracking-tighter">
+                            <div className="bg-black/80 backdrop-blur-md px-2 py-1 rounded-lg shadow-lg border border-white/10">
+                                <p className="text-[10px] sm:text-xs font-black text-primary tracking-tighter leading-none">
                                     {product.currency || 'TZS'} {product.price?.toLocaleString() || '0'}
                                 </p>
                             </div>
                         </div>
 
+                        {/* ACTION OVERLAYS */}
                         <div className="absolute top-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button 
                               variant="secondary" 
@@ -162,7 +163,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="flex-grow p-2 sm:p-3 space-y-2">
+                <CardContent className="flex-grow p-2.5 space-y-2">
                     <div className="space-y-0.5">
                         <div className="flex justify-between items-center text-[7px] font-black uppercase text-muted-foreground opacity-60">
                             <span className="truncate max-w-[60%]">{product.brand || 'Original'}</span>
@@ -171,7 +172,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                                 {liveLikes}
                             </span>
                         </div>
-                        <CardTitle className="text-[12px] sm:text-[14px] font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.4em] group-hover:text-primary transition-colors">
+                        <CardTitle className="text-[11px] sm:text-[14px] font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.4em] group-hover:text-primary transition-colors">
                             {product.title || product.model || "Untitled Listing"}
                         </CardTitle>
                     </div>
@@ -191,7 +192,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                         </Button>
                     </div>
                 </CardContent>
-                <CardFooter className="p-2 sm:p-3 pt-0 border-t border-dashed mt-auto">
+                <CardFooter className="p-2.5 pt-0 border-t border-dashed mt-auto">
                     <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-1.5 min-w-0">
                             <Avatar className="h-5 w-5 border shadow-xs shrink-0">

@@ -2,7 +2,7 @@ import { SkeletonLoader } from "@/components/SkeletonLoader";
 
 /**
  * @fileOverview Route-level Loading Skeleton for the Marketplace Segment.
- * Matches the layout of MarketHub to eliminate Cumulative Layout Shift (CLS).
+ * Matches the updated high-density grid layout to eliminate Cumulative Layout Shift (CLS).
  */
 export default function Loading() {
   return (
@@ -20,10 +20,10 @@ export default function Loading() {
       <section className="space-y-8">
           <div className="h-8 w-64 bg-muted/20 rounded-xl animate-pulse ml-2" />
           
-          {/* Feed Grid Skeleton */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {[...Array(6)].map((_, i) => (
-                  <div key={i} className="aspect-square w-full rounded-[2.5rem] bg-muted/10 animate-pulse border-2 border-muted/5" />
+          {/* High-Density Feed Grid Skeleton */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
+              {[...Array(10)].map((_, i) => (
+                  <div key={i} className="aspect-[4/3] w-full rounded-[1.2rem] sm:rounded-[2.5rem] bg-muted/10 animate-pulse border-2 border-muted/5" />
               ))}
           </div>
       </section>

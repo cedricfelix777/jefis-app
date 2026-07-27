@@ -18,7 +18,7 @@ const PAGE_SIZE = 48;
 /**
  * @fileOverview High-Performance High-Density Marketplace Feed.
  * Optimized for grid presentation to fit up to 5 horizontal items on desktop.
- * Breakpoints: Mobile (2 cols), Tablet (3-4 cols), Desktop (5 cols).
+ * Breakpoints: Mobile (2 cols), Tablet (3 cols), Laptop (4 cols), Desktop (5 cols).
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -92,7 +92,7 @@ export function MarketplaceFeed() {
 
   if (!displayListings.length && isValidating) {
       return (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-4 px-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 md:gap-4 px-2 sm:px-4">
             <SkeletonLoader count={15} variant="card" className="p-0" />
         </div>
       );
@@ -120,7 +120,7 @@ export function MarketplaceFeed() {
             </div>
         </div>
 
-        {/* HIGH-DENSITY GRID NODE */}
+        {/* HIGH-DENSITY GRID NODE: 2 cols on mobile, up to 5 on desktop */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-4 pb-12">
             {displayListings.length > 0 ? (
                 displayListings.map(item => (
