@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collectionGroup, query, where, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
+import { collectionGroup, query, where, orderBy, onSnapshot, Timestamp, limit } from 'firebase/firestore';
 import { useFirebase } from '@/firebase';
 
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Auth Readiness Guard and detailed diagnostic error logging.
+ * Hardened with Auth Readiness Guard and Production Read Limits.
  */
 
 export interface StoryNode {
@@ -40,17 +40,18 @@ export function useStoriesEngine(followingIds?: string[]) {
             return;
         }
 
-        // 3. TIER 1: THE EPHEMERAL FIREWALL (Firestore Query)
-        // Requires composite index: collectionGroup(stories), expiresAt ASC, createdAt DESC
+        // 3. TIER 1: THE EPHEMERAL FIREWALL
+        // Added limit(50) to prevent runaway reads in discovery.
         const now = new Date();
         const q = query(
             collectionGroup(firestore, 'stories'),
             where('expiresAt', '>', Timestamp.fromDate(now)),
             orderBy('expiresAt', 'asc'),
-            orderBy('createdAt', 'desc')
+            orderBy('createdAt', 'desc'),
+            limit(50)
         );
 
-        // 4. Attach real-time listener with explicit error printing
+        // 4. Attach real-time listener with explicit diagnostic error handling
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedNodes = snapshot.docs.map(doc => ({ 
                 id: doc.id, 
@@ -67,11 +68,11 @@ export function useStoriesEngine(followingIds?: string[]) {
             setRawStories(validatedNodes);
             setIsLoading(false);
         }, (error: any) => {
-            // Log error message and code explicitly to avoid empty {} in console
-            console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, error.message || error.code || error);
+            console.error(`❌ [Firestore Permission Audit] Stories Sync Failure:`, error.code, error.message);
             setIsLoading(false);
         });
 
+        // 5. CLEANUP: Mandatory listener unmounting
         return () => unsubscribe();
     }, [firestore, user, isUserLoading]);
 

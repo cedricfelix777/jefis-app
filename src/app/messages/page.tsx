@@ -2,56 +2,28 @@
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { collection, query, where, orderBy, serverTimestamp, doc } from "firebase/firestore";
+import { collection, query, where, orderBy, limit } from "firebase/firestore";
 import { 
-    MessagesSquare, 
     User as UserIcon, 
-    EllipsisVertical, 
     Plus, 
-    Shield, 
     Briefcase, 
     Search, 
-    Star, 
-    Circle, 
     Zap, 
-    Image as ImageIcon, 
     Loader2, 
-    PhoneMissed, 
-    MessageSquarePlus, 
     Phone, 
-    Inbox,
-    Globe
 } from "lucide-react";
 import { Link, useRouter } from "@/navigation";
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CallHistory } from "@/components/call-history";
 import { 
     Card, 
     CardContent, 
-    CardHeader, 
-    CardTitle, 
-    CardDescription, 
-    CardFooter 
 } from "@/components/ui/card";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { useLocalStorage } from "@/hooks/use-local-storage";
 import { RelativeTime } from "@/components/relative-time";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { audioManager } from "@/lib/audio-manager";
 
 type Conversation = {
@@ -71,17 +43,13 @@ type Conversation = {
 };
 
 /**
- * @fileOverview Messages Hub with internal Hybrid Swipe Engine.
+ * @fileOverview Messages Hub with high-performance query limits and swipe node logic.
  */
 export default function MessagesPage() {
-    const { firestore, user } = useFirebase();
-    const { toast } = useToast();
+    const { firestore, user } = useFirebase() || {};
     const router = useRouter();
     const [activeTab, setActiveTab] = useState('messages');
     const [searchQuery, setSearchQuery] = useState('');
-    const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
-    const [isCreatingGroup, setIsCreatingGroup] = useState(false);
-    const [newGroupName, setNewGroupName] = useState('');
     
     const touchStartX = useRef<number | null>(null);
     const tabOrder = ['messages', 'groups', 'calls'];
@@ -108,12 +76,14 @@ export default function MessagesPage() {
         touchStartX.current = null;
     };
 
+    // Hardened with limit(50) for production scaling
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
             collection(firestore, 'chats'), 
             where('participants', 'array-contains', user.uid), 
-            orderBy('lastMessageTimestamp', 'desc')
+            orderBy('lastMessageTimestamp', 'desc'),
+            limit(50)
         );
     }, [firestore, user]);
 
@@ -145,11 +115,6 @@ export default function MessagesPage() {
                     <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
                     <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-1">Ecosystem Communications</p>
                 </div>
-                {activeTab === 'groups' && (
-                    <Button onClick={() => setIsCreateGroupOpen(true)} className="rounded-full h-11 px-6 font-black uppercase italic tracking-tighter gap-2 shadow-lg">
-                        <Plus className="h-4 w-4"/> Create Group
-                    </Button>
-                )}
             </header>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
@@ -230,18 +195,18 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
                                 {convo.isGroup ? convo.groupName : details.displayName}
                             </h3>
                             <span className="text-[9px] font-black uppercase opacity-30 tracking-widest whitespace-nowrap ml-2">
-                                {convo.lastMessageTimestamp?.toDate ? <RelativeTime date={convo.lastMessageTimestamp.toDate()} /> : 'Now'}
+                                <RelativeTime date={convo.lastMessageTimestamp} />
                             </span>
                         </div>
                         <p className="text-xs text-muted-foreground truncate font-medium opacity-80 italic line-clamp-1">
                             {convo.lastMessageSender === userId ? 'You: ' : ''}{convo.lastMessage || 'No transmissions recorded.'}
                         </p>
                     </div>
-                    {convo.unreadCount && convo.unreadCount > 0 && (
+                    {convo.unreadCount ? (
                         <div className="h-6 w-6 bg-primary rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-xl animate-in zoom-in">
                             {convo.unreadCount}
                         </div>
-                    )}
+                    ) : null}
                 </CardContent>
             </Card>
         </Link>

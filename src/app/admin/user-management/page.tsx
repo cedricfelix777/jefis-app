@@ -2,16 +2,14 @@
 
 import React, { useState, useMemo } from 'react';
 import { useFirebase, useCollection } from '@/firebase';
-import { collection, query, orderBy, doc, updateDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { collection, query, orderBy, doc, updateDoc, serverTimestamp, setDoc, limit } from 'firebase/firestore';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
-  Users, 
   Search, 
   MoreVertical, 
-  ShieldAlert, 
   Ban, 
   AlertTriangle, 
   CheckCircle2, 
@@ -33,16 +31,28 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { VerificationBadge } from '@/components/verification-badge';
+import { useRouter } from 'next/navigation';
 
 /**
  * @fileOverview User identity and moderation management.
+ * Hardened with limit(100) and explicit search query filtering.
  */
 export default function UserManagementPage() {
-  const { firestore } = useFirebase();
+  const { firestore } = useFirebase() || {};
   const { toast } = useToast();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
-  const usersQuery = query(collection(firestore!, 'users'), orderBy('createdAt', 'desc'));
+  // Establish production query node with limit
+  const usersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(
+        collection(firestore, 'users'), 
+        orderBy('createdAt', 'desc'),
+        limit(100)
+    );
+  }, [firestore]);
+
   const { data: users, isLoading } = useCollection<any>(usersQuery);
 
   const filteredUsers = useMemo(() => {
@@ -59,7 +69,7 @@ export default function UserManagementPage() {
     const actionRef = collection(firestore, 'moderation', 'accountActions', 'logs');
 
     try {
-      const statusMap = { warn: 'active', suspend: 'suspended', ban: 'banned', pardon: 'active' };
+      const statusMap: any = { warn: 'active', suspend: 'suspended', ban: 'banned', pardon: 'active' };
       await updateDoc(userRef, { status: statusMap[action] });
       
       await setDoc(doc(actionRef), {
@@ -67,7 +77,7 @@ export default function UserManagementPage() {
         userName,
         action,
         timestamp: serverTimestamp(),
-        performedBy: 'Admin' // Should be current user display name
+        performedBy: 'Admin'
       });
 
       toast({ title: `Action Executed: ${action.toUpperCase()}`, description: `${userName} status updated.` });
@@ -183,7 +193,7 @@ export default function UserManagementPage() {
           ))
         ) : (
           <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
-             <Users className="h-16 w-16 mx-auto opacity-10 mb-4" />
+             <UserIcon className="h-16 w-16 mx-auto opacity-10 mb-4" />
              <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No members found matching "{searchQuery}"</p>
           </div>
         )}
@@ -193,27 +203,27 @@ export default function UserManagementPage() {
 }
 
 function RoleBadge({ role }: { role: string }) {
-  const colors = {
+  const colors: any = {
     admin: "bg-red-500 text-white",
     moderator: "bg-blue-600 text-white",
     seller: "bg-indigo-600 text-white",
     user: "bg-muted text-muted-foreground"
   };
   return (
-    <span className={cn("text-[8px] px-2 py-0.5 rounded-full font-black uppercase italic tracking-tighter shadow-sm", colors[role as keyof typeof colors])}>
+    <span className={cn("text-[8px] px-2 py-0.5 rounded-full font-black uppercase italic tracking-tighter shadow-sm", colors[role])}>
       {role}
     </span>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const colors = {
+  const colors: any = {
     active: "text-green-600",
     suspended: "text-amber-600",
     banned: "text-red-600"
   };
   return (
-    <span className={cn("text-[9px] font-black uppercase italic tracking-tighter flex items-center gap-1", colors[status as keyof typeof colors])}>
+    <span className={cn("text-[9px] font-black uppercase italic tracking-tighter flex items-center gap-1", colors[status])}>
       <div className={cn("h-1.5 w-1.5 rounded-full", status === 'active' ? 'bg-green-500 animate-pulse' : 'bg-current')} />
       {status}
     </span>

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, serverTimestamp, doc, setDoc, limit } from 'firebase/firestore';
 import { 
     Radio, 
     Plus, 
@@ -37,12 +37,13 @@ import { audioManager } from '@/lib/audio-manager';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
 
 const TALK_CATEGORIES = ["General", "Tech & Innovation", "Business", "Sports", "Music", "Spirituality", "Health", "Other"];
 
 /**
  * @fileOverview Talk Rooms Hub.
- * Optimized with Layout Isolation for peak high-frequency listing performance.
+ * Hardened with Production query limit(40) to maintain bandwidth efficiency.
  */
 export default function TalkRoomsHub() {
     const { firestore, user } = useFirebase() || {};
@@ -58,7 +59,8 @@ export default function TalkRoomsHub() {
         return query(
             collection(firestore, 'talkRooms'),
             where('status', '==', 'active'),
-            orderBy('createdAt', 'desc')
+            orderBy('createdAt', 'desc'),
+            limit(40)
         );
     }, [firestore]);
 
@@ -69,8 +71,8 @@ export default function TalkRoomsHub() {
         const term = searchQuery.toLowerCase().trim();
         if (!term) return rooms;
         return rooms.filter(r => 
-            r.title.toLowerCase().includes(term) || 
-            r.hostName.toLowerCase().includes(term)
+            r.title?.toLowerCase().includes(term) || 
+            r.hostName?.toLowerCase().includes(term)
         );
     }, [rooms, searchQuery]);
 
@@ -232,7 +234,7 @@ function TalkRoomCard({ room }: { room: any }) {
                     <div className="relative shrink-0">
                         <Avatar className="h-20 w-20 border-4 border-background shadow-xl">
                             <AvatarImage src={room.hostAvatar} className="object-cover" />
-                            <AvatarFallback className="bg-orange-500 text-white font-black italic">{room.hostName[0]}</AvatarFallback>
+                            <AvatarFallback className="bg-orange-500 text-white font-black italic">{room.hostName?.[0]}</AvatarFallback>
                         </Avatar>
                         <div className="absolute -bottom-1 -right-1 bg-orange-600 p-2 rounded-xl shadow-lg border-2 border-background animate-pulse">
                             <Mic className="h-3 w-3 text-white" />

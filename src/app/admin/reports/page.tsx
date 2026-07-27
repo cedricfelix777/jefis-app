@@ -1,10 +1,9 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import { useFirebase, useCollection } from '@/firebase';
-import { collection, query, orderBy, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { collection, query, orderBy, doc, updateDoc, limit } from 'firebase/firestore';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   ShieldAlert, 
@@ -12,27 +11,33 @@ import {
   Trash2, 
   ExternalLink, 
   Loader2, 
-  AlertCircle,
-  Flag,
-  User as UserIcon,
-  Clock,
-  Filter,
-  Zap,
-  TrendingUp,
-  MessageSquare
+  User as UserIcon, 
+  Clock, 
+  Filter, 
+  Zap, 
+  TrendingUp 
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { RelativeTime } from '@/components/relative-time';
 import { cn } from '@/lib/utils';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function SafetyDashboard() {
-  const { firestore } = useFirebase();
+  const { firestore } = useFirebase() || {};
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('pending');
 
-  const reportsQuery = query(collection(firestore!, 'reports'), orderBy('timestamp', 'desc'));
+  // Hardened with limit(100) for production scale
+  const reportsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(
+        collection(firestore, 'reports'), 
+        orderBy('timestamp', 'desc'),
+        limit(100)
+    );
+  }, [firestore]);
+
   const { data: reports, isLoading } = useCollection<any>(reportsQuery);
 
   const filteredReports = useMemo(() => {
@@ -138,7 +143,7 @@ export default function SafetyDashboard() {
                              <Filter className="h-3 w-3 text-primary" /> Type: {report.reportedContentType}
                           </div>
                           <div className="flex items-center gap-2 px-4 py-2 bg-muted rounded-full">
-                             <Clock className="h-3 w-3 text-primary" /> Logged <RelativeTime date={report.timestamp?.toDate ? report.timestamp.toDate() : new Date()} />
+                             <Clock className="h-3 w-3 text-primary" /> Logged <RelativeTime date={report.timestamp} />
                           </div>
                        </div>
                     </div>
@@ -164,7 +169,7 @@ export default function SafetyDashboard() {
                              <p className="text-[10px] font-black uppercase text-green-600 tracking-widest">Audit Fulfilled</p>
                          </div>
                        )}
-                       <Button variant="ghost" className="rounded-xl h-10 text-[9px] font-black uppercase tracking-widest gap-2 opacity-40 hover:opacity-100" onClick={() => window.open(`/profile/${report.reportedUserId}`, '_blank')}>
+                       <Button variant="ghost" className="rounded-xl h-10 text-[9px] font-black uppercase tracking-widest gap-2 opacity-40 hover:opacity-100" onClick={() => router.push(`/profile/${report.reportedUserId}`)}>
                           <ExternalLink className="h-3 w-3" /> Audit Identity
                        </Button>
                     </div>

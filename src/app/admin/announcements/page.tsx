@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useFirebase, useCollection, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { collection, query, orderBy, serverTimestamp, deleteDoc, doc, limit } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,23 +26,32 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 /**
  * @fileOverview Broadcast system for ecosystem announcements.
+ * Hardened with production limit(50) on history retrieval.
  */
 export default function AnnouncementsPage() {
-  const { firestore, user } = useFirebase();
+  const { firestore, user } = useFirebase() || {};
   const { toast } = useToast();
   const [isSending, setIsSending] = useState(false);
   const [formData, setFormData] = useState({ title: '', content: '', priority: 'normal' });
 
-  const announcementsRef = collection(firestore!, 'announcements');
-  const { data: history, isLoading } = useCollection(query(announcementsRef, orderBy('createdAt', 'desc')));
+  const announcementsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(
+        collection(firestore, 'announcements'), 
+        orderBy('createdAt', 'desc'),
+        limit(50)
+    );
+  }, [firestore]);
+
+  const { data: history, isLoading } = useCollection(announcementsQuery);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.content) return;
+    if (!formData.title || !formData.content || !firestore) return;
 
     setIsSending(true);
     try {
-      await addDocumentNonBlocking(announcementsRef, {
+      await addDocumentNonBlocking(collection(firestore, 'announcements'), {
         ...formData,
         senderId: user?.uid,
         senderName: user?.displayName || 'Jefis Admin',
@@ -58,8 +67,9 @@ export default function AnnouncementsPage() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!firestore) return;
     try {
-      await deleteDoc(doc(firestore!, 'announcements', id));
+      await deleteDoc(doc(firestore, 'announcements', id));
       toast({ title: "Announcement Removed" });
     } catch (e) {
       toast({ variant: 'destructive', title: "Delete Failed" });
