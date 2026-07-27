@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -17,10 +18,11 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { AppTour } from '@/components/onboarding/AppTour';
 
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
- * Hardened with Unified AppProviders for high-fidelity context synchronization.
+ * Hardened with Unified AppProviders and AppTour for first-time user guidance.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -55,6 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                       <HydratedStateGuard>
                           <AuthRouteGuard>
                               <DeferredBackgroundServices />
+                              <AppTour />
                               <div className="relative flex min-h-screen flex-col overflow-hidden">
                                 <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
                                   <TopBar />

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -29,7 +30,8 @@ import {
     Zap,
     Database,
     Eye,
-    ShieldCheck
+    ShieldCheck,
+    Map
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTheme } from 'next-themes';
@@ -40,6 +42,7 @@ import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { audioManager, type GameSettings } from '@/lib/audio-manager';
+import { restartAppTour } from '@/components/onboarding/AppTour';
 
 const DEFAULT_GAME_SETTINGS: GameSettings = {
   volume: 80,
@@ -122,6 +125,12 @@ export default function SettingsPage() {
     const handleLogout = () => {
         auth.signOut();
         router.push('/');
+    };
+
+    const handleRestartTour = () => {
+        audioManager.playSFX('pop');
+        toast({ title: "Tour Re-syncing...", description: "Ecosystem map will reset." });
+        setTimeout(() => restartAppTour(), 500);
     };
 
     return (
@@ -226,6 +235,30 @@ export default function SettingsPage() {
                 </Card>
             </section>
 
+            {/* User Guidance Hub */}
+            <section className="space-y-4">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">Ecosystem Guidance</h3>
+                <Card className="rounded-[2.5rem] overflow-hidden border-none shadow-lg">
+                    <CardContent className="p-0">
+                        <button 
+                            onClick={handleRestartTour}
+                            className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors group"
+                        >
+                            <div className="flex items-center gap-4 text-left">
+                                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                                    <Map className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-0.5">
+                                    <Label className="font-bold text-base cursor-pointer">Ecosystem Walkthrough</Label>
+                                    <p className="text-[10px] text-muted-foreground italic leading-relaxed uppercase font-bold opacity-60">Restart the interactive feature tour.</p>
+                                </div>
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                        </button>
+                    </CardContent>
+                </Card>
+            </section>
+
             {/* Ecosystem Preferences */}
             <section className="space-y-4">
                 <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3">System Identity</h3>
@@ -305,7 +338,7 @@ export default function SettingsPage() {
             </section>
 
             <div className="pt-8">
-                <Button variant="destructive" className="w-full h-16 rounded-[2rem] font-black italic uppercase tracking-widest gap-3 shadow-xl transition-all active:scale-95" onClick={handleLogout}>
+                <Button variant="destructive" className="w-full h-16 rounded-[2rem] font-black italic uppercase tracking-tighter gap-3 shadow-xl transition-all active:scale-95" onClick={handleLogout}>
                     <LogOut className="h-5 w-5" /> Execute Sign Out
                 </Button>
                 <div className="flex items-center justify-center gap-2 mt-8 opacity-20">
