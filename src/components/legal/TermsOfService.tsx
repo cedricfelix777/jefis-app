@@ -39,14 +39,29 @@ export function TermsOfService() {
           <p>
             <span className="font-bold text-foreground italic">Content Ownership & Licensing:</span> You retain copyright ownership of any photos, video reels, audio streams, text, or marketplace assets you upload. However, by posting content on Jefis, you grant Jefis a worldwide, non-exclusive, royalty-free, sublicensable, and transferable license to host, store, cache, display, reproduce, and distribute your content across the ecosystem solely to operate and improve the platform.
           </p>
-          <div className="bg-muted/30 p-5 rounded-2xl border-2 border-dashed border-primary/10 space-y-3">
-            <p className="font-black text-[10px] uppercase tracking-widest text-primary">Prohibited Content Categories:</p>
-            <ul className="grid gap-2 text-xs italic">
-                <li className="flex gap-2"><span>a)</span> Obscene, sexually explicit, or pornographic imagery.</li>
-                <li className="flex gap-2"><span>b)</span> Hate speech, violence, ethnic discrimination, or bullying.</li>
-                <li className="flex gap-2"><span>c)</span> Illegal drugs, firearms, trafficking, or financial scams.</li>
-                <li className="flex gap-2"><span>d)</span> Third-party copyright, trademark, or trade secret infringement.</li>
-                <li className="flex gap-2"><span>e)</span> Automated bots, scraping tools, or malicious code.</li>
+          <div className="bg-muted/30 p-6 rounded-[2rem] border-2 border-dashed border-primary/10 space-y-4">
+            <p className="font-black text-[10px] uppercase tracking-widest text-primary">Prohibited Content Protocols:</p>
+            <ul className="grid gap-4 text-xs italic font-medium">
+                <li className="flex gap-3">
+                    <span className="text-primary font-black shrink-0">a)</span> 
+                    <span><strong>Sensitive Media</strong>: Any adult, explicit, or sexually suggestive imagery is strictly forbidden. This ensures our marketplace and social feeds remain safe and professional for the entire global community.</span>
+                </li>
+                <li className="flex gap-3">
+                    <span className="text-primary font-black shrink-0">b)</span> 
+                    <span><strong>Harmful Speech</strong>: We maintain zero tolerance for hate speech, harassment, or content that promotes violence and discrimination based on race, religion, or identity.</span>
+                </li>
+                <li className="flex gap-3">
+                    <span className="text-primary font-black shrink-0">c)</span> 
+                    <span><strong>Illegal Items & Scams</strong>: Posting drugs, weapons, or engaging in fraudulent financial schemes is prohibited. We actively monitor for scams to protect your trading node.</span>
+                </li>
+                <li className="flex gap-3">
+                    <span className="text-primary font-black shrink-0">d)</span> 
+                    <span><strong>Intellectual Property</strong>: Only post content you own. Infringing on third-party copyrights or trademarks (using others' photos or logos without permission) is not allowed.</span>
+                </li>
+                <li className="flex gap-3">
+                    <span className="text-primary font-black shrink-0">e)</span> 
+                    <span><strong>System Security</strong>: The use of automated bots, scraping tools, or any malicious code designed to disrupt the ecosystem is a critical violation of our technical integrity.</span>
+                </li>
             </ul>
           </div>
           <p>
