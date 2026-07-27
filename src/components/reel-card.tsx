@@ -3,7 +3,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Heart, MessageCircle, Loader2, Share2, Music2 } from "lucide-react";
+import { 
+    Heart, 
+    MessageCircle, 
+    Loader2, 
+    Share2, 
+    Music2, 
+    Sparkles, 
+    Volume2, 
+    VolumeX,
+    UserPlus,
+    Plus
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CommentsPanel } from "./CommentsPanel";
 import { audioManager } from '@/lib/audio-manager';
@@ -11,31 +22,35 @@ import { m, AnimatePresence } from 'framer-motion';
 import { useFirebase } from '@/firebase';
 import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
+import { useRouter } from 'next/navigation';
 
 interface ReelCardProps {
     reel: any;
     isActive?: boolean;
 }
 
-const REACTION_EMOJIS = ["❤️", "🔥", "😂", "💯", "🙌"];
-
 /**
- * @fileOverview High-Fidelity Adaptive Reel Node.
- * Optimized with Dynamic HLS.js loading and Zero-Delay Pipeline.
- * Hardened hardware recovery and instant mount logic.
+ * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
+ * Optimized with Double-Tap interaction, HLS streaming, and hardware recovery.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const { database, user } = useFirebase() || {};
+    const router = useRouter();
+    
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isReady, setIsReady] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
+    const [isMuted, setIsMuted] = useState(true);
+    const [showHeart, setShowHeart] = useState<{ x: number, y: number, id: number } | null>(null);
     
-    const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
-    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
-
+    const lastTap = useRef(0);
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<any>(null);
 
+    const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
+    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
+
+    // Lifecycle: Manage HLS instantiation and playback nodes
     useEffect(() => {
         if (!isActive) {
             if (hlsRef.current) {
@@ -52,7 +67,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         const src = reel.hlsUrl || reel.videoUrl;
         if (!src) return;
 
-        // ZERO-DELAY PIPELINE: Instantiate HLS immediately upon active signal
         const initHls = async () => {
             const Hls = (await import('hls.js')).default;
 
@@ -73,9 +87,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 video.src = src;
             }
 
-            video.play().catch(() => {
-                console.warn("Autoplay blocked by ecosystem node policy.");
-            });
+            video.play().catch(() => {});
         };
 
         initHls();
@@ -88,8 +100,28 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         };
     }, [isActive, reel.hlsUrl, reel.videoUrl]);
 
+    const handleInteraction = (e: React.MouseEvent) => {
+        const now = Date.now();
+        if (now - lastTap.current < 300) {
+            // DOUBLE TAP DETECTED
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            setShowHeart({ x, y, id: now });
+            if (!isLiked) handleLike();
+            
+            setTimeout(() => setShowHeart(null), 1000);
+        } else {
+            // SINGLE TAP - Toggle Mute
+            setIsMuted(!isMuted);
+            audioManager.vibrate(10);
+        }
+        lastTap.current = now;
+    };
+
     const handleLike = async () => {
-        if (!user || !database) return;
+        if (!user || !database) return router.push('/login');
         const wasLiked = isLiked;
         setIsLiked(!wasLiked);
         audioManager.vibrate(wasLiked ? 10 : [40, 20]);
@@ -103,107 +135,162 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         }
     };
 
-    const handleEmojiPulse = (emoji: string) => {
-        if (!user || !database) return;
-        audioManager.vibrate(10);
-        const pulseRef = ref(database, `talkRoomStates/${reel.id}/reactions`);
-        push(pulseRef, { emoji, userId: user.uid, userName: user.displayName, timestamp: Date.now() });
-    };
-
     return (
-        <div className="relative h-full w-full bg-black flex items-center justify-center overflow-hidden">
-            <div className="relative h-full w-full aspect-[9/16] bg-zinc-950">
-                {!isActive ? (
-                    <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
-                        {reel.thumbnailUrl ? (
-                            <img src={reel.thumbnailUrl} alt="Poster" className="h-full w-full object-cover opacity-40 blur-md" />
-                        ) : (
-                            <div className="h-full w-full bg-zinc-900 animate-pulse" />
-                        )}
-                        <Loader2 className="absolute h-8 w-8 animate-spin text-primary opacity-20" />
-                    </div>
-                ) : (
-                    <>
-                        <video 
-                            ref={videoRef} 
-                            loop 
-                            muted
-                            playsInline 
-                            preload="metadata"
-                            className={cn(
-                                "h-full w-full object-cover z-10 transition-opacity duration-700 ease-out jefis-camera-preview", 
-                                isReady ? "opacity-100" : "opacity-0"
-                            )} 
-                            onLoadedData={() => setIsReady(true)} 
-                        />
-                        {!isReady && (
-                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-                                <div className="flex flex-col items-center gap-4">
-                                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Syncing Adaptive Stream</p>
+        <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
+            {/* Main Video Viewport */}
+            <div 
+                className="relative h-full w-full aspect-[9/16] bg-zinc-950 cursor-pointer"
+                onClick={handleInteraction}
+            >
+                <video 
+                    ref={videoRef} 
+                    loop 
+                    muted={isMuted}
+                    playsInline 
+                    preload="metadata"
+                    className={cn(
+                        "h-full w-full object-cover z-10 transition-opacity duration-500 jefis-camera-preview", 
+                        isReady ? "opacity-100" : "opacity-0"
+                    )} 
+                    onLoadedData={() => setIsReady(true)} 
+                />
+
+                <AnimatePresence>
+                    {!isReady && (
+                        <m.div 
+                            initial={{ opacity: 0 }} 
+                            animate={{ opacity: 1 }} 
+                            exit={{ opacity: 0 }}
+                            className="absolute inset-0 z-20 flex items-center justify-center bg-black"
+                        >
+                            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+                        </m.div>
+                    )}
+                    
+                    {showHeart && (
+                        <m.div
+                            key={showHeart.id}
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1.5, opacity: 1 }}
+                            exit={{ scale: 2, opacity: 0, y: -100 }}
+                            className="absolute z-[60] pointer-events-none text-red-500"
+                            style={{ left: showHeart.x - 40, top: showHeart.y - 40 }}
+                        >
+                            <Heart className="h-20 w-20 fill-current drop-shadow-2xl" />
+                        </m.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Bottom Overlay Nodes */}
+                <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
+                    <div className="flex flex-col gap-4 max-w-[85%]">
+                        <div className="flex items-center gap-3">
+                            <div className="relative">
+                                <Avatar className="h-11 w-11 border-2 border-white/20 shadow-xl">
+                                    <AvatarImage src={reel.userPhoto} className="object-cover" />
+                                    <AvatarFallback className="bg-zinc-800 text-white font-black italic">{reel.username?.[0]}</AvatarFallback>
+                                </Avatar>
+                                <div className="absolute -bottom-1 -right-1 bg-primary text-white rounded-full p-0.5 border-2 border-black">
+                                    <Plus className="h-2.5 w-2.5" />
                                 </div>
                             </div>
-                        )}
-                    </>
-                )}
-
-                <div className="absolute bottom-0 left-0 right-0 z-40 p-8 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent pb-safe">
-                    <div className="flex items-center gap-4 mb-5">
-                        <div className="p-0.5 rounded-[1.2rem] border-2 border-primary">
-                            <Avatar className="h-12 w-12 rounded-[1.1rem] border-2 border-black">
-                                <AvatarImage src={reel.userPhoto} className="object-cover" />
-                                <AvatarFallback className="bg-zinc-800 text-white font-black italic">{reel.username?.[0]}</AvatarFallback>
-                            </Avatar>
+                            <div className="space-y-0.5">
+                                <p className="text-white text-base font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">
+                                    @{reel.username}
+                                </p>
+                            </div>
+                            <Button variant="ghost" size="sm" className="h-7 rounded-full bg-white/10 text-white text-[9px] font-black uppercase px-3 backdrop-blur-md">Follow</Button>
                         </div>
-                        <div className="space-y-0.5">
-                             <p className="text-white text-base font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">{reel.username}</p>
-                             <div className="flex items-center gap-2">
-                                <span className="bg-primary/20 backdrop-blur-md px-2 py-0.5 rounded-lg text-[8px] font-black text-primary border border-primary/20 uppercase tracking-widest">PRO Node</span>
-                                {reel.type === 'business' && <span className="text-[8px] font-bold text-white/40 uppercase tracking-widest flex items-center gap-1"><Music2 className="h-2 w-2"/> Original Audio</span>}
-                             </div>
+                        
+                        <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">
+                            "{reel.caption}"
+                        </p>
+
+                        <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md self-start px-3 py-1 rounded-full border border-white/5">
+                            <Music2 className="h-3 w-3 text-white/60" />
+                            <div className="overflow-hidden w-32">
+                                <p className="text-[10px] font-bold text-white/80 uppercase tracking-widest whitespace-nowrap animate-marquee">
+                                    {reel.audioTitle || "Original Audio Node • Jefis Studios"}
+                                </p>
+                            </div>
                         </div>
                     </div>
-                    <p className="text-white text-sm font-medium line-clamp-3 italic opacity-90 pr-16 leading-relaxed">"{reel.caption}"</p>
                 </div>
 
-                <div className="absolute right-4 bottom-12 flex flex-col items-center gap-6 z-50">
-                    <div className="flex flex-col items-center gap-1">
-                        <button 
-                            className={cn(
-                                "h-14 w-14 rounded-full bg-black/20 text-white backdrop-blur-md border border-white/10 transition-all flex items-center justify-center",
-                                isLiked && "text-red-500 border-red-500/20 bg-red-500/10"
-                            )} 
-                            onClick={handleLike}
-                        >
-                            <Heart className={cn("h-7 w-7", isLiked && "fill-current")} />
-                        </button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveLikes}</span>
-                    </div>
+                {/* Right Action Stack */}
+                <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
+                    <ActionButton 
+                        icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} 
+                        label={liveLikes.toLocaleString()} 
+                        onClick={handleLike}
+                        active={isLiked}
+                        activeColor="text-red-500"
+                    />
 
-                    <div className="flex flex-col items-center gap-1">
-                        <button 
-                            className="h-14 w-14 rounded-full bg-black/20 text-white backdrop-blur-md border border-white/10 flex items-center justify-center" 
-                            onClick={() => setIsCommentsOpen(true)}
-                        >
-                            <MessageCircle className="h-7 w-7" />
-                        </button>
-                        <span className="text-[10px] font-black text-white drop-shadow-md">{liveComments}</span>
-                    </div>
+                    <ActionButton 
+                        icon={<MessageCircle className="h-7 w-7" />} 
+                        label={liveComments.toLocaleString()} 
+                        onClick={() => setIsCommentsOpen(true)} 
+                    />
 
-                    <div className="flex flex-col gap-2">
-                        {REACTION_EMOJIS.map(emoji => (
-                            <button 
-                                key={emoji} 
-                                onClick={() => handleEmojiPulse(emoji)}
-                                className="h-10 w-10 rounded-full bg-black/20 backdrop-blur-md border border-white/5 flex items-center justify-center text-lg hover:scale-125 transition-transform"
-                            >
-                                {emoji}
-                            </button>
-                        ))}
-                    </div>
+                    <ActionButton 
+                        icon={<Share2 className="h-7 w-7" />} 
+                        label="Share" 
+                        onClick={() => {}} 
+                    />
+
+                    <ActionButton 
+                        icon={<Sparkles className="h-7 w-7" />} 
+                        label="Assist" 
+                        onClick={() => router.push('/chatbot')}
+                        className="bg-indigo-600/40 text-indigo-400"
+                    />
+
+                    <button 
+                        onClick={() => setIsMuted(!isMuted)}
+                        className="h-10 w-10 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/60"
+                    >
+                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    </button>
                 </div>
             </div>
-            <CommentsPanel postId={reel.id} contentType="reel" isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} />
+
+            <CommentsPanel 
+                postId={reel.id} 
+                contentType="reel" 
+                isOpen={isCommentsOpen} 
+                onClose={() => setIsCommentsOpen(false)} 
+            />
+            
+            <style jsx global>{`
+                @keyframes marquee {
+                    0% { transform: translateX(100%); }
+                    100% { transform: translateX(-100%); }
+                }
+                .animate-marquee {
+                    animation: marquee 10s linear infinite;
+                }
+            `}</style>
+        </div>
+    );
+}
+
+function ActionButton({ icon, label, onClick, active = false, activeColor = "text-primary", className }: any) {
+    return (
+        <div className="flex flex-col items-center gap-1.5">
+            <button 
+                className={cn(
+                    "h-14 w-14 rounded-full bg-black/40 text-white backdrop-blur-xl border border-white/10 shadow-2xl flex items-center justify-center transition-all active:scale-90",
+                    active && cn(activeColor, "bg-white/10 border-current"),
+                    className
+                )} 
+                onClick={onClick}
+            >
+                {icon}
+            </button>
+            <span className="text-[10px] font-black text-white drop-shadow-lg uppercase tracking-tighter">
+                {label}
+            </span>
         </div>
     );
 }
