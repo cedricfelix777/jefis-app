@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 /**
  * @fileOverview Standardized Safety Disclaimer Node.
  * Mandatory disclosures for decentralized P2P ecosystems.
+ * UPDATED: Enhanced venue protocols with clearer explanations and simple language.
  */
 export function SafetyDisclaimer() {
   return (
@@ -48,12 +49,31 @@ export function SafetyDisclaimer() {
             <p className="font-black text-[10px] uppercase tracking-widest text-primary flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5" /> Mandatory Public Venue Protocols:
             </p>
-            <ul className="space-y-3 text-xs italic font-medium">
-              <li className="flex gap-3"><span className="text-primary font-black">1.</span> Meet exclusively in well-lit, high-traffic, public locations.</li>
-              <li className="flex gap-3"><span className="text-primary font-black">2.</span> Avoid private residences or unverified isolated areas.</li>
-              <li className="flex gap-3"><span className="text-primary font-black">3.</span> Never share sensitive data like home addresses or banking pins.</li>
-              <li className="flex gap-3"><span className="text-primary font-black">4.</span> Inform a trusted contact of your location and expected schedule.</li>
-              <li className="flex gap-3"><span className="text-primary font-black">5.</span> Immediately leave if you encounter suspicious behavior or discomfort.</li>
+            <ul className="space-y-5 text-xs italic font-medium">
+              <li className="flex gap-3">
+                <span className="text-primary font-black shrink-0">1.</span> 
+                <span><strong>Choose Busy Public Places</strong>: Always meet in well-lit, crowded areas like shopping malls or popular cafes. Being around other people provides a much safer environment for both the buyer and the seller.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="text-primary font-black shrink-0">2.</span> 
+                <span><strong>Stay on Neutral Ground</strong>: Never go to someone's private home or invite a stranger to yours. Avoid meeting in quiet parks, dark streets, or any place you don't know well.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="text-primary font-black shrink-0">3.</span> 
+                <span><strong>Guard Your Private Data</strong>: Keep your home address, bank PIN numbers, and private passwords to yourself. A genuine user will only want to discuss the item or service you are trading.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="text-primary font-black shrink-0">4.</span> 
+                <span><strong>Inform Someone You Trust</strong>: Before leaving for the meeting, tell a friend or family member where you are going, who you are meeting, and what time you expect to be back.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="text-primary font-black shrink-0">5.</span> 
+                <span><strong>Trust Your Feelings</strong>: If you feel uncomfortable, or if the other person acts strangely, it is perfectly okay to end the meeting and leave immediately. Your safety is always more important than any deal.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="text-primary font-black shrink-0">6.</span> 
+                <span><strong>Verify Identity & Ratings</strong>: Check the user's profile and feedback ratings before you meet. Dealing with members who have verified badges or positive community history adds an extra layer of trust.</span>
+              </li>
             </ul>
           </div>
         </div>
