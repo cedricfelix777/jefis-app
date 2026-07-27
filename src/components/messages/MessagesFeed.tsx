@@ -48,6 +48,10 @@ type Conversation = {
     unreadCount?: number;
 };
 
+/**
+ * @fileOverview High-Fidelity Messages Hub.
+ * Features: Sticky Header for persistent Group Creation access, Search Archive logic.
+ */
 export function MessagesFeed() {
     const { firestore, user } = useFirebase() || {};
     const router = useRouter();
@@ -84,14 +88,17 @@ export function MessagesFeed() {
         if (!conversations) return [];
         return conversations.filter(c => {
             const term = searchQuery.toLowerCase();
-            const name = c.isGroup ? (c.groupName || '') : 'Member';
+            const otherId = c.participants?.find(p => p !== user?.uid) || '';
+            const otherName = c.participantDetails?.[otherId]?.displayName || '';
+            const name = c.isGroup ? (c.groupName || '') : otherName;
+            
             const matchesSearch = name.toLowerCase().includes(term) || (c.lastMessage || '').toLowerCase().includes(term);
             
             if (activeTab === 'messages' && c.isGroup) return false;
             if (activeTab === 'groups' && !c.isGroup) return false;
             return matchesSearch;
         });
-    }, [conversations, activeTab, searchQuery]);
+    }, [conversations, activeTab, searchQuery, user?.uid]);
 
     const handleCreateGroup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -131,20 +138,26 @@ export function MessagesFeed() {
             toast({ variant: 'destructive', title: "Creation Failed" });
         } finally {
             setIsCreating(false);
+            setIsCreateOpen(false);
         }
     };
 
     return (
-        <div className="container max-w-xl mx-auto py-12 px-4 pb-32 flex flex-col h-full bg-background" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-            <header className="flex justify-between items-center mb-8 shrink-0">
+        <div 
+            className="flex flex-col h-full bg-background" 
+            onTouchStart={handleTouchStart} 
+            onTouchEnd={handleTouchEnd}
+        >
+            {/* STICKY HEADER NODE: Ensures Creation button is always visible */}
+            <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-md px-4 py-6 border-b flex justify-between items-center shadow-sm shrink-0">
                 <div className="space-y-1">
-                    <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
+                    <h1 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Communication History</p>
                 </div>
 
                 <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                     <DialogTrigger asChild>
-                        <Button className="rounded-full h-11 px-6 font-black uppercase italic tracking-tighter gap-2 shadow-lg bg-primary text-white">
+                        <Button className="rounded-full h-11 px-6 font-black uppercase italic tracking-tighter gap-2 shadow-lg bg-primary text-white transition-transform active:scale-95">
                             <PlusCircle className="h-4 w-4" /> Create Group
                         </Button>
                     </DialogTrigger>
@@ -166,7 +179,7 @@ export function MessagesFeed() {
                                     <div className="space-y-2">
                                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Node Type</Label>
                                         <Select name="type" defaultValue="socializing">
-                                            <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold"><SelectValue /></SelectTrigger>
+                                            <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold"><SelectValue placeholder="Select" /></SelectTrigger>
                                             <SelectContent className="rounded-2xl">
                                                 <SelectItem value="socializing">Social Hub</SelectItem>
                                                 <SelectItem value="professional">Professional</SelectItem>
@@ -195,65 +208,67 @@ export function MessagesFeed() {
                 </Dialog>
             </header>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
-                <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-2xl mb-8">
-                    <TabsTrigger value="messages" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Direct</TabsTrigger>
-                    <TabsTrigger value="groups" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Groups</TabsTrigger>
-                </TabsList>
+            <div className="p-4 flex-1">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full h-full flex flex-col">
+                    <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-2xl mb-8 shrink-0">
+                        <TabsTrigger value="messages" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Direct</TabsTrigger>
+                        <TabsTrigger value="groups" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Groups</TabsTrigger>
+                    </TabsList>
 
-                <div className="flex-1 overflow-y-auto scrollbar-hide space-y-4">
-                    <div className="relative group mb-6">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
-                        <Input 
-                            placeholder="Search archives..." 
-                            value={searchQuery} 
-                            onChange={e => setSearchQuery(e.target.value)} 
-                            className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
-                        />
-                    </div>
-
-                    {isLoading ? (
-                        <div className="space-y-3">
-                            <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
-                            <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                    <div className="flex-1 space-y-4">
+                        <div className="relative group mb-6">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
+                            <Input 
+                                placeholder="Search archives..." 
+                                value={searchQuery} 
+                                onChange={e => setSearchQuery(e.target.value)} 
+                                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
+                            />
                         </div>
-                    ) : filteredChats.length > 0 ? (
-                        <div className="space-y-3 pb-20">
-                            {filteredChats.map(c => (
-                                <Link href={`/messages/${c.id}`} key={c.id} className="block group">
-                                    <Card className="rounded-[1.8rem] border-none shadow-md group-hover:shadow-xl transition-all duration-300 bg-card overflow-hidden active:scale-[0.98]">
-                                        <CardContent className="p-5 flex items-center gap-5">
-                                            <Avatar className="h-14 w-14 border-2 border-primary/5 shadow-sm">
-                                                <AvatarImage src={c.isGroup ? undefined : c.participantDetails?.[Object.keys(c.participantDetails).find(id => id !== user?.uid) || '']?.profilePictureUrl} />
-                                                <AvatarFallback className="bg-muted font-black italic">{c.isGroup ? 'G' : 'U'}</AvatarFallback>
-                                            </Avatar>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex justify-between items-start mb-0.5">
-                                                    <h3 className="font-black italic uppercase tracking-tighter text-sm truncate group-hover:text-primary transition-colors">
-                                                        {c.isGroup ? c.groupName : (c.participantDetails?.[Object.keys(c.participantDetails).find(id => id !== user?.uid) || '']?.displayName || 'Member')}
-                                                    </h3>
-                                                    <span className="text-[9px] font-black uppercase opacity-30 tracking-widest whitespace-nowrap ml-2">
-                                                        <RelativeTime date={c.lastMessageTimestamp} />
-                                                    </span>
+
+                        {isLoading ? (
+                            <div className="space-y-3">
+                                <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                            </div>
+                        ) : filteredChats.length > 0 ? (
+                            <div className="space-y-3 pb-32">
+                                {filteredChats.map(c => (
+                                    <Link href={`/messages/${c.id}`} key={c.id} className="block group">
+                                        <Card className="rounded-[1.8rem] border-none shadow-md group-hover:shadow-xl transition-all duration-300 bg-card overflow-hidden active:scale-[0.98]">
+                                            <CardContent className="p-5 flex items-center gap-5">
+                                                <Avatar className="h-14 w-14 border-2 border-primary/5 shadow-sm">
+                                                    <AvatarImage src={c.isGroup ? undefined : c.participantDetails?.[Object.keys(c.participantDetails).find(id => id !== user?.uid) || '']?.profilePictureUrl} />
+                                                    <AvatarFallback className="bg-muted font-black italic">{c.isGroup ? 'G' : 'U'}</AvatarFallback>
+                                                </Avatar>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex justify-between items-start mb-0.5">
+                                                        <h3 className="font-black italic uppercase tracking-tighter text-sm truncate group-hover:text-primary transition-colors">
+                                                            {c.isGroup ? c.groupName : (c.participantDetails?.[Object.keys(c.participantDetails).find(id => id !== user?.uid) || '']?.displayName || 'Member')}
+                                                        </h3>
+                                                        <span className="text-[9px] font-black uppercase opacity-30 tracking-widest whitespace-nowrap ml-2">
+                                                            <RelativeTime date={c.lastMessageTimestamp} />
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground truncate font-medium opacity-80 italic line-clamp-1">
+                                                        {c.lastMessageSender === user?.uid ? 'You: ' : ''}{c.lastMessage || 'No transmissions recorded.'}
+                                                    </p>
                                                 </div>
-                                                <p className="text-xs text-muted-foreground truncate font-medium opacity-80 italic line-clamp-1">
-                                                    {c.lastMessage || 'No transmissions recorded.'}
-                                                </p>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                </Link>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed border-primary/10">
-                            <MessagesSquare className="h-12 w-12 mx-auto opacity-10 mb-4" />
-                            <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Archive Empty</h3>
-                            <p className="text-xs font-medium italic text-muted-foreground mt-2">No signals found in your {activeTab} history.</p>
-                        </div>
-                    )}
-                </div>
-            </Tabs>
+                                            </CardContent>
+                                        </Card>
+                                    </Link>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed border-primary/10">
+                                <MessagesSquare className="h-12 w-12 mx-auto opacity-10 mb-4" />
+                                <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Archive Empty</h3>
+                                <p className="text-xs font-medium italic text-muted-foreground mt-2">No signals found in your {activeTab} history.</p>
+                            </div>
+                        )}
+                    </div>
+                </Tabs>
+            </div>
         </div>
     );
 }

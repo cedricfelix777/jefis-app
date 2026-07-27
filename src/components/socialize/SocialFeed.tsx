@@ -39,6 +39,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
+import { Badge } from '@/components/ui/badge';
 
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
   ssr: false,
@@ -49,6 +50,10 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
+/**
+ * @fileOverview High-Fidelity Social Hub.
+ * Features: Discovery Tab for Public Groups and Global Social Feed.
+ */
 export function SocialFeed() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -69,10 +74,7 @@ export function SocialFeed() {
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
     const { isHydrated } = useSocializeStore();
 
-    const handleTouchStart = (e: React.TouchEvent) => {
-        touchStartX.current = e.targetTouches[0].clientX;
-    };
-
+    const handleTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.targetTouches[0].clientX; };
     const handleTouchEnd = (e: React.TouchEvent) => {
         if (touchStartX.current === null) return;
         const touchEndX = e.changedTouches[0].clientX;
@@ -120,8 +122,8 @@ export function SocialFeed() {
         audioManager.vibrate(30);
         try {
             await runTransaction(firestore, async (tx) => {
-                const ref = doc(firestore, 'chats', group.id);
-                tx.update(ref, {
+                const groupDocRef = doc(firestore, 'chats', group.id);
+                tx.update(groupDocRef, {
                     participants: arrayUnion(user.uid),
                     [`participantDetails.${user.uid}`]: { 
                         displayName: user.displayName, 
@@ -142,8 +144,8 @@ export function SocialFeed() {
     };
 
     return (
-      <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col bg-background" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-        <header className="flex justify-between items-start mb-8 shrink-0">
+      <div className="flex flex-col h-full bg-background" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+        <header className="flex justify-between items-start p-4 pb-0 shrink-0">
             <div className="flex flex-col gap-1">
                 <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">Socialize</h1>
                 <div className="flex items-center gap-2 mt-1">
@@ -177,26 +179,28 @@ export function SocialFeed() {
             </DropdownMenu>
         </header>
 
-        {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
+        <div className="px-4 mt-6 shrink-0">
+            {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
+        </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
-            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
+            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 mx-4 w-[calc(100%-2rem)] shrink-0">
                 <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discovery</TabsTrigger>
                 <TabsTrigger value="community-hub" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community</TabsTrigger>
             </TabsList>
 
             <TabsContent value="global" className="flex-1 m-0">
                 {posts.length > 0 ? (
-                    <AutoSizer>{({ height, width }) => (<List height={height || 800} width={width} itemCount={posts.length} itemSize={580} className="scrollbar-hide">{Row}</List>)}</AutoSizer>
+                    <AutoSizer>{({ height, width }) => (<List height={height || 800} width={width} itemCount={posts.length} itemSize={580} className="scrollbar-hide px-4">{Row}</List>)}</AutoSizer>
                 ) : (
-                    <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-2">
+                    <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-4">
                         <SearchX className="h-16 w-16 mx-auto" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter">Frequency Silent</h3>
                     </div>
                 )}
             </TabsContent>
 
-            <TabsContent value="community-hub" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-12 pb-20">
+            <TabsContent value="community-hub" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-12 pb-20 px-4">
                 {/* GLOBAL DISCOVERY NODE */}
                 <section className="space-y-6">
                     <div className="flex items-center justify-between px-2">
