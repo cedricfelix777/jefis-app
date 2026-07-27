@@ -12,13 +12,15 @@ import { ComplianceProvider } from '@/components/compliance-provider';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
 import { AuthLoadingBarrier } from '@/components/auth-loading-barrier';
 import { HydratedStateGuard } from '@/components/guards/HydratedStateGuard';
+import { AuthRouteGuard } from '@/components/guards/AuthRouteGuard';
 import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundServices';
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
+import { UserReactionsProvider } from '@/context/UserReactionsContext';
 
 /**
- * @fileOverview Root Layout Architecture for Jefis.
- * Optimized with React 19 LazyMotion and LiveKit Global Styles.
+ * @fileOverview Root Layout Architecture (Static Optimized).
+ * Hardened with AuthRouteGuard and UserReactionsProvider for high-fidelity state.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -45,32 +47,35 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
-            <AuthLoadingBarrier>
-              <GlobalErrorBoundary>
-                {/* LazyMotion: Animation logic is deferred to background chunks */}
-                <LazyMotion features={domMax} strict>
-                  <ComplianceProvider>
-                    <HydratedStateGuard>
-                        <DeferredBackgroundServices />
-                        <div className="relative flex min-h-screen flex-col overflow-hidden">
-                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-b animate-pulse" />}>
-                            <TopBar />
-                          </Suspense>
-                          
-                          <main className="flex-1 pb-24 pt-16 h-full overflow-y-auto">
-                            {children}
-                          </main>
-                          
-                          <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
-                            <BottomNav />
-                          </Suspense>
-                        </div>
-                    </HydratedStateGuard>
-                    <Toaster />
-                  </ComplianceProvider>
-                </LazyMotion>
-              </GlobalErrorBoundary>
-            </AuthLoadingBarrier>
+            <UserReactionsProvider>
+              <AuthLoadingBarrier>
+                <GlobalErrorBoundary>
+                  <LazyMotion features={domMax} strict>
+                    <ComplianceProvider>
+                      <HydratedStateGuard>
+                          <AuthRouteGuard>
+                              <DeferredBackgroundServices />
+                              <div className="relative flex min-h-screen flex-col overflow-hidden">
+                                <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
+                                  <TopBar />
+                                </Suspense>
+                                
+                                <main className="flex-1 pb-24 pt-20 h-full overflow-y-auto">
+                                  {children}
+                                </main>
+                                
+                                <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                                  <BottomNav />
+                                </Suspense>
+                              </div>
+                          </AuthRouteGuard>
+                      </HydratedStateGuard>
+                      <Toaster />
+                    </ComplianceProvider>
+                  </LazyMotion>
+                </GlobalErrorBoundary>
+              </AuthLoadingBarrier>
+            </UserReactionsProvider>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
