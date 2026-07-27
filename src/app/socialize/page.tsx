@@ -48,6 +48,10 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
+/**
+ * @fileOverview High-Fidelity Social Hub with Hybrid Swipe Engine.
+ * Implements horizontal swipe ONLY for internal tabs (Global <-> Community).
+ */
 export default function SocializePage() {
     return (
         <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>}>
@@ -63,7 +67,6 @@ function SocializeView() {
     const { user, firestore } = useFirebase() || {};
     
     const tabParam = searchParams.get('tab');
-    const postIdParam = searchParams.get('postId');
     const initialTab = (tabParam === 'discovery' || tabParam === 'community') ? 'community-hub' : 'global';
     
     const [activeTab, setActiveTab] = useState(initialTab);
@@ -71,20 +74,43 @@ function SocializeView() {
     const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
     
     const listRef = useRef<List>(null);
+    const touchStartX = useRef<number | null>(null);
+    
     const searchQuery = searchParams.get('s_query') || '';
     const searchCat = (searchParams.get('s_cat') as SearchCategory) || 'All';
 
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
     const { isHydrated } = useSocializeStore();
 
-    // 1. URL Driven Tab Sync
-    useEffect(() => {
-        if (tabParam === 'community' || tabParam === 'discovery') {
-            setActiveTab('community-hub');
-        } else if (tabParam === 'global') {
-            setActiveTab('global');
+    // 1. Hybrid Swipe Engine Implementation
+    const handleTouchStart = (e: React.TouchEvent) => {
+        touchStartX.current = e.targetTouches[0].clientX;
+    };
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        if (touchStartX.current === null) return;
+        const touchEndX = e.changedTouches[0].clientX;
+        const diff = touchStartX.current - touchEndX;
+
+        // Threshold: 60px horizontal move triggers internal tab shift
+        if (Math.abs(diff) > 60) {
+            if (diff > 0 && activeTab === 'global') {
+                handleTabChange('community-hub');
+                audioManager.vibrate(20);
+            } else if (diff < 0 && activeTab === 'community-hub') {
+                handleTabChange('global');
+                audioManager.vibrate(20);
+            }
         }
-    }, [tabParam]);
+        touchStartX.current = null;
+    };
+
+    const handleTabChange = (val: string) => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set('tab', val === 'global' ? 'global' : 'community');
+        router.push(`?${params.toString()}`, { scroll: false });
+        setActiveTab(val);
+    };
 
     // 2. Incremental Background Sync
     useEffect(() => {
@@ -103,7 +129,12 @@ function SocializeView() {
         return collection(firestore, 'users', user.uid, 'following');
     }, [firestore, user]);
     const { data: followingList } = useCollection(followingCollectionRef);
-    const followingIds = useMemo(() => followingList?.map(f => f.id) || [], [followingList]);
+
+    const publicGroupsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'chats'), where('isGroup', '==', true), where('type', '==', 'public'), limit(5));
+    }, [firestore]);
+    const { data: publicGroups, isLoading: groupsLoading } = useCollection<any>(publicGroupsQuery);
 
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
@@ -145,15 +176,12 @@ function SocializeView() {
         );
     };
 
-    const handleTabChange = (val: string) => {
-        const params = new URLSearchParams(searchParams.toString());
-        params.set('tab', val === 'global' ? 'global' : 'community');
-        router.push(`?${params.toString()}`, { scroll: false });
-        setActiveTab(val);
-    };
-
     return (
-      <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col bg-background">
+      <div 
+        className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col bg-background"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <header className="flex justify-between items-start mb-8 shrink-0">
             <div className="flex flex-col gap-1">
                 <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">
@@ -191,7 +219,7 @@ function SocializeView() {
             </DropdownMenu>
         </header>
 
-        {user && <StoriesBar currentUserId={user.uid} followingIds={followingIds} />}
+        {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full flex-1 flex flex-col overflow-hidden">
             <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
