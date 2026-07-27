@@ -20,9 +20,11 @@ import { CommentsPanel } from "./CommentsPanel";
 import { audioManager } from '@/lib/audio-manager';
 import { m, AnimatePresence } from 'framer-motion';
 import { useFirebase } from '@/firebase';
-import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
+import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
+import { doc, updateDoc, increment } from 'firebase/firestore';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useRouter } from 'next/navigation';
+import { viewBatcher } from '@/lib/view-batcher';
 
 interface ReelCardProps {
     reel: any;
@@ -31,10 +33,10 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Optimized with Double-Tap interaction, HLS streaming, and hardware recovery.
+ * Optimized with atomic increments and client-side view batching.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
-    const { database, user } = useFirebase() || {};
+    const { firestore, database, user } = useFirebase() || {};
     const router = useRouter();
     
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
@@ -50,7 +52,13 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
     const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
 
-    // Lifecycle: Manage HLS instantiation and playback nodes
+    // 1. Impression Lifecycle: record view when active
+    useEffect(() => {
+        if (isActive && reel.id) {
+            viewBatcher.recordView(reel.id, 'reels');
+        }
+    }, [isActive, reel.id]);
+
     useEffect(() => {
         if (!isActive) {
             if (hlsRef.current) {
@@ -103,7 +111,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const handleInteraction = (e: React.MouseEvent) => {
         const now = Date.now();
         if (now - lastTap.current < 300) {
-            // DOUBLE TAP DETECTED
             const rect = e.currentTarget.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
@@ -113,7 +120,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             
             setTimeout(() => setShowHeart(null), 1000);
         } else {
-            // SINGLE TAP - Toggle Mute
             setIsMuted(!isMuted);
             audioManager.vibrate(10);
         }
@@ -121,15 +127,20 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     };
 
     const handleLike = async () => {
-        if (!user || !database) return router.push('/login');
+        if (!user || !database || !firestore) return router.push('/login');
         const wasLiked = isLiked;
         setIsLiked(!wasLiked);
         audioManager.vibrate(wasLiked ? 10 : [40, 20]);
 
         try {
-            await rtdbUpdate(ref(database), {
-                [`counters/${reel.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
-            });
+            await Promise.all([
+                rtdbUpdate(ref(database), {
+                    [`counters/${reel.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
+                }),
+                updateDoc(doc(firestore, 'reels', reel.id), {
+                    likesCount: increment(wasLiked ? -1 : 1)
+                })
+            ]);
         } catch (e) {
             setIsLiked(wasLiked);
         }
@@ -137,7 +148,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
-            {/* Main Video Viewport */}
             <div 
                 className="relative h-full w-full aspect-[9/16] bg-zinc-950 cursor-pointer"
                 onClick={handleInteraction}
@@ -181,7 +191,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     )}
                 </AnimatePresence>
 
-                {/* Bottom Overlay Nodes */}
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
                         <div className="flex items-center gap-3">
@@ -195,7 +204,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                                 </div>
                             </div>
                             <div className="space-y-0.5">
-                                <p className="text-white text-base font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">
+                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">
                                     @{reel.username}
                                 </p>
                             </div>
@@ -217,7 +226,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 </div>
 
-                {/* Right Action Stack */}
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
                     <ActionButton 
                         icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} 
@@ -260,6 +268,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 contentType="reel" 
                 isOpen={isCommentsOpen} 
                 onClose={() => setIsCommentsOpen(false)} 
+                ownerId={reel.userId}
             />
             
             <style jsx global>{`

@@ -24,8 +24,8 @@ import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
-import { doc, arrayUnion, arrayRemove, increment as fsIncrement, serverTimestamp } from 'firebase/firestore';
-import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
+import { doc, arrayUnion, arrayRemove, increment, serverTimestamp } from 'firebase/firestore';
+import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
 import { SafeImage } from './SafeImage';
 import { CommentPopupDrawer } from './socialize/CommentPopupDrawer';
@@ -37,6 +37,8 @@ import {
 import { Badge } from './ui/badge';
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
+import { useInView } from 'react-intersection-observer';
+import { viewBatcher } from '@/lib/view-batcher';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -48,8 +50,7 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Supports 4:5 vertical media carousels and stylized text "Framez".
- * Integrated with Estel AI relevance scoring.
+ * Optimized with denormalized increments and client-side view batching.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
@@ -71,6 +72,15 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const [isExpanded, setIsExpanded] = useState(false);
     
     const scrollRef = useRef<HTMLDivElement>(null);
+
+    // 1. Impression Protocol: Record view when post is visible
+    const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
+
+    useEffect(() => {
+        if (inView && postId) {
+            viewBatcher.recordView(postId, 'socialPosts');
+        }
+    }, [inView, postId]);
 
     useEffect(() => {
         if (user && post?.likedBy) {
@@ -96,7 +106,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
 
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user || !database || !post) return router.push('/login');
+        if (!user || !database || !firestore) return router.push('/login');
 
         const wasLiked = isLikedLocally;
         const newLikeStatus = !wasLiked;
@@ -105,34 +115,51 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         audioManager.vibrate(newLikeStatus ? [40, 20] : 15);
 
         try {
-            await rtdbUpdate(ref(database), {
-                [`counters/${postId}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
-            });
-
-            const postRef = doc(firestore!, 'socialPosts', postId);
-            updateDocumentNonBlocking(postRef, {
-                likes: fsIncrement(newLikeStatus ? 1 : -1),
-                likedBy: newLikeStatus ? arrayUnion(user.uid) : arrayRemove(user.uid)
-            });
+            // Atomic Dual-Sync Node
+            await Promise.all([
+                rtdbUpdate(ref(database), {
+                    [`counters/${postId}/likesCount`]: rtdbIncrement(newLikeStatus ? 1 : -1)
+                }),
+                updateDoc(doc(firestore, 'socialPosts', postId), {
+                    likes: increment(newLikeStatus ? 1 : -1),
+                    likedBy: newLikeStatus ? arrayUnion(user.uid) : arrayRemove(user.uid)
+                })
+            ]);
         } catch (err) {
             setIsLikedLocally(wasLiked);
         }
     };
 
     const handleReaction = async (label: string, emoji: string) => {
-        if (!user || !database || !post) return router.push('/login');
+        if (!user || !database || !firestore) return router.push('/login');
         audioManager.vibrate(30);
         try {
-            await rtdbUpdate(ref(database), {
-                [`counters/${postId}/reactions/${label}`]: rtdbIncrement(1),
-                [`counters/${postId}/likesCount`]: rtdbIncrement(1)
-            });
-            updateDocumentNonBlocking(doc(firestore!, 'socialPosts', postId), { 
-                likes: fsIncrement(1), 
-                [`reactions.${label}`]: fsIncrement(1)
-            });
+            await Promise.all([
+                rtdbUpdate(ref(database), {
+                    [`counters/${postId}/reactions/${label}`]: rtdbIncrement(1),
+                    [`counters/${postId}/likesCount`]: rtdbIncrement(1)
+                }),
+                updateDoc(doc(firestore, 'socialPosts', postId), { 
+                    likes: increment(1), 
+                    [`reactions.${label}`]: increment(1)
+                })
+            ]);
         } catch (error) { 
             console.warn("Reaction node sync deferred", error);
+        }
+    };
+
+    const handleShare = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
+        toast({ title: "Link Cached! 🔗" });
+        
+        // INCREMENT SHARE NODE ATOMICALLY
+        if (firestore) {
+            updateDoc(doc(firestore, 'socialPosts', postId), {
+                sharesCount: increment(1)
+            }).catch(() => {});
         }
     };
 
@@ -142,9 +169,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const isFramez = post.type === 'framez' || (slides.length === 0 && captionText.length < 150);
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full mb-6">
+        <div ref={inViewRef} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full mb-6">
             <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
-                {/* Header Node */}
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
                     <Link href={`/profile/${postUserId}`}>
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
@@ -170,7 +196,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     <UserActionsMenu reportedUserId={postUserId} reportedContentId={postId} reportedContentType="post" />
                 </CardHeader>
 
-                {/* Media Body: Standardized to 4:5 Aspect Ratio */}
                 <CardContent className="p-0 relative">
                     {slides.length > 0 ? (
                         <div className="relative w-full overflow-hidden">
@@ -234,7 +259,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     )}
                 </CardContent>
 
-                {/* Interaction Footer */}
                 <CardFooter className="flex flex-col items-start p-5 pt-6 gap-4">
                     <div className="flex justify-between items-center w-full">
                         <div className="flex items-center gap-5">
@@ -255,10 +279,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 <MessageCircle className="h-7 w-7" />
                             </button>
                             
-                            <button className="transition-transform active:scale-90" onClick={() => {
-                                navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
-                                toast({ title: "Link Cached! 🔗" });
-                            }}>
+                            <button className="transition-transform active:scale-90" onClick={handleShare}>
                                 <Send className="h-7 w-7" />
                             </button>
                         </div>
@@ -268,7 +289,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 Pulse: {Math.floor(Math.random() * 20 + 80)}%
                             </Badge>
                             <button className="transition-transform active:scale-90" onClick={() => { setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" }); }}>
-                                <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-500")} />
+                                <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-400")} />
                             </button>
                         </div>
                     </div>

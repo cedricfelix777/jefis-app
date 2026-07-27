@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo, useState } from 'react';
+import React, { memo, useMemo, useState, useEffect, useCallback } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
 import type { Product } from "@/lib/data";
@@ -26,21 +26,32 @@ import { resolveSafeImageUrl } from "@/lib/placeholder-images";
 import { useRTDBCounter } from "@/hooks/use-rtdb-counter";
 import { useFirebase } from "@/firebase";
 import { ref, update as rtdbUpdate, increment as rtdbIncrement } from "firebase/database";
+import { doc, updateDoc, increment } from "firebase/firestore";
 import { useRouter } from 'next/navigation';
+import { useInView } from 'react-intersection-observer';
+import { viewBatcher } from '@/lib/view-batcher';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
- * Optimized for grid scalability: 2-col (Mobile) -> 5-col (Desktop).
- * Features: Absolute Price Overlay and Compact Hierarchy.
+ * Optimized for grid scalability and atomic counter performance.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
   const router = useRouter();
-  const { database, user } = useFirebase() || {};
+  const { firestore, database, user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
   const liveLikes = useRTDBCounter(product.id, 'likesCount', product.likes || 0);
   const [isLikedLocally, setIsLikedLocally] = useState(false);
+
+  // 1. Impression Protocol: Record view when card is 50% visible
+  const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
+
+  useEffect(() => {
+    if (inView && product.id) {
+        viewBatcher.recordView(product.id, 'listings');
+    }
+  }, [inView, product.id]);
 
   const isSaved = useMemo(() => {
     if (!Array.isArray(savedItems)) return false;
@@ -62,14 +73,22 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!user || !database) return;
+    if (!user || !database || !firestore) return router.push('/login');
+
     const wasLiked = isLikedLocally;
     setIsLikedLocally(!wasLiked);
     audioManager.vibrate(wasLiked ? 10 : [40, 20]);
+
     try {
-        await rtdbUpdate(ref(database), {
-            [`counters/${product.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
-        });
+        // Atomic Dual-Sync: RTDB for UI, Firestore for Source of Truth
+        await Promise.all([
+            rtdbUpdate(ref(database), {
+                [`counters/${product.id}/likesCount`]: rtdbIncrement(wasLiked ? -1 : 1)
+            }),
+            updateDoc(doc(firestore, 'listings', product.id), {
+                likes: increment(wasLiked ? -1 : 1)
+            })
+        ]);
     } catch (err) {
         setIsLikedLocally(wasLiked);
     }
@@ -92,7 +111,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   }, [product.sellerName, product.seller]);
 
   return (
-    <div className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
+    <div ref={inViewRef} className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
         <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border border-muted/20 relative bg-card active:scale-[0.98] rounded-[1.2rem] sm:rounded-[1.8rem]">
             <Link 
               href={`/phones/${product.id}`} 
@@ -100,7 +119,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
               className="flex-1 flex flex-col"
             >
                 <CardHeader className="p-0 relative">
-                    {/* STAMP: 4:3 Aspect Node */}
                     <div className="relative aspect-[4/3] w-full bg-muted">
                         <Image 
                           src={imageToDisplay} 
@@ -111,7 +129,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 250px"
                         />
                         
-                        {/* HIGH-CONTRAST PRICE OVERLAY */}
                         <div className="absolute top-2 left-2 z-10">
                             <div className="bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg shadow-lg border border-white/10">
                                 <p className="text-[11px] sm:text-xs font-black text-primary tracking-tighter">
@@ -149,7 +166,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="space-y-0.5">
                         <div className="flex justify-between items-center text-[7px] font-black uppercase text-muted-foreground opacity-60">
                             <span className="truncate max-w-[60%]">{product.brand || 'Original'}</span>
-                            <span className="flex items-center gap-0.5">
+                            <span className="flex items-center gap-0.5" onClick={handleLike}>
                                 <Heart className={cn("h-2 w-2", isLikedLocally && "fill-current text-red-500")} /> 
                                 {liveLikes}
                             </span>

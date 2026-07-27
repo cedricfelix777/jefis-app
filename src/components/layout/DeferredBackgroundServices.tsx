@@ -14,6 +14,11 @@ const InteractionListener = dynamic(
   { ssr: false }
 );
 
+const SystemPulseListener = dynamic(
+  () => import('@/components/system-pulse-listener').then(m => m.SystemPulseListener),
+  { ssr: false }
+);
+
 const ServiceWorkerRegistrar = dynamic(
   () => import('@/components/service-worker-registrar').then(m => m.ServiceWorkerRegistrar),
   { ssr: false }
@@ -63,6 +68,7 @@ export default function DeferredBackgroundServices() {
     return (
         <>
             <InteractionListener />
+            <SystemPulseListener />
             <ServiceWorkerRegistrar />
             <CallProvider />
             <FloatingButtons />
