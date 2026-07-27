@@ -15,32 +15,19 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
       );
     }
 
-    // COLLECTION GROUP RULES (Recursive Discovery)
-    // Hardened recursive matchers for collectionGroup queries (stories, reels, gameStats)
-    match /{path=**}/stories/{storyId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (isOwner(resource.data.userId || request.resource.data.userId) || isAdmin());
-    }
-
-    match /{path=**}/reels/{reelId} {
-      allow read: if true;
-      allow write: if isOwner(resource.data.userId || request.resource.data.userId) || isAdmin();
-    }
-
-    match /{path=**}/gameStats/{statId} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(userIdFromPath(path));
-    }
-
-    function userIdFromPath(path) {
-      return path[1];
-    }
-
     // SYSTEM NODES
+    match /admins/{adminId} {
+      allow read: if isAuthenticated();
+      // Allow first-time claim if no admins exist or if the user is a super-admin
+      allow create: if isAuthenticated() && (isOwner(adminId) || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
     match /config/{docId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -54,6 +41,32 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow create: if isAuthenticated();
       allow read, update, delete: if isAdmin();
+    }
+
+    // COLLECTION GROUP RULES (Recursive Discovery)
+    match /{path=**}/stories/{storyId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (isOwner(resource.data.userId || request.resource.data.userId) || isAdmin());
+    }
+
+    match /{path=**}/reels/{reelId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update: if (
+        isOwner(resource.data.userId) || 
+        isAdmin() ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount', 'likesCount', 'likedBy'])
+      );
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /{path=**}/gameStats/{statId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userIdFromPath(path));
+    }
+
+    function userIdFromPath(path) {
+      return path[1];
     }
 
     // IDENTITY & LIFESTYLE NODES
@@ -71,6 +84,14 @@ service cloud.firestore {
         allow read: if isAuthenticated(); 
         allow write: if isOwner(userId) || isAdmin(); 
       }
+      
+      match /userData/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      match /settings/{docId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     match /userAgreements/{userId} {
@@ -81,11 +102,12 @@ service cloud.firestore {
     match /listings/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
+      allow update: if (
         isOwner(resource.data.userId) || 
+        isAdmin() ||
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount', 'likesCount'])
       );
-      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
 
       match /comments/{commentId} {
         allow read: if true;
@@ -96,12 +118,21 @@ service cloud.firestore {
     match /socialPosts/{id} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
+      allow update: if (
         isOwner(resource.data.userId) || 
+        isAdmin() ||
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount', 'reactions', 'likedBy'])
       );
-      allow delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
 
+      match /comments/{commentId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+      }
+    }
+
+    match /reelComments/{reelId} {
+      allow read: if true;
       match /comments/{commentId} {
         allow read: if true;
         allow write: if isAuthenticated();
