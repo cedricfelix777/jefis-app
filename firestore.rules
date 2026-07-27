@@ -25,14 +25,18 @@ service cloud.firestore {
       allow write: if isOwner(resource.data.userId || request.resource.data.userId);
     }
 
-    match /{path=**}/moments/{momentId} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(resource.data.userId || request.resource.data.userId);
-    }
-
     match /{path=**}/reels/{reelId} {
       allow read: if true;
       allow write: if isOwner(resource.data.userId || request.resource.data.userId) || isAdmin();
+    }
+
+    match /{path=**}/gameStats/{statId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userIdFromPath(path));
+    }
+
+    function userIdFromPath(path) {
+      return path[1];
     }
 
     // SYSTEM NODES
@@ -57,10 +61,10 @@ service cloud.firestore {
       allow write: if isOwner(userId) || isAdmin();
 
       match /lifestyle/{path=**} { allow read, write: if isOwner(userId); }
+      match /gameProgress/{path=**} { allow read, write: if isOwner(userId); }
+      match /gameStats/{path=**} { allow read, write: if isOwner(userId); }
       match /onboarding/{docId} { allow read, write: if isOwner(userId); }
       match /notifications/{id} { allow read, update, delete: if isOwner(userId); }
-      
-      // Legacy path support
       match /stories/{id} { allow read: if isAuthenticated(); allow write: if isOwner(userId); }
     }
 

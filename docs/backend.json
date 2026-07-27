@@ -42,14 +42,21 @@
         "createdAt": { "type": "object" }
       }
     },
-    "Story": {
-      "title": "Ephemeral Moment",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "mediaUrl": { "type": "string" },
-        "expiresAt": { "type": "object" },
-        "status": { "type": "string", "default": "active" }
+    "Lifestyle": {
+      "title": "Private Productivity Suite",
+      "nodes": {
+        "Budgeting": { "path": "lifestyle/budgeting/entries", "desc": "Ledger of income/expense nodes." },
+        "StrategicPlans": { "path": "lifestyle/plans", "desc": "Vision management with tactical subdivisions." },
+        "SmartNotes": { "path": "lifestyle/notes", "desc": "Knowledge archival in synced folders." },
+        "Scheduler": { "path": "lifestyle/scheduler", "desc": "Precision timeline management and reminders." },
+        "ShoppingList": { "path": "lifestyle/shoppingBaskets", "desc": "Procurement folders and itemized lists." }
+      }
+    },
+    "Gaming": {
+      "title": "Arena Progress Nodes",
+      "nodes": {
+        "Progress": { "path": "gameProgress/{gameId}/soleLevels", "desc": "Per-level completion data." },
+        "Stats": { "path": "gameStats/{gameId}", "desc": "Aggregated leaderboard coordinates (XP, Max Level)." }
       }
     },
     "TalkRoom": {
@@ -77,11 +84,10 @@
   "firestore": {
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
-      { "path": "/users/{userId}/stories/{id}", "definition": { "entityName": "Story" } },
-      { "path": "/users/{userId}/lifestyle/budgeting/entries/{id}", "description": "Private financial ledger" },
-      { "path": "/users/{userId}/lifestyle/plans/{id}", "description": "Private strategic goals" },
-      { "path": "/users/{userId}/lifestyle/notes/{id}", "description": "Private cloud-synced notes" },
-      { "path": "/users/{userId}/lifestyle/scheduler/{id}", "description": "Private timed tasks" },
+      { "path": "/users/{userId}/stories/{id}", "description": "Ephemeral 24h Moments" },
+      { "path": "/users/{userId}/lifestyle/**", "description": "Private encrypted lifestyle data" },
+      { "path": "/users/{userId}/gameProgress/**", "description": "Local campaign completion states" },
+      { "path": "/users/{userId}/gameStats/**", "description": "Aggregated Arena standing" },
       { "path": "/listings/{id}", "definition": { "entityName": "Listing" } },
       { "path": "/socialPosts/{id}", "definition": { "entityName": "SocialPost" } },
       { "path": "/chats/{chatId}", "description": "Encrypted P2P/Group messages" },
