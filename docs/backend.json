@@ -52,13 +52,25 @@
         "status": { "type": "string", "default": "active" }
       }
     },
-    "LifestyleEntry": {
-      "title": "Private Productivity Node",
+    "TalkRoom": {
+      "title": "Live Audio Session",
       "type": "object",
       "properties": {
-        "type": { "type": "string", "enum": ["budget", "plan", "note", "task"] },
-        "payload": { "type": "object" },
-        "timestamp": { "type": "object" }
+        "hostId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "listenerCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "closed"] }
+      }
+    },
+    "Chatroom": {
+      "title": "Topic Discussion",
+      "type": "object",
+      "properties": {
+        "heading": { "type": "string" },
+        "topic": { "type": "string" },
+        "participantCount": { "type": "number" },
+        "expiresAt": { "type": "object" }
       }
     }
   },
@@ -73,6 +85,9 @@
       { "path": "/listings/{id}", "definition": { "entityName": "Listing" } },
       { "path": "/socialPosts/{id}", "definition": { "entityName": "SocialPost" } },
       { "path": "/chats/{chatId}", "description": "Encrypted P2P/Group messages" },
+      { "path": "/chatrooms/{id}", "definition": { "entityName": "Chatroom" } },
+      { "path": "/talkRooms/{id}", "definition": { "entityName": "TalkRoom" } },
+      { "path": "/quotationRequests/{id}", "description": "B2B Trade inquiries" },
       { "path": "/reports/{id}", "description": "User-submitted misconduct reports" }
     ]
   }
