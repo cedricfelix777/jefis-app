@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useTransition } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, query, orderBy, serverTimestamp, Timestamp, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -21,9 +21,6 @@ import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { audioManager } from '@/lib/audio-manager';
 import { motion, AnimatePresence } from 'framer-motion';
 
-/**
- * Strict Dynamic Import: Defer heavy analytical charting nodes.
- */
 const StrategyAnalytics = dynamic(() => import('@/components/lifestyle/strategy-analytics').then(mod => mod.StrategyAnalytics), {
     ssr: false,
     loading: () => <div className="h-48 w-48 rounded-full border-8 border-muted/20 animate-pulse flex items-center justify-center bg-muted/5">
@@ -70,9 +67,10 @@ export default function PlansPage() {
     });
     const [strategies, setStrategies] = useState<Omit<Strategy, 'id' | 'completed'>[]>([]);
 
+    // Standardized Lifestyle Path: users/{userId}/lifestyle/plans_doc/plans
     const plansRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return collection(firestore, 'users', user.uid, 'lifestyle', 'plans');
+        return collection(firestore, 'users', user.uid, 'lifestyle', 'plans_doc', 'plans');
     }, [user, firestore]);
 
     const plansQuery = useMemoFirebase(() => {
@@ -124,7 +122,6 @@ export default function PlansPage() {
             return;
         }
 
-        setIsLoading(true);
         audioManager.vibrate(50);
 
         const planData = {
@@ -145,8 +142,6 @@ export default function PlansPage() {
             setStrategies([]);
         } catch (e) {
             toast({ variant: 'destructive', title: "Deployment Error" });
-        } finally {
-            setIsLoading(false);
         }
     };
 

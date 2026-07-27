@@ -45,18 +45,18 @@
     "Lifestyle": {
       "title": "Private Productivity Suite",
       "nodes": {
-        "Budgeting": { "path": "lifestyle/budgeting/entries", "desc": "Ledger of income/expense nodes." },
-        "StrategicPlans": { "path": "lifestyle/plans", "desc": "Vision management with tactical subdivisions." },
-        "SmartNotes": { "path": "lifestyle/notes", "desc": "Knowledge archival in synced folders." },
-        "Scheduler": { "path": "lifestyle/scheduler", "desc": "Precision timeline management and reminders." },
-        "ShoppingList": { "path": "lifestyle/shoppingBaskets", "desc": "Procurement folders and itemized lists." }
+        "Budgeting": { "path": "users/{userId}/lifestyle/budgeting/entries", "desc": "Ledger of income/expense nodes." },
+        "StrategicPlans": { "path": "users/{userId}/lifestyle/plans_doc/plans", "desc": "Vision management with tactical subdivisions." },
+        "SmartNotes": { "path": "users/{userId}/lifestyle/notes_doc/notes", "desc": "Knowledge archival in synced folders." },
+        "Scheduler": { "path": "users/{userId}/lifestyle/scheduler_doc/scheduler", "desc": "Precision timeline management and reminders." },
+        "ShoppingList": { "path": "users/{userId}/lifestyle/shopping_doc/shoppingBaskets", "desc": "Procurement folders and itemized lists." }
       }
     },
     "Gaming": {
       "title": "Arena Progress Nodes",
       "nodes": {
-        "Progress": { "path": "gameProgress/{gameId}/soleLevels", "desc": "Per-level completion data." },
-        "Stats": { "path": "gameStats/{gameId}", "desc": "Aggregated leaderboard coordinates (XP, Max Level)." }
+        "Progress": { "path": "users/{userId}/gameProgress/{gameId}/soleLevels", "desc": "Per-level completion data." },
+        "Stats": { "path": "users/{userId}/gameStats/{gameId}", "desc": "Aggregated leaderboard coordinates (XP, Max Level)." }
       }
     },
     "TalkRoom": {

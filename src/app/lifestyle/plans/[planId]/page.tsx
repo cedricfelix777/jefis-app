@@ -17,7 +17,7 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Fidelity Strategic Plan Node.
- * Upgraded to Next.js 15 async routing using React.use(params).
+ * Standardized Path: users/{userId}/lifestyle/plans_doc/plans/{planId}
  */
 
 interface PlanDetailPageProps {
@@ -31,9 +31,10 @@ export default function PlanDetailPage({ params }: PlanDetailPageProps) {
     const router = useRouter();
     const { toast } = useToast();
 
+    // Standardized Lifestyle Path
     const planRef = useMemoFirebase(() => {
         if (!user || !firestore || !planId) return null;
-        return doc(firestore, 'users', user.uid, 'lifestyle', 'plans', planId);
+        return doc(firestore, 'users', user.uid, 'lifestyle', 'plans_doc', 'plans', planId);
     }, [user, firestore, planId]);
 
     const { data: plan, isLoading } = useDoc<any>(planRef);

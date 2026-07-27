@@ -35,14 +35,18 @@ type Task = {
 
 const taskTimeouts = new Map<string, NodeJS.Timeout[]>();
 
+/**
+ * @fileOverview Strategic Timeline Node.
+ * Optimized path: users/{userId}/lifestyle/scheduler_doc/scheduler
+ */
 export default function SchedulerPage() {
     const [date, setDate] = useState<Date | undefined>(undefined);
     const [taskTitle, setTaskTitle] = useState('');
-    const [taskTime, setTaskTime] = useState('');
-    const [reminderLeadTime, setReminderLeadTime] = useState('5');
+    const [taskTime, setTaskTime] = useState('10:00'); // Standardized default
+    const [reminderLeadTime, setReminderLeadTime] = useState('15');
     const [reminderType, setReminderType] = useState<ReminderType>('notification');
     const [reminderCount, setReminderCount] = useState('1');
-    const [reminderInterval, setReminderInterval] = useState('1');
+    const [reminderInterval, setReminderInterval] = useState('5');
     const [mounted, setMounted] = useState(false);
     
     const { toast } = useToast();
@@ -59,7 +63,7 @@ export default function SchedulerPage() {
     // Standardized Lifestyle Path
     const tasksCollectionRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return collection(firestore, 'users', user.uid, 'lifestyle', 'scheduler');
+        return collection(firestore, 'users', user.uid, 'lifestyle', 'scheduler_doc', 'scheduler');
     }, [firestore, user]);
     
     const { data: fetchedTasks, isLoading } = useCollection<Task>(tasksCollectionRef);
@@ -163,7 +167,7 @@ export default function SchedulerPage() {
 
         await addDocumentNonBlocking(tasksCollectionRef, newTask);
         setTaskTitle('');
-        setTaskTime('');
+        setTaskTime('10:00');
         toast({ title: 'Task Logged' });
     };
 

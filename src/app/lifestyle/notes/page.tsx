@@ -41,7 +41,7 @@ const BIBLE_STUDY_FOLDER_NAME = 'Bible Study Notes';
 
 /**
  * @fileOverview Refined Smart Notes Hub.
- * Optimized with explicit loading nodes and standardized lifestyle pathing.
+ * Optimized path: users/{userId}/lifestyle/notes_doc/notes
  */
 export default function NotesPage() {
   const firebase = useFirebase();
@@ -57,14 +57,15 @@ export default function NotesPage() {
   const user = firebase?.user;
   const firestore = firebase?.firestore;
 
+  // Standardized Lifestyle Path
   const foldersCollectionRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return collection(firestore, 'users', user.uid, 'lifestyle', 'noteFolders');
+    return collection(firestore, 'users', user.uid, 'lifestyle', 'notes_doc', 'folders');
   }, [firestore, user]);
 
   const notesCollectionRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return collection(firestore, 'users', user.uid, 'lifestyle', 'notes');
+    return collection(firestore, 'users', user.uid, 'lifestyle', 'notes_doc', 'notes');
   }, [firestore, user]);
 
   const regularFoldersQuery = useMemoFirebase(() => {
