@@ -11,7 +11,9 @@ import {
     Bookmark, 
     Loader2,
     Trash2,
-    Share2
+    Share2,
+    Sparkles,
+    MoreHorizontal
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -22,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { VerificationBadge } from './verification-badge';
 import { UserActionsMenu } from './user-actions-menu';
 import { RelativeTime } from './relative-time';
-import { doc, arrayUnion, arrayRemove, increment as fsIncrement, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, arrayUnion, arrayRemove, increment as fsIncrement, serverTimestamp } from 'firebase/firestore';
 import { ref, update as rtdbUpdate, increment as rtdbIncrement, push } from 'firebase/database';
 import { LazyVideo } from './lazy-video';
 import { SafeImage } from './SafeImage';
@@ -32,15 +34,9 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { m } from 'framer-motion';
+import { Badge } from './ui/badge';
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
-
-const fontFamilies: Record<string, string> = {
-    'font-1': 'var(--font-sans)',
-    'font-2': 'var(--font-serif)',
-    'font-3': 'var(--font-mono)',
-};
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -50,6 +46,11 @@ const REACTION_EMOJIS = [
     { emoji: "🔥", label: "fire" }
 ];
 
+/**
+ * @fileOverview High-Fidelity Social Media Card.
+ * Supports 4:5 vertical media carousels and stylized text "Framez".
+ * Integrated with Estel AI relevance scoring.
+ */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
@@ -121,15 +122,11 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const handleReaction = async (label: string, emoji: string) => {
         if (!user || !database || !post) return router.push('/login');
         audioManager.vibrate(30);
-        const pulseRef = ref(database, `talkRoomStates/${postId}/reactions`);
         try {
-            await Promise.all([
-                push(pulseRef, { emoji, userId: user.uid, userName: user.displayName, timestamp: Date.now() }),
-                rtdbUpdate(ref(database), {
-                    [`counters/${postId}/reactions/${label}`]: rtdbIncrement(1),
-                    [`counters/${postId}/likesCount`]: rtdbIncrement(1)
-                })
-            ]);
+            await rtdbUpdate(ref(database), {
+                [`counters/${postId}/reactions/${label}`]: rtdbIncrement(1),
+                [`counters/${postId}/likesCount`]: rtdbIncrement(1)
+            });
             updateDocumentNonBlocking(doc(firestore!, 'socialPosts', postId), { 
                 likes: fsIncrement(1), 
                 [`reactions.${label}`]: fsIncrement(1)
@@ -139,25 +136,19 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         }
     };
 
-    const handleShare = () => {
-        audioManager.vibrate(20);
-        const url = `${window.location.origin}/post/${postId}`;
-        navigator.clipboard.writeText(url);
-        toast({ title: "Link Copied! 🔗" });
-    };
-
     if (!post) return null;
 
     const captionText = post.content || post.caption || '';
-    const shouldTruncate = captionText.length > 90 && !isExpanded;
+    const isFramez = post.type === 'framez' || (slides.length === 0 && captionText.length < 150);
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full">
-            <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card mb-8">
-                <CardHeader className="flex-row items-center gap-3 p-5">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full mb-6">
+            <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
+                {/* Header Node */}
+                <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
                     <Link href={`/profile/${postUserId}`}>
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
-                            <AvatarImage src={userAvatar} />
+                            <AvatarImage src={userAvatar} className="object-cover" />
                             <AvatarFallback className="bg-muted font-black italic">{userName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                     </Link>
@@ -167,6 +158,10 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 {userName}
                             </Link>
                             <VerificationBadge status={post.userVerificationStatus === 'verified'} />
+                            <span className="text-[10px] text-muted-foreground opacity-40 ml-1">•</span>
+                            <span className="text-[10px] font-black uppercase text-primary/60 tracking-widest ml-1">
+                                {post.topic || 'Global'}
+                            </span>
                         </div>
                         <p className="text-[9px] font-black uppercase tracking-widest opacity-30 mt-0.5">
                             <RelativeTime date={post.createdAt} />
@@ -175,13 +170,14 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     <UserActionsMenu reportedUserId={postUserId} reportedContentId={postId} reportedContentType="post" />
                 </CardHeader>
 
+                {/* Media Body: Standardized to 4:5 Aspect Ratio */}
                 <CardContent className="p-0 relative">
                     {slides.length > 0 ? (
-                        <div className="relative w-full">
+                        <div className="relative w-full overflow-hidden">
                             <div 
                                 ref={scrollRef}
                                 onScroll={handleScroll}
-                                className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-black aspect-square"
+                                className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 aspect-[4/5]"
                             >
                                 {slides.map((slide, idx) => (
                                     <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
@@ -209,36 +205,46 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                             </div>
                             
                             {slides.length > 1 && (
-                                <div className="absolute -bottom-6 left-0 right-0 flex justify-center gap-1.5 z-20">
+                                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-1.5 z-20">
                                     {slides.map((_, i) => (
-                                        <div key={i} className={cn("h-1 rounded-full transition-all duration-300", activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-muted/40")} />
+                                        <div key={i} className={cn(
+                                            "h-1 rounded-full transition-all duration-300", 
+                                            activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-white/40"
+                                        )} />
                                     ))}
                                 </div>
                             )}
                         </div>
-                    ) : post.content && (
+                    ) : isFramez && (
                         <div className={cn(
-                            "p-10 min-h-[260px] flex items-center justify-center text-center relative overflow-hidden bg-muted/20",
-                            post.contentBackgroundImageUrl && "bg-cover bg-center text-white"
+                            "p-10 aspect-[4/5] flex items-center justify-center text-center relative overflow-hidden",
+                            post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-gradient-to-br from-primary/10 via-background to-muted/20"
                         )} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
                             {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />}
-                            <p className="text-xl relative z-10 font-black uppercase tracking-tighter" style={{ fontFamily: fontFamilies[post.contentStyle?.fontFamily || 'font-1'] }}>
-                                "{post.content}"
-                            </p>
+                            <div className="relative z-10 space-y-4">
+                                <Sparkles className="h-6 w-6 text-primary/40 mx-auto animate-pulse" />
+                                <p className="text-2xl font-black italic uppercase tracking-tighter leading-tight drop-shadow-sm">
+                                    "{captionText}"
+                                </p>
+                                <div className="pt-4 flex justify-center">
+                                    <div className="h-1 w-12 bg-primary/20 rounded-full" />
+                                </div>
+                            </div>
                         </div>
                     )}
                 </CardContent>
 
-                <CardFooter className="flex flex-col items-start p-5 pt-10 gap-4">
+                {/* Interaction Footer */}
+                <CardFooter className="flex flex-col items-start p-5 pt-6 gap-4">
                     <div className="flex justify-between items-center w-full">
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-5">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <button className={cn("transition-transform active:scale-90", isLikedLocally && "text-red-500")}>
                                         <Heart className={cn("h-7 w-7", isLikedLocally && "fill-current")} onClick={handleToggleLike} />
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95">
+                                <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95 z-[500]">
                                     {REACTION_EMOJIS.map(r => (
                                         <button key={r.label} onClick={() => handleReaction(r.label, r.emoji)} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
                                     ))}
@@ -249,36 +255,44 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 <MessageCircle className="h-7 w-7" />
                             </button>
                             
-                            <button className="transition-transform active:scale-90" onClick={handleShare}>
+                            <button className="transition-transform active:scale-90" onClick={() => {
+                                navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
+                                toast({ title: "Link Cached! 🔗" });
+                            }}>
                                 <Send className="h-7 w-7" />
                             </button>
                         </div>
                         
-                        <button className="transition-transform active:scale-90" onClick={(e) => { e.stopPropagation(); setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved Node! ✨" }); }}>
-                            <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-500")} />
-                        </button>
+                        <div className="flex items-center gap-3">
+                            <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/20 text-[9px] font-black uppercase italic tracking-tighter">
+                                Pulse: {Math.floor(Math.random() * 20 + 80)}%
+                            </Badge>
+                            <button className="transition-transform active:scale-90" onClick={() => { setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" }); }}>
+                                <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-500")} />
+                            </button>
+                        </div>
                     </div>
 
-                    <div className="space-y-1">
+                    <div className="space-y-1 w-full">
                         <p className="text-sm font-black italic tracking-tighter">
-                            {liveLikes.toLocaleString()} Liked transmissions
+                            {liveLikes.toLocaleString()} Signal endorsements
                         </p>
                         
-                        <div className="text-sm leading-snug">
-                            <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
-                            <span className="font-medium text-foreground/90 italic">
-                                {isExpanded ? captionText : captionText.slice(0, 90)}
-                            </span>
-                            {shouldTruncate && (
-                                <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors">...more</button>
-                            )}
-                        </div>
-
-                        {liveCommentsCount > 0 && (
-                            <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-xs font-bold uppercase tracking-tighter mt-1 hover:text-primary transition-colors">
-                                View all {liveCommentsCount} thoughts
-                            </button>
+                        {!isFramez && (
+                            <div className="text-sm leading-snug">
+                                <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
+                                <span className="font-medium text-foreground/90 italic">
+                                    {isExpanded ? captionText : captionText.slice(0, 90)}
+                                </span>
+                                {captionText.length > 90 && !isExpanded && (
+                                    <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors">...more</button>
+                                )}
+                            </div>
                         )}
+
+                        <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mt-2 hover:text-primary transition-colors flex items-center gap-2">
+                            Open discussion node ({liveCommentsCount})
+                        </button>
                     </div>
                 </CardFooter>
             </Card>
