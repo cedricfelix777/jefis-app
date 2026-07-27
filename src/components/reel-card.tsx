@@ -24,7 +24,7 @@ import { ref, update as rtdbUpdate, increment as rtdbIncrement } from 'firebase/
 import { doc, updateDoc, increment } from 'firebase/firestore';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useRouter } from 'next/navigation';
-import { viewBatcher } from '@/lib/view-batcher';
+import { useBatchedViews } from '@/hooks/use-batched-views';
 
 interface ReelCardProps {
     reel: any;
@@ -33,7 +33,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Optimized with atomic increments and client-side view batching.
+ * Optimized with atomic increments and client-side view batching hook.
  */
 export function ReelCard({ reel, isActive }: ReelCardProps) {
     const { firestore, database, user } = useFirebase() || {};
@@ -51,13 +51,16 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
 
     const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
     const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
+    
+    // Optimized View Recording
+    const { recordView } = useBatchedViews({ collectionName: 'reels' });
 
     // 1. Impression Lifecycle: record view when active
     useEffect(() => {
         if (isActive && reel.id) {
-            viewBatcher.recordView(reel.id, 'reels');
+            recordView(reel.id);
         }
-    }, [isActive, reel.id]);
+    }, [isActive, reel.id, recordView]);
 
     useEffect(() => {
         if (!isActive) {

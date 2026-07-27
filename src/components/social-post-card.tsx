@@ -38,7 +38,7 @@ import { Badge } from './ui/badge';
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useInView } from 'react-intersection-observer';
-import { viewBatcher } from '@/lib/view-batcher';
+import { useBatchedViews } from '@/hooks/use-batched-views';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -50,7 +50,7 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Optimized with Zero-Read Previews and high-density interaction nodes.
+ * Optimized with Zero-Read Previews, high-density interaction nodes, and batched view counting.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { firestore, database, user } = useFirebase() || {};
@@ -74,12 +74,15 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const scrollRef = useRef<HTMLDivElement>(null);
 
     const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
+    
+    // Optimized View Recording
+    const { recordView } = useBatchedViews({ collectionName: 'socialPosts' });
 
     useEffect(() => {
         if (inView && postId) {
-            viewBatcher.recordView(postId, 'socialPosts');
+            recordView(postId);
         }
-    }, [inView, postId]);
+    }, [inView, postId, recordView]);
 
     useEffect(() => {
         if (user && post?.likedBy) {

@@ -29,11 +29,11 @@ import { ref, update as rtdbUpdate, increment as rtdbIncrement } from "firebase/
 import { doc, updateDoc, increment } from "firebase/firestore";
 import { useRouter } from 'next/navigation';
 import { useInView } from 'react-intersection-observer';
-import { viewBatcher } from '@/lib/view-batcher';
+import { useBatchedViews } from '@/hooks/use-batched-views';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
- * Optimized for grid scalability and atomic counter performance.
+ * Optimized with grid scalability, atomic counters, and batched view counting.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -45,12 +45,15 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const [isLikedLocally, setIsLikedLocally] = useState(false);
 
   const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
+  
+  // Optimized View Recording
+  const { recordView } = useBatchedViews({ collectionName: 'listings' });
 
   useEffect(() => {
     if (inView && product.id) {
-        viewBatcher.recordView(product.id, 'listings');
+        recordView(product.id);
     }
-  }, [inView, product.id]);
+  }, [inView, product.id, recordView]);
 
   const isSaved = useMemo(() => {
     if (!Array.isArray(savedItems)) return false;
