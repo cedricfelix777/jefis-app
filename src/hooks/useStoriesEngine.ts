@@ -73,7 +73,9 @@ export function useStoriesEngine(followingIds?: string[]) {
                     setIsLoading(false);
                 });
 
-                // Cleanup nested listener
+                // The return value of onAuthStateChanged is the unsubscribe function for auth,
+                // but we need to manage the snapshot listener independently within this effect
+                // if we want it to react to the auth change.
                 return () => unsubscribeSnapshot();
             } catch (e: any) {
                 console.error("Critical Failure in Stories Node Initialization:", e.message);
