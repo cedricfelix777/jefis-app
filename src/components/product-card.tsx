@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo, useState, useEffect } from 'react';
+import React, { memo, useMemo, useEffect } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
 import type { Product } from "@/lib/data";
@@ -33,6 +33,7 @@ import { useUserReactions } from '@/context/UserReactionsContext';
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
  * Optimized with grid scalability, atomic counters, and centralized reaction pulse.
+ * Zero-read like lookup via UserReactionsContext.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -40,10 +41,12 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const { user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
+  // 1. Interactions Node: High-velocity reaction pulse
   const { hasLiked, toggleLike } = useUserReactions();
   const isLiked = hasLiked(product.id);
   const liveLikes = useRTDBCounter(product.id, 'likesCount', product.likes || 0);
 
+  // 2. Visibility Node: Batched impression tracking
   const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
   const { recordView } = useBatchedViews({ collectionName: 'listings' });
 
@@ -74,6 +77,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     e.preventDefault();
     e.stopPropagation();
     if (!user) return router.push('/login');
+    audioManager.vibrate(20);
     await toggleLike(product.id, 'listings');
   };
 
@@ -149,10 +153,10 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="space-y-0.5">
                         <div className="flex justify-between items-center text-[7px] font-black uppercase text-muted-foreground opacity-60">
                             <span className="truncate max-w-[60%]">{product.brand || 'Original'}</span>
-                            <span className="flex items-center gap-0.5" onClick={handleLike}>
-                                <Heart className={cn("h-2 w-2", isLiked && "fill-current text-red-500")} /> 
-                                {liveLikes}
-                            </span>
+                            <button className="flex items-center gap-0.5 group/like" onClick={handleLike}>
+                                <Heart className={cn("h-2 w-2 transition-colors", isLiked ? "fill-red-500 text-red-500" : "group-hover/like:text-primary")} /> 
+                                <span className={cn(isLiked && "text-red-500")}>{liveLikes}</span>
+                            </button>
                         </div>
                         <CardTitle className="text-[11px] sm:text-[14px] font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.4em] group-hover:text-primary transition-colors">
                             {product.title || product.model || "Untitled Listing"}

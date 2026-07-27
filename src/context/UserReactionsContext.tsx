@@ -28,7 +28,7 @@ export function UserReactionsProvider({ children }: { children: React.ReactNode 
   const [likedItemIds, setLikedItemIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // 1. Initial Identity Sync: Read liked IDs ONCE per session
+  // 1. Initial Identity Sync: Read user's liked items ONCE when session starts
   useEffect(() => {
     if (!user || !db) {
       setLikedItemIds(new Set());
@@ -38,6 +38,7 @@ export function UserReactionsProvider({ children }: { children: React.ReactNode 
 
     async function fetchUserLikes() {
       try {
+        // Reads single user document holding an array of liked item IDs
         const userLikesRef = doc(db, "users", user.uid, "userData", "likes");
         const docSnap = await getDoc(userLikesRef);
 
@@ -57,7 +58,7 @@ export function UserReactionsProvider({ children }: { children: React.ReactNode 
     fetchUserLikes();
   }, [user, db]);
 
-  // 2. Sub-1ms Memory Check (0 Firestore Reads during scroll)
+  // 2. Sub-1ms Memory Check (0 Firestore Reads)
   const hasLiked = useCallback((itemId: string): boolean => {
     return likedItemIds.has(itemId);
   }, [likedItemIds]);

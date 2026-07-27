@@ -43,7 +43,7 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Optimized with Zero-Read Previews and centralized reaction pulse.
+ * Optimized with Zero-Read like lookups and batched impressions.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { user } = useFirebase() || {};
@@ -55,6 +55,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const userName = post?.userName || 'Member';
     const userAvatar = post?.userAvatar || '';
     
+    // 1. Reactions Node: Context-driven zero-read lookup
     const { hasLiked, toggleLike } = useUserReactions();
     const isLiked = hasLiked(postId);
     const liveLikes = useRTDBCounter(postId, 'likesCount', post?.likes || 0);
@@ -66,6 +67,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const [isExpanded, setIsExpanded] = useState(false);
     
     const scrollRef = useRef<HTMLDivElement>(null);
+    
+    // 2. Visibility Node: Batched view counts
     const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
     const { recordView } = useBatchedViews({ collectionName: 'socialPosts' });
 
@@ -94,6 +97,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (!user) return router.push('/login');
+        audioManager.vibrate(20);
         await toggleLike(postId, 'socialPosts');
     };
 
