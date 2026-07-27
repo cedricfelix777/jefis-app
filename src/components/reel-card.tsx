@@ -10,8 +10,6 @@ import {
     Share2, 
     Music2, 
     Sparkles, 
-    Volume2, 
-    VolumeX,
     Plus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,13 +25,15 @@ import { useUserReactions } from '@/context/UserReactionsContext';
 interface ReelCardProps {
     reel: any;
     isActive?: boolean;
+    shouldPreload?: boolean;
 }
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Optimized with high-intent view recording and centralized optimistic reactions.
+ * Optimized for single-video focus and bandwidth efficiency.
+ * Hardware Recovery: Pauses and resets on exit.
  */
-export function ReelCard({ reel, isActive }: ReelCardProps) {
+export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
     const router = useRouter();
     
@@ -52,8 +52,32 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
     const hlsRef = useRef<any>(null);
     const hasCountedView = useRef(false);
 
-    const { recordView } = useBatchedViews({ collectionName: 'reels' });
+    // View Count Node: Flushed every 20s
+    const { recordView } = useBatchedViews({ collectionName: 'reels', flushIntervalMs: 20000 });
 
+    // 1. LIFECYCLE MANAGEMENT: Single-Video Playback & Reset
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video) return;
+
+        if (isActive) {
+            // AUTHORIZE PLAYBACK
+            video.muted = isMuted;
+            video.play().catch(() => {
+                // Autoplay guard: browser may require interaction for unmuted
+                video.muted = true;
+                video.play().catch(e => console.warn("Playback node busy", e));
+            });
+        } else {
+            // STRICT HARDWARE RESET
+            video.pause();
+            video.currentTime = 0;
+            video.muted = true;
+            hasCountedView.current = false;
+        }
+    }, [isActive, isMuted]);
+
+    // 2. WATCH-TIME TRACKING: High-Intent Views (>2s)
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !isActive || !reel.id) return;
@@ -66,24 +90,16 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
         };
 
         video.addEventListener('timeupdate', handleTimeUpdate);
-        return () => {
-            video.removeEventListener('timeupdate', handleTimeUpdate);
-        };
+        return () => video.removeEventListener('timeupdate', handleTimeUpdate);
     }, [isActive, reel.id, recordView]);
 
+    // 3. HLS INITIALIZATION
     useEffect(() => {
-        return () => {
-            hasCountedView.current = false;
-        };
-    }, [reel.id]);
-
-    useEffect(() => {
-        if (!isActive) {
+        if (!shouldPreload || !isActive) {
             if (hlsRef.current) {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
             }
-            setIsReady(false);
             return;
         }
 
@@ -112,8 +128,6 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
             } else {
                 video.src = src;
             }
-
-            video.play().catch(() => {});
         };
 
         initHls();
@@ -124,7 +138,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                 hlsRef.current = null;
             }
         };
-    }, [isActive, reel.hlsUrl, reel.videoUrl]);
+    }, [isActive, shouldPreload, reel.hlsUrl, reel.videoUrl]);
 
     const handleInteraction = (e: React.MouseEvent) => {
         const now = Date.now();
@@ -160,7 +174,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     loop 
                     muted={isMuted}
                     playsInline 
-                    preload="metadata"
+                    preload={shouldPreload ? "auto" : "none"} // BANDWIDTH GUARD
                     className={cn(
                         "h-full w-full object-cover z-10 transition-opacity duration-500 jefis-camera-preview", 
                         isReady ? "opacity-100" : "opacity-0"
@@ -194,6 +208,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     )}
                 </AnimatePresence>
 
+                {/* Information Overlay Node */}
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
                         <div className="flex items-center gap-3">
@@ -229,6 +244,7 @@ export function ReelCard({ reel, isActive }: ReelCardProps) {
                     </div>
                 </div>
 
+                {/* Tactical Action Stack Node */}
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
                     <ActionButton 
                         icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} 
