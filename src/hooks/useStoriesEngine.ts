@@ -8,7 +8,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with direct onAuthStateChanged gate to prevent unauthenticated handshake errors.
+ * Hardened with Graceful Permission Handling for sub-second signal recovery.
  */
 
 export interface StoryNode {
@@ -68,14 +68,16 @@ export function useStoriesEngine(followingIds?: string[]) {
                     setRawStories(validatedNodes);
                     setIsLoading(false);
                 }, (error: any) => {
-                    // HARDENED LOGGING: Extract strings to prevent empty object logs
-                    console.error(`❌ [Firestore Permission Audit] Stories Sync Failure: Code: [${error.code}] Message: [${error.message}]`);
+                    // 🛡️ GRACEFUL RECOVERY: Detect and handle permission-denied without crashing
+                    if (error.code === 'permission-denied') {
+                        console.warn(`Jefis Signal: Stories access restricted. Code: [${error.code}]`);
+                        setRawStories([]); // Clear state to avoid stale/locked data display
+                    } else {
+                        console.error(`❌ Stories Sync Failure: Code: [${error.code}] Message: [${error.message}]`);
+                    }
                     setIsLoading(false);
                 });
 
-                // The return value of onAuthStateChanged is the unsubscribe function for auth,
-                // but we need to manage the snapshot listener independently within this effect
-                // if we want it to react to the auth change.
                 return () => unsubscribeSnapshot();
             } catch (e: any) {
                 console.error("Critical Failure in Stories Node Initialization:", e.message);

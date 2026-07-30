@@ -48,9 +48,19 @@ service cloud.firestore {
     }
 
     // COLLECTION GROUP RULES (Recursive Discovery)
+    match /stories/{storyId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (isOwner(request.resource.data.userId) || isAdmin());
+    }
+
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
       allow write: if isAuthenticated() && (isOwner(resource.data.userId || request.resource.data.userId) || isAdmin());
+    }
+
+    match /reels/{reelId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
     }
 
     match /{path=**}/reels/{reelId} {
