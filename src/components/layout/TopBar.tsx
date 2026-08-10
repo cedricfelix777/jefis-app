@@ -18,9 +18,8 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
- * Optimized with immediate prefetching for primary branding nodes.
- * UPDATED: UserNav relocated to the branding cluster for improved UX.
- * UPDATED: Added Publish Portal shortcut for high-velocity creation.
+ * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
+ * Branding logo acts as the primary return route to home.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -31,7 +30,7 @@ export function TopBar() {
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
   const cleanPath = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
 
-  const isReels = cleanPath.includes('/reels');
+  const isReels = cleanPath.includes('/reels') || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'reels');
   const isSocialize = cleanPath.includes('/socialize');
   const isMessages = cleanPath.includes('/messages');
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
@@ -52,7 +51,7 @@ export function TopBar() {
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 h-20 transition-all duration-300",
         isReels ? "bg-transparent border-transparent" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
-        isHidden ? "-translate-y-full" : "translate-y-0"
+        isHidden && !isReels ? "-translate-y-full" : "translate-y-0"
     )}>
       {!isReels && (
           <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
@@ -63,21 +62,23 @@ export function TopBar() {
           {isBackArrowMode && !isReels && <BackButton />}
           <Link 
             href="/" 
-            prefetch={true} // Immediate prefetch for core hub
+            prefetch={true}
             className="group flex items-center gap-2"
           >
-            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105 active:scale-95">
+            <div className={cn(
+                "relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105 active:scale-95",
+                isReels && "border-white/40 shadow-2xl"
+            )}>
               <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
             </div>
             {!isReels && (
               <div className="hidden sm:flex flex-col">
                 <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-                <span className="text-[7px] font-black uppercase tracking-[0.2em] opacity-40">Ecosystem</span>
+                <span className="text-[7px] font-black uppercase tracking-0.2em opacity-40">Ecosystem</span>
               </div>
             )}
           </Link>
           
-          {/* Identity Node relocated here for Marketplace, Socialize, and Messages */}
           {!isReels && <UserNav />}
         </div>
 
@@ -87,20 +88,18 @@ export function TopBar() {
             </div>
         )}
 
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-          {!isReels && (
-            <>
-                <NotificationBell />
-                <LifestyleWidget />
-                <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary hover:bg-primary/5 active:scale-90 transition-all" asChild title="Publish Portal">
-                  <Link href="/publish">
-                    <PlusCircle className="h-5 w-5" />
-                  </Link>
-                </Button>
-            </>
-          )}
-          <MainNav />
-        </div>
+        {!isReels && (
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <NotificationBell />
+            <LifestyleWidget />
+            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary hover:bg-primary/5 active:scale-90 transition-all" asChild title="Publish Portal">
+              <Link href="/publish">
+                <PlusCircle className="h-5 w-5" />
+              </Link>
+            </Button>
+            <MainNav />
+          </div>
+        )}
       </div>
     </header>
   );

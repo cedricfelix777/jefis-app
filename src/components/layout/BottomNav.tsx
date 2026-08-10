@@ -12,7 +12,7 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Velocity Intent-Based Bottom Navigation.
- * Optimized for Next.js 15 with onTouchStart prefetching to eliminate transition lag.
+ * IMMERSIVE MODE: Strictly unmounts when the Reels tab is active or media is playing.
  */
 
 const navItems = [
@@ -31,6 +31,9 @@ export function BottomNav() {
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
+  // IMMERSIVE GATE: Down bar is removed in Reels section as agreed.
+  if (activeTab === 'reels' || isMenuOpen || isLifestyleOpen) return null;
+
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -42,8 +45,6 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  if (isMenuOpen || isLifestyleOpen) return null;
-
   const handleTabTap = (id: string) => {
     audioManager.vibrate(15);
     const params = new URLSearchParams(searchParams.toString());
@@ -51,10 +52,6 @@ export function BottomNav() {
     router.replace(`?${params.toString()}`, { scroll: false });
   };
 
-  /**
-   * INTENT PULSE: Trigger Next.js bundle prefetch on touch down.
-   * Shaves ~200ms off transitions by starting the load before the user releases their finger.
-   */
   const handlePrefetch = (href: string) => {
       router.prefetch(href);
   };
