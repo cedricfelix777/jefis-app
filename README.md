@@ -15,13 +15,13 @@ This is a premium Digital Lifestyle Ecosystem designed for the **GLOBAL DIGITAL 
 To generate and locate your fresh Android installer:
 
 1. **Build & Copy APK**:
-   Run the following command to compile the project and copy the APK to the root directory:
+   Run the following command in your project terminal:
    ```bash
    npm run mobile:apk:dist
    ```
 
 2. **Download APK**:
-   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** in your project explorer. Right-click it and select "Download".
+   Once the build completes, a file named **`jefis-ecosystem-debug.apk`** will appear in the **root directory** of this project. Right-click it and select "Download" to transfer it to your Android device.
 
 ## 🚀 Deployment Instructions (Web)
 
