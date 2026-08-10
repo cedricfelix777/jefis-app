@@ -46,5 +46,10 @@ service firebase.storage {
       allow read: if true;
       allow write: if isOwner(userId) && (isValidImage(10 * 1024 * 1024) || isValidVideo(100 * 1024 * 1024));
     }
+    
+    match /chatrooms/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner(userId) && isValidImage(5 * 1024 * 1024);
+    }
   }
 }
