@@ -1,3 +1,4 @@
+
 # Jefis | Digital Lifestyle Ecosystem
 
 This is a premium Digital Lifestyle Ecosystem designed for the **GLOBAL DIGITAL COMMUNITY**.
@@ -20,7 +21,7 @@ To generate and locate your fresh Android installer:
    ```
 
 2. **Download APK**:
-   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** in your project explorer.
+   Once the build completes, the file `jefis-ecosystem-debug.apk` will appear in the **root directory** in your project explorer. Right-click it and select "Download".
 
 ## 🚀 Deployment Instructions (Web)
 

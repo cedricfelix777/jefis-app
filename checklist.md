@@ -1,3 +1,4 @@
+
 ## 🚀 FINAL DEPLOYMENT & APK CHECKLIST
 
 ### 1. 📱 ANDROID APK DISTRIBUTION
@@ -11,9 +12,10 @@
 - [ ] **GEMINI_API_KEY**: Required for Estel AI Assistant.
 
 ### 3. 🔥 FIREBASE SERVICE ACTIVATION
-- [ ] **Auth**: Enable Email/Password and Google sign-in.
-- [ ] **Firestore**: Ensure Production Mode is active.
+- [ ] **Auth**: Enable Email/Password and Google sign-in in the Firebase Console.
+- [ ] **Firestore**: Ensure Production Mode is active and rules are deployed.
 - [ ] **Realtime Database**: Essential for Live Gaming and Presence.
+- [ ] **Storage**: Verify bucket is created for media uploads.
 
 ---
 **Verdict:** READY TO HOST. The **GLOBAL DIGITAL COMMUNITY** is waiting for your node. 🌿✨
