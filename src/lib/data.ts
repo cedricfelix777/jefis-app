@@ -57,8 +57,8 @@ export type Review = {
 
 export type Product = {
   id: string;
-  title: string; // Unified title field
-  category: string; // Lowercase slug
+  title: string; 
+  category: string; 
   categorySlug: string;
   brand?: string;
   price: number;
@@ -67,14 +67,14 @@ export type Product = {
   sellerId?: string;
   sellerName?: string;
   seller: Seller;
-  images: string[]; // Standardized images field
+  images: string[]; 
   imageHints?: string[];
   storage?: string;
   condition: 'New' | 'Used' | 'Excellent' | 'Good' | 'Fair' | 'Needs Renovation';
   status: 'available' | 'sold-out';
   color?: string;
   description: string;
-  createdAt: any; // Standardized timestamp
+  createdAt: any; 
   postedAt?: string;
   likes: number;
   location: {
@@ -83,6 +83,8 @@ export type Product = {
   };
   jefisTags?: JefisTag[];
   offer?: Offer | null;
+  isFeatured?: boolean; // Monetization Node
+  isSponsored?: boolean; // Ad Node
   
   // Rental specific fields
   roomsAvailable?: number;
@@ -139,8 +141,9 @@ export const products: Product[] = [
     categorySlug: 'phone',
     brand: 'Apple',
     price: 3200000,
-    currency: 'tsh',
+    currency: 'TZS',
     location: { city: 'Dar es Salaam', area: 'Kinondoni' },
+    isFeatured: true,
     seller: { 
       id: 's1', 
       displayName: 'Apple Center TZ', 

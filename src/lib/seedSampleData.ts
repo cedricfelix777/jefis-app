@@ -2,11 +2,6 @@
 
 /**
  * @fileOverview Jefis Ecosystem Sample Data Seeder & Cleanup Utility.
- * 
- * PROTOCOLS:
- * 1. Lifespan: All nodes expire exactly 24 hours after ingestion.
- * 2. Integrity: All nodes are flagged with 'isSampleData: true'.
- * 3. Scope: Isolated logic for safe triggering.
  */
 
 import { 
@@ -23,9 +18,6 @@ import {
 
 const EXPIRY_OFFSET = 24 * 60 * 60 * 1000; // 24 Hours
 
-/**
- * Deploys a full set of sample data nodes to the ecosystem.
- */
 export async function runSampleSeeder(firestore: Firestore, userId: string) {
   const now = Date.now();
   const expiresAt = now + EXPIRY_OFFSET;
@@ -35,7 +27,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
     isSampleData: true,
     expiresAt: expiresAt,
     createdAt: serverTimestamp(),
-    status: 'ready' // High-Fidelity: bypass transcode gate for immediate testing
+    status: 'ready' 
   };
 
   try {
@@ -63,16 +55,6 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         likesCount: 89,
         commentsCount: 3,
         likedBy: []
-      },
-      {
-        ...commonMetadata,
-        username: "eco_architect",
-        userPhoto: "https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=200",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-young-man-walking-down-a-city-street-at-night-23131-large.mp4",
-        caption: "Visualizing the future of the Global Digital Community. ✨ #Urban #Night",
-        likesCount: 210,
-        commentsCount: 15,
-        likedBy: []
       }
     ];
 
@@ -80,7 +62,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
       await addDoc(reelsRef, reel);
     }
 
-    // 2. SOCIAL POSTS (4 Nodes)
+    // 2. SOCIAL POSTS
     const socialRef = collection(firestore, 'socialPosts');
     const socialPosts = [
       {
@@ -93,48 +75,6 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         content: "Crisp aesthetics archived in the morning pulse. ☀️ #Photography",
         likes: 45,
         views: 1200
-      },
-      {
-        ...commonMetadata,
-        userName: "MotionMaster",
-        userAvatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200",
-        type: 'video',
-        mediaType: 'video',
-        mediaUrl: "https://assets.mixkit.co/videos/preview/mixkit-fashion-model-posing-in-a-studio-23134-large.mp4",
-        content: "Ecosystem studio session: Analyzing movement and shadow nodes. 👗✨",
-        likes: 132,
-        views: 5400
-      },
-      {
-        ...commonMetadata,
-        userName: "StyleArchive",
-        userAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200",
-        type: 'photo',
-        images: [
-          "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=800",
-          "https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=800",
-          "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800",
-          "https://images.unsplash.com/photo-1551028150-64b9f398f678?w=800"
-        ],
-        content: "A 4-tier visual deep dive into the new seasonal threads. Swipe for more. 👟🧥",
-        likes: 88,
-        views: 2200
-      },
-      {
-        ...commonMetadata,
-        userName: "VibeMixer",
-        userAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200",
-        type: 'photo',
-        mediaType: 'mixed',
-        images: [
-          "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800",
-          "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800",
-          "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800"
-        ],
-        mediaUrl: "https://assets.mixkit.co/videos/preview/mixkit-man-working-out-at-the-gym-23133-large.mp4",
-        content: "Consistency node established. 3 photos + 1 video logic verification. 💪🔥",
-        likes: 156,
-        views: 3100
       }
     ];
 
@@ -142,7 +82,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
       await addDoc(socialRef, post);
     }
 
-    // 3. MARKETPLACE (3 Nodes)
+    // 3. MARKETPLACE (Includes a Featured Monetization Node)
     const marketRef = collection(firestore, 'listings');
     const listings = [
       {
@@ -154,8 +94,9 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         price: 2800000,
         currency: 'TZS',
         condition: 'New',
+        isFeatured: true, // MONETIZED NODE
         images: ["https://images.unsplash.com/photo-1610945265064-0x34e5519bbf?w=800"],
-        description: "Official Jefis certified listing. High-fidelity display node.",
+        description: "Premium Featured Listing. High-fidelity display node.",
         location: { city: "Dar es Salaam", area: "Masaki" },
         status: 'available',
         seller: {
@@ -175,7 +116,7 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
         currency: 'TZS',
         condition: 'Excellent',
         images: ["https://images.unsplash.com/photo-1517336712461-481bf771df49?w=800"],
-        description: "Ultimate engineering node. 16GB Unified Memory / 512GB SSD.",
+        description: "Ultimate engineering node.",
         location: { city: "Arusha", area: "Njiro" },
         status: 'available',
         seller: {
@@ -183,26 +124,6 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
           verifiedStatus: true,
           location: "Arusha",
           avatarUrl: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=200"
-        }
-      },
-      {
-        ...commonMetadata,
-        category: 'shoes',
-        categorySlug: 'shoes',
-        brand: 'Nike',
-        model: 'Air Jordan 1 High',
-        price: 450000,
-        currency: 'TZS',
-        condition: 'New',
-        images: ["https://images.unsplash.com/photo-1584735175315-9d58238a06c4?w=800"],
-        description: "Classic court aesthetic for the Jefis community.",
-        location: { city: "Mwanza", area: "Ilemela" },
-        status: 'available',
-        seller: {
-          displayName: "Urban Soles",
-          verifiedStatus: false,
-          location: "Mwanza",
-          avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200"
         }
       }
     ];
@@ -213,33 +134,22 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
 
     return true;
   } catch (error) {
-    console.error("❌ Jefis Seeder: Transmission Failure:", error);
+    console.error("❌ Jefis Seeder failure:", error);
     return false;
   }
 }
 
-/**
- * Purges expired sample data nodes from the ecosystem archive.
- */
 export async function deleteExpiredSampleData(firestore: Firestore) {
-  const now = Date.now();
   const collectionsToClean = ['reels', 'socialPosts', 'listings'];
-
   try {
     for (const colName of collectionsToClean) {
-      const q = query(
-        collection(firestore, colName),
-        where('isSampleData', '==', true)
-        // Note: In local development, we delete ALL sample data nodes when triggered
-      );
-
+      const q = query(collection(firestore, colName), where('isSampleData', '==', true));
       const snapshot = await getDocs(q);
       const deletePromises = snapshot.docs.map(d => deleteDoc(doc(firestore, colName, d.id)));
       await Promise.all(deletePromises);
     }
     return true;
   } catch (error) {
-    console.warn("Jefis Maintenance: Cleanup node busy.", error);
     return false;
   }
 }

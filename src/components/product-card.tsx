@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, MapPin, Heart, MessageSquare } from "lucide-react";
+import { Bookmark, MapPin, Heart, MessageSquare, Zap, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -33,7 +33,7 @@ import { useUserReactions } from '@/context/UserReactionsContext';
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
  * Optimized with grid scalability, atomic counters, and centralized reaction pulse.
- * Zero-read like lookup via UserReactionsContext.
+ * Supports Monetization Nodes (Featured/Sponsored).
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -41,12 +41,10 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const { user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
-  // 1. Interactions Node: High-velocity reaction pulse
   const { hasLiked, toggleLike } = useUserReactions();
   const isLiked = hasLiked(product.id);
   const liveLikes = useRTDBCounter(product.id, 'likesCount', product.likes || 0);
 
-  // 2. Visibility Node: Batched impression tracking
   const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
   const { recordView } = useBatchedViews({ collectionName: 'listings' });
 
@@ -99,7 +97,10 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
 
   return (
     <div ref={inViewRef} className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
-        <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border border-muted/20 relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]">
+        <Card className={cn(
+            "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]",
+            product.isFeatured ? "border-primary/40 shadow-lg ring-2 ring-primary/5" : "border-muted/20"
+        )}>
             <Link 
               href={`/phones/${product.id}`} 
               prefetch={false}
@@ -116,6 +117,15 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 250px"
                         />
                         
+                        {/* FEATURED MONETIZATION NODE */}
+                        {product.isFeatured && (
+                            <div className="absolute top-2 right-2 z-20">
+                                <div className="bg-primary text-white px-2 py-0.5 rounded-full text-[7px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1 border border-white/20 animate-in zoom-in duration-500">
+                                    <Sparkles className="h-2 w-2" /> Featured
+                                </div>
+                            </div>
+                        )}
+
                         <div className="absolute top-2 left-2 z-10">
                             <div className="bg-black/80 backdrop-blur-md px-2 py-1 rounded-lg shadow-lg border border-white/10">
                                 <p className="text-[10px] sm:text-xs font-black text-primary tracking-tighter leading-none">
@@ -124,7 +134,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                             </div>
                         </div>
 
-                        <div className="absolute top-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute bottom-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button 
                               variant="secondary" 
                               size="icon" 
@@ -133,13 +143,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                             >
                                 <Bookmark className={cn("h-3.5 w-3.5", isSaved && "fill-current text-yellow-400")} />
                             </Button>
-                            <ReportButton 
-                                reportedUserId={product.userId || product.sellerId || product.seller?.id || ''} 
-                                contentId={product.id} 
-                                contentType="listing"
-                                showLabel={false}
-                                className="h-7 w-7 bg-black/40 text-white backdrop-blur-md border-none"
-                            />
                         </div>
                         
                         <div className="absolute bottom-2 left-2 flex gap-1">

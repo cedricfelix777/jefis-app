@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -24,7 +23,10 @@ import {
     Target,
     Activity,
     Cpu,
-    Lock
+    Lock,
+    MapPin,
+    Coins,
+    BarChart3
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -32,7 +34,7 @@ import { useRouter } from 'next/navigation';
 
 /**
  * @fileOverview Definitive Ecosystem Registry for Jefis.
- * High-fidelity breakdown of all 8 core modular domains.
+ * Updated to define Social GIS architecture and Monetization nodes.
  */
 export default function AboutPage() {
     const router = useRouter();
@@ -45,9 +47,66 @@ export default function AboutPage() {
                 </div>
                 <h1 className="text-6xl font-black italic uppercase tracking-tighter text-primary">The Jefis Standard</h1>
                 <p className="text-xl text-muted-foreground max-w-2xl mx-auto font-medium italic">
-                    "A high-performance Digital Lifestyle Ecosystem designed for the GLOBAL DIGITAL COMMUNITY."
+                    "A high-performance Social GIS & Digital Lifestyle Ecosystem designed for the GLOBAL DIGITAL COMMUNITY."
                 </p>
             </header>
+
+            {/* NEW: Social GIS & Spatial Node Logic */}
+            <section className="space-y-8">
+                <div className="flex items-center gap-3">
+                    <MapPin className="h-6 w-6 text-primary" />
+                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Social GIS Architecture</h2>
+                </div>
+                <div className="grid md:grid-cols-2 gap-8">
+                    <Card className="rounded-[2.5rem] bg-slate-950 text-white p-8 border-none shadow-2xl relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12 transition-transform group-hover:scale-110">
+                            <Globe className="h-24 w-24" />
+                        </div>
+                        <div className="relative z-10 space-y-4">
+                            <h3 className="text-2xl font-black italic uppercase tracking-tighter">Spatial Node Sync</h3>
+                            <p className="text-sm leading-relaxed font-medium italic text-indigo-100/70">
+                                Jefis utilizes a custom spatial indexing protocol that maps listings, community events, and user activity pulses to precise geohash coordinates. This enables zero-latency regional discovery while maintaining a 110m privacy truncation gate.
+                            </p>
+                        </div>
+                    </Card>
+                    <Card className="rounded-[2.5rem] border-2 border-dashed border-primary/20 bg-primary/5 p-8 space-y-4">
+                        <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-xl bg-background flex items-center justify-center shadow-sm">
+                                <Zap className="h-5 w-5 text-primary" />
+                            </div>
+                            <span className="text-xs font-black uppercase tracking-widest text-primary">Optical Link (GIS-QR)</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground font-medium italic leading-relaxed">
+                            Every physical listing can be establishes as an "Optical Link." Users scan QR codes in the physical world to instantly synchronize with the digital marketplace node, bridging the gap between local commerce and global visibility.
+                        </p>
+                    </Card>
+                </div>
+            </section>
+
+            {/* NEW: Monetization Node Protocol */}
+            <section className="space-y-8">
+                <div className="flex items-center gap-3">
+                    <Coins className="h-6 w-6 text-primary" />
+                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Monetization Protocol</h2>
+                </div>
+                <div className="grid md:grid-cols-3 gap-6">
+                    <MonetizationItem 
+                        icon={<Sparkles className="h-5 w-5 text-yellow-500" />} 
+                        title="Featured Nodes" 
+                        desc="Boost listings to top-tier visibility using the 'Featured' node pulse, prioritized by the Estel Discovery Algorithm." 
+                    />
+                    <MonetizationItem 
+                        icon={<ShieldCheck className="h-5 w-5 text-green-600" />} 
+                        title="Verified Merchant" 
+                        desc="Monetized audit flow for sellers. High-fidelity verification badges unlock higher transaction trust scores." 
+                    />
+                    <MonetizationItem 
+                        icon={<BarChart3 className="h-5 w-5 text-blue-600" />} 
+                        title="B2B Quoting" 
+                        desc="Professional fee-based access to the Quotation Hub for commercial procurement and specialized services." 
+                    />
+                </div>
+            </section>
 
             {/* 1. Marketplace Protocol */}
             <section className="space-y-8">
@@ -75,71 +134,6 @@ export default function AboutPage() {
                 </div>
             </section>
 
-            {/* 3. Intelligence core */}
-            <section className="space-y-8">
-                <div className="flex items-center gap-3">
-                    <Bot className="h-6 w-6 text-primary" />
-                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Estel Intelligence</h2>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                    <FeatureItem title="Conversational AI" desc="Persistent session-based reasoning for ecosystem guidance and product discovery." />
-                    <FeatureItem title="Semantic Search" desc="Vector-based intent detection that automatically bridges search queries to tools." />
-                    <FeatureItem title="Safety Engine" desc="Automated neural moderation of social posts, bios, and community comments." />
-                </div>
-            </section>
-
-            {/* 4. Communication Node */}
-            <section className="space-y-8">
-                <div className="flex items-center gap-3">
-                    <MessageSquare className="h-6 w-6 text-primary" />
-                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Communications</h2>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                    <FeatureItem title="Encrypted Messaging" desc="Direct and Group nodes with high-fidelity themes and archived media galleries." />
-                    <FeatureItem title="Live Talk Rooms" desc="SFU-multiplexed audio stages for mass-concurrency community broadcasting." />
-                    <FeatureItem title="WebRTC Calling" desc="P2P Video and Audio transmission with zero-latency signaling via Firestore." />
-                </div>
-            </section>
-
-            {/* 5. Lifestyle Mastery */}
-            <section className="space-y-8">
-                <div className="flex items-center gap-3">
-                    <Wallet className="h-6 w-6 text-primary" />
-                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Productivity Suite</h2>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                    <FeatureItem title="Budget Ledger" desc="High-precision inflow/outflow tracker with Recharts-powered strategy visualization." />
-                    <FeatureItem title="Precision Scheduler" desc="Timeline management with timed alarms and bridges to notes and budgets." />
-                    <FeatureItem title="Strategic Plans" desc="Vision management with tactical subdivisions, progress bars, and audit logic." />
-                </div>
-            </section>
-
-            {/* 6. Gaming Arena */}
-            <section className="space-y-8">
-                <div className="flex items-center gap-3">
-                    <Gamepad2 className="h-6 w-6 text-primary" />
-                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Gaming Zone</h2>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                    <FeatureItem title="Tactical Checkers" desc="Solo AI campaign or multiplayer duels with mandatory jump and King logic." />
-                    <FeatureItem title="Last Card Duel" desc="Synchronous multi-seat card matching with stacked penalty and skip rules." />
-                    <FeatureItem title="Circuit Connect" desc="Grid-based engineering puzzles with time-attack and global leaderboards." />
-                </div>
-            </section>
-
-            {/* 7. Multimedia Studio */}
-            <section className="space-y-8">
-                <div className="flex items-center gap-3">
-                    <Sparkles className="h-6 w-6 text-primary" />
-                    <h2 className="text-2xl font-black italic uppercase tracking-widest">Creative Studio</h2>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                    <FeatureItem title="Image Editor" desc="Professional-grade Fabric.js studio with drawing, text, and emoji overlays." />
-                    <FeatureItem title="Video Filters" desc="Native high-performance CSS filters (Noir, Vibrant, Warm) for vertical loops." />
-                    <FeatureItem title="Optical Link" desc="GIS Spatial Node scanner for connecting physical coordinates to digital listings." />
-                </div>
-            </section>
-
             {/* 8. Technical Architecture */}
             <section className="space-y-8 bg-slate-950 text-white p-12 rounded-[3.5rem] relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-12 opacity-10 rotate-12"><Cpu className="h-48 w-48" /></div>
@@ -158,7 +152,7 @@ export default function AboutPage() {
                                 <TechBadge label="React 19" />
                                 <TechBadge label="Firebase v11" />
                                 <TechBadge label="Zustand" />
-                                <TechBadge label="LiveKit SFU" />
+                                <TechBadge label="GIS Core" />
                             </div>
                         </div>
                         <div className="space-y-6 border-l border-white/10 pl-12">
@@ -211,6 +205,20 @@ function FeatureItem({ title, desc }: { title: string, desc: string }) {
     );
 }
 
+function MonetizationItem({ icon, title, desc }: { icon: React.ReactNode, title: string, desc: string }) {
+    return (
+        <div className="bg-background border-2 border-dashed border-primary/10 p-6 rounded-[2.2rem] space-y-3 transition-all hover:bg-primary/5 hover:border-primary/20">
+            <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center shadow-inner">
+                {icon}
+            </div>
+            <div>
+                <h4 className="text-sm font-black uppercase tracking-widest italic">{title}</h4>
+                <p className="text-[10px] text-muted-foreground leading-relaxed font-medium mt-1">"{desc}"</p>
+            </div>
+        </div>
+    );
+}
+
 function TechBadge({ label }: { label: string }) {
     return (
         <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-primary/80">
@@ -218,4 +226,3 @@ function TechBadge({ label }: { label: string }) {
         </span>
     );
 }
-
