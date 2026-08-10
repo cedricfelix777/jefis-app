@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -22,7 +21,7 @@ import { AppTour } from '@/components/onboarding/AppTour';
 
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
- * Hardened with Unified AppProviders and AppTour for first-time user guidance.
+ * Hardened with LazyMotion (domMax) for high-fidelity layout animations.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
