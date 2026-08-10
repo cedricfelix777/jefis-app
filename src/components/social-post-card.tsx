@@ -32,6 +32,7 @@ import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useInView } from 'react-intersection-observer';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
+import { m, AnimatePresence } from 'framer-motion';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -43,7 +44,7 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Optimized with Zero-Read like lookups and batched impressions.
+ * Optimized with Lazy Framer Motion 'm' component, Zero-Read like lookups, and batched impressions.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { user } = useFirebase() || {};
@@ -114,8 +115,17 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const isFramez = post.type === 'framez' || (slides.length === 0 && captionText.length < 150);
 
     return (
-        <div ref={inViewRef} className="animate-in fade-in slide-in-from-bottom-4 duration-500 fill-mode-both contain-content w-full mb-6">
-            <Card className="rounded-[2.5rem] shadow-xl overflow-hidden border-none bg-card">
+        <m.div 
+            ref={inViewRef}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="contain-content w-full mb-6"
+        >
+            <Card className={cn(
+                "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]",
+                "border-muted/20"
+            )}>
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
                     <Link href={`/profile/${postUserId}`}>
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
@@ -276,6 +286,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                 onClose={() => setIsCommentsOpen(false)}
                 ownerId={postUserId}
             />
-        </div>
+        </m.div>
     );
 });
