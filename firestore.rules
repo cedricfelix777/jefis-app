@@ -48,19 +48,11 @@ service cloud.firestore {
     }
 
     // COLLECTION GROUP RULES (Recursive Discovery)
-    match /stories/{storyId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (isOwner(request.resource.data.userId) || isAdmin());
-    }
-
+    // Hardened path matching for high-fidelity global discovery
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (isOwner(resource.data.userId || request.resource.data.userId) || isAdmin());
-    }
-
-    match /reels/{reelId} {
-      allow read: if true;
-      allow write: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(request.resource.data.userId);
+      allow update, delete: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
     }
 
     match /{path=**}/reels/{reelId} {
@@ -76,7 +68,12 @@ service cloud.firestore {
 
     match /{path=**}/gameStats/{statId} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(userIdFromPath(path));
+      allow write: if isAuthenticated() && isOwner(userIdFromPath(path));
+    }
+
+    match /{path=**}/plans/{planId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isOwner(resource.data.userId || request.resource.data.userId);
     }
 
     function userIdFromPath(path) {

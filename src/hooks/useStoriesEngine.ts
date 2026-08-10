@@ -8,7 +8,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Graceful Permission Handling for sub-second signal recovery.
+ * Hardened with Graceful Permission Handling and absolute unmount cleanup.
  */
 
 export interface StoryNode {
@@ -33,7 +33,7 @@ export function useStoriesEngine(followingIds?: string[]) {
     useEffect(() => {
         if (!firestore || !auth) return;
 
-        // 🛑 1. IDENTITY FIREWALL: Gate all data nodes with Auth state
+        // IDENTITY FIREWALL: Wrap the entire signal listener in auth state
         const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
             if (!user) {
                 setRawStories([]);
@@ -42,23 +42,24 @@ export function useStoriesEngine(followingIds?: string[]) {
             }
 
             try {
-                // 2. TIER 1: THE EPHEMERAL FIREWALL
+                // THE EPHEMERAL FIREWALL: Only fetch active, future-expiring nodes
                 const now = new Date();
                 const q = query(
                     collectionGroup(firestore, 'stories'),
+                    where('status', '==', 'active'),
                     where('expiresAt', '>', Timestamp.fromDate(now)),
                     orderBy('expiresAt', 'asc'),
                     limit(50)
                 );
 
-                // 3. ESTABLISH SIGNAL LISTENER
+                // ESTABLISH SIGNAL LISTENER
                 const unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
                     const fetchedNodes = snapshot.docs.map(doc => ({ 
                         id: doc.id, 
                         ...doc.data() 
                     } as StoryNode));
 
-                    // TIER 2: LOCAL VALIDATION
+                    // SECONDARY LOCAL VALIDATION: Final time-check before hydration
                     const absoluteThreshold = Date.now();
                     const validatedNodes = fetchedNodes.filter(node => {
                         const nodeExp = node.expiresAt?.toMillis?.() || new Date(node.expiresAt as any).getTime();
@@ -68,16 +69,17 @@ export function useStoriesEngine(followingIds?: string[]) {
                     setRawStories(validatedNodes);
                     setIsLoading(false);
                 }, (error: any) => {
-                    // 🛡️ GRACEFUL RECOVERY: Detect and handle permission-denied without crashing
+                    // GRACEFUL PERMISSION RECOVERY
                     if (error.code === 'permission-denied') {
-                        console.warn(`Jefis Signal: Stories access restricted. Code: [${error.code}]`);
-                        setRawStories([]); // Clear state to avoid stale/locked data display
+                        console.warn(`Jefis Signal: Stories access restricted. Code: [${error.code}] Message: [${error.message}]`);
+                        setRawStories([]); 
                     } else {
-                        console.error(`❌ Stories Sync Failure: Code: [${error.code}] Message: [${error.message}]`);
+                        console.error(`❌ Stories Sync Failure:`, error);
                     }
                     setIsLoading(false);
                 });
 
+                // RECURSIVE CLEANUP: Ensure the snapshot listener is purged when auth changes
                 return () => unsubscribeSnapshot();
             } catch (e: any) {
                 console.error("Critical Failure in Stories Node Initialization:", e.message);
@@ -85,11 +87,12 @@ export function useStoriesEngine(followingIds?: string[]) {
             }
         });
 
+        // ABSOLUTE UNMOUNT CLEANUP
         return () => unsubscribeAuth();
     }, [firestore, auth]);
 
     const stories = useMemo(() => {
-        if (!followingIds) return rawStories;
+        if (!followingIds || followingIds.length === 0) return rawStories;
         return rawStories.filter(s => followingIds.includes(s.userId));
     }, [rawStories, followingIds]);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import useSWR from 'swr';
 import { 
   getDocs, 
@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { useAuth } from '@/firebase';
 
 export type WithId<T> = T & { id: string };
 
@@ -23,19 +24,27 @@ export function useCollection<T = any>(
     cacheTime: number = 300000 
 ) {
   const [isSyncing, setIsSyncing] = useState(false);
+  const auth = useAuth();
+  const currentUser = auth?.currentUser;
 
   /**
    * HYBRID FETCHER:
    * Prioritizes local IndexedDB archive for instant render, then refreshes from cloud.
    */
   const fetcher = async (q: Query<DocumentData>) => {
+    // SECURITY GUARD: Never fetch if auth isn't resolved for non-public paths
+    const path = (q as any)._query?.path?.toString() || 'unknown';
+    const isPublicPath = path === 'listings' || path === 'socialPosts' || path === 'chatrooms' || path === 'reels';
+    
+    if (!currentUser && !isPublicPath) {
+        return [];
+    }
+
     try {
-        // Attempt high-velocity cloud pulse
         const snap = await getDocs(q);
         return snap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
     } catch (error: any) {
         if (error.code === 'permission-denied') {
-            const path = (q as any)._query?.path?.toString() || 'unknown';
             errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: path,
                 operation: 'list'
@@ -47,19 +56,26 @@ export function useCollection<T = any>(
             const cachedSnap = await getDocsFromCache(q);
             return cachedSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
         } catch (e) {
-            throw error;
+            return [];
         }
     }
   };
 
+  // Generate a composite key that includes the userId to prevent cache poisoning between sessions
+  const cacheKey = useMemo(() => {
+      if (!memoizedQuery) return null;
+      const path = (memoizedQuery as any)._query?.path?.toString() || 'query';
+      const userId = currentUser?.uid || 'anon';
+      return `${path}_${userId}`;
+  }, [memoizedQuery, currentUser?.uid]);
+
   const { data: cachedData, mutate, isValidating } = useSWR(
-    memoizedQuery ? (memoizedQuery as any)._query?.path?.toString() : null,
+    cacheKey,
     () => memoizedQuery ? fetcher(memoizedQuery) : null,
     {
         dedupingInterval: cacheTime,
         revalidateOnFocus: false,
         revalidateIfStale: true,
-        // Memory Preservation: Retain previous state during transitions
         keepPreviousData: true,
         fallbackData: [], 
     }

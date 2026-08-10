@@ -52,7 +52,7 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Social Hub.
- * Features: Discovery Tab for Public Groups and Global Social Feed.
+ * Hardened with explicit auth guards and recursive query matching.
  */
 export function SocialFeed() {
     const router = useRouter();
@@ -99,7 +99,7 @@ export function SocialFeed() {
     const followingRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
     const { data: followingList } = useCollection(followingRef);
 
-    // Optimized Public Signal Query
+    // Optimized Public Signal Query: Hardened with explicit visibility check
     const groupsQuery = useMemoFirebase(() => (firestore && user) ? query(
         collection(firestore, 'chats'), 
         where('isGroup', '==', true), 
@@ -194,7 +194,7 @@ export function SocialFeed() {
                     <AutoSizer>{({ height, width }) => (<List height={height || 800} width={width} itemCount={posts.length} itemSize={580} className="scrollbar-hide px-4">{Row}</List>)}</AutoSizer>
                 ) : (
                     <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed mx-4">
-                        <SearchX className="h-16 w-16 mx-auto" />
+                        <SearchX className="h-16 w-16 mx-auto text-muted-foreground" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter">Frequency Silent</h3>
                     </div>
                 )}
