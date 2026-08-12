@@ -16,7 +16,8 @@ import {
     LayoutGrid,
     ChevronRight,
     Radio,
-    ShieldCheck
+    ShieldCheck,
+    Group
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction } from "firebase/firestore";
@@ -53,8 +54,8 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 });
 
 /**
- * @fileOverview High-Fidelity Social Hub with Hybrid Swipe Engine.
- * Hardened with strict auth guards to prevent permission-denied crashes.
+ * @fileOverview High-Fidelity Social Hub Page.
+ * Optimized with explicit auth guards for private features while allowing Guest Discovery of groups.
  */
 export default function SocializePage() {
     return (
@@ -76,7 +77,6 @@ function SocializeView() {
     const [activeTab, setActiveTab] = useState(initialTab);
     const [isSyncing, setIsSyncing] = useState(false);
     const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
-    const [groupsLoading, setGroupsLoading] = useState<boolean>(true);
     
     const listRef = useRef<List>(null);
     const touchStartX = useRef<number | null>(null);
@@ -119,16 +119,15 @@ function SocializeView() {
     const followingCollectionRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
     const { data: followingList } = useCollection(followingCollectionRef);
 
+    // DECOUPLED GROUP QUERY: VISIBLE TO ALL
     const publicGroupsQuery = useMemoFirebase(() => (firestore) ? query(
         collection(firestore, 'chats'), 
         where('isGroup', '==', true), 
         where('type', '==', 'public'), 
-        limit(5)
+        limit(10)
     ) : null, [firestore]);
 
-    const { data: publicGroups, isLoading: isGroupsColLoading } = useCollection<any>(publicGroupsQuery);
-
-    useEffect(() => { setGroupsLoading(isGroupsColLoading); }, [isGroupsColLoading]);
+    const { data: publicGroups, isLoading: isGroupsLoading } = useCollection<any>(publicGroupsQuery);
 
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
@@ -251,28 +250,20 @@ function SocializeView() {
 
             <TabsContent value="community-hub" className="flex-1 m-0 flex flex-col overflow-hidden">
                 <div className="flex-1 overflow-y-auto scrollbar-hide space-y-12 pb-20">
+                    
+                    {/* PUBLIC GROUPS NODE */}
                     <section className="space-y-6">
-                        <div className="flex items-center justify-between px-2">
-                            <div className="space-y-0.5">
-                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                                    <Globe className="h-4 w-4" /> Public Groups
-                                </h2>
-                                <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60">Verified Community Nodes</p>
-                            </div>
-                            <Link href="/chatrooms">
-                                <Badge 
-                                    variant="outline" 
-                                    className="text-[10px] font-black uppercase text-primary border-primary/20 hover:bg-primary hover:text-white transition-all cursor-pointer px-4 py-1.5 rounded-full flex items-center gap-2 shadow-sm"
-                                >
-                                    Public Channels <ChevronRight className="h-3 w-3" />
-                                </Badge>
-                            </Link>
+                        <div className="px-2">
+                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                <Globe className="h-4 w-4" /> Discover Public Groups
+                            </h2>
+                            <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60 mt-0.5">Permanent Community Signal Hubs</p>
                         </div>
                         <div className="space-y-3">
-                            {groupsLoading ? (
+                            {isGroupsLoading ? (
                                 <div className="space-y-3">
-                                    <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
-                                    <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                    <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                    <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
                                 </div>
                             ) : publicGroups?.length > 0 ? publicGroups.map(group => (
                                 <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card border-2 border-transparent hover:border-primary/10">
@@ -298,25 +289,29 @@ function SocializeView() {
                                 </Card>
                             )) : (
                                 <div className="py-20 text-center bg-muted/5 rounded-[2rem] border-2 border-dashed opacity-40">
-                                    <p className="text-[10px] font-black uppercase tracking-widest">No public groups found</p>
+                                    <Group className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                                    <p className="text-[10px] font-black uppercase tracking-widest italic">Coordinate Silent: No Public Groups Detected</p>
                                 </div>
                             )}
                         </div>
                     </section>
 
-                    <section className="space-y-6">
-                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2"><Users className="h-4 w-4" /> My Circle</h2>
-                        {followingList && followingList.length > 0 ? (
-                            <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                                {followingList.map(f => <UserCard key={f.id} user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} initialIsFollowing={true} />)}
-                            </div>
-                        ) : (
-                            <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
-                                <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
-                                <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
-                            </div>
-                        )}
-                    </section>
+                    {/* USER CIRCLE NODE */}
+                    {user && (
+                        <section className="space-y-6">
+                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2"><Users className="h-4 w-4" /> My Circle</h2>
+                            {followingList && followingList.length > 0 ? (
+                                <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                                    {followingList.map(f => <UserCard key={f.id} user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} initialIsFollowing={true} />)}
+                                </div>
+                            ) : (
+                                <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
+                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
+                                    <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
+                                </div>
+                            )}
+                        </section>
+                    )}
                 </div>
             </TabsContent>
         </Tabs>
