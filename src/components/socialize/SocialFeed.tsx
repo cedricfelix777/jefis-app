@@ -15,7 +15,8 @@ import {
     UserPlus,
     PlusCircle,
     Radio,
-    ShieldCheck
+    ShieldCheck,
+    ChevronRight
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction, orderBy } from "firebase/firestore";
@@ -40,6 +41,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
   ssr: false,
@@ -205,7 +207,14 @@ export function SocialFeed() {
                 <section className="space-y-6">
                     <div className="flex items-center justify-between px-2">
                         <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="h-4 w-4" /> Global Discovery</h2>
-                        <Badge variant="outline" className="text-[8px] font-black uppercase text-primary border-primary/20">Public Channels</Badge>
+                        <Link href="/chatrooms">
+                            <Badge 
+                                variant="outline" 
+                                className="text-[10px] font-black uppercase text-primary border-primary/20 hover:bg-primary hover:text-white transition-all cursor-pointer px-4 py-1.5 rounded-full flex items-center gap-2 shadow-sm"
+                            >
+                                Public Channels <ChevronRight className="h-3 w-3" />
+                            </Badge>
+                        </Link>
                     </div>
                     <div className="space-y-3">
                         {groupsLoading ? (
