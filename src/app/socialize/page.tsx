@@ -9,13 +9,14 @@ import {
     Loader2, 
     MessageSquare,
     Globe,
-    Radio,
     Zap,
     SearchX,
     UserPlus,
     Check,
     LayoutGrid,
-    ChevronRight
+    ChevronRight,
+    Radio,
+    ShieldCheck
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction } from "firebase/firestore";
@@ -67,7 +68,7 @@ function SocializeView() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
-    const { user, firestore, auth } = useFirebase() || {};
+    const { user, firestore } = useFirebase() || {};
     
     const tabParam = searchParams.get('tab');
     const initialTab = (tabParam === 'discovery' || tabParam === 'community') ? 'community-hub' : 'global';
@@ -86,24 +87,15 @@ function SocializeView() {
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
     const { isHydrated } = useSocializeStore();
 
-    // 1. Hybrid Swipe Engine Implementation
-    const handleTouchStart = (e: React.TouchEvent) => {
-        touchStartX.current = e.targetTouches[0].clientX;
-    };
-
+    const handleTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.targetTouches[0].clientX; };
     const handleTouchEnd = (e: React.TouchEvent) => {
         if (touchStartX.current === null) return;
         const touchEndX = e.changedTouches[0].clientX;
         const diff = touchStartX.current - touchEndX;
 
         if (Math.abs(diff) > 60) {
-            if (diff > 0 && activeTab === 'global') {
-                handleTabChange('community-hub');
-                audioManager.vibrate(20);
-            } else if (diff < 0 && activeTab === 'community-hub') {
-                handleTabChange('global');
-                audioManager.vibrate(20);
-            }
+            if (diff > 0 && activeTab === 'global') setActiveTab('community-hub');
+            else if (diff < 0 && activeTab === 'community-hub') setActiveTab('global');
         }
         touchStartX.current = null;
     };
@@ -115,47 +107,28 @@ function SocializeView() {
         setActiveTab(val);
     };
 
-    // 2. Incremental Background Sync - Hardened with Auth Guard
     useEffect(() => {
         if (!firestore || !isHydrated || !user) return;
         const performSync = async () => {
             setIsSyncing(true);
-            try { 
-                await syncSocialPosts(firestore); 
-            } catch (e: any) { 
-                if (e.code !== 'permission-denied') {
-                    console.warn("Sync deferred due to network node congestion", e); 
-                }
-            } finally { 
-                setIsSyncing(false); 
-            }
+            try { await syncSocialPosts(firestore); } catch (e: any) {} finally { setIsSyncing(false); }
         };
         performSync();
     }, [firestore, isHydrated, user]);
 
-    // 3. User Circle - Hardened with Auth Guard
-    const followingCollectionRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
-        return collection(firestore, 'users', user.uid, 'following');
-    }, [firestore, user]);
+    const followingCollectionRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
     const { data: followingList } = useCollection(followingCollectionRef);
 
-    // 4. Public Discovery - Hardened with Auth Guard
-    const publicGroupsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        return query(
-            collection(firestore, 'chats'), 
-            where('isGroup', '==', true), 
-            where('type', '==', 'public'), 
-            limit(5)
-        );
-    }, [firestore, user]);
+    const publicGroupsQuery = useMemoFirebase(() => (firestore) ? query(
+        collection(firestore, 'chats'), 
+        where('isGroup', '==', true), 
+        where('type', '==', 'public'), 
+        limit(5)
+    ) : null, [firestore]);
 
     const { data: publicGroups, isLoading: isGroupsColLoading } = useCollection<any>(publicGroupsQuery);
 
-    useEffect(() => {
-        setGroupsLoading(isGroupsColLoading);
-    }, [isGroupsColLoading]);
+    useEffect(() => { setGroupsLoading(isGroupsColLoading); }, [isGroupsColLoading]);
 
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
@@ -181,7 +154,7 @@ function SocializeView() {
             toast({ title: "Signal established! 🎙️" });
             router.push(`/messages/${group.id}`);
         } catch (e) { 
-            toast({ variant: 'destructive', title: "Handshake Failed", description: "Authorization node unreachable." }); 
+            toast({ variant: 'destructive', title: "Handshake Failed" }); 
         } finally { 
             setJoiningGroupId(null); 
         }
@@ -244,8 +217,8 @@ function SocializeView() {
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full flex-1 flex flex-col overflow-hidden">
             <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
-                <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Globe className="h-3.5 w-3.5" /> Discovery</TabsTrigger>
-                <TabsTrigger value="community-hub" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2"><Users className="h-3.5 w-3.5" /> Community</TabsTrigger>
+                <TabsTrigger value="global" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discovery</TabsTrigger>
+                <TabsTrigger value="community-hub" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community</TabsTrigger>
             </TabsList>
 
             <TabsContent value="global" className="flex-1 m-0">
@@ -272,7 +245,6 @@ function SocializeView() {
                     <div className="py-40 text-center space-y-6 opacity-40 bg-muted/10 rounded-[3rem] border-2 border-dashed">
                         <SearchX className="h-16 w-16 mx-auto text-muted-foreground" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter">Frequency Silent</h3>
-                        <p className="text-xs font-bold uppercase tracking-widest">No matching signals found</p>
                     </div>
                 )}
             </TabsContent>
@@ -281,7 +253,12 @@ function SocializeView() {
                 <div className="flex-1 overflow-y-auto scrollbar-hide space-y-12 pb-20">
                     <section className="space-y-6">
                         <div className="flex items-center justify-between px-2">
-                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="h-4 w-4" /> Global Discovery</h2>
+                            <div className="space-y-0.5">
+                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                    <Globe className="h-4 w-4" /> Public Groups
+                                </h2>
+                                <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60">Verified Community Nodes</p>
+                            </div>
                             <Link href="/chatrooms">
                                 <Badge 
                                     variant="outline" 
@@ -297,7 +274,7 @@ function SocializeView() {
                                     <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
                                     <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
                                 </div>
-                            ) : publicGroups?.map(group => (
+                            ) : publicGroups?.length > 0 ? publicGroups.map(group => (
                                 <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card border-2 border-transparent hover:border-primary/10">
                                     <CardContent className="p-5 flex items-center justify-between gap-4">
                                         <div className="flex items-center gap-4 flex-1 min-w-0">
@@ -307,12 +284,23 @@ function SocializeView() {
                                                 <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60"><Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} Members</p>
                                             </div>
                                         </div>
-                                        <Button onClick={() => handleJoinGroup(group)} disabled={joiningGroupId === group.id} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest", group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground" : "bg-primary text-white")}>
+                                        <Button 
+                                            onClick={() => handleJoinGroup(group)} 
+                                            disabled={joiningGroupId === group.id} 
+                                            className={cn(
+                                                "rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest transition-all",
+                                                group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground" : "bg-primary text-white shadow-lg"
+                                            )}
+                                        >
                                             {joiningGroupId === group.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : group.participants?.includes(user?.uid) ? 'Enter' : 'Join Node'}
                                         </Button>
                                     </CardContent>
                                 </Card>
-                            ))}
+                            )) : (
+                                <div className="py-20 text-center bg-muted/5 rounded-[2rem] border-2 border-dashed opacity-40">
+                                    <p className="text-[10px] font-black uppercase tracking-widest">No public groups found</p>
+                                </div>
+                            )}
                         </div>
                     </section>
 
@@ -325,7 +313,7 @@ function SocializeView() {
                         ) : (
                             <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
                                 <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
-                                <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Global feed to build your community loop. 🌿</p>
+                                <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
                             </div>
                         )}
                     </section>

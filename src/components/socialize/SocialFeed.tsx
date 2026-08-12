@@ -55,6 +55,7 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 /**
  * @fileOverview High-Fidelity Social Hub.
  * Hardened with explicit auth guards and recursive query matching.
+ * FIXED: Resolved syntax error in Community Hub tab.
  */
 export function SocialFeed() {
     const router = useRouter();
@@ -101,17 +102,17 @@ export function SocialFeed() {
     const followingRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
     const { data: followingList } = useCollection(followingRef);
 
-    // Optimized Public Signal Query: Hardened with explicit visibility check
-    const groupsQuery = useMemoFirebase(() => (firestore && user) ? query(
+    // Optimized Public Signal Query: Visible to both guests and members
+    const groupsQuery = useMemoFirebase(() => (firestore) ? query(
         collection(firestore, 'chats'), 
         where('isGroup', '==', true), 
         where('type', '==', 'public'), 
         limit(5)
-    ) : null, [firestore, user]);
+    ) : null, [firestore]);
     
-    const { data: publicGroups, isLoading: groupsColLoading } = useCollection<any>(groupsQuery);
+    const { data: publicGroups, isLoading: isGroupsColLoading } = useCollection<any>(groupsQuery);
 
-    useEffect(() => { setGroupsLoading(groupsColLoading); }, [groupsColLoading]);
+    useEffect(() => { setGroupsLoading(isGroupsColLoading); }, [isGroupsColLoading]);
 
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
@@ -202,81 +203,92 @@ export function SocialFeed() {
                 )}
             </TabsContent>
 
-            <TabsContent value="community-hub" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-12 pb-20 px-4">
-                {/* GLOBAL DISCOVERY NODE */}
-                <section className="space-y-6">
-                    <div className="flex items-center justify-between px-2">
-                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="h-4 w-4" /> Global Discovery</h2>
-                        <Link href="/chatrooms">
-                            <Badge 
-                                variant="outline" 
-                                className="text-[10px] font-black uppercase text-primary border-primary/20 hover:bg-primary hover:text-white transition-all cursor-pointer px-4 py-1.5 rounded-full flex items-center gap-2 shadow-sm"
-                            >
-                                Public Channels <ChevronRight className="h-3 w-3" />
-                            </Badge>
-                        </Link>
-                    </div>
-                    <div className="space-y-3">
-                        {groupsLoading ? (
-                            <div className="space-y-3">
-                                <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
-                                <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+            <TabsContent value="community-hub" className="flex-1 m-0 flex flex-col overflow-hidden">
+                <div className="flex-1 overflow-y-auto scrollbar-hide space-y-12 pb-20 px-4">
+                    {/* PUBLIC GROUPS NODE */}
+                    <section className="space-y-6">
+                        <div className="flex items-center justify-between px-2">
+                            <div className="space-y-0.5">
+                                <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                    <Globe className="h-4 w-4" /> Public Groups
+                                </h2>
+                                <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60">Verified Community Nodes</p>
                             </div>
-                        ) : publicGroups?.map(group => (
-                            <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card border-2 border-transparent hover:border-primary/10">
-                                <CardContent className="p-5 flex items-center justify-between gap-4">
-                                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                                        <Avatar className="h-14 w-14 border-2 border-primary/10 shadow-sm shrink-0">
-                                            <AvatarImage src={group.groupAvatar} />
-                                            <AvatarFallback className="font-black italic text-lg">{group.groupName?.[0]}</AvatarFallback>
-                                        </Avatar>
-                                        <div className="min-w-0">
-                                            <h3 className="font-black italic uppercase tracking-tighter text-sm truncate leading-none group-hover:text-primary transition-colors">{group.groupName}</h3>
-                                            <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60">
-                                                <Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} Members
-                                            </p>
+                            <Link href="/chatrooms">
+                                <Badge 
+                                    variant="outline" 
+                                    className="text-[10px] font-black uppercase text-primary border-primary/20 hover:bg-primary hover:text-white transition-all cursor-pointer px-4 py-1.5 rounded-full flex items-center gap-2 shadow-sm"
+                                >
+                                    Public Channels <ChevronRight className="h-3 w-3" />
+                                </Badge>
+                            </Link>
+                        </div>
+                        <div className="space-y-3">
+                            {groupsLoading ? (
+                                <div className="space-y-3">
+                                    <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                    <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                </div>
+                            ) : publicGroups?.length > 0 ? publicGroups.map(group => (
+                                <Card key={group.id} className="rounded-3xl border-none shadow-md hover:shadow-xl transition-all group overflow-hidden bg-card border-2 border-transparent hover:border-primary/10">
+                                    <CardContent className="p-5 flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                                            <Avatar className="h-14 w-14 border-2 border-primary/10 shadow-sm shrink-0">
+                                                <AvatarImage src={group.groupAvatar} />
+                                                <AvatarFallback className="font-black italic text-lg">{group.groupName?.[0]}</AvatarFallback>
+                                            </Avatar>
+                                            <div className="min-w-0">
+                                                <h3 className="font-black italic uppercase tracking-tighter text-sm truncate leading-none group-hover:text-primary transition-colors">{group.groupName}</h3>
+                                                <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1.5 flex items-center gap-1.5 opacity-60">
+                                                    <Users className="h-2.5 w-2.5" /> {group.participants?.length || 0} Members
+                                                </p>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <Button 
-                                        onClick={() => handleJoinGroup(group)} 
-                                        disabled={joiningGroupId === group.id} 
-                                        className={cn(
-                                            "rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest transition-all",
-                                            group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground" : "bg-primary text-white shadow-lg"
-                                        )}
-                                    >
-                                        {joiningGroupId === group.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : group.participants?.includes(user?.uid) ? 'Enter Node' : 'Join Signal'}
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))}
+                                        <Button 
+                                            onClick={() => handleJoinGroup(group)} 
+                                            disabled={joiningGroupId === group.id} 
+                                            className={cn(
+                                                "rounded-xl h-10 px-6 font-black uppercase text-[10px] tracking-widest transition-all",
+                                                group.participants?.includes(user?.uid) ? "bg-muted text-muted-foreground" : "bg-primary text-white shadow-lg"
+                                            )}
+                                        >
+                                            {joiningGroupId === group.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : group.participants?.includes(user?.uid) ? 'Enter' : 'Join Node'}
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+                            )) : (
+                                <div className="py-20 text-center bg-muted/5 rounded-[2rem] border-2 border-dashed opacity-40">
+                                    <p className="text-[10px] font-black uppercase tracking-widest">No public groups found</p>
+                                </div>
+                            )}
+                        </div>
+                    </section>
+
+                    {/* USER CIRCLE NODE */}
+                    <section className="space-y-6">
+                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2"><Users className="h-4 w-4" /> My Circle</h2>
+                        {followingList && followingList.length > 0 ? (
+                            <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                                {followingList.map(f => (
+                                    <UserCard 
+                                        key={f.id} 
+                                        user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} 
+                                        initialIsFollowing={true} 
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
+                                <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
+                                <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
+                            </div>
+                        )}
+                    </section>
+
+                    <div className="flex items-center justify-center gap-2 pt-10 opacity-20">
+                        <ShieldCheck className="h-4 w-4 text-primary" />
+                        <span className="text-[8px] font-black uppercase tracking-[0.4em]">Secure Community Node established</span>
                     </div>
-                </section>
-
-                {/* USER CIRCLE NODE */}
-                <section className="space-y-6">
-                    <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2"><Users className="h-4 w-4" /> My Circle</h2>
-                    {followingList && followingList.length > 0 ? (
-                        <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                            {followingList.map(f => (
-                                <UserCard 
-                                    key={f.id} 
-                                    user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} 
-                                    initialIsFollowing={true} 
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
-                            <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
-                            <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
-                        </div>
-                    )}
-                </section>
-
-                <div className="flex items-center justify-center gap-2 pt-10 opacity-20">
-                    <ShieldCheck className="h-4 w-4 text-primary" />
-                    <span className="text-[8px] font-black uppercase tracking-[0.4em]">Secure Community Node established</span>
                 </div>
             </TabsContent>
         </Tabs>
