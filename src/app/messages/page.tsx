@@ -11,6 +11,8 @@ import {
     Zap, 
     Loader2, 
     Phone, 
+    PlusCircle,
+    MessagesSquare
 } from "lucide-react";
 import { Link, useRouter } from "@/navigation";
 import { useMemo, useState, useRef } from "react";
@@ -43,7 +45,9 @@ type Conversation = {
 };
 
 /**
- * @fileOverview Messages Hub with high-performance query limits and swipe node logic.
+ * @fileOverview High-Fidelity Messages Hub.
+ * Restored to 3-tab layout: Direct, Groups, and Calls.
+ * Optimized with local search archives and zero-read unread count nodes.
  */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase() || {};
@@ -76,7 +80,6 @@ export default function MessagesPage() {
         touchStartX.current = null;
     };
 
-    // Hardened with limit(50) for production scaling
     const conversationsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
@@ -115,6 +118,9 @@ export default function MessagesPage() {
                     <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
                     <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mt-1">Ecosystem Communications</p>
                 </div>
+                <Button size="lg" className="rounded-full h-14 px-8 font-black uppercase italic tracking-tighter gap-2 shadow-xl bg-primary text-white" onClick={() => router.push('/publish')}>
+                    <PlusCircle className="h-5 w-5" /> New Signal
+                </Button>
             </header>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
@@ -138,11 +144,20 @@ export default function MessagesPage() {
                                 placeholder="Search conversations..." 
                                 value={searchQuery} 
                                 onChange={e => setSearchQuery(e.target.value)} 
-                                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-medium"
+                                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
                             />
                         </div>
                         <div className="grid gap-3 pb-20">
-                            {isLoading ? <div className="h-20 w-full bg-muted/20 animate-pulse rounded-2xl" /> : filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)}
+                            {isLoading ? (
+                                <>
+                                    <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                    <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
+                                </>
+                            ) : filteredChats.length > 0 ? (
+                                filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
+                            ) : (
+                                <EmptyMessages state={activeTab} />
+                            )}
                         </div>
                     </TabsContent>
 
@@ -153,11 +168,15 @@ export default function MessagesPage() {
                                 placeholder="Search groups..." 
                                 value={searchQuery} 
                                 onChange={e => setSearchQuery(e.target.value)} 
-                                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-medium"
+                                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
                             />
                         </div>
                         <div className="grid gap-3 pb-20">
-                            {filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)}
+                            {filteredChats.length > 0 ? (
+                                filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
+                            ) : (
+                                <EmptyMessages state={activeTab} />
+                            )}
                         </div>
                     </TabsContent>
 
@@ -179,7 +198,7 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
             <Card className="rounded-[1.8rem] border-none shadow-md group-hover:shadow-xl transition-all duration-300 group-hover:-translate-y-0.5 bg-card overflow-hidden">
                 <CardContent className="p-5 flex items-center gap-5">
                     <div className="relative">
-                        <Avatar className="h-14 w-14 border-2 border-background shadow-lg transition-transform group-hover:scale-105">
+                        <Avatar className="h-14 w-14 border-2 border-primary/5 shadow-lg transition-transform group-hover:scale-105">
                             <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/>
                             <AvatarFallback className="bg-muted text-sm font-black italic uppercase">{convo.isGroup ? 'G' : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
                         </Avatar>
@@ -211,4 +230,14 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
             </Card>
         </Link>
     )
+}
+
+function EmptyMessages({ state }: { state: string }) {
+    return (
+        <div className="py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed border-primary/10">
+            <MessagesSquare className="h-12 w-12 mx-auto opacity-10 mb-4" />
+            <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Archive Empty</h3>
+            <p className="text-xs font-medium italic text-muted-foreground mt-2 px-12">No signals found in your {state} history.</p>
+        </div>
+    );
 }
