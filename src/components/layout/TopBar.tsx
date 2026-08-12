@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { Link, useRouter } from '@/navigation';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -18,26 +18,36 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
+ * HARDENED: Strictly follows Rules of Hooks by hoisting useMemo above early returns.
  * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
- * Branding logo acts as the primary return route to home.
  */
 export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
   const isHidden = useScrollDirection(10, 50);
-
+  
+  // 1. NORMALIZE COORDINATES
   const segments = pathname.split('/').filter(Boolean);
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
-  const cleanPath = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
+  const cleanPath = useMemo(() => {
+    return hasLocale ? '/' + segments.slice(1).join('/') : pathname;
+  }, [hasLocale, segments, pathname]);
 
-  const isReels = cleanPath.includes('/reels') || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'reels');
+  // 2. CONTEXTUAL DETECTION
+  const [activeTab, setActiveTab] = useState<string | null>(null);
+
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    setActiveTab(tab);
+  }, [pathname]);
+
+  const isReels = cleanPath.includes('/reels') || activeTab === 'reels';
   const isSocialize = cleanPath.includes('/socialize');
   const isMessages = cleanPath.includes('/messages');
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
-  
-  if (isConversation || isOnboarding) return null;
 
+  // 3. HOOK HOISTING (Crucial: useMemo must be before early return)
   const isBackArrowMode = useMemo(() => {
     const rootHubs = ['/', '/socialize', '/reels', '/messages'];
     const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
@@ -46,6 +56,9 @@ export function TopBar() {
     
     return !rootHubs.includes(normalized);
   }, [cleanPath]);
+
+  // 4. EARLY RETURN GATE (Safe because all hooks are declared above)
+  if (isConversation || isOnboarding) return null;
 
   return (
     <header className={cn(

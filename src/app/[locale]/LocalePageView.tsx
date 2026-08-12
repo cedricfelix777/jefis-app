@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, Suspense } from 'react';
+import React, { useState, useEffect, useTransition, Suspense, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MarketFeed } from '@/components/marketplace/MarketFeed';
 import { ReelsFeed } from '@/components/reels/ReelsFeed';
@@ -19,10 +19,11 @@ export default function LocalePageView() {
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
     
-    // 1. Tab State Protocol
-    const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'market');
+    // 1. Initial State Node: Derive from search params instantly
+    const initialTab = useMemo(() => searchParams.get('tab') || 'market', []);
+    const [activeTab, setActiveTab] = useState(initialTab);
 
-    // Sync state with URL changes from BottomNav
+    // Synchronize state with URL pulse
     useEffect(() => {
         const tab = searchParams.get('tab') || 'market';
         startTransition(() => {
@@ -34,8 +35,9 @@ export default function LocalePageView() {
     const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
 
     useEffect(() => {
-        setIsReelPlaying(activeTab === 'reels');
-        if (activeTab === 'reels') {
+        const isReels = activeTab === 'reels';
+        setIsReelPlaying(isReels);
+        if (isReels) {
             audioManager.stopBGM();
         }
     }, [activeTab, setIsReelPlaying]);
@@ -55,22 +57,22 @@ export default function LocalePageView() {
             {/* 
                 MEMORY PRESERVATION PROTOCOL: 
                 Using CSS `hidden` keeps React state/scroll intact for "Instant" feel.
-                Reels is unmounted to purge GPU VRAM.
+                Non-active feeds are visually hidden but preserved in the DOM.
             */}
             
-            <div className={activeTab === 'market' ? 'block h-full overflow-y-auto' : 'hidden'}>
+            <div className={cn("h-full overflow-y-auto", activeTab === 'market' ? 'block' : 'hidden')}>
                 <Suspense fallback={<FeedPlaceholder />}>
                     <MarketFeed />
                 </Suspense>
             </div>
 
-            <div className={activeTab === 'socialize' ? 'block h-full overflow-y-auto' : 'hidden'}>
+            <div className={cn("h-full overflow-y-auto", activeTab === 'socialize' ? 'block' : 'hidden')}>
                 <Suspense fallback={<FeedPlaceholder />}>
                     <SocialFeed />
                 </Suspense>
             </div>
 
-            <div className={activeTab === 'messages' ? 'block h-full overflow-y-auto' : 'hidden'}>
+            <div className={cn("h-full overflow-y-auto", activeTab === 'messages' ? 'block' : 'hidden')}>
                 <Suspense fallback={<FeedPlaceholder />}>
                     <MessagesFeed />
                 </Suspense>
@@ -87,9 +89,11 @@ export default function LocalePageView() {
     );
 }
 
+import { cn } from '@/lib/utils';
+
 function FeedPlaceholder({ isDark }: { isDark?: boolean }) {
     return (
-        <div className={`h-full w-full flex items-center justify-center ${isDark ? 'bg-black text-white' : 'bg-background'}`}>
+        <div className={cn("h-full w-full flex items-center justify-center", isDark ? 'bg-black text-white' : 'bg-background')}>
             <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
         </div>
     );
