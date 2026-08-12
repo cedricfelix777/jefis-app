@@ -44,21 +44,24 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Optimized with Lazy Framer Motion 'm' component, Zero-Read like lookups, and batched impressions.
+ * Hardened with strict Hook Hoisting to resolve "fewer hooks than expected" errors.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
+    // 1. ALL HOOKS MUST BE AT THE TOP
     const { user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    const postId = post?.id || 'unknown';
+    // SAFE ID RESOLUTION: Hooks must run even if post is undefined
+    const postId = post?.id || '';
     const postUserId = post?.userId || 'system';
     const userName = post?.userName || 'Member';
     const userAvatar = post?.userAvatar || '';
     
-    // 1. Reactions Node: Context-driven zero-read lookup
     const { hasLiked, toggleLike } = useUserReactions();
     const isLiked = hasLiked(postId);
+    
+    // CUSTOM ECOSYSTEM HOOKS
     const liveLikes = useRTDBCounter(postId, 'likesCount', post?.likes || 0);
     const liveCommentsCount = useRTDBCounter(postId, 'commentsCount', post?.commentsCount || 0);
 
@@ -69,16 +72,23 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     
     const scrollRef = useRef<HTMLDivElement>(null);
     
-    // 2. Visibility Node: Batched view counts
-    const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
-    const { recordView } = useBatchedViews({ collectionName: 'socialPosts' });
+    const { ref: inViewRef, inView } = useInView({ 
+        threshold: 0.5, 
+        triggerOnce: true 
+    });
 
+    const { recordView } = useBatchedViews({ 
+        collectionName: 'socialPosts' 
+    });
+
+    // EFFECT HOOKS
     useEffect(() => {
         if (inView && postId) {
             recordView(postId);
         }
     }, [inView, postId, recordView]);
 
+    // MEMO HOOKS
     const slides = useMemo(() => {
         if (!post) return [];
         const s = [];
@@ -88,6 +98,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         return s;
     }, [post]);
 
+    // HANDLER NODES
     const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
         const width = e.currentTarget.offsetWidth;
         const left = e.currentTarget.scrollLeft;
@@ -109,6 +120,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         toast({ title: "Link Cached! 🔗" });
     };
 
+    // 2. EARLY RETURNS MUST BE AFTER ALL HOOKS
     if (!post) return null;
 
     const captionText = post.content || post.caption || '';
