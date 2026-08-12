@@ -143,7 +143,7 @@ export default function MultiplayerRoomClient({ roomCode }: { roomCode: string }
 
             <div className="max-w-xl mx-auto space-y-6 relative z-10">
                 <div className="flex items-center justify-between">
-                    <Button variant="ghost" onClick={() => router.push('/gaming/circuit/multiplayer')} className="text-white hover:bg-white/10">
+                    <Button variant="ghost" onClick={() => router.push('/gaming/circuit/multiplayer')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                     </Button>
                     <div className="bg-primary/10 px-4 py-2 rounded-full font-mono font-bold text-primary border border-primary/20">
