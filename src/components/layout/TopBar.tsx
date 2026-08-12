@@ -20,7 +20,7 @@ import { Button } from '../ui/button';
  * @fileOverview High-Fidelity Ecosystem Header.
  * HARDENED: Strictly follows Rules of Hooks by hoisting useMemo above early returns.
  * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
- * REFINED: Search bar is now hidden in the Messages hub and individual conversations.
+ * REFINED: Search bar is now hidden in the Messages hub, individual conversations, and the Messages tab.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -44,9 +44,12 @@ export function TopBar() {
 
   const isReels = cleanPath.includes('/reels') || activeTab === 'reels';
   const isSocialize = cleanPath.includes('/socialize');
+  const isMessagesTab = activeTab === 'messages';
   const isMessagesHub = cleanPath.includes('/messages') && !cleanPath.match(/\/messages\/[^/]+/);
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
+
+  const shouldHideSearch = isReels || isMessagesTab || isMessagesHub || isConversation || isOnboarding;
 
   // 3. HOOK HOISTING (Crucial: useMemo must be before early return)
   const isBackArrowMode = useMemo(() => {
@@ -58,7 +61,7 @@ export function TopBar() {
     return !rootHubs.includes(normalized);
   }, [cleanPath]);
 
-  // 4. EARLY RETURN GATE (Safe because all hooks are declared above)
+  // 4. EARLY RETURN GATE
   if (isConversation || isOnboarding) return null;
 
   return (
@@ -96,7 +99,7 @@ export function TopBar() {
           {!isReels && <UserNav />}
         </div>
 
-        {!isReels && !isMessagesHub && !isConversation && (
+        {!shouldHideSearch && (
             <div className="flex-1 max-w-sm sm:max-w-md animate-in fade-in duration-700 mx-1 sm:mx-2">
                 {isSocialize ? <SocializeSearch /> : <SearchForm />}
             </div>

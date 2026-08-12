@@ -95,15 +95,17 @@ export default function MessagesPage() {
     const filteredChats = useMemo(() => {
         if (!conversations) return [];
         return conversations.filter(c => {
-            if (activeTab === 'messages' && c.isGroup) return false;
-            if (activeTab === 'groups' && !c.isGroup) return false;
-            
             const term = searchQuery.toLowerCase();
             const otherId = c.participants?.find(p => p !== user?.uid) || '';
             const otherName = c.participantDetails?.[otherId]?.displayName || '';
             const name = c.isGroup ? (c.groupName || '') : otherName;
             
-            return name.toLowerCase().includes(term) || (c.lastMessage || '').toLowerCase().includes(term);
+            const matchesSearch = name.toLowerCase().includes(term) || (c.lastMessage || '').toLowerCase().includes(term);
+            
+            if (activeTab === 'messages' && c.isGroup) return false;
+            if (activeTab === 'groups' && !c.isGroup) return false;
+            
+            return matchesSearch;
         });
     }, [conversations, activeTab, searchQuery, user?.uid]);
 
