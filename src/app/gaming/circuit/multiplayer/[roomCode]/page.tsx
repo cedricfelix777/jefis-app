@@ -4,6 +4,7 @@ import MultiplayerRoomClient from './MultiplayerRoomClient';
  * @fileOverview High-Fidelity Circuit Multiplayer Entry Node.
  * Strictly configured for Server-Side static coordinate generation.
  * Optimized for Next.js 15 Async Params Protocol.
+ * Satisfies Capacitor Static Export requirements.
  */
 
 // 1. Establish static build coordinates for dynamic rooms

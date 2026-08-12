@@ -12,6 +12,7 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Velocity Intent-Based Bottom Navigation.
+ * HARDENED: All hooks are declared at the top to satisfy React 19 Rules of Hooks.
  * IMMERSIVE MODE: Strictly unmounts when the Reels tab is active or media is playing.
  */
 
@@ -27,13 +28,7 @@ export function BottomNav() {
   const searchParams = useSearchParams();
   const { user, firestore } = useFirebase() || {};
 
-  const activeTab = searchParams.get('tab') || 'market';
-  const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
-  const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
-
-  // IMMERSIVE GATE: Down bar is removed in Reels section as agreed.
-  if (activeTab === 'reels' || isMenuOpen || isLifestyleOpen) return null;
-
+  // 1. HOOK HOISTING: Declare all hooks before conditional early returns
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -44,6 +39,13 @@ export function BottomNav() {
   }, [user?.uid, firestore]);
 
   const { data: unreadChats } = useCollection(unreadQuery);
+
+  const activeTab = searchParams.get('tab') || 'market';
+  const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
+  const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
+
+  // 2. IMMERSIVE GATE: Early return for specialized UI states
+  if (activeTab === 'reels' || isMenuOpen || isLifestyleOpen) return null;
 
   const handleTabTap = (id: string) => {
     audioManager.vibrate(15);

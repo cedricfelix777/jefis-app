@@ -9,29 +9,32 @@ import { MessagesFeed } from '@/components/messages/MessagesFeed';
 import { useInteractionStore } from '@/lib/store';
 import { audioManager } from '@/lib/audio-manager';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Hub Manager.
+ * HARDENED: Unified initial state resolution to eliminate the "Blank Tab" bug.
  * Optimized for Next.js 15: Uses Transition Deferral to eliminate tab-switch lag.
- * Implements View Preservation while isolating heavy hydration nodes.
  */
 export default function LocalePageView() {
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
     
-    // 1. Initial State Node: Derive from search params instantly
-    const initialTab = useMemo(() => searchParams.get('tab') || 'market', []);
-    const [activeTab, setActiveTab] = useState(initialTab);
+    // 1. Initial State Node: Synchronous derivation from search params
+    const getTabFromURL = () => searchParams.get('tab') || 'market';
+    const [activeTab, setActiveTab] = useState(getTabFromURL());
 
-    // Synchronize state with URL pulse
+    // 2. Pulse Sync: React to URL changes instantly
     useEffect(() => {
-        const tab = searchParams.get('tab') || 'market';
-        startTransition(() => {
-            setActiveTab(tab);
-        });
+        const tab = getTabFromURL();
+        if (tab !== activeTab) {
+            startTransition(() => {
+                setActiveTab(tab);
+            });
+        }
     }, [searchParams]);
 
-    // 2. Interaction Store Sync
+    // 3. Interaction Store Sync
     const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
 
     useEffect(() => {
@@ -44,7 +47,7 @@ export default function LocalePageView() {
 
     return (
         <div className="relative h-full w-full bg-background overflow-hidden">
-            {/* HYDRATION OVERLAY: Provides immediate feedback during heavy node shifts */}
+            {/* HYDRATION OVERLAY: Active during heavy node shifts */}
             {isPending && (
                 <div className="absolute top-0 left-0 right-0 z-[60] flex justify-center pt-2">
                     <div className="bg-primary/90 text-white px-4 py-1 rounded-full text-[8px] font-black uppercase tracking-widest flex items-center gap-2 shadow-xl animate-in fade-in slide-in-from-top-2">
@@ -57,7 +60,6 @@ export default function LocalePageView() {
             {/* 
                 MEMORY PRESERVATION PROTOCOL: 
                 Using CSS `hidden` keeps React state/scroll intact for "Instant" feel.
-                Non-active feeds are visually hidden but preserved in the DOM.
             */}
             
             <div className={cn("h-full overflow-y-auto", activeTab === 'market' ? 'block' : 'hidden')}>
@@ -88,8 +90,6 @@ export default function LocalePageView() {
         </div>
     );
 }
-
-import { cn } from '@/lib/utils';
 
 function FeedPlaceholder({ isDark }: { isDark?: boolean }) {
     return (

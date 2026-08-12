@@ -44,7 +44,8 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Hardened with strict Hook Hoisting to resolve "fewer hooks than expected" errors.
+ * HARDENED: Refactored to lightweight 'm.div' for Lazy Motion performance.
+ * RULES OF HOOKS: All hooks hoisted to top level to prevent render crashes.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     // 1. ALL HOOKS MUST BE AT THE TOP
@@ -52,7 +53,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const { toast } = useToast();
     const router = useRouter();
     
-    // SAFE ID RESOLUTION: Hooks must run even if post is undefined
+    // SAFE ID RESOLUTION: Hooks must run even if post is momentarily undefined during hydration
     const postId = post?.id || '';
     const postUserId = post?.userId || 'system';
     const userName = post?.userName || 'Member';
@@ -61,7 +62,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const { hasLiked, toggleLike } = useUserReactions();
     const isLiked = hasLiked(postId);
     
-    // CUSTOM ECOSYSTEM HOOKS
     const liveLikes = useRTDBCounter(postId, 'likesCount', post?.likes || 0);
     const liveCommentsCount = useRTDBCounter(postId, 'commentsCount', post?.commentsCount || 0);
 
@@ -81,14 +81,12 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         collectionName: 'socialPosts' 
     });
 
-    // EFFECT HOOKS
     useEffect(() => {
         if (inView && postId) {
             recordView(postId);
         }
     }, [inView, postId, recordView]);
 
-    // MEMO HOOKS
     const slides = useMemo(() => {
         if (!post) return [];
         const s = [];
@@ -98,7 +96,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         return s;
     }, [post]);
 
-    // HANDLER NODES
     const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
         const width = e.currentTarget.offsetWidth;
         const left = e.currentTarget.scrollLeft;
@@ -113,14 +110,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         await toggleLike(postId, 'socialPosts');
     };
 
-    const handleShare = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
-        toast({ title: "Link Cached! 🔗" });
-    };
-
-    // 2. EARLY RETURNS MUST BE AFTER ALL HOOKS
+    // 2. EARLY RETURNS AFTER HOOKS
     if (!post) return null;
 
     const captionText = post.content || post.caption || '';
@@ -243,7 +233,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 <MessageCircle className="h-7 w-7" />
                             </button>
                             
-                            <button className="transition-transform active:scale-90" onClick={handleShare}>
+                            <button className="transition-transform active:scale-90" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigator.clipboard.writeText(window.location.origin + '/post/' + postId); toast({ title: "Link Cached! 🔗" }); }}>
                                 <Send className="h-7 w-7" />
                             </button>
                         </div>
@@ -273,17 +263,6 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 </div>
                             )}
                         </div>
-
-                        {post.previewComments && post.previewComments.length > 0 && (
-                            <div className="space-y-1.5 p-3 rounded-2xl bg-muted/20 border border-dashed border-primary/5">
-                                {post.previewComments.map((comment: any, i: number) => (
-                                    <div key={i} className="text-[11px] leading-tight line-clamp-1">
-                                        <span className="font-black italic uppercase tracking-tighter text-primary/80 mr-2">{comment.userName}</span>
-                                        <span className="font-medium opacity-60 italic">"{comment.text}"</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
 
                         <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-[10px] font-black uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-2">
                             Open discussion node ({liveCommentsCount})
