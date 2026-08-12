@@ -2,33 +2,36 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview High-Fidelity Hydration-Safe Time Node.
  * Hardened to prevent Next.js 15 hydration mismatches by deferring dynamic calculations
- * until after the client-side mount. Uses a layout-stable skeleton to prevent CLS.
- * 
- * Logic:
- * 1. Server/Initial Client: Renders a predictable skeleton bar.
- * 2. Post-Mount: Calculates and fades in the relative time string.
+ * until after the client-side mount. 
  */
 export function RelativeTime({ date }: { date: string | Date | number | any }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Identity Pulse: Trigger hydration verified state.
     setMounted(true);
   }, []);
 
   const timeString = useMemo(() => {
-    if (!date) return null;
+    if (!date) return "recently";
     
     try {
-      // Resolve date node safely from Firestore (.toDate()) or standard JS formats.
-      const dateObj = date?.toDate ? date.toDate() : (typeof date === 'string' || typeof date === 'number' ? new Date(date) : date);
+      let dateObj: Date;
+
+      if (date?.toDate) {
+        dateObj = date.toDate();
+      } else if (date instanceof Date) {
+        dateObj = date;
+      } else if (typeof date === 'string' || typeof date === 'number') {
+        dateObj = new Date(date);
+      } else {
+        return "recently";
+      }
       
-      if (!dateObj || isNaN(dateObj.getTime())) {
+      if (isNaN(dateObj.getTime())) {
           return "recently";
       }
 
@@ -38,7 +41,7 @@ export function RelativeTime({ date }: { date: string | Date | number | any }) {
     }
   }, [date]);
 
-  // Server-side and Initial Client Pass: Stable skeleton shell to prevent CLS
+  // Server-side and Initial Client Pass
   if (!mounted) {
     return (
       <span 
@@ -51,9 +54,9 @@ export function RelativeTime({ date }: { date: string | Date | number | any }) {
   return (
     <span 
         suppressHydrationWarning 
-        className="animate-in fade-in duration-500 transition-opacity"
+        className="animate-in fade-in duration-500"
     >
-        {timeString || "recently"}
+        {timeString}
     </span>
   );
 }
