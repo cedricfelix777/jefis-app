@@ -17,10 +17,12 @@ import {
     ChevronRight,
     Radio,
     ShieldCheck,
-    Group
+    Group,
+    UserCheck,
+    Sparkles
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction } from "firebase/firestore";
+import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction, orderBy } from "firebase/firestore";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { 
@@ -42,6 +44,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 import { Badge } from '@/components/ui/badge';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import Link from 'next/link';
 
 const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => mod.StoriesBar), {
@@ -116,8 +119,15 @@ function SocializeView() {
         performSync();
     }, [firestore, isHydrated, user]);
 
-    const followingCollectionRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
-    const { data: followingList } = useCollection(followingCollectionRef);
+    // NETWORK QUERIES
+    const followingRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
+    const { data: followingList } = useCollection(followingRef);
+
+    const followersRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'followers') : null, [firestore, user]);
+    const { data: followersList } = useCollection(followersRef);
+
+    const discoveryUsersQuery = useMemoFirebase(() => (firestore) ? query(collection(firestore, 'users'), limit(20)) : null, [firestore]);
+    const { data: discoveryUsers, isLoading: isUsersLoading } = useCollection<any>(discoveryUsersQuery);
 
     // DECOUPLED GROUP QUERY: VISIBLE TO ALL
     const publicGroupsQuery = useMemoFirebase(() => (firestore) ? query(
@@ -128,6 +138,10 @@ function SocializeView() {
     ) : null, [firestore]);
 
     const { data: publicGroups, isLoading: isGroupsLoading } = useCollection<any>(publicGroupsQuery);
+
+    const isUserFollowed = (targetId: string) => {
+        return followingList?.some(f => f.id === targetId) || false;
+    };
 
     const handleJoinGroup = async (group: any) => {
         if (!user || !firestore) return router.push('/login');
@@ -255,7 +269,7 @@ function SocializeView() {
                     <section className="space-y-6">
                         <div className="px-2">
                             <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
-                                <Globe className="h-4 w-4" /> Discover Public Groups
+                                <Globe className="h-4 w-4" /> Public Groups
                             </h2>
                             <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60 mt-0.5">Permanent Community Signal Hubs</p>
                         </div>
@@ -296,22 +310,98 @@ function SocializeView() {
                         </div>
                     </section>
 
-                    {/* USER CIRCLE NODE */}
+                    {/* NEW MEMBERS DISCOVERY */}
+                    <section className="space-y-6">
+                        <div className="px-2">
+                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                <Sparkles className="h-4 w-4" /> Discover New Members
+                            </h2>
+                            <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60 mt-0.5">Explore potential connections in the community</p>
+                        </div>
+                        <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                            {isUsersLoading ? (
+                                [1, 2, 3].map(i => <div key={i} className="min-w-[160px] h-48 rounded-[2rem] bg-muted animate-pulse" />)
+                            ) : discoveryUsers?.filter(u => u.id !== user?.uid).map(discUser => (
+                                <UserCard 
+                                    key={discUser.id} 
+                                    user={{ 
+                                        id: discUser.id, 
+                                        displayName: discUser.displayName || 'Member', 
+                                        avatarUrl: discUser.profilePictureUrl || '', 
+                                        location: discUser.city || 'Ecosystem' 
+                                    }} 
+                                    initialIsFollowing={isUserFollowed(discUser.id)} 
+                                />
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* USER NETWORK NODES: ONLY IF LOGGED IN */}
                     {user && (
-                        <section className="space-y-6">
-                            <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2"><Users className="h-4 w-4" /> My Circle</h2>
-                            {followingList && followingList.length > 0 ? (
-                                <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                                    {followingList.map(f => <UserCard key={f.id} user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} initialIsFollowing={true} />)}
+                        <>
+                            {/* MY CIRCLE (FOLLOWING) */}
+                            <section className="space-y-6">
+                                <div className="px-2 flex items-center justify-between">
+                                    <div>
+                                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                            <Users className="h-4 w-4" /> My Circle
+                                        </h2>
+                                        <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60 mt-0.5">People you are currently following</p>
+                                    </div>
+                                    <Badge variant="secondary" className="bg-primary/5 text-primary text-[8px]">{followingList?.length || 0}</Badge>
                                 </div>
-                            ) : (
-                                <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
-                                    <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
-                                    <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
+                                {followingList && followingList.length > 0 ? (
+                                    <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                                        {followingList.map(f => (
+                                            <UserCard 
+                                                key={f.id} 
+                                                user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} 
+                                                initialIsFollowing={true} 
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="py-24 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed border-primary/10 mx-2">
+                                        <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-40">Circle Silent</h3>
+                                        <p className="text-xs font-medium italic text-muted-foreground mt-2 px-6 leading-relaxed">Follow members from the Discovery feed to build your community loop. 🌿</p>
+                                    </div>
+                                )}
+                            </section>
+
+                            {/* FOLLOWERS */}
+                            <section className="space-y-6">
+                                <div className="px-2 flex items-center justify-between">
+                                    <div>
+                                        <h2 className="text-sm font-black italic uppercase tracking-widest text-primary flex items-center gap-2">
+                                            <UserCheck className="h-4 w-4" /> My Followers
+                                        </h2>
+                                        <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60 mt-0.5">Members following your activity pulse</p>
+                                    </div>
+                                    <Badge variant="secondary" className="bg-primary/5 text-primary text-[8px]">{followersList?.length || 0}</Badge>
                                 </div>
-                            )}
-                        </section>
+                                {followersList && followersList.length > 0 ? (
+                                    <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
+                                        {followersList.map(f => (
+                                            <UserCard 
+                                                key={f.id} 
+                                                user={{ id: f.id, displayName: f.name || 'Member', avatarUrl: f.avatarUrl || '', location: 'Member' }} 
+                                                initialIsFollowing={isUserFollowed(f.id)} 
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="py-12 text-center bg-muted/10 rounded-[2.5rem] border-2 border-dashed border-primary/10 mx-2">
+                                        <p className="text-[10px] font-black uppercase tracking-widest opacity-30 italic">No Followers yet</p>
+                                    </div>
+                                )}
+                            </section>
+                        </>
                     )}
+
+                    <div className="flex items-center justify-center gap-2 pt-10 opacity-20">
+                        <ShieldCheck className="h-4 w-4 text-primary" />
+                        <span className="text-[8px] font-black uppercase tracking-[0.4em]">Secure Community Node established</span>
+                    </div>
                 </div>
             </TabsContent>
         </Tabs>
