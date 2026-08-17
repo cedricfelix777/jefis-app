@@ -20,7 +20,7 @@ import { Button } from '../ui/button';
  * @fileOverview High-Fidelity Ecosystem Header.
  * HARDENED: Strictly follows Rules of Hooks by hoisting useMemo above early returns.
  * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
- * REFINED: Search bar is now hidden in the Messages hub, individual conversations, and the Messages tab.
+ * REFINED: The logo acts as the primary navigation link back to the Market Hub.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -67,7 +67,7 @@ export function TopBar() {
   return (
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 h-20 transition-all duration-300",
-        isReels ? "bg-transparent border-transparent" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
+        isReels ? "bg-transparent border-none" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden && !isReels ? "-translate-y-full" : "translate-y-0"
     )}>
       {!isReels && (
@@ -76,17 +76,26 @@ export function TopBar() {
 
       <div className="container flex h-full items-center px-4 gap-2 sm:gap-4 justify-between py-2">
         <div className="flex items-center gap-2 shrink-0">
-          {isBackArrowMode && !isReels && <BackButton />}
+          {!isReels && isBackArrowMode && <BackButton />}
+          
           <Link 
-            href="/" 
+            href={isReels ? "/?tab=market" : "/"} 
             prefetch={true}
             className="group flex items-center gap-2"
           >
             <div className={cn(
-                "relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-transform group-hover:scale-105 active:scale-95",
-                isReels && "border-white/40 shadow-2xl"
+                "relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 transition-all group-hover:scale-105 active:scale-95",
+                isReels ? "border-white/40 shadow-2xl bg-black/20 backdrop-blur-md" : "border-primary/20 bg-background"
             )}>
-              <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
+              <Image 
+                src="/logo.png" 
+                alt="Jefis" 
+                width={40} 
+                height={40} 
+                priority 
+                unoptimized 
+                className="object-cover" 
+              />
             </div>
             {!isReels && (
               <div className="hidden sm:flex flex-col">
