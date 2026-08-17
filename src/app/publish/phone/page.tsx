@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useFirebase } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -12,24 +12,38 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Smartphone, Sparkles, X, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Smartphone, Sparkles, Trash2, MapPin } from "lucide-react";
 import { MediaCapture } from '@/components/media-capture';
 import { ImageEditor } from '@/components/image-editor';
 import { IntegrityWarning } from "@/components/integrity-warning";
 import { generateQueryEmbedding } from "@/ai/flows/search-intent-flow";
 import { SafeImage } from "@/components/SafeImage";
+import { generateGeohash } from "@/lib/spatial-logic";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
 
+/**
+ * @fileOverview Hardened Phone Publication Node.
+ * Now generates Geo-Spatial Geohashes and Semantic Embeddings for Advanced Search.
+ */
 export default function PublishPhonePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [price, setPrice] = useState<string>("");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [integrityConfirmed, setIntegrityConfirmed] = useState(false);
+  const [coords, setCoords] = useState<{lat: number, lng: number} | null>(null);
   
   const { user, firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
+
+  useEffect(() => {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        });
+    }
+  }, []);
 
   const handlePublish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,8 +58,11 @@ export default function PublishPhonePage() {
     const description = formData.get("description") as string;
 
     try {
-      // Generate Semantic Embedding for Vector Search
+      // 1. Generate Semantic Embedding for Vector Search
       const embedding = await generateQueryEmbedding(`${brand} ${model} ${description}`);
+      
+      // 2. Generate Geo-Spatial Hash
+      const geohash = coords ? generateGeohash(coords.lat, coords.lng) : null;
 
       const newListing = {
         userId: user.uid,
@@ -58,27 +75,31 @@ export default function PublishPhonePage() {
         currency: "TZS",
         description,
         images: imageUrls,
-        embedding, // Store vector for semantic search
+        embedding, // Search Node: Semantic
+        geohash,   // Search Node: Geo
+        location: {
+          city: formData.get("city") as string || "Dar es Salaam",
+          area: formData.get("area") as string || "General",
+          lat: coords?.lat || null,
+          lng: coords?.lng || null
+        },
+        condition: formData.get("condition") || "Used",
+        is_negotiable: formData.get("negotiable") === "on",
         postedAt: serverTimestamp(),
         createdAt: serverTimestamp(),
         likes: 0,
         status: "available",
-        location: {
-          city: formData.get("city") as string || "Dar es Salaam",
-          area: formData.get("area") as string || "General"
-        },
         seller: {
           id: user.uid,
           displayName: user.displayName || "Merchant",
           avatarUrl: user.photoURL || "",
           verifiedStatus: false,
-          location: formData.get("city") as string,
           contact: formData.get("contact") as string,
         },
       };
 
       await addDocumentNonBlocking(collection(firestore, "listings"), newListing);
-      toast({ title: "Listing Live! 📱✨", description: "Semantic vector generated for optimal discovery." });
+      toast({ title: "Listing Live! 📱✨", description: "Search coordinates established." });
       router.push("/");
     } catch (error) {
       toast({ variant: "destructive", title: "Publish Failed" });
@@ -100,42 +121,20 @@ export default function PublishPhonePage() {
               <Smartphone className="h-8 w-8 text-primary" />
               Publish Listing
             </CardTitle>
-            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">High-Performance Deployment Portal.</CardDescription>
+            <CardDescription className="font-bold text-xs uppercase tracking-widest opacity-60">Strategic Search Indexing Active.</CardDescription>
           </CardHeader>
           <CardContent className="p-8 space-y-8">
             
             <section className="space-y-6">
-                <div className="flex items-center justify-between px-1">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Visual Media & Identity</Label>
-                    <span className="text-[10px] font-bold text-muted-foreground">{imageUrls.length}/10 Photos</span>
-                </div>
-                
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Visual Identity</Label>
                 <MediaCapture onUpload={(url) => setImageUrls(prev => [...prev, url])} />
 
                 {imageUrls.length > 0 && (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 animate-in zoom-in-95">
+                    <div className="grid grid-cols-3 gap-3 animate-in zoom-in-95">
                         {imageUrls.map((url, i) => (
                             <div key={i} className="aspect-square relative rounded-[1.5rem] overflow-hidden border-2 group bg-muted shadow-sm">
-                                <SafeImage src={url} alt="Phone preview" fill className="object-cover" />
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
-                                    <ImageEditor 
-                                        imageUrl={url} 
-                                        userId={user?.uid || ''} 
-                                        onSave={(newUrl) => {
-                                            const next = [...imageUrls];
-                                            next[i] = newUrl;
-                                            setImageUrls(next);
-                                        }}
-                                        className="h-8 text-[10px] font-black uppercase tracking-tighter bg-white text-black"
-                                    />
-                                    <button 
-                                        type="button" 
-                                        onClick={() => setImageUrls(p => p.filter((_, idx) => idx !== i))} 
-                                        className="h-8 w-20 bg-red-600 text-white rounded-full text-[10px] font-black uppercase tracking-tighter flex items-center justify-center gap-1.5"
-                                    >
-                                        <Trash2 className="h-3 w-3" /> Remove
-                                    </button>
-                                </div>
+                                <SafeImage src={url} alt="Preview" fill className="object-cover" />
+                                <button type="button" onClick={() => setImageUrls(p => p.filter((_, idx) => idx !== i))} className="absolute top-2 right-2 bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="h-3 w-3"/></button>
                             </div>
                         ))}
                     </div>
@@ -144,38 +143,54 @@ export default function PublishPhonePage() {
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="publish-brand" className="text-[10px] font-black uppercase opacity-60 ml-1">Brand</Label>
+                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Brand</Label>
                 <Select name="brand" required>
-                  <SelectTrigger id="publish-brand" className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Brand" /></SelectTrigger>
+                  <SelectTrigger className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Brand" /></SelectTrigger>
                   <SelectContent className="rounded-2xl">
                     {BRANDS.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="publish-model" className="text-[10px] font-black uppercase opacity-60 ml-1">Model</Label>
-                <Input id="publish-model" name="model" required className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold" />
+                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Model</Label>
+                <Input name="model" required className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold" />
               </div>
             </div>
 
-            <div className="space-y-2">
-                <Label htmlFor="publish-price" className="text-[10px] font-black uppercase opacity-60 ml-1">Asking Price (TZS)</Label>
-                <Input id="publish-price" name="price" type="number" required value={price} onChange={e => setPrice(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Asking Value (TZS)</Label>
+                    <Input name="price" type="number" required value={price} onChange={e => setPrice(e.target.value)} className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
+                </div>
+                <div className="space-y-2 flex flex-col justify-end pb-3">
+                    <div className="flex items-center space-x-2">
+                        <input type="checkbox" name="negotiable" id="negotiable" className="h-4 w-4 accent-primary" />
+                        <label htmlFor="negotiable" className="text-[10px] font-black uppercase tracking-widest opacity-60">Price Negotiable</label>
+                    </div>
+                </div>
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="publish-description" className="text-[10px] font-black uppercase opacity-60 ml-1">Full Description</Label>
-                <Textarea id="publish-description" name="description" placeholder="Include storage, state, battery health etc." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
+                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Strategic Description</Label>
+                <Textarea name="description" placeholder="Specify state, battery health, accessories..." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-6">
                  <div className="space-y-2">
-                    <Label htmlFor="publish-city" className="text-[10px] font-black uppercase opacity-60 ml-1">Location / Area</Label>
-                    <Input id="publish-city" name="city" placeholder="e.g. Kinondoni, Dar" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Location / Area</Label>
+                    <Input name="area" placeholder="e.g. Kinondoni, Dar" required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="publish-contact" className="text-[10px] font-black uppercase opacity-60 ml-1">Contact Protocol</Label>
-                    <Input id="publish-contact" name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contact Signal</Label>
+                    <Input name="contact" placeholder="+255..." required className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner" />
+                </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+                <MapPin className="h-5 w-5 text-indigo-600" />
+                <div className="flex-1">
+                    <p className="text-[9px] font-black uppercase text-indigo-600 tracking-widest">Spatial Sync</p>
+                    <p className="text-[10px] font-medium text-indigo-900/60">{coords ? `Coordinates Locked: [${coords.lat.toFixed(3)}, ${coords.lng.toFixed(3)}]` : 'Acquiring GPS Signal...'}</p>
                 </div>
             </div>
 
@@ -184,7 +199,7 @@ export default function PublishPhonePage() {
           
           <CardFooter className="p-8 bg-muted/10 border-t">
             <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl" type="submit" disabled={isUploading || !integrityConfirmed}>
-              {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Smart Listing</>}
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Indexed Listing</>}
             </Button>
           </CardFooter>
         </Card>
