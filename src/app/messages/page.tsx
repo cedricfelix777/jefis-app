@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { RelativeTime } from "@/components/relative-time";
 import { audioManager } from "@/lib/audio-manager";
+import Fuse from 'fuse.js';
 
 type Conversation = {
     id: string;
@@ -37,17 +38,12 @@ type Conversation = {
     participantDetails: { [key: string]: { displayName: string, profilePictureUrl?: string } };
     isGroup?: boolean;
     groupName?: string;
-    groupType?: 'socializing' | 'professional';
-    type?: 'public' | 'private' | 'closed';
     unreadCount?: number;
-    isFavorite?: boolean;
-    mode?: 'discussion' | 'meeting';
 };
 
 /**
- * @fileOverview High-Fidelity Messages Hub.
- * Restored to 3-tab layout: Direct, Groups, and Calls.
- * Optimized with local search archives and zero-read unread count nodes.
+ * @fileOverview High-Fidelity Standalone Messages Hub.
+ * Optimized for Direct Messages, Groups, and Calls with typo-tolerant local search.
  */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase() || {};
@@ -58,24 +54,15 @@ export default function MessagesPage() {
     const touchStartX = useRef<number | null>(null);
     const tabOrder = ['messages', 'groups', 'calls'];
 
-    const handleTouchStart = (e: React.TouchEvent) => {
-        touchStartX.current = e.targetTouches[0].clientX;
-    };
-
+    const handleTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.targetTouches[0].clientX; };
     const handleTouchEnd = (e: React.TouchEvent) => {
         if (touchStartX.current === null) return;
         const touchEndX = e.changedTouches[0].clientX;
         const diff = touchStartX.current - touchEndX;
-
         if (Math.abs(diff) > 60) {
             const currentIdx = tabOrder.indexOf(activeTab);
-            if (diff > 0 && currentIdx < tabOrder.length - 1) {
-                setActiveTab(tabOrder[currentIdx + 1]);
-                audioManager.vibrate(15);
-            } else if (diff < 0 && currentIdx > 0) {
-                setActiveTab(tabOrder[currentIdx - 1]);
-                audioManager.vibrate(15);
-            }
+            if (diff > 0 && currentIdx < tabOrder.length - 1) setActiveTab(tabOrder[currentIdx + 1]);
+            else if (diff < 0 && currentIdx > 0) setActiveTab(tabOrder[currentIdx - 1]);
         }
         touchStartX.current = null;
     };
@@ -94,20 +81,26 @@ export default function MessagesPage() {
 
     const filteredChats = useMemo(() => {
         if (!conversations) return [];
-        return conversations.filter(c => {
-            const term = searchQuery.toLowerCase();
-            const otherId = c.participants?.find(p => p !== user?.uid) || '';
-            const otherName = c.participantDetails?.[otherId]?.displayName || '';
-            const name = c.isGroup ? (c.groupName || '') : otherName;
-            
-            const matchesSearch = name.toLowerCase().includes(term) || (c.lastMessage || '').toLowerCase().includes(term);
-            
-            if (activeTab === 'messages' && c.isGroup) return false;
-            if (activeTab === 'groups' && !c.isGroup) return false;
-            
-            return matchesSearch;
+        
+        let tabFiltered = conversations.filter(c => {
+            if (activeTab === 'messages') return !c.isGroup;
+            if (activeTab === 'groups') return c.isGroup;
+            return true;
         });
-    }, [conversations, activeTab, searchQuery, user?.uid]);
+
+        if (!searchQuery.trim()) return tabFiltered;
+
+        const fuse = new Fuse(tabFiltered, {
+            keys: [
+                'groupName',
+                'lastMessage',
+                { name: 'participantDetails', getFn: (c) => Object.values(c.participantDetails || {}).map(p => p.displayName) }
+            ],
+            threshold: 0.4
+        });
+
+        return fuse.search(searchQuery).map(r => r.item);
+    }, [conversations, activeTab, searchQuery]);
 
     return (
         <div 
@@ -143,7 +136,7 @@ export default function MessagesPage() {
                         <div className="relative group mb-6">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
                             <Input 
-                                placeholder="Search conversations..." 
+                                placeholder="Search Direct..." 
                                 value={searchQuery} 
                                 onChange={e => setSearchQuery(e.target.value)} 
                                 className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
@@ -151,14 +144,11 @@ export default function MessagesPage() {
                         </div>
                         <div className="grid gap-3 pb-20">
                             {isLoading ? (
-                                <>
-                                    <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
-                                    <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
-                                </>
+                                <div className="h-24 w-full bg-muted/20 animate-pulse rounded-3xl" />
                             ) : filteredChats.length > 0 ? (
                                 filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
                             ) : (
-                                <EmptyMessages state={activeTab} />
+                                <EmptyMessages state="Direct" />
                             )}
                         </div>
                     </TabsContent>
@@ -167,7 +157,7 @@ export default function MessagesPage() {
                         <div className="relative group mb-6">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
                             <Input 
-                                placeholder="Search groups..." 
+                                placeholder="Search Groups..." 
                                 value={searchQuery} 
                                 onChange={e => setSearchQuery(e.target.value)} 
                                 className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
@@ -177,13 +167,22 @@ export default function MessagesPage() {
                             {filteredChats.length > 0 ? (
                                 filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
                             ) : (
-                                <EmptyMessages state={activeTab} />
+                                <EmptyMessages state="Groups" />
                             )}
                         </div>
                     </TabsContent>
 
                     <TabsContent value="calls" className="m-0 pb-20">
-                        <CallHistory/>
+                         <div className="relative group mb-6">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
+                            <Input 
+                                placeholder="Search Call Logs..." 
+                                value={searchQuery} 
+                                onChange={e => setSearchQuery(e.target.value)} 
+                                className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
+                            />
+                        </div>
+                        <CallHistory searchQuery={searchQuery} />
                     </TabsContent>
                 </div>
             </Tabs>
@@ -199,17 +198,10 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
         <Link href={`/messages/${convo.id}`} className="block group">
             <Card className="rounded-[1.8rem] border-none shadow-md group-hover:shadow-xl transition-all duration-300 group-hover:-translate-y-0.5 bg-card overflow-hidden">
                 <CardContent className="p-5 flex items-center gap-5">
-                    <div className="relative">
-                        <Avatar className="h-14 w-14 border-2 border-primary/5 shadow-lg transition-transform group-hover:scale-105">
-                            <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/>
-                            <AvatarFallback className="bg-muted text-sm font-black italic uppercase">{convo.isGroup ? 'G' : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
-                        </Avatar>
-                        {convo.mode === 'meeting' && (
-                            <div className="absolute -top-1 -right-1 bg-indigo-600 p-1 rounded-full shadow-lg border-2 border-background animate-pulse">
-                                <Zap className="h-2.5 w-2.5 text-white fill-current"/>
-                            </div>
-                        )}
-                    </div>
+                    <Avatar className="h-14 w-14 border-2 border-primary/5 shadow-lg transition-transform group-hover:scale-105">
+                        <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl}/>
+                        <AvatarFallback className="bg-muted text-sm font-black italic uppercase">{convo.isGroup ? 'G' : (details.displayName?.charAt(0) || 'U')}</AvatarFallback>
+                    </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start mb-0.5">
                             <h3 className="font-black italic uppercase tracking-tighter text-sm truncate group-hover:text-primary transition-colors">
@@ -220,14 +212,9 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
                             </span>
                         </div>
                         <p className="text-xs text-muted-foreground truncate font-medium opacity-80 italic line-clamp-1">
-                            {convo.lastMessageSender === userId ? 'You: ' : ''}{convo.lastMessage || 'No transmissions recorded.'}
+                            {convo.lastMessageSender === userId ? 'You: ' : ''}{convo.lastMessage || 'No transmissions.'}
                         </p>
                     </div>
-                    {convo.unreadCount ? (
-                        <div className="h-6 w-6 bg-primary rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-xl animate-in zoom-in">
-                            {convo.unreadCount}
-                        </div>
-                    ) : null}
                 </CardContent>
             </Card>
         </Link>
@@ -239,7 +226,7 @@ function EmptyMessages({ state }: { state: string }) {
         <div className="py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed border-primary/10">
             <MessagesSquare className="h-12 w-12 mx-auto opacity-10 mb-4" />
             <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Archive Empty</h3>
-            <p className="text-xs font-medium italic text-muted-foreground mt-2 px-12">No signals found in your {state} history.</p>
+            <p className="text-xs font-medium italic text-muted-foreground mt-2">No {state} signals detected.</p>
         </div>
     );
 }

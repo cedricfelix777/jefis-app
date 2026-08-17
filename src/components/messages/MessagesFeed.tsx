@@ -17,7 +17,7 @@ import {
     Phone
 } from "lucide-react";
 import { Link, useRouter } from "@/navigation";
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ import { RelativeTime } from "@/components/relative-time";
 import { audioManager } from "@/lib/audio-manager";
 import { useToast } from "@/hooks/use-toast";
 import { CallHistory } from "@/components/call-history";
+import Fuse from 'fuse.js';
 
 type Conversation = {
     id: string;
@@ -51,9 +52,9 @@ type Conversation = {
 };
 
 /**
- * @fileOverview High-Fidelity Messages Hub.
- * Restored to 3-tab layout: Direct, Groups, and Calls.
- * Features: Sticky Header for creation access, integrated local search.
+ * @fileOverview High-Fidelity Messages Hub Search Module.
+ * Optimized for Direct Messages, Group Chats, and Call Logs.
+ * Features typo-tolerant inverted indexing via Fuse.js.
  */
 export function MessagesFeed() {
     const { firestore, user } = useFirebase() || {};
@@ -80,30 +81,41 @@ export function MessagesFeed() {
         touchStartX.current = null;
     };
 
+    // ARCHITECT NODE: Strict user-id filtering for active session
     const convQuery = useMemoFirebase(() => (user && firestore) ? query(
         collection(firestore, 'chats'), 
         where('participants', 'array-contains', user.uid), 
         orderBy('lastMessageTimestamp', 'desc'),
-        limit(50)
+        limit(50) // Pagination Node: Limit to 50 for performance
     ) : null, [firestore, user]);
     
     const { data: conversations, isLoading } = useCollection<Conversation>(convQuery);
 
+    // SEARCH NODE: Optimized typo-tolerant local search
     const filteredChats = useMemo(() => {
         if (!conversations) return [];
-        return conversations.filter(c => {
-            const term = searchQuery.toLowerCase();
-            const otherId = c.participants?.find(p => p !== user?.uid) || '';
-            const otherName = c.participantDetails?.[otherId]?.displayName || '';
-            const name = c.isGroup ? (c.groupName || '') : otherName;
-            
-            const matchesSearch = name.toLowerCase().includes(term) || (c.lastMessage || '').toLowerCase().includes(term);
-            
-            if (activeTab === 'messages' && c.isGroup) return false;
-            if (activeTab === 'groups' && !c.isGroup) return false;
-            return matchesSearch;
+        
+        let tabFiltered = conversations.filter(c => {
+            if (activeTab === 'messages') return !c.isGroup;
+            if (activeTab === 'groups') return c.isGroup;
+            return true;
         });
-    }, [conversations, activeTab, searchQuery, user?.uid]);
+
+        if (!searchQuery.trim()) return tabFiltered;
+
+        // INVERTED INDEX CONFIG: Focused strictly on text matches
+        const fuse = new Fuse(tabFiltered, {
+            keys: [
+                'groupName',
+                'lastMessage',
+                { name: 'participantDetails', getFn: (c) => Object.values(c.participantDetails || {}).map(p => p.displayName) }
+            ],
+            threshold: 0.4, // Typo tolerance
+            ignoreLocation: true // Disable spatial logic for resource efficiency
+        });
+
+        return fuse.search(searchQuery).map(r => r.item);
+    }, [conversations, activeTab, searchQuery]);
 
     const handleCreateGroup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -258,7 +270,16 @@ export function MessagesFeed() {
                         </TabsContent>
 
                         <TabsContent value="calls" className="m-0 pb-20">
-                            <CallHistory/>
+                            <div className="relative group mb-6">
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
+                                <Input 
+                                    placeholder="Search Call Logs..." 
+                                    value={searchQuery} 
+                                    onChange={e => setSearchQuery(e.target.value)} 
+                                    className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
+                                />
+                            </div>
+                            <CallHistory searchQuery={searchQuery} />
                         </TabsContent>
                     </div>
                 </Tabs>

@@ -1,13 +1,15 @@
 'use client';
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { collection, query, where, orderBy, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, orderBy, serverTimestamp, limit } from "firebase/firestore";
 import { Phone, PhoneMissed, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Skeleton } from "./ui/skeleton";
 import { RelativeTime } from "./relative-time";
+import { useMemo } from "react";
+import Fuse from 'fuse.js';
 
 type Call = {
     id: string;
@@ -20,9 +22,14 @@ type Call = {
     status: 'answered' | 'missed' | 'rejected' | 'ended';
     type: 'video' | 'audio';
     createdAt: any;
+    participants: string[];
 };
 
-export function CallHistory() {
+interface CallHistoryProps {
+    searchQuery?: string;
+}
+
+export function CallHistory({ searchQuery = "" }: CallHistoryProps) {
     const { firestore, user } = useFirebase();
     const router = useRouter();
 
@@ -31,11 +38,25 @@ export function CallHistory() {
         return query(
             collection(firestore, 'calls'),
             where('participants', 'array-contains', user.uid),
-            orderBy('createdAt', 'desc')
+            orderBy('createdAt', 'desc'),
+            limit(50)
         );
     }, [firestore, user]);
     
     const { data: allCalls, isLoading } = useCollection<Call>(callsQuery);
+
+    // SEARCH NODE: Typo-tolerant filtering for call logs
+    const filteredCalls = useMemo(() => {
+        if (!allCalls) return [];
+        if (!searchQuery.trim()) return allCalls;
+
+        const fuse = new Fuse(allCalls, {
+            keys: ['callerName', 'receiverName'],
+            threshold: 0.4
+        });
+
+        return fuse.search(searchQuery).map(r => r.item);
+    }, [allCalls, searchQuery]);
 
     const getCallIcon = (call: Call) => {
         const isOutgoing = call.callerId === user?.uid;
@@ -89,13 +110,13 @@ export function CallHistory() {
         )
     }
 
-    if (!allCalls || allCalls.length === 0) {
+    if (!filteredCalls || filteredCalls.length === 0) {
         return (
             <div className="text-center py-20 text-muted-foreground">
                 <PhoneMissed className="mx-auto h-12 w-12" />
-                <h3 className="mt-4 text-lg font-semibold">No Call History</h3>
+                <h3 className="mt-4 text-lg font-semibold">{searchQuery ? "No matching calls" : "No Call History"}</h3>
                 <p className="mt-2 text-sm">
-                    Your voice and video call history will appear here.
+                    {searchQuery ? `No logs found for "${searchQuery}"` : "Your voice and video call history will appear here."}
                 </p>
             </div>
         )
@@ -103,7 +124,7 @@ export function CallHistory() {
 
     return (
         <div className="divide-y">
-            {allCalls.map((call) => {
+            {filteredCalls.map((call) => {
                 const isOutgoing = call.callerId === user?.uid;
                 const otherUser = {
                     id: isOutgoing ? call.receiverId : call.callerId,
