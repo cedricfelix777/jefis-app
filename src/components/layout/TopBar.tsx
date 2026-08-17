@@ -20,7 +20,7 @@ import { Button } from '../ui/button';
  * @fileOverview High-Fidelity Ecosystem Header.
  * HARDENED: Strictly follows Rules of Hooks by hoisting declarations above early returns.
  * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
- * REFINED: The logo acts as the primary navigation link back to the Market Hub.
+ * SEARCH VISIBILITY: Purged from Reels and Messages to maintain signal focus.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -41,14 +41,14 @@ export function TopBar() {
     setActiveTab(tab);
   }, [pathname]);
 
-  const isReels = cleanPath.includes('/reels') || activeTab === 'reels';
-  const isSocialize = cleanPath.includes('/socialize');
-  const isMessagesTab = activeTab === 'messages';
-  const isMessagesHub = cleanPath.includes('/messages') && !cleanPath.match(/\/messages\/[^/]+/);
+  const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
+  const isSocialize = cleanPath.startsWith('/socialize');
+  const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
 
-  const shouldHideSearch = isReels || isMessagesTab || isMessagesHub || isConversation || isOnboarding;
+  // Hardened Logic: Remove search in Reels, Messages, and Onboarding
+  const shouldHideSearch = isReels || isMessages || isOnboarding;
 
   // 3. HOOK HOISTING
   const isBackArrowMode = useMemo(() => {
