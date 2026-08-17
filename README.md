@@ -10,7 +10,7 @@ This is a premium Digital Lifestyle Ecosystem designed for the **GLOBAL DIGITAL 
 - **Lifestyle Tools**: 8 Strategic Nodes with Centralized Protocol Manual
 - **Network**: RTDB Pulse Synchronization Deployed (<20ms latency)
 
-## 🚀 Mobile Build Instructions (Capacitor APK)
+## 📱 Mobile Build Instructions (Capacitor APK)
 
 To generate and locate your fresh Android installer:
 
@@ -23,12 +23,10 @@ To generate and locate your fresh Android installer:
 2. **Download APK**:
    Once the build completes, a file named **`jefis-ecosystem-debug.apk`** will appear in the **root directory** of this project. Right-click it and select "Download" to transfer it to your Android device.
 
-## 🚀 Deployment Instructions (Web)
+## 🚀 Mobile Expansion (React Native & FlutterFlow)
 
-To go live on the web:
-```bash
-npm run build && firebase deploy
-```
+If you are expanding beyond Capacitor to native React Native or FlutterFlow, refer to our specialized migration kits:
+- [Mobile Migration Protocol](./docs/MOBILE_MIGRATION_KITS.md)
 
 ---
 **Verdict:** Jefis is engineered for the **GLOBAL DIGITAL COMMUNITY**. 🌿🚀🛡️✨
