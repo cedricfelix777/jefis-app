@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
-import { Link, useRouter } from '@/navigation';
+import { Link } from '@/navigation';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -60,35 +60,58 @@ export function TopBar() {
     return !rootHubs.includes(normalized);
   }, [cleanPath]);
 
-  // 4. EARLY RETURN GATE
+  // 4. EARLY RETURN GATES
   if (isConversation || isOnboarding) return null;
 
+  /**
+   * IMMERSIVE REELS MODE: Logo Node Only
+   * Completely bypasses standard header rendering for a true full-screen experience.
+   */
+  if (isReels) {
+    return (
+      <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
+        <Link 
+          href="/?tab=market" 
+          prefetch={true}
+          className="pointer-events-auto inline-block group"
+        >
+          <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/40 bg-black/20 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90">
+            <Image 
+              src="/logo.png" 
+              alt="Jefis" 
+              width={44} 
+              height={44} 
+              priority 
+              unoptimized 
+              className="object-cover" 
+            />
+          </div>
+        </Link>
+      </header>
+    );
+  }
+
+  /**
+   * STANDARD ECOSYSTEM MODE
+   * Full header with search, navigation, and lifestyle widgets.
+   */
   return (
     <header className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-        isReels ? "h-auto bg-transparent border-none p-4" : "h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
-        isHidden && !isReels ? "-translate-y-full" : "translate-y-0"
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-300 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
+        isHidden ? "-translate-y-full" : "translate-y-0"
     )}>
-      {!isReels && (
-          <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-      )}
+      <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
 
-      <div className={cn(
-        "container flex items-center justify-between",
-        isReels ? "h-auto p-0" : "h-full px-4 py-2 gap-2 sm:gap-4"
-      )}>
+      <div className="container h-full flex items-center justify-between px-4 py-2 gap-2 sm:gap-4">
         <div className="flex items-center gap-2 shrink-0">
-          {!isReels && isBackArrowMode && <BackButton />}
+          {isBackArrowMode && <BackButton />}
           
           <Link 
-            href={isReels ? "/?tab=market" : "/"} 
+            href="/" 
             prefetch={true}
             className="group flex items-center gap-2"
           >
-            <div className={cn(
-                "relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 transition-all group-hover:scale-105 active:scale-95",
-                isReels ? "border-white/40 shadow-2xl bg-black/20 backdrop-blur-md" : "border-primary/20 bg-background"
-            )}>
+            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background transition-all group-hover:scale-105 active:scale-95">
               <Image 
                 src="/logo.png" 
                 alt="Jefis" 
@@ -99,15 +122,13 @@ export function TopBar() {
                 className="object-cover" 
               />
             </div>
-            {!isReels && (
-              <div className="hidden sm:flex flex-col">
-                <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-                <span className="text-[7px] font-black uppercase tracking-0.2em opacity-40">Ecosystem</span>
-              </div>
-            )}
+            <div className="hidden sm:flex flex-col">
+              <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
+              <span className="text-[7px] font-black uppercase tracking-0.2em opacity-40">Ecosystem</span>
+            </div>
           </Link>
           
-          {!isReels && <UserNav />}
+          <UserNav />
         </div>
 
         {!shouldHideSearch && (
@@ -116,18 +137,16 @@ export function TopBar() {
             </div>
         )}
 
-        {!isReels && (
-          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-            <NotificationBell />
-            <LifestyleWidget />
-            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary hover:bg-primary/5 active:scale-90 transition-all" asChild title="Publish Portal">
-              <Link href="/publish">
-                <PlusCircle className="h-5 w-5" />
-              </Link>
-            </Button>
-            <MainNav />
-          </div>
-        )}
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <NotificationBell />
+          <LifestyleWidget />
+          <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary hover:bg-primary/5 active:scale-90 transition-all" asChild title="Publish Portal">
+            <Link href="/publish">
+              <PlusCircle className="h-5 w-5" />
+            </Link>
+          </Button>
+          <MainNav />
+        </div>
       </div>
     </header>
   );
