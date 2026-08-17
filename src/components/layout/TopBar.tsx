@@ -18,13 +18,12 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
- * HARDENED: Strictly follows Rules of Hooks by hoisting useMemo above early returns.
+ * HARDENED: Strictly follows Rules of Hooks by hoisting declarations above early returns.
  * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
  * REFINED: The logo acts as the primary navigation link back to the Market Hub.
  */
 export function TopBar() {
   const pathname = usePathname();
-  const router = useRouter();
   const isHidden = useScrollDirection(10, 50);
   
   // 1. NORMALIZE COORDINATES
@@ -51,7 +50,7 @@ export function TopBar() {
 
   const shouldHideSearch = isReels || isMessagesTab || isMessagesHub || isConversation || isOnboarding;
 
-  // 3. HOOK HOISTING (Crucial: useMemo must be before early return)
+  // 3. HOOK HOISTING
   const isBackArrowMode = useMemo(() => {
     const rootHubs = ['/', '/socialize', '/reels', '/messages'];
     const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
@@ -66,15 +65,18 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 left-0 right-0 z-50 h-20 transition-all duration-300",
-        isReels ? "bg-transparent border-none" : "bg-background/80 backdrop-blur-xl shadow-sm border-b",
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+        isReels ? "h-auto bg-transparent border-none p-4" : "h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden && !isReels ? "-translate-y-full" : "translate-y-0"
     )}>
       {!isReels && (
           <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
       )}
 
-      <div className="container flex h-full items-center px-4 gap-2 sm:gap-4 justify-between py-2">
+      <div className={cn(
+        "container flex items-center justify-between",
+        isReels ? "h-auto p-0" : "h-full px-4 py-2 gap-2 sm:gap-4"
+      )}>
         <div className="flex items-center gap-2 shrink-0">
           {!isReels && isBackArrowMode && <BackButton />}
           
