@@ -57,21 +57,72 @@ Strictly protect mobile hardware via **Dynamic Widget Unmounting**:
 
 ---
 
-## 🗺️ 6. FEATURE HIERARCHY & NAVIGATION
-• **Global Bottom Bar**: 4 Primary Switch Nodes: `[ Marketplace | Reels | Socialize | Messages ]`.  
-• **Contextual TopBar Protocol**: 
-  - Search bar visible in Market and Socialize.
-  - **Purged (Hidden)** in Reels and Messages to maintain signal focus.
-  - Includes a minimalist high-contrast Jefis Logo as a 'Home' anchor (Links to Marketplace).
-• **Lifestyle Suite**: Accessed via a unified grid widget. Contains:
-  - Budgeting (Multi-currency ledger)
-  - Scheduler (Timeline management)
-  - Smart Notes (Knowledge archival)
-  - Strategic Plans (Goal subdivisions)
+## 🗺️ 6. PAGE-TO-PAGE ARCHITECTURE (ROUTING MAP)
+
+### **A. THE ROOT HUB (Bottom Nav Control)**
+1. **Marketplace (Home)**: High-density 4:3 grid of listings.
+2. **Reels Feed**: Full-screen 9:16 vertical discovery. (Unmounts others on enter).
+3. **Socialize Hub**: Feed, Stories, and Discovery. (Horizontal swipe between sub-tabs).
+4. **Messages Hub**: List of conversations and call logs.
+
+### **B. SECONDARY NODES (Push Navigation)**
+1. **Detail Pages**: `/phones/{id}`, `/rental/{id}`, `/profile/{userId}`.
+2. **Creation Studio**: `/publish` (Universal entry), `/publish/reel`, `/publish/post`.
+3. **Lifestyle Suite**: `/lifestyle/budgeting`, `/lifestyle/scheduler`, `/lifestyle/notes`, `/lifestyle/plans`.
+4. **Gaming Arena**: `/gaming`, `/gaming/{gameId}/solo`, `/gaming/{gameId}/{roomCode}`.
+5. **Security & Admin**: `/admin` (Gated), `/settings`, `/security`.
 
 ---
 
-## 🚀 THE MASTER PROMPT FOR GEMINI / FLUTTERFLOW AI
+## 🧩 7. COMPREHENSIVE FEATURE TAXONOMY
+
+### **Feature 1: Unified Marketplace**
+*   **Sub-Feature: High-Density Feed**: 16 categories filtered by Geo-Spatial Geohash.
+*   **Sub-Feature: RFQ Node**: Professional B2B Quotation request system attached to specific listings.
+*   **Sub-Feature: Seller Identity**: Verified badges and reputation pulse tracking.
+
+### **Feature 2: Immersive Reels**
+*   **Sub-Feature: HLS Player**: Adaptive bitrate streaming (360p, 480p, 720p).
+*   **Sub-Feature: Business Bridge**: Links reels directly to marketplace product IDs.
+*   **Sub-Feature: Interaction Pulse**: Double-tap to like, swipe-up to discover.
+
+### **Feature 3: Socialize Hub**
+*   **Sub-Feature: Moment Stories**: 24-hour ephemeral image/video transmissions.
+*   **Sub-Feature: Topic Chatrooms**: 72-hour community discussions with category filters.
+*   **Sub-Feature: Live Talk**: Real-time SFU-optimized audio broadcasting rooms.
+
+### **Feature 4: Communication Vault**
+*   **Sub-Feature: Encrypted Messaging**: Direct and Group transmissions with media support.
+*   **Sub-Feature: P2P Calling**: WebRTC-based high-fidelity voice and video calls.
+*   **Sub-Feature: Professional Toolbox**: Shared Agendas, Budgets, and Strategic Goals inside groups.
+
+### **Feature 5: Lifestyle Suite (Private Sync)**
+*   **Sub-Feature: Financial Ledger**: Multi-currency budgeting with TZS normalization and analytics.
+*   **Sub-Feature: Precision Scheduler**: Timeline management with lead-time reminders.
+*   **Sub-Feature: Smart Notes**: Folder-based knowledge archival.
+*   **Sub-Feature: Strategic Plans**: Vision management with tactical subdivisions.
+*   **Sub-Feature: Appraisal Tool**: Deterministic NPV/IRR calculator for business feasibility.
+*   **Sub-Feature: Shopping List**: Procurement baskets with a bridge to the Scheduler.
+
+### **Feature 6: Gaming Arena**
+*   **Sub-Feature: Tactical Logic**: Native JS engines for Checkers and Card games.
+*   **Sub-Feature: Multiplayer Sync**: RTDB-based room codes for real-time duels.
+*   **Sub-Feature: Progression System**: 30-level campaign nodes with XP persistence.
+
+---
+
+## 🔄 8. CROSS-FEATURE INTERACTION LOGIC (THE "LIFE-SYNC" PROTOCOL)
+
+1.  **Marketplace -> Messages**: "Chat with Seller" initializes a new Direct Message node.
+2.  **Scheduler -> Notes**: Tasks containing keywords like "Meeting" trigger a "Draft Note" suggestion.
+3.  **Scheduler -> Budgeting**: "Buy/Pay" tasks trigger a "Log Expense" bridge to the ledger.
+4.  **Shopping List -> Scheduler**: Items in a basket can be pushed to the Scheduler to establish procurement alarms.
+5.  **Publish -> Reels**: Business listings can be "Broadcast to Reels" to generate a video discovery node.
+6.  **Admin -> Ecosystem**: Feature Toggles instantly kill/enable specific app nodes across all devices.
+
+---
+
+## 🚀 9. THE MASTER PROMPT FOR GEMINI / FLUTTERFLOW AI
 
 "Act as a Senior Mobile UI/UX Architect and Firebase Expert. Generate a detailed technical brief and widget tree for a mobile project named 'Jefis' (com.jefis.app) that recreates my Digital Lifestyle Ecosystem.
 
@@ -79,7 +130,7 @@ Strictly protect mobile hardware via **Dynamic Widget Unmounting**:
 1. **Geometric Integrity**: Apply a `3rem` (48px) radius to all cards and a `999px` radius to buttons. Use the `#D9480F` primary color.
 2. **Contextual Purge**: The UI must change significantly between Reels (Immersive/Logo-only) and Marketplace (Density/Search).
 3. **Hardware Recovery**: Implement the 'Strict Unmounting Protocol' where video controllers and RTDB game listeners are purged from memory upon navigation.
-4. **Data Sync**: Bind Firestore for content and RTDB for live counters. Implement the 'Lifestyle Suite' as private encrypted sub-collections.
+4. **The Life-Sync Loop**: Enable deep integration between the Scheduler (Reminders), Notes (Archival), and Budgeting (Finance) features.
 5. **Navigation**: Standardize on a 4-node BottomNav: Market (4:3 grids), Reels (9:16 video), Socialize (Community discovery), and Messages (Encrypted chat).
 
 Please provide the widget hierarchy and custom function definitions required to achieve sub-100ms interaction latency and 60FPS fluid motion on mobile hardware."
