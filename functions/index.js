@@ -1,5 +1,6 @@
 const { onObjectFinalized } = require("firebase-functions/v2/storage");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onUserCreated } = require("firebase-functions/v2/auth");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const admin = require("firebase-admin");
@@ -151,4 +152,50 @@ exports.cleanupExpiredStories = onSchedule("every 1 hours", async (event) => {
     await batch.commit();
     console.log(`Jefis Signal: Purged ${snapshot.size} expired story nodes.`);
   }
+});
+
+/**
+ * Wallet Node Initialization: Auth Trigger (Gen 2)
+ * Automatically establishes a zero-balance wallet for every new Jefis member.
+ */
+exports.createUserWallet = onUserCreated(async (event) => {
+    const user = event.data;
+    const db = getFirestore();
+    const walletRef = db.collection('wallets').doc(user.uid);
+    
+    await walletRef.set({
+      userId: user.uid,
+      balance: 0,
+      currency: 'TZS',
+      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    console.log(`Jefis Financial Sync: Wallet established for node ${user.uid}`);
+});
+
+/**
+ * Pro Subscription Expiration Checker: Scheduled Trigger (Gen 2)
+ * Runs daily to revert expired Pro subscriptions back to the Freemium node.
+ */
+exports.auditSubscriptions = onSchedule("every 24 hours", async (event) => {
+    const db = getFirestore();
+    const now = admin.firestore.Timestamp.now();
+
+    const expiredUsersQuery = await db.collection('users')
+      .where('subscriptionPlan', '==', 'pro')
+      .where('subscriptionExpiresAt', '<=', now)
+      .get();
+
+    if (expiredUsersQuery.empty) return;
+
+    const batch = db.batch();
+    expiredUsersQuery.docs.forEach((doc) => {
+      batch.update(doc.ref, { 
+          subscriptionPlan: 'freemium',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    await batch.commit();
+    console.log(`Jefis Subscription Audit: Reverted ${expiredUsersQuery.size} expired Pro nodes.`);
 });
