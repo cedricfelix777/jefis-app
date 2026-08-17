@@ -11,6 +11,7 @@ import { Zap } from 'lucide-react';
 /**
  * @fileOverview High-Performance Floating Interface Controller.
  * Hardened with high z-index to ensure visibility above sheets and dialogs.
+ * Implements strict unmounting for the Reels section to ensure immersive playback.
  */
 const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
     ssr: false,
@@ -28,6 +29,7 @@ export function FloatingButtons() {
 
     useEffect(() => {
         setMounted(true);
+        // Delay entrance to ensure main thread focuses on layout hydration
         const timer = setTimeout(() => setIsIdleReady(true), 1500);
         return () => clearTimeout(timer);
     }, []);

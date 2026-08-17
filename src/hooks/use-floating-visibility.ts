@@ -35,9 +35,9 @@ export function useFloatingVisibility(scrollY: number = 0, isPlaying: boolean = 
   
   let showChatbot = isVisibleRoute && !isHidden;
 
-  // 4. Reels Override
-  if (normalizedPath.startsWith('/reels/')) {
-    showChatbot = !isPlaying;
+  // 4. Reels Override: Force hide in Reels section (Standalone or Hub Tab)
+  if (normalizedPath.startsWith('/reels/') || isPlaying) {
+    showChatbot = false;
   }
 
   return { showChatbot };

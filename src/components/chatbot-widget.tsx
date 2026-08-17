@@ -56,7 +56,7 @@ export function ChatbotWidget() {
   const shouldAnimate = isInView && !isReelPlaying;
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="contain-content">
       <Popover>
         <PopoverTrigger asChild>
           <Button
