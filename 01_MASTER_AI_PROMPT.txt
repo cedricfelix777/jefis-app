@@ -37,4 +37,4 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Target: 60FPS fluid motion | < 50ms interaction lag via RTDB.
    - Media: Strict 9:16 vertical ratio for Reels with HLS adaptive bitrate transcoding.
 
-Maintain absolute technical alignment across all 26 documentation nodes. Zero placeholders. Zero reduction in logic.
+Maintain absolute technical alignment across all 27 documentation nodes. Zero placeholders. Zero reduction in logic.
