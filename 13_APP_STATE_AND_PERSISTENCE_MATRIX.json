@@ -1,9 +1,61 @@
+
 {
+  "project": "Jefis Ecosystem",
+  "version": "2.5",
+  "state_logic": {
+    "persistence_engine": "FlutterFlow Local State / SQLite",
+    "sync_protocol": "Atomic Pulse"
+  },
   "variables": {
-    "user_session": { "type": "JSON", "persist": true, "fields": ["uid", "role", "plan"] },
-    "is_reel_playing": { "type": "Boolean", "persist": false, "desc": "Triggers unmount protocols" },
-    "saved_listings": { "type": "List<String>", "persist": true },
-    "high_performance_mode": { "type": "Boolean", "persist": true },
-    "current_game_state": { "type": "JSON", "persist": false, "desc": "RTDB local replica" }
+    "user_session": {
+      "type": "JSON",
+      "persist": true,
+      "fields": ["uid", "displayName", "role", "plan", "fcmToken"],
+      "desc": "Primary identity node. Persisted to disk for instant session restoration."
+    },
+    "is_reel_playing": {
+      "type": "Boolean",
+      "persist": false,
+      "default": false,
+      "desc": "CRITICAL: Global trigger for Hardware Recovery. When TRUE, unmounts all background marquees and FABs."
+    },
+    "active_tab": {
+      "type": "String",
+      "persist": false,
+      "default": "market",
+      "desc": "Active coordinate in the 4-Hub Root [market | reels | socialize | messages]."
+    },
+    "saved_listings": {
+      "type": "List<String>",
+      "persist": true,
+      "desc": "Local archive of bookmarked product IDs for 0ms lookup."
+    },
+    "high_performance_mode": {
+      "type": "Boolean",
+      "persist": true,
+      "default": false,
+      "desc": "Enables 60FPS optimizations by disabling decorative blur nodes."
+    },
+    "current_game_state": {
+      "type": "JSON",
+      "persist": false,
+      "desc": "In-memory replica of active RTDB game node for latency-free UI updates."
+    },
+    "active_call_id": {
+      "type": "String",
+      "persist": false,
+      "desc": "Current WebRTC signaling coordinate. Triggers CallView overlay."
+    },
+    "chat_theme": {
+      "type": "String",
+      "persist": true,
+      "default": "default",
+      "desc": "Active visual vibe for the Messages hub."
+    },
+    "last_synced_pulse": {
+      "type": "Integer",
+      "persist": true,
+      "desc": "Unix timestamp of the last successful Firestore archive fetch."
+    }
   }
 }

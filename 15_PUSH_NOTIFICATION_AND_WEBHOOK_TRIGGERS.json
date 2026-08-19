@@ -1,19 +1,52 @@
+
 {
+  "fcm_protocol": {
+    "sender_id": "799496719866",
+    "priority_modes": {
+      "high": ["incoming_call", "new_bid", "game_invite"],
+      "normal": ["new_message", "post_like", "price_drop"]
+    }
+  },
   "triggers": {
-    "on_message": {
+    "on_signal_received": {
       "source": "firestore.chats.messages.onCreate",
-      "action": "FCM_SEND",
-      "payload": { "title": "New Signal", "body": "{text}" }
+      "payload": {
+        "notification": {
+          "title": "{senderName}",
+          "body": "{text}",
+          "android_channel_id": "messages"
+        },
+        "data": { "chatId": "{chatId}", "type": "chat" }
+      }
     },
-    "on_listing_approved": {
-      "source": "firestore.listings.onUpdate(status:available)",
-      "action": "FCM_BROADCAST_TOPIC",
-      "topic": "{category}"
+    "on_bid_outperformed": {
+      "source": "rtdb.auctions.currentBid.onUpdate",
+      "payload": {
+        "notification": {
+          "title": "New Highest Bid! 🔨",
+          "body": "The current bid for {itemTitle} is now {amount}."
+        },
+        "data": { "auctionId": "{id}", "type": "auction" }
+      }
     },
-    "on_game_invite": {
-      "source": "rtdb.games.invites.onCreate",
-      "action": "FCM_SEND",
-      "data": { "roomCode": "{code}", "type": "game_duel" }
+    "on_spatial_match": {
+      "source": "firestore.listings.onCreate",
+      "logic": "Matches geohash prefix within 5km of user.workCity",
+      "payload": {
+        "notification": {
+          "title": "New Near You 📍",
+          "body": "{brand} {model} just listed in {area}."
+        }
+      }
+    },
+    "on_recruitment_pulse": {
+      "source": "firestore.job_postings.applications.onCreate",
+      "payload": {
+        "notification": {
+          "title": "New Talent Pulse 💼",
+          "body": "{applicantName} applied for {jobTitle}."
+        }
+      }
     }
   }
 }
