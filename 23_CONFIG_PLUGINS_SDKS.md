@@ -3,6 +3,6 @@
 - **LiveKit**: WebRTC engine for Video Auctions.
 - **Agora**: Low-latency engine for Audio Talk Rooms.
 - **Cloud Functions**:
-  - `transcodeReel`: Adaptive bitrate transcoding.
-  - `cleanupExpiredStories`: 24h soft-delete node.
-  - `createUserWallet`: Auth-triggered ledger initialization.
+  - `transcodeReel`: HLS tiers (360p, 480p, 720p).
+  - `cleanupExpiredStories`: 24h soft-delete.
+  - `createUserWallet`: Auth-triggered ledger init.

@@ -1,8 +1,18 @@
 {
-  "channels": { "critical": "High Priority", "social": "Default" },
-  "triggers": {
-    "new_bid": { "source": "rtdb.auctions", "priority": "high" },
-    "new_message": { "source": "firestore.chats", "priority": "high" },
-    "job_application": { "source": "firestore.job_postings", "priority": "normal" }
+  "channels": {
+    "critical": { "id": "critical", "name": "Bids & Alerts", "priority": "high" },
+    "social": { "id": "social", "name": "Ecosystem Community", "priority": "default" }
+  },
+  "payload_schemas": {
+    "new_bid": {
+      "title": "New High Bid!",
+      "body": "Node {auctionId} has reached {amount} TZS.",
+      "data": { "type": "auction", "id": "{id}" }
+    },
+    "new_message": {
+      "title": "Incoming Signal",
+      "body": "{senderName}: {text}",
+      "data": { "type": "chat", "id": "{convoId}" }
+    }
   }
 }

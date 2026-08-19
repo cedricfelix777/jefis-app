@@ -1,8 +1,15 @@
-ID,Category,Content,Asset_Reference
-CTA_1,Market,Explore Marketplace,ShoppingBag
-CTA_2,Reels,Watch Reels,Video
-CTA_3,Jobs,Job Board,Briefcase
-CTA_4,Auction,Live Auction,Gavel
-AI_1,Estel,How can I assist your lifestyle?,Zap
-ERR_1,Security,Signal Fragmented,ShieldAlert
-IMG_1,Placeholder,Default Listing,https://picsum.photos/seed/jefis/800/600
+NodeID,ContentKey,ContentValue,IconNode,AssetURL
+NAV_1,Market,Marketplace,Home,https://cdn.jefis.app/ui/market.svg
+NAV_2,Reels,Immersive Reels,Video,https://cdn.jefis.app/ui/reels.svg
+NAV_3,Create,Establish Node,PlusCircle,https://cdn.jefis.app/ui/plus.svg
+NAV_4,Social,Socialize Hub,Users,https://cdn.jefis.app/ui/social.svg
+NAV_5,Messages,Signal Nodes,MessagesSquare,https://cdn.jefis.app/ui/msg.svg
+UTL_1,Search,Search archives or ask Estel...,Search,
+UTL_2,Lifestyle,Strategy Drawer,LayoutGrid,
+AI_1,EstelHeader,Estel Intelligence,Zap,https://cdn.jefis.app/ai/estel_v1.png
+AUCT_1,LiveLabel,LIVE AUCTION,Radio,
+JOB_1,Eligible,Coordinates Aligned,ShieldCheck,
+GME_1,Victory,DOMINATION!,Trophy,
+LST_1,Ledger,Financial Pulse,Wallet,
+LST_2,Scheduler,Strategic Timeline,Calendar,
+LST_3,Appraisal,Deterministic Signal,TrendingUp,

@@ -1,9 +1,11 @@
 {
   "variables": {
-    "is_reel_playing": { "type": "bool", "persist": false, "default": false },
+    "is_reel_playing": { "type": "bool", "persist": false, "default": false, "desc": "Hardware recovery trigger" },
     "active_auction_id": { "type": "string", "persist": false, "default": "" },
-    "user_session": { "type": "json", "persist": true },
+    "user_session": { "type": "json", "persist": true, "desc": "Identity node cache" },
     "high_performance_mode": { "type": "bool", "persist": true, "default": false },
-    "job_scope_filter": { "type": "string", "persist": true, "default": "all" }
+    "job_scope_filter": { "type": "string", "persist": true, "default": "all" },
+    "local_budget_cache": { "type": "list<json>", "persist": true, "desc": "Offline ledger nodes" },
+    "game_xp_total": { "type": "int", "persist": true, "default": 0 }
   }
 }

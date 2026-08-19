@@ -2,7 +2,8 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Jefis Ecosystem Gateway",
-    "version": "2.0.0"
+    "version": "2.0.0",
+    "description": "High-fidelity API node for the GLOBAL DIGITAL COMMUNITY"
   },
   "paths": {
     "/api/ai/estel": {
@@ -17,6 +18,12 @@
         "summary": "Professional Node Discovery",
         "parameters": [ { "name": "scope", "in": "query" }, { "name": "eligibility", "in": "body" } ],
         "responses": { "200": { "description": "Filtered job postings" } }
+      }
+    },
+    "/api/livekit/token": {
+      "get": {
+        "summary": "Media Pulse Authorization",
+        "responses": { "200": { "description": "JWT for Video Auctions" } }
       }
     }
   }

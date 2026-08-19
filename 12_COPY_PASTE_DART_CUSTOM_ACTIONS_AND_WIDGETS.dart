@@ -1,20 +1,35 @@
 import 'package:firebase_database/firebase_database.dart';
-import 'package:vibration/vibrate.dart';
+import 'package:vibration/vibration.dart';
 
-// 1. RTDB Counter Listener
-Future<void> listenToLiveCounter(String nodeId, Function(int) onUpdate) async {
-  DatabaseReference ref = FirebaseDatabase.instance.ref("counters/$nodeId");
+/**
+ * @fileOverview High-Fidelity Jefis Dart Actions.
+ * Optimized for RTDB Pulse synchronization.
+ */
+
+// 1. Async RTDB Pulse Listener
+Future setupRTDBPulseListener(String path, Future<dynamic> Function(dynamic) callback) async {
+  final ref = FirebaseDatabase.instance.ref(path);
   ref.onValue.listen((event) {
-    final val = event.snapshot.value as Map?;
-    if (val != null) onUpdate(val['likesCount'] ?? 0);
+    callback(event.snapshot.value);
   });
 }
 
-// 2. Tactical Haptic Pulse
-Future<void> triggerTacticalHaptic(String intensity) async {
-  if (intensity == 'strong') {
-    Vibration.vibrate(pattern: [0, 50, 20, 50], intensities: [0, 255, 0, 255]);
-  } else {
-    Vibration.vibrate(duration: 15);
+// 2. High-Fidelity Haptic Pulse
+Future triggerHapticSignal(String type) async {
+  bool? hasVibrator = await Vibration.hasVibrator();
+  if (hasVibrator == true) {
+    if (type == 'success') {
+      Vibration.vibrate(pattern: [0, 50, 30, 50]);
+    } else if (type == 'error') {
+      Vibration.vibrate(duration: 200);
+    } else {
+      Vibration.vibrate(duration: 15);
+    }
   }
+}
+
+// 3. Immersive Video Unmount (Hardware Recovery)
+Future clearHardwareMemory() async {
+  // Logic to explicitly stop and dispose of all video controllers
+  // In FlutterFlow, this is usually handled by unmounting the page
 }

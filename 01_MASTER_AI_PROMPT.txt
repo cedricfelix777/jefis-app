@@ -19,7 +19,7 @@ CORE ARCHITECTURAL DIRECTIVES:
 
 4. DATA STRATEGY (HYBRID SPLIT):
    - Cloud Firestore (Archival Node): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, and User Lifestyle data (Budgets, Plans, Notes).
-   - Realtime Database (Pulse Node): High-frequency data including Multiplayer Game States (Checkers, Last Card), Live Auction Bidding Tickers, Counter Sync (Likes/Views), and User Presence.
+   - Realtime Database (Pulse Node): High-frequency data including Multiplayer Game States (Checkers, Last Card, X/O), Live Auction Bidding Tickers, Counter Sync (Likes/Views), and User Presence.
 
 5. EXTENDED FEATURE LOGIC:
    - Job Board: Professional node with auto-eligibility verification and TTL (7-day) auto-expiry protocol.
@@ -33,7 +33,7 @@ CORE ARCHITECTURAL DIRECTIVES:
 
 7. GAMING ARENA (RTDB PULSE):
    - Logic: Turn-based synchronization via Realtime Database.
-   - Games: Checkers (Mandatory jump logic), Last Card (Action card stack logic), Circuit Connect (Procedural pathfinding), Recall Race (Sequence buffering).
+   - Games: Checkers (Mandatory jump logic), Last Card (Action card stack logic), Circuit Connect (Procedural pathfinding), Recall Race (Sequence buffering), Tic-Tac-Toe (Neural Duel), Swap Puzzle (Grid logic).
 
 8. LIFESTYLE SUITE (8-NODE CLUSTER):
    - Tools: Ledger, Scheduler, Strategic Plans, Smart Notes, Operations Node, Shopping List, Business Progress, Appraisal.

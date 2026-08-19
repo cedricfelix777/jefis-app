@@ -1,20 +1,36 @@
 {
-  "primary": "#D9480F",
-  "surface_dark": "#09090B",
-  "surface_light": "#FDF2F0",
-  "geometry": {
-    "card_radius": "48px",
-    "button_radius": "999px",
-    "avatar_radius": "24px"
+  "jefis_dna": {
+    "primary": "#D9480F",
+    "surface_dark": "#09090B",
+    "surface_light": "#FDF2F0",
+    "geometry": {
+      "card_radius": "48px",
+      "button_radius": "999px",
+      "avatar_radius": "24px"
+    },
+    "fonts": {
+      "heading": "PT Sans",
+      "body": "Noto Serif",
+      "mono": "Courier Prime"
+    }
   },
-  "fonts": {
-    "heading": "PT Sans",
-    "body": "Noto Serif",
-    "mono": "Courier Prime"
-  },
-  "modules": {
-    "jobs": "#4F46E5",
-    "auctions": "#EA580C",
-    "gaming": "#06B6D4"
+  "module_tokens": {
+    "gaming": {
+      "arena_bg": "#020617",
+      "checkers_red": "#B91C1C",
+      "checkers_amber": "#D97706",
+      "card_felt": "#064E3B"
+    },
+    "lifestyle": {
+      "ledger_income": "#10B981",
+      "ledger_expense": "#EF4444",
+      "scheduler_node": "#3B82F6",
+      "appraisal_safe": "#10B981",
+      "appraisal_risk": "#F59E0B"
+    },
+    "recruitment": {
+      "job_pill": "#4F46E5",
+      "eligibility_pulse": "#22C55E"
+    }
   }
 }
