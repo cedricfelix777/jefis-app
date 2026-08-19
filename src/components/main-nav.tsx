@@ -1,19 +1,11 @@
 'use client';
 
 import * as React from "react";
-import Link from "next/link";
 import { 
     EllipsisVertical, 
-    Bookmark, 
-    Shield, 
-    UserCircle, 
     Settings, 
-    ShieldAlert, 
-    Pause, 
-    XCircle,
-    Home,
-    MessagesSquare,
-    LogOut,
+    Shield, 
+    UserCircle,
     Sun,
     Moon,
     Palette,
@@ -22,8 +14,8 @@ import {
     Zap,
     Globe,
     Loader2,
-    Info,
-    ShieldCheck
+    LogOut,
+    ShieldAlert
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -51,9 +43,8 @@ interface MainNavProps {
 }
 
 /**
- * @fileOverview Universal Ecosystem Menu.
- * Integrated Appearance (Theme) and Free On-Device Translation.
- * Synchronized with BottomNav visibility via InteractionStore.
+ * @fileOverview Universal Ecosystem Context Menu.
+ * Optimized with Spec 33 Alignment for theme and AI pulse.
  */
 export function MainNav({ gameMode }: MainNavProps) {
   const router = useRouter();
@@ -66,7 +57,7 @@ export function MainNav({ gameMode }: MainNavProps) {
 
   const handleLogout = () => {
       auth.signOut();
-      router.push('/');
+      router.push('/login');
   };
 
   const handleLanguageSync = async (langName: string, code: string) => {
@@ -77,14 +68,14 @@ export function MainNav({ gameMode }: MainNavProps) {
       
       toast({ 
         title: `Syncing ${langName} Node... 🌿`, 
-        description: "Establishing local translation model. Please wait." 
+        description: "Establishing local translation model." 
       });
 
       try {
           await translateText("Welcome to Jefis Ecosystem", "en", code);
-          toast({ title: `${langName} Synced! ✨`, description: "Offline translation is now active for your session." });
+          toast({ title: `${langName} Synced! ✨` });
       } catch (err: any) {
-          toast({ variant: 'destructive', title: "Sync Failed", description: err.message });
+          toast({ variant: 'destructive', title: "Sync Failed" });
       }
   };
 
@@ -93,75 +84,39 @@ export function MainNav({ gameMode }: MainNavProps) {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full h-10 w-10">
           <EllipsisVertical className="h-6 w-6" />
-          <span className="sr-only">Open main menu</span>
+          <span className="sr-only">Open system menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 rounded-[1.5rem] p-2 shadow-2xl z-[300]">
+      <DropdownMenuContent align="end" className="w-64 rounded-[1.8rem] p-2 shadow-2xl z-[301] border-none bg-card">
         {gameMode ? (
             <>
-                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Game Protocol</DropdownMenuLabel>
-                <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => {}}>
-                    <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><Pause className="h-4 w-4" /></div>
-                    <span className="font-bold">Pause Session</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="rounded-xl gap-3 py-3 text-destructive" onClick={() => router.push('/gaming')}>
-                    <div className="h-8 w-8 rounded-lg bg-red-50 flex items-center justify-center"><XCircle className="h-4 w-4" /></div>
-                    <span className="font-bold">Quit Game</span>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Arena Session</DropdownMenuLabel>
+                <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/gaming')}>
+                    <div className="h-8 w-8 rounded-lg bg-red-50 flex items-center justify-center text-red-600"><LogOut className="h-4 w-4" /></div>
+                    <span className="font-bold">Quit Game Arena</span>
                 </DropdownMenuItem>
             </>
         ) : (
             <>
-                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Navigation Hub</DropdownMenuLabel>
-                <DropdownMenuItem asChild className="rounded-xl py-3">
-                    <Link href="/feeds" className="gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center"><Home className="h-4 w-4"/></div>
-                        <span className="font-bold">Ecosystem Feed</span>
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className="rounded-xl py-3">
-                    <Link href="/saved" className="gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center"><Bookmark className="h-4 w-4"/></div>
-                        <span className="font-bold">Saved Archives</span>
-                    </Link>
-                </DropdownMenuItem>
+                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Options</DropdownMenuLabel>
                 
-                <DropdownMenuSeparator className="my-2" />
-
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
                         <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600">
                             {isModelLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Languages className="h-4 w-4"/>}
                         </div>
-                        <div className="flex flex-col">
-                            <span className="font-bold leading-none">Translate System</span>
-                            <span className="text-[7px] font-black text-green-600 uppercase mt-0.5">Free AI Node</span>
-                        </div>
+                        <span className="font-bold">Language Sync</span>
                     </DropdownMenuSubTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[200px]">
-                            <DropdownMenuLabel className="text-[9px] font-black uppercase text-muted-foreground ml-1 mb-1">On-Device AI Models</DropdownMenuLabel>
+                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[200px] border-none">
                             <DropdownMenuItem onClick={() => handleLanguageSync("Swahili", "sw")} className="rounded-xl gap-3">
                                 <div className="h-4 w-4 rounded-full bg-green-600 flex items-center justify-center text-white text-[8px] font-black">TZ</div> 
-                                <span>Swahili (Kiswahili)</span>
+                                <span>Swahili</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleLanguageSync("Spanish", "es")} className="rounded-xl gap-3">
                                 <div className="h-4 w-4 rounded-full bg-red-600 flex items-center justify-center text-white text-[8px] font-black">ES</div> 
-                                <span>Spanish (Español)</span>
+                                <span>Spanish</span>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => {}} className="rounded-xl gap-3 opacity-40">
-                                <Globe className="h-4 w-4" /> 
-                                <span>English (Current)</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <div className="p-3 bg-muted/30 rounded-xl">
-                                <div className="flex items-center gap-2 text-primary">
-                                    <Zap className="h-3 w-3 fill-current"/>
-                                    <span className="text-[8px] font-black uppercase tracking-widest leading-none">Status: {isSupported ? 'Ready' : 'Incompatible'}</span>
-                                </div>
-                                <p className="text-[7px] text-muted-foreground mt-1 font-medium italic">
-                                    "100% Free, Secure Offline Translation. No data charges."
-                                </p>
-                            </div>
                         </DropdownMenuSubContent>
                     </DropdownMenuPortal>
                 </DropdownMenuSub>
@@ -172,56 +127,25 @@ export function MainNav({ gameMode }: MainNavProps) {
                         <span className="font-bold">Appearance</span>
                     </DropdownMenuSubTrigger>
                     <DropdownMenuPortal>
-                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[160px]">
+                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[160px] border-none">
                             <DropdownMenuItem onClick={() => setTheme("light")} className="rounded-xl gap-3">
-                                <Sun className="h-4 w-4" /> Light Mode
+                                <Sun className="h-4 w-4" /> Studio Light
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => setTheme("dark")} className="rounded-xl gap-3">
-                                <Moon className="h-4 w-4" /> Dark Mode
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setTheme("blue")} className="rounded-xl gap-3">
-                                <div className="h-4 w-4 rounded-full bg-blue-600" /> Deep Blue
+                                <Moon className="h-4 w-4" /> Vibe Dark
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => setTheme("system")} className="rounded-xl gap-3">
-                                <Monitor className="h-4 w-4" /> System
+                                <Monitor className="h-4 w-4" /> Auto Node
                             </DropdownMenuItem>
                         </DropdownMenuSubContent>
                     </DropdownMenuPortal>
                 </DropdownMenuSub>
 
-                <DropdownMenuItem asChild className="rounded-xl py-3 bg-red-50/50 text-red-600 mt-1">
-                    <Link href="/admin" className="gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center"><ShieldAlert className="h-4 w-4"/></div>
-                        <span className="font-black italic uppercase tracking-tighter">Admin Center</span>
-                    </Link>
-                </DropdownMenuItem>
-
-                <DropdownMenuSeparator className="my-2" />
-                
-                <DropdownMenuItem asChild className="rounded-xl py-3">
-                    <Link href="/settings" className="gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center"><Settings className="h-4 w-4"/></div>
-                        <span className="font-bold">Configuration</span>
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className="rounded-xl py-3">
-                    <Link href="/settings/privacy" className="gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center"><Shield className="h-4 w-4"/></div>
-                        <span className="font-bold">Privacy Center</span>
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className="rounded-xl py-3">
-                    <Link href="/profile/edit" className="gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center"><UserCircle className="h-4 w-4"/></div>
-                        <span className="font-bold">Edit My Vibe</span>
-                    </Link>
-                </DropdownMenuItem>
-                
                 <DropdownMenuSeparator className="my-2" />
                 
                 <DropdownMenuItem onClick={handleLogout} className="rounded-xl gap-3 py-3 text-destructive font-black uppercase italic tracking-widest">
                     <div className="h-8 w-8 rounded-lg bg-red-50 flex items-center justify-center"><LogOut className="h-4 w-4" /></div>
-                    <span>Sign Out</span>
+                    <span>Sign Out Node</span>
                 </DropdownMenuItem>
             </>
         )}

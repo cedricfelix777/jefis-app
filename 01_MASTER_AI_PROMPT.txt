@@ -11,8 +11,7 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Root Hub (5-Node Bottom Bar): [ Market | Reels | Create (Center) | Socialize | Messages ].
    - Transition Logic: BottomBar hides on downward scroll in feeds; reappears on upward scroll.
    - Unmounting Protocol: Strictly UNMOUNT TopBar, BottomBar, and Estel FAB during /reels and /gaming viewports to maximize hardware efficiency and immersive focus.
-   - Socialize Hub Structure: Mandatory 3-Tier Pill Tab: [ Connect | Discover | Community ].
-   - Messages Hub Structure: Mandatory 3-Tier Pill Tab: [ Direct | Groups | Calls ].
+   - Global Navigation Hub: Command Center drawer (right-to-left) hosting the 8 core utility nodes.
 
 3. AUTHENTICATION & IDENTITY:
    - Methods: Phone (OTP), Google Sign-In, and Anonymous (Guest) login.
@@ -38,4 +37,4 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Interconnection: Budget Ledger auto-logs "Bought" items from Shopping List. Scheduler keywords (e.g., "Meeting") prompt Smart Note drafts.
    - Offline Mode: Local-first IndexedDB entries with background sync pulses when online.
 
-Maintain absolute technical alignment across all 32 documentation nodes. Zero placeholders. Zero reduction in logic.
+Maintain absolute technical alignment across all 33 documentation nodes. Zero placeholders. Zero reduction in logic.
