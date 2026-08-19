@@ -1,3 +1,4 @@
+
 {
   "firestore": {
     "users": {
@@ -7,6 +8,7 @@
       "subscriptionPlan": "enum(freemium,pro)",
       "city": "string",
       "geohash": "string",
+      "fcmToken": "string",
       "lifestyle": {
         "budgeting": { "entries": "collection" },
         "plans_doc": { "plans": "collection" },
@@ -14,25 +16,41 @@
         "scheduler_doc": { "scheduler": "collection" }
       }
     },
+    "wallets": {
+      "userId": "string",
+      "balance": "number",
+      "currency": "string",
+      "lastUpdated": "timestamp",
+      "transactions": "collection(amount, type, description, timestamp)"
+    },
+    "job_postings": {
+      "posterId": "string",
+      "title": "string",
+      "companyName": "string",
+      "scope": "enum(public,national,international)",
+      "status": "enum(active,filled,closed)",
+      "salaryAmount": "number",
+      "deadline": "timestamp",
+      "expiresAt": "timestamp",
+      "applications": "collection"
+    },
     "listings": {
       "userId": "string",
       "category": "string",
+      "type": "enum(sale,auction,rfq)",
       "price": "number",
-      "currency": "string",
       "geohash": "string",
       "embedding": "vector_004",
       "status": "available",
-      "comments": "collection"
+      "isFeatured": "boolean"
     },
     "socialPosts": {
       "userId": "string",
       "content": "string",
       "mediaUrl": "string",
-      "mediaType": "enum(image,video,file)",
       "geohash": "string",
       "likes": "number",
-      "commentsCount": "number",
-      "comments": "collection"
+      "commentsCount": "number"
     },
     "reels": {
       "userId": "string",
@@ -46,27 +64,39 @@
       "type": "enum(public,private)",
       "isGroup": "boolean",
       "groupName": "string",
+      "groupType": "enum(socializing,professional)",
+      "lastMessageTimestamp": "timestamp",
       "messages": "collection"
     },
     "talkRooms": {
       "hostId": "string",
+      "title": "string",
+      "category": "string",
       "status": "active",
       "listenerCount": "number",
       "createdAt": "timestamp"
+    },
+    "chatrooms": {
+      "heading": "string",
+      "topic": "string",
+      "status": "active",
+      "expiresAt": "timestamp",
+      "participantCount": "number"
+    },
+    "ai_chats": {
+      "userId": "string",
+      "sessionId": "string",
+      "history": "array<object>",
+      "timestamp": "timestamp"
     }
   },
   "rtdb": {
     "presence": { "$uid": { "online": "boolean", "lastSeen": "timestamp" } },
     "counters": { "$id": { "likesCount": "number", "views": "number", "commentsCount": "number" } },
-    "games": {
-      "checkers": { "$roomCode": "object" },
-      "lastcard": { "$roomCode": "object" }
-    },
-    "talkRoomStates": { "$roomId": "object" },
-    "ai_cache": { "$hash": "string" }
+    "auctions": { "$auctionId": { "currentBid": "number", "timerEnd": "number", "status": "string" } },
+    "talkRoomStates": { "$roomId": { "handRaised": "object", "reactions": "object" } }
   },
   "rules": {
-    "firestore": "service cloud.firestore { match /databases/{database}/documents { function isAuthenticated() { return request.auth != null; } function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; } function isAdmin() { return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'moderator']; } match /users/{userId} { allow read: if isAuthenticated(); allow write: if isOwner(userId) || isAdmin(); match /lifestyle/{path=**} { allow read, write: if isOwner(userId); } } match /listings/{id} { allow read: if true; allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid; allow update: if isOwner(resource.data.userId) || isAdmin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount']); } match /socialPosts/{id} { allow read: if true; allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid; allow update: if isOwner(resource.data.userId) || isAdmin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views', 'commentsCount']); } match /chats/{chatId} { allow read: if isAuthenticated() && (request.auth.uid in resource.data.participants || resource.data.type == 'public'); allow create: if isAuthenticated(); } match /reports/{id} { allow create: if isAuthenticated(); allow read, write: if isAdmin(); } } }",
-    "storage": "service firebase.storage { match /b/{bucket}/o { match /reels/{userId}/{allPaths=**} { allow read: if true; allow write: if request.auth.uid == userId; } match /avatars/{userId}/{allPaths=**} { allow read: if true; allow write: if request.auth.uid == userId; } match /listings/{userId}/{allPaths=**} { allow read: if true; allow write: if request.auth.uid == userId; } } }"
+    "firestore": "service cloud.firestore { match /databases/{database}/documents { function isAuthenticated() { return request.auth != null; } function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; } match /users/{userId} { allow read: if isAuthenticated(); allow write: if isOwner(userId); } match /wallets/{userId} { allow read: if isOwner(userId); allow write: if false; } match /job_postings/{id} { allow read: if true; allow create: if isAuthenticated(); } match /chats/{id} { allow read, update: if isAuthenticated() && (request.auth.uid in resource.data.participants || resource.data.type == 'public'); } } }"
   }
 }
