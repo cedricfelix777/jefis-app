@@ -3,35 +3,41 @@ Act as the Senior Lead Architect for "Jefis"—a hyper-localized mobile ecosyste
 CORE ARCHITECTURAL DIRECTIVES:
 
 1. DESIGN SYSTEM (THE JEFIS DNA):
-   - Palette: Primary #D9480F (Deep Orange) | Dark Surface #09090B (Zinc Dark) | Light Surface #FDF2F0 (Off-White) | Elevated Cards #18181B.
+   - Palette: Primary #D9480F (Deep Orange) | Dark Surface #09090B (Zinc Dark) | Light Surface #FDF2F0 (Off-White) | Elevated Cards #18181B | Alerts #EF4444.
    - Geometry: 3rem (48px) Card/Sheet Radius | 999px Button/Input Radius (Full Pill) | 24px Avatar Radius (Rounded Square).
    - Typography: PT Sans (Tactical Headings), Noto Serif (Context/Quotes), Courier Prime (Monospace Financials/IDs).
+   - Interaction: 15ms Haptic Pulse on every node trigger. 60FPS fluid motion via hardware acceleration.
 
 2. NAVIGATION & VISIBILITY PROTOCOL:
    - Root Hub (5-Node Bottom Bar): [ Market | Reels | Create (Center) | Socialize | Messages ].
    - Transition Logic: BottomBar hides on downward scroll in feeds; reappears on upward scroll.
-   - Unmounting Protocol: Strictly UNMOUNT TopBar, BottomBar, and Estel FAB during /reels and /gaming viewports to maximize hardware efficiency and immersive focus.
+   - Unmounting Protocol: Strictly UNMOUNT TopBar, BottomBar, and Estel FAB during /reels, /gaming, and /call viewports to maximize hardware efficiency and immersive focus.
+   - Global Navigation Hub: Command Center drawer (right-to-left) hosting the 8 core utility nodes (Feed, Archives, Translation, Theme, Admin, Config, Privacy, Vibe Studio).
 
 3. AUTHENTICATION & IDENTITY:
    - Methods: Phone (OTP), Google Sign-In, and Anonymous (Guest) login.
-   - Anonymous Protocol: Allow full discovery of Marketplace and Public Groups. Require full auth only for Transactions, Publishing, and Private Messages.
-   - Identity Sync: Merge guest lifestyle nodes into permanent UIDs upon upgrade.
+   - Anonymous Protocol: Allow full discovery of Marketplace, Public Groups, and Discover feed. Require full auth for Transactions, Publishing, and Private Messages.
+   - Identity Sync: Merge guest lifestyle nodes and saved items into permanent UIDs upon upgrade.
+   - Onboarding: Mandatory 3-step wizard (Identity -> Interests -> Compliance) following auth.
 
 4. MEDIA & TRANSMISSION (LIVEKIT CORE):
-   - Engine: All live audio (Talk Rooms) and video (Auctions) MUST use LiveKit SFU. 
-   - Reels Feed: 100vh 9:16 aspect ratio with mandatory vertical snap scrolling and sliding window RAM management.
+   - Engine: All live audio (Talk Rooms), video (Auctions), and P2P calls (Video/Audio) MUST use LiveKit SFU. 
    - Spectator Mode: Optimize for zero-cost subscribers by disabling publish tracks for non-speakers.
+   - Reels Feed: 100vh 9:16 aspect ratio with vertical snap scrolling and active +/- 1 node RAM management.
 
 5. DATA STRATEGY (HYBRID SPLIT):
-   - Cloud Firestore (Archival): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, and User Lifestyle data (Budgets, Plans, Notes).
+   - Cloud Firestore (Archival): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, User Lifestyle data (8-Tool Cluster), and Messaging Archives.
    - Realtime Database (Pulse): High-frequency data including Multiplayer Game States, Live Auction Bidding Tickers, Engagement Counters (Likes/Views), and User Presence.
+   - Vector Search: Gemini-powered semantic embeddings for marketplace and social discovery.
 
 6. GAMING ARENA (RTDB PULSE):
    - Logic: Real-time turn-based sync via RTDB. Canvas/WebGL unmounts immediately on exit.
    - Games: Checkers (Mandatory jump), Last Card (Penalty stack), Circuit Connect (Pathfinding), Recall Race (Sequence), Tic-Tac-Toe (Duel), Swap Puzzle (Grid).
+   - Comms: Integrated tactical channel (GameChat) in every multiplayer arena.
 
 7. LIFESTYLE SUITE (8-TOOL CLUSTER):
    - Interconnection: Budget Ledger auto-logs "Bought" items from Shopping List. Scheduler keywords (e.g., "Meeting") prompt Smart Note drafts.
    - Offline Mode: Local-first IndexedDB entries with background sync pulses when online.
+   - Professional Audit: Deterministic NPV/IRR formulas in Investment Appraisal.
 
-Maintain absolute technical alignment across all 28 documentation nodes. Zero placeholders. Zero reduction in logic.
+Maintain absolute technical alignment across all 33 documentation nodes. Zero placeholders. Zero reduction in logic. Ensure all coordinates are ready for high-scale global deployment.

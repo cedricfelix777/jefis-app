@@ -1,0 +1,98 @@
+{
+  "firestore": {
+    "users": {
+      "id": "string",
+      "displayName": "string",
+      "username": "string (unique)",
+      "role": "enum(user, seller, admin, moderator)",
+      "balance": "number",
+      "fcmToken": "string",
+      "interests": "array",
+      "onboardingComplete": "boolean",
+      "lifestyle": {
+        "budgeting": "collection (entries)",
+        "plans_doc": "collection (plans)",
+        "notes_doc": "collection (notes/folders)",
+        "scheduler_doc": "collection (tasks)",
+        "shopping_doc": "collection (baskets/items)"
+      },
+      "gameProgress": "collection (per-game level nodes)",
+      "gameStats": "collection (total XP/achievements)"
+    },
+    "job_postings": {
+      "id": "string",
+      "posterId": "string",
+      "title": "string",
+      "companyName": "string",
+      "scope": "enum(public, national, international)",
+      "status": "enum(active, filled, closed)",
+      "salaryAmount": "number",
+      "currency": "string",
+      "expiresAt": "timestamp",
+      "eligibility": "map {ageMin, ageMax, edu, location}",
+      "applications": "subcollection {applicantId, status, docs: array}"
+    },
+    "listings": {
+      "id": "string",
+      "userId": "string",
+      "category": "string",
+      "price": "number",
+      "currency": "string (TZS/USD/KES)",
+      "geohash": "string (9-char)",
+      "embedding": "vector (768-dim)",
+      "isFeatured": "boolean",
+      "images": "array",
+      "condition": "enum(new, used, excellent)",
+      "comments": "subcollection"
+    },
+    "socialPosts": {
+      "id": "string",
+      "userId": "string",
+      "content": "string",
+      "mediaUrl": "string",
+      "mediaType": "enum(image, video)",
+      "likes": "number",
+      "views": "number",
+      "comments": "subcollection",
+      "embedding": "vector"
+    },
+    "reels": {
+        "id": "string",
+        "userId": "string",
+        "videoUrl": "string (HLS Master)",
+        "thumbnailUrl": "string",
+        "caption": "string",
+        "status": "enum(pending, ready, error)",
+        "likesCount": "number",
+        "viewsCount": "number"
+    }
+  },
+  "rtdb": {
+    "presence": { "$uid": { "online": "boolean", "lastSeen": "timestamp", "platform": "string" } },
+    "auctions": { 
+      "$id": { 
+        "currentBid": "number", 
+        "timerEnd": "timestamp", 
+        "highestBidderId": "string",
+        "viewerCount": "number",
+        "bidHistory": "map"
+      } 
+    },
+    "games": {
+      "checkers": { "$roomId": { "board": "list", "turn": "string", "status": "string", "lastMove": "map" } },
+      "lastcard": { "$roomId": { "deck": "list", "hands": "map", "turn": "string", "penalty": "number" } },
+      "circuit": { "$roomId": { "grid": "json", "winner": "string", "players": "map" } },
+      "memory": { "$roomId": { "sequence": "list", "round": "number", "players": "map" } },
+      "tictactoe": { "$roomId": { "board": "list", "turn": "string", "status": "string" } }
+    },
+    "counters": { "$id": { "likes": "number", "views": "number", "comments": "number" } },
+    "talkRoomStates": { "$roomId": { "handRaised": "map", "activeSpeakers": "array" } }
+  },
+  "rules": {
+    "listings": "allow read: if true; allow write: if request.auth != null && request.auth.uid == resource.data.userId;",
+    "job_postings": "allow read: if resource.data.status == 'active' && resource.data.expiresAt > request.time; allow create: if request.auth != null;",
+    "lifestyle": "allow read, write: if request.auth.uid == userId;",
+    "users": "allow read: if true; allow write: if request.auth.uid == userId;",
+    "chats": "allow read: if request.auth.uid in resource.data.participants || resource.data.type == 'public';"
+  }
+}
