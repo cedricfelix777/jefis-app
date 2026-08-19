@@ -2,18 +2,25 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { createResilientLoader } from '@/lib/safe-dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
-import { Sparkles, Calendar, Zap, Rocket } from "lucide-react";
+import { Sparkles, Calendar, Zap, Rocket, Gavel, LayoutGrid, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ChunkErrorBoundary } from "@/components/ui/ChunkErrorBoundary";
+import { 
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 
 const LiveMapPulse = dynamic(
   createResilientLoader(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse)),
@@ -59,6 +66,8 @@ const DEFAULT_NEWS = [
 ];
 
 export function MarketFeed() {
+    const router = useRouter();
+
     return (
         <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
             <div className="-mx-4 -mt-8 mb-8">
@@ -73,11 +82,44 @@ export function MarketFeed() {
             </div>
 
             <section className="space-y-6">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
-                    <h2 className="text-2xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary leading-none">
-                        <Sparkles className="h-6 w-6" />
-                        Unified Marketplace
-                    </h2>
+                <div className="flex justify-between items-start px-2">
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-4xl font-headline font-bold flex items-center gap-3 italic uppercase tracking-tighter text-primary leading-none">
+                            <Sparkles className="h-8 w-8 text-primary/40" />
+                            Marketplace
+                        </h2>
+                        <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-60 ml-1">Unified Trade Hub</p>
+                    </div>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" className="rounded-full gap-2 border-primary/20 h-11 px-5 shadow-sm active:scale-95 transition-all">
+                                <ShoppingBag className="h-4 w-4 text-primary" />
+                                <span className="text-xs font-black uppercase tracking-tighter">Explore</span>
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl z-[300] border-none bg-card">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-2 mb-2">Trade Nodes</DropdownMenuLabel>
+                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer" onClick={() => router.push('/auctions')}>
+                                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                                    <Gavel className="h-5 w-5"/>
+                                </div>
+                                <div>
+                                    <p className="font-black italic uppercase text-sm leading-none">Auctions</p>
+                                    <p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Simple Bidding Node</p>
+                                </div>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer opacity-40">
+                                <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center shadow-inner">
+                                    <LayoutGrid className="h-5 w-5"/>
+                                </div>
+                                <div>
+                                    <p className="font-black italic uppercase text-sm leading-none">Coming Soon</p>
+                                    <p className="text-[10px] mt-1 uppercase font-bold">Secondary Feature</p>
+                                </div>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
                 <ChunkErrorBoundary>
                     <MarketplaceFeed />
