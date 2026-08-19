@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 /**
  * @fileOverview LiveKit Access Token Deployment Node.
- * Securely generates JWT tokens for audio rooms without exposing keys to the client.
+ * Securely generates JWT tokens for audio and video rooms.
  */
 
 const GenerateTokenSchema = z.object({
@@ -36,6 +36,8 @@ export async function generateLiveKitToken(input: z.infer<typeof GenerateTokenSc
     canPublish: input.canPublish,
     canSubscribe: input.canSubscribe,
     canPublishData: true,
+    // Enable video for auctions if requested
+    videoJoin: true,
   });
 
   return {

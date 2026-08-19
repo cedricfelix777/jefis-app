@@ -1,13 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { createResilientLoader } from '@/lib/safe-dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
-import { Sparkles, Calendar, Zap, Rocket, Gavel, LayoutGrid, ShoppingBag } from "lucide-react";
+import { Sparkles, Calendar, Zap, Rocket, Gavel, LayoutGrid, ShoppingBag, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from '@/navigation';
@@ -21,6 +21,7 @@ import {
     DropdownMenuTrigger,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
+import { LiveVideoAuction } from './LiveVideoAuction';
 
 const LiveMapPulse = dynamic(
   createResilientLoader(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse)),
@@ -62,11 +63,12 @@ const DEFAULT_NEWS = [
     "Jefis Ecosystem: Strategic branding unified. 🌿",
     "Estel AI: Real-time marketplace reasoning active. ✨",
     "Security: Verification Badge protocol hardened. 🛡️",
-    "GIS Engine: Broad spatial bounding boxes deployed. 📍",
+    "Live Auction: High-velocity video bidding now active. 🎙️",
 ];
 
 export function MarketFeed() {
     const router = useRouter();
+    const [liveAuctionId, setLiveAuctionId] = useState<string | null>(null);
 
     return (
         <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
@@ -100,22 +102,22 @@ export function MarketFeed() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl z-[300] border-none bg-card">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-2 mb-2">Trade Nodes</DropdownMenuLabel>
+                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer" onClick={() => setLiveAuctionId('live-node-1')}>
+                                <div className="h-10 w-10 rounded-xl bg-orange-600/10 flex items-center justify-center text-orange-600 shadow-inner">
+                                    <Video className="h-5 w-5"/>
+                                </div>
+                                <div>
+                                    <p className="font-black italic uppercase text-sm leading-none">Video Auction</p>
+                                    <p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Live Visual Bidding</p>
+                                </div>
+                            </DropdownMenuItem>
                             <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer" onClick={() => router.push('/auctions')}>
                                 <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
                                     <Gavel className="h-5 w-5"/>
                                 </div>
                                 <div>
                                     <p className="font-black italic uppercase text-sm leading-none">Auctions</p>
-                                    <p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Simple Bidding Node</p>
-                                </div>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer opacity-40">
-                                <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center shadow-inner">
-                                    <LayoutGrid className="h-5 w-5"/>
-                                </div>
-                                <div>
-                                    <p className="font-black italic uppercase text-sm leading-none">Coming Soon</p>
-                                    <p className="text-[10px] mt-1 uppercase font-bold">Secondary Feature</p>
+                                    <p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Standard Bidding Node</p>
                                 </div>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -125,6 +127,13 @@ export function MarketFeed() {
                     <MarketplaceFeed />
                 </ChunkErrorBoundary>
             </section>
+
+            {liveAuctionId && (
+                <LiveVideoAuction 
+                    auctionId={liveAuctionId} 
+                    onClose={() => setLiveAuctionId(null)} 
+                />
+            )}
 
             <section className="space-y-8 pt-12 border-t border-dashed layout-isolate">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
