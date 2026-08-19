@@ -1,30 +1,27 @@
 # 22 | Ecosystem Systems: Exhaustive Logic Flows
 
 ## 1. IDENTITY & AUTHENTICATION
-- **Anonymous Protocol**:
-  - `signInAnonymously()` triggers a transient user node. 
-  - Access: Full Marketplace browse, Public Group read.
-  - Conversion: Converting to Phone/Google Auth must merge the existing `lifestyle` and `saved` archives into the permanent UID.
-- **Verification Pulse**: Professional identities undergo an "Admin Audit" to earn the Blue Badge. Verified status unlocks "High-Velocity Listing" priority.
+- **Anonymous Entry**: `signInAnonymously()` creates a transient user node.
+- **Upgrade Path**: Converting to Phone/Google triggers a data merge of existing `lifestyle` and `saved` nodes into the permanent UID.
+- **Reputation Node**: Transactions and social reports impact a user's hidden trust score, affecting feed ranking.
 
-## 2. LIVE AUCTION HANDSHAKE
-- **Step 1**: Host deploys `CreateAuctionSheet`.
-- **Step 2**: RTDB initializes the bid ticker and timer.
-- **Step 3**: LiveKit room established. Host publishes video; audience joins in `subscriber-only` mode ($0 bandwidth cost for listeners).
-- **Step 4**: Bidding updates trigger the **Anti-Sniping** clock extension (+30s).
+## 2. CALL SIGNALING (LIVEKIT)
+- **Step 1**: Caller creates a document in `/calls` with `status: 'offered'`.
+- **Step 2**: Receiver's app detects the node via snapshot listener -> triggers **SlideDown Call Modal**.
+- **Step 3**: Answerer updates status to `'active'` -> Both nodes request LiveKit tokens via `/api/livekit/token`.
+- **Step 4**: Hardware recovery: Video tracks are disposed of immediately on status `'ended'`.
 
-## 3. MULTIPLAYER HANDSHAKE (RTDB)
-- **Room Creation**: Generates a 6-digit collision-resistant code.
-- **Sync Pulse**: `onValue` listeners on both clients detect `player2` entry.
-- **State Transition**: `waiting` -> `ready` (1500ms delay) -> `playing`.
-- **Termination**: Upon `winnerId` being set, room state is soft-deleted after 60s.
+## 3. LIVE AUCTION HANDSHAKE
+- **Step 1**: Host deploys `CreateAuctionSheet`. RTDB initializes ticker and timer.
+- **Step 2**: LiveKit room established. Host publishes video; audience joins as `subscriber-only`.
+- **Step 3**: Bidding pulse updates the RTDB `currentBid` node atomically.
 
-## 4. NOTIFICATION PANEL LOGIC
-- **Trigger**: Actions (Like, Comment, Bid) send an HTTPS pulse to `/api/send-notification`.
-- **Distribution**: FCM sends the push alert. Simultaneously, a document is written to `users/{uid}/notifications`.
-- **Panel Hydration**: The UI loads from the Firestore notification archive, ordered by `timestamp` (DESC). 
-- **Badge Reset**: Tapping the bell icon updates `lastOpenedAt` to clear the unread counter.
+## 4. MULTIPLAYER HANDSHAKE (RTDB)
+- **Room Creation**: Generates a 6-digit code.
+- **Sync Pulse**: `onValue` listeners detect `player2` entry.
+- **Termination**: Upon `winnerId` being set, room state is soft-deleted after 60s to save database footprint.
 
-## 5. MERCHANT SUBSCRIPTIONS
-- **Flow**: User pays -> Firestore update `subscriptionPlan: 'pro'`.
-- **Benefits**: Unlocks "Featured Listing" (Deep Orange border) and "Top-Tier Feed Positioning" via the Estel Discovery algorithm.
+## 5. NOTIFICATION PANEL LOGIC
+- **Distribution**: Actions (Like, Message, Bid) trigger an FCM push via Cloud Functions.
+- **Persistence**: Simultaneously, a document is written to `users/{uid}/notifications` for the permanent Activity Feed.
+- **Badge Pulse**: RTDB `unreadCount` node provides the instant red dot signal on the BottomBar.
