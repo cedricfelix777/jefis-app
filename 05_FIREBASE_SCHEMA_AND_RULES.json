@@ -1,34 +1,53 @@
 {
   "firestore": {
+    "users": {
+      "id": "string",
+      "displayName": "string",
+      "role": "enum(user, seller, admin, moderator)",
+      "balance": "number",
+      "fcmToken": "string",
+      "lifestyle": {
+        "budgeting": "collection",
+        "plans_doc": "collection",
+        "notes_doc": "collection"
+      }
+    },
     "job_postings": {
       "title": "string",
-      "scope": "enum(public,national,international)",
-      "status": "enum(active,filled,closed)",
+      "companyName": "string",
+      "scope": "enum(public, national, international)",
+      "status": "enum(active, filled, closed)",
       "salaryAmount": "number",
+      "currency": "string",
       "expiresAt": "timestamp",
-      "applications": "collection"
+      "applications": "subcollection"
     },
     "listings": {
       "category": "string",
       "price": "number",
       "geohash": "string",
+      "embedding": "vector",
       "isFeatured": "boolean"
     }
   },
   "rtdb": {
-    "auctions": {
-      "$id": {
-        "currentBid": "number",
-        "timerEnd": "number",
-        "status": "string"
-      }
+    "presence": { "$uid": { "online": "boolean", "lastSeen": "timestamp" } },
+    "auctions": { 
+      "$id": { 
+        "currentBid": "number", 
+        "timerEnd": "timestamp", 
+        "highestBidder": "string" 
+      } 
     },
-    "counters": {
-      "$id": { "likesCount": "number", "views": "number", "commentsCount": "number" }
-    }
+    "games": {
+      "checkers": { "$roomId": { "board": "list", "turn": "string" } },
+      "lastcard": { "$roomId": { "gameState": "json", "turn": "string" } }
+    },
+    "counters": { "$id": { "likes": "number", "views": "number" } }
   },
-  "indexes": [
-    { "collectionGroup": "job_postings", "fields": [ "status", "scope", "expiresAt" ] },
-    { "collectionGroup": "chats", "fields": [ "participants", "lastMessageTimestamp" ] }
-  ]
+  "rules": {
+    "listings": "allow read: if true; allow write: if request.auth != null && request.auth.uid == resource.data.userId;",
+    "job_postings": "allow read: if resource.data.status == 'active' && resource.data.expiresAt > request.time;",
+    "lifestyle": "allow read, write: if request.auth.uid == userId;"
+  }
 }

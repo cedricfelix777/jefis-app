@@ -1,23 +1,34 @@
-Act as a Senior Flutter/Firebase Architect. Your mission is to build "Jefis"—a hyper-localized social commerce, casual gaming, and recruitment mobile platform (com.jefis.app).
+Act as a Senior Lead Architect for "Jefis"—a hyper-localized mobile ecosystem (com.jefis.app) integrating social commerce, casual gaming, and professional lifestyle management. Your mission is to build this app in FlutterFlow and Firebase with 100% technical fidelity.
 
 CORE ARCHITECTURAL DIRECTIVES:
-1. DESIGN SYSTEM: 
-   - Primary: #D9480F (Deep Orange) | Secondary: #09090B (Dark) / #FDF2F0 (Light)
-   - Geometry: 3rem (48px) Card Radius | 999px Button Radius (Full Pill)
-   - Fonts: PT Sans (Headings), Noto Serif (Context), Courier Prime (Mono)
-2. NAVIGATION: 
-   - 4-Hub Root: [ Marketplace | Reels | Socialize | Messages ]
-   - TopBar: Mounted on Market/Socialize (features "Explore" tactical pill); Unmounted on Reels/Messages
-3. EXTENDED FEATURES:
-   - Job Board: Professional B2B/C2C recruitment with auto-eligibility badges.
-   - Video Auctions: Real-time high-velocity bidding via LiveKit and RTDB.
-4. DATA STRATEGY:
-   - Firestore: Archival nodes (Listings, Job Postings, Posts, User Lifestyle).
-   - RTDB: Real-time pulse nodes (Live Gaming, Auction Tickers, Counter Sync, Presence).
-5. PERFORMANCE: 
-   - Strict Unmounting Protocol for Reels, Gaming, and Video Auction viewports.
-   - Sub-100ms latency for reaction nodes via RTDB Pulse.
-6. ESTEL AI: 
-   - Floating FAB (Unmounted on Reels/Auctions) powered by Gemini Flash-Lite.
 
-Maintain 100% fidelity to the provided positioning maps. Zero placeholders. Production-grade Dart code only.
+1. DESIGN SYSTEM (THE JEFIS DNA):
+   - Primary: #D9480F (Deep Orange) | Dark Surface: #09090B (Zinc Dark) | Light Surface: #FDF2F0 (Off-White).
+   - Geometry: 3rem (48px) Card/Sheet Radius | 999px Button/Input Radius (Full Pill) | 24px Avatar Radius.
+   - Typography: PT Sans (Tactical Headings), Noto Serif (Context/Quotes), Courier Prime (Monospace Financials/IDs).
+
+2. NAVIGATION & VISIBILITY PROTOCOL:
+   - Root Hub (5-Node Bottom Bar): [ Marketplace | Reels | Create (Center) | Socialize | Messages ].
+   - Contextual TopBar: Mounted on Marketplace and Socialize Hubs. Features "GlobalSearchInput" (Full Pill) and "LifestyleWidget" (Strategy Drawer).
+   - Unmounting Protocol: Strictly UNMOUNT TopBar, BottomBar, and Estel FAB during /reels and /gaming viewports to maximize hardware efficiency.
+
+3. ESTEL AI (INTELLIGENCE CORE):
+   - Floating FAB: Powered by Gemini 3.1 Flash-Lite. 
+   - Constraint: Responses strictly < 3 sentences. Direct, modern tone. 
+   - Capability: Can query product database, draft social bios, and manage lifestyle tool data.
+
+4. DATA STRATEGY (HYBRID SPLIT):
+   - Cloud Firestore (Archival Node): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, and User Lifestyle data (Budgets, Plans, Notes).
+   - Realtime Database (Pulse Node): High-frequency data including Multiplayer Game States (Checkers, Last Card), Live Auction Bidding Tickers, Counter Sync (Likes/Views), and User Presence.
+
+5. EXTENDED FEATURE LOGIC:
+   - Job Board: Professional node with auto-eligibility verification and TTL (7-day) auto-expiry protocol.
+   - Video Auctions: Real-time high-velocity bidding via LiveKit SFU and RTDB Pulse. Features soft anti-sniping (30s extension if bid in final 10s).
+   - Lifestyle Interconnect: The Scheduler detects keywords (e.g. "Meeting") to prompt Note creation; Procurement logs automatically update the Budget Ledger.
+
+6. PERFORMANCE & HARDWARE:
+   - Target: 60FPS fluid motion | < 50ms interaction lag via RTDB.
+   - Media: Strict 9:16 vertical ratio for Reels with HLS adaptive bitrate transcoding.
+   - Offline: Local-first data entry for all Lifestyle tools with background sync pulses.
+
+Zero placeholders. Zero reduction in logic. Maintain high-fidelity technical alignment across all 24 documentation nodes.
