@@ -2,15 +2,13 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { createResilientLoader } from '@/lib/safe-dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
-import { Sparkles, Calendar, Zap, Rocket, Gavel, LayoutGrid, ShoppingBag, Video } from "lucide-react";
+import { Sparkles, Calendar, Zap, Gavel, ShoppingBag, Video, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Link } from '@/navigation';
 import { events } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { ChunkErrorBoundary } from "@/components/ui/ChunkErrorBoundary";
@@ -22,6 +20,7 @@ import {
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { LiveVideoAuction } from './LiveVideoAuction';
+import { JobPostingModule } from '../jobs/JobPostingModule';
 
 const LiveMapPulse = dynamic(
   createResilientLoader(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse)),
@@ -52,7 +51,7 @@ const ReelsRow = dynamic(
     ssr: false,
     loading: () => (
       <div className="h-40 w-full animate-pulse bg-muted/5 rounded-[3rem] flex flex-col items-center justify-center gap-2">
-        <Rocket className="h-5 w-5 opacity-10 animate-bounce" />
+        <Zap className="h-5 w-5 opacity-10 animate-bounce" />
         <span className="text-[9px] font-black uppercase tracking-widest opacity-20">Syncing Media Row</span>
       </div>
     )
@@ -64,11 +63,13 @@ const DEFAULT_NEWS = [
     "Estel AI: Real-time marketplace reasoning active. ✨",
     "Security: Verification Badge protocol hardened. 🛡️",
     "Live Auction: High-velocity video bidding now active. 🎙️",
+    "Recruitment: Professional Job Board now live under Explore. 💼",
 ];
 
 export function MarketFeed() {
     const router = useRouter();
     const [liveAuctionId, setLiveAuctionId] = useState<string | null>(null);
+    const [isJobBoardOpen, setIsJobBoardOpen] = useState(false);
 
     return (
         <div className="container py-8 space-y-12 pb-24 animate-in fade-in duration-700 relative">
@@ -120,6 +121,15 @@ export function MarketFeed() {
                                     <p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Standard Bidding Node</p>
                                 </div>
                             </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer" onClick={() => setIsJobBoardOpen(true)}>
+                                <div className="h-10 w-10 rounded-xl bg-indigo-600/10 flex items-center justify-center text-indigo-600 shadow-inner">
+                                    <Briefcase className="h-5 w-5"/>
+                                </div>
+                                <div>
+                                    <p className="font-black italic uppercase text-sm leading-none">Job Board</p>
+                                    <p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Professional Nodes</p>
+                                </div>
+                            </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
@@ -133,6 +143,10 @@ export function MarketFeed() {
                     auctionId={liveAuctionId} 
                     onClose={() => setLiveAuctionId(null)} 
                 />
+            )}
+
+            {isJobBoardOpen && (
+                <JobPostingModule isOpen={isJobBoardOpen} onClose={() => setIsJobBoardOpen(false)} />
             )}
 
             <section className="space-y-8 pt-12 border-t border-dashed layout-isolate">
