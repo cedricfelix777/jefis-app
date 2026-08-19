@@ -1,43 +1,35 @@
 # 18 | Gaming Zone: Exhaustive Logic & RTDB Schemas
 
-All 6 Jefis games utilize the **Realtime Database (RTDB) Pulse** for zero-latency state synchronization.
+All Jefis games utilize **Realtime Database (RTDB) Pulse** for zero-latency state synchronization.
 
 ## 1. TACTICAL CHECKERS
-- **Inside the Node**: 8x8 list-based board state, King promotion logic, and mandatory jump enforcement.
-- **Duo Duel Logic**: 
-  - Host creates room -> RTDB `/games/checkers/{code}` initialized.
-  - Player 2 joins -> Status shifts from `waiting` to `playing`.
-- **RTDB Schema**: `{ board: [], turn: uid, status: 'playing', lastMove: { from, to, cap } }`.
-- **Tactical Comms**: Integrated `GameChat` for real-time strategy trash-talk.
+- **Logic**: 8x8 list-based board state, King promotion at row 0/7, mandatory jump enforcement.
+- **RTDB Schema**: `/games/checkers/{room}` -> `{ board: [], turn: uid, status: 'playing', lastMove: { from, to, cap } }`.
+- **Offline Rule**: Local campaign progress stored in `localStorage`; syncs to Firestore on reaching Tier 5 milestone.
 
 ## 2. LAST CARD DUEL
-- **Inside the Node**: 54-card deck (including 2 Jokers), penalty stack (+2, +5), and suit-matching logic.
-- **Multiplayer Pulse**: Real-time stack sync. Every card play triggers a `penaltyStack` update or a `direction` reverse.
-- **RTDB Schema**: `{ deck: [], hands: { uid: [] }, topCard: {}, penalty: 0, direction: 1 }`.
-- **Rule Enforcement**: Mandatory "Last Card" button must be tapped when hand count == 1.
+- **Logic**: 54-card deck (incl. 2 Jokers), penalty stacking (+2, +5), Jack wildcard, and "Last Card" call requirement.
+- **RTDB Schema**: `/games/lastcard/{room}` -> `{ deck: [], hands: { uid: [] }, topCard: {}, penalty: 0, direction: 1 }`.
+- **Comms**: Real-time card-play SFX triggered across all nodes via RTDB listener.
 
 ## 3. CIRCUIT CONNECT
-- **Inside the Node**: Procedural grid generation based on `levelId`. BFS algorithm calculates path from Source to Sink.
-- **Solo Mode**: Level-based progression (1-30). Time-limit increases difficulty.
-- **Duo Speed-Run**: First player to complete 5 grids wins the XP pulse.
+- **Logic**: Pathfinding puzzle. Link Source to Sink by rotating nodes. Connectivity checked via BFS algorithm.
+- **Solo Mode**: 30 procedurally generated levels with increasing tile complexity.
+- **Multiplayer**: Speed-run race. First to solve 5 grids wins the XP pulse.
 
 ## 4. RECALL RACE
-- **Inside the Node**: Sequence buffering. Grid tiles flash in increasing patterns.
-- **Logic**: User must match the array of flashed IDs within a 10s countdown.
-- **Progress**: Sequence length increments +1 every round.
+- **Logic**: Sequence buffering. Grid tiles (4x4) flash in increasing randomized patterns.
+- **Sequence**: Length increments +1 per round. Match failure results in immediate node termination.
 
 ## 5. X AND O DUEL (TIC-TAC-TOE)
-- **Inside the Node**: Standard 3x3 tactical grid.
-- **Handshake**: Direct RTDB invite or Global Matchmaking.
-- **Turn Timer**: 10-second "Neural Clock" enforced per turn to maintain velocity.
+- **Logic**: 3x3 tactical grid with a 10s "Neural Clock" per turn to prevent stalling.
+- **Handshake**: Direct RTDB invite or Global Matchmaking pulse.
 
 ## 6. SWAP PUZZLE
-- **Inside the Node**: Image-segment reconstruction. 
-- **Mechanic**: 
-  - Level 1-25: Swap two tiles to fix the grid.
-  - Level 26-50: Rotate tiles to restore visual alignment.
+- **Logic**: Visual reconstruction. Levels 1-25: Position swap. Levels 26-50: Tile rotation.
+- **Mechanic**: Uses `Fabric.js` for sub-pixel image segmentation and rendering.
 
-## GLOBAL GAME PROTOCOLS:
+## GLOBAL PROTOCOLS:
 - **GameChat**: Active in all multiplayer sessions. purging messages upon `room.status == 'finished'`.
-- **Offline Rule**: Solo campaigns (Checkers AI, Circuit, Swap) store progress in `localStorage` and sync to Firestore `gameProgress` only when network is restored.
-- **Hardware Recovery**: `onValue.cancel()` triggered on page exit; Canvas WebGL viewports unmounted immediately.
+- **Hardware Recovery**: Canvas viewports and animation intervals are explicitly destroyed on page exit.
+- **XP Pulse**: Wins award XP stored in Firestore `gameStats` node, unlocking higher tier visual skins.

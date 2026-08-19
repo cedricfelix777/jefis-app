@@ -1,45 +1,39 @@
 # 16 | All Features: High-Fidelity Technical Breakdown
 
 ## 1. UNIFIED MARKETPLACE (Commerce Node)
-- **Feed Features**: 
-  - **Hybrid Search**: Combines Gemini Vector Embeddings for semantic intent and Geohashes for spatial proximity.
-  - **Pagination**: limit(24) + Cursor-based `startAfter` to ensure sub-200ms load times.
-- **Component Geometry**: 
-  - **4:3 Card Node**: High-density grid optimized for mobile scrolling.
-  - **Key Components**: Price-Overlay (Top Left), Featured Badge (Top Right), Verified Merchant Seal (Bottom Right), Atomic Interaction Counter (Bottom Left).
-- **Comments System**: 
-  - **Context**: Transaction-focused inquiries (e.g., "Available?", "Location?").
-  - **Structure**: Flat list with admin-pinned answers.
+- **High-Density Feed**: 2 columns on mobile, 5 on desktop. 4:3 Aspect Ratio cards.
+- **Key Components**:
+  - **Price-Overlay**: Top-left monospace tag with backdrop blur.
+  - **Verification Badge**: Bottom-left signal for audited merchants.
+  - **Quick-Message**: Bottom-right floating icon for instant P2P signal.
+- **Search Logic**: Combined Vector Embeddings (Semantic) + Geohash (Spatial) ranker.
+- **Comments**: Flat-list inquiry system ("Availability?", "Location?") with owner-reply highlighting.
 
 ## 2. IMMERSIVE REELS (Video Node)
-- **Viewport**: Strict 9:16 Full-Screen vertical. Total unmount of all nav bars for immersive focus.
-- **Performance**: **4-Node Sliding Window Protocol** (Active ± 2 nodes hydrated; others unmounted from RAM).
+- **Sliding Window Protocol**: Only Active ± 2 nodes are hydrated in RAM. All others are unmounted to prevent hardware lock.
 - **Interactions**:
-  - **Double-Tap**: Triggers `RTDB.increment` on `likesCount` + `Curves.elasticOut` scale animation.
-  - **Reels Music Ticker**: Horizontal marquee showing verified audio nodes.
-  - **Action Stack**: Vertical column on the right for Like, Comment, Share, and "Estel Assist".
+  - **Double-Tap**: Triggers `rtdbIncrement` + `Curves.elasticOut` scale animation.
+  - **Music Ticker**: Horizontal marquee of audio metadata.
+  - **Action Column**: Vertical stack [Like, Comment, Share, AI-Assist].
 
 ## 3. SOCIALIZE HUB (Community Node)
-- **Socialize Feed**:
-  - **Weighted Ranking**: Prioritizes content based on User Interests (Score: 10), Following Status (Score: 5), and Recency (Score: 2).
-  - **Weighted Search**: Local Fuse.js indexing of handles, tags, and content nodes.
-- **Components**:
-  - **Social Post Card**: Supports multi-image carousels with "Snap-Start" alignment.
-  - **Stories Bar**: Horizontal 24h ephemeral nodes with "Unseen Signal" border glow.
-- **Comments System**: 
-  - **Threaded Logic**: Supports 1-level nested replies.
-  - **Quick Replies**: Contextual chips for instant community endorsement.
+- **Weighted Ranking**: Feed sorted by Interests (x10), Following (x5), and Recency (x2).
+- **Stories**: 24-hour ephemeral nodes with a 5s auto-progression timer and "Unseen Signal" glow.
+- **Search**: Fuzzy local search via Fuse.js for handles, tags, and content nodes.
+- **Comments**: Threaded logic (1-level nest) with @mention quick-replies.
 
 ## 4. LIVE VIDEO AUCTIONS (Velocity Node)
-- **Broadcaster Node**: LiveKit SFU (Publisher) with 9:16 vertical video track.
+- **Broadcaster**: LiveKit SFU (9:16 Vertical).
 - **Spectator UI**:
-  - **Bidding Pulse**: RTDB listener at `/auctions/{id}/currentBid`.
-  - **Quick Bid Pills**: Standardized increments (+1K, +5K, +10K TZS).
-  - **Anti-Sniping**: Auto-extend timer by 30s if bid occurs in final 10s.
+  - **RTDB Bidding**: < 20ms feedback on `/auctions/{id}/currentBid`.
+  - **Quick-Bid Pills**: Standardized increments (+1K, +5K, +10K TZS).
+  - **Anti-Sniping**: Timer auto-extends by 30s if bid occurs in final 10s.
 
-## 5. NOTIFICATION PANEL (Activity Node)
-- **Logic**: FCM (Push) + Firestore (Archive).
-- **Features**: 
-  - **Real-time Badge**: Updated via RTDB pulse in TopBar.
-  - **Channel Priority**: High (Bids/Inquiries), Normal (Likes/Follows).
-  - **Group Grouping**: Combines multiple likes on a single post into a single "Pulse Update".
+## 5. RECRUITMENT NODE (Job Board)
+- **Eligibility Guard**: Automated check matching User Profile vs. Posting Criteria (Age, Education, Location).
+- **Application Node**: Dynamic file upload (PDF/DOCX) with 5MB ceiling and real-time progress pulse.
+- **Poster Dashboard**: Exclusive view for recruiters to review talent and download encrypted documents.
+
+## 6. NOTIFICATION HUB (Activity Node)
+- **Hybrid Sync**: FCM (Push Alerts) + Firestore (Archive) + RTDB (Real-time Badge Pulse).
+- **Priority Channels**: High (Bids, Applications, DMs), Normal (Likes, Follows).
