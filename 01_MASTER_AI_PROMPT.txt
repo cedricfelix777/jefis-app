@@ -12,31 +12,27 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Contextual TopBar: Mounted on Marketplace and Socialize Hubs. Features "GlobalSearchInput" (Full Pill) and "LifestyleWidget" (Strategy Drawer).
    - Unmounting Protocol: Strictly UNMOUNT TopBar, BottomBar, and Estel FAB during /reels and /gaming viewports to maximize hardware efficiency.
 
-3. ESTEL AI (INTELLIGENCE CORE):
-   - Floating FAB: Powered by Gemini 3.1 Flash-Lite. 
-   - Constraint: Responses strictly < 3 sentences. Direct, modern tone. 
-   - Capability: Can query product database, draft social bios, and manage lifestyle tool data.
+3. AUTHENTICATION & IDENTITY:
+   - Methods: Phone (OTP), Google Sign-In, and Anonymous (Guest) login.
+   - Anonymous Protocol: Allow full discovery of Marketplace and Public Groups. Require full auth only for Transactions, Publishing, and Private Messages.
 
-4. DATA STRATEGY (HYBRID SPLIT):
+4. MEDIA & TRANSMISSION (LIVEKIT CORE):
+   - Engine: All live audio (Talk Rooms) and video (Auctions) must use LiveKit SFU.
+   - Spectator Mode: Optimize for zero-cost subscribers by disabling publish tracks for non-speakers.
+
+5. DATA STRATEGY (HYBRID SPLIT):
    - Cloud Firestore (Archival Node): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, and User Lifestyle data (Budgets, Plans, Notes).
    - Realtime Database (Pulse Node): High-frequency data including Multiplayer Game States (Checkers, Last Card, X/O), Live Auction Bidding Tickers, Counter Sync (Likes/Views), and User Presence.
 
-5. EXTENDED FEATURE LOGIC:
-   - Job Board: Professional node with auto-eligibility verification and TTL (7-day) auto-expiry protocol.
-   - Video Auctions: Real-time high-velocity bidding via LiveKit SFU and RTDB Pulse. Features soft anti-sniping (30s extension if bid in final 10s).
-   - Lifestyle Interconnect: The Scheduler detects keywords (e.g. "Meeting") to prompt Note creation; Procurement logs automatically update the Budget Ledger.
+6. GAMING ARENA (RTDB PULSE):
+   - Logic: Real-time turn-based sync via RTDB.
+   - Chat: In-game tactical channel integrated into every arena.
+   - Games: Checkers (Mandatory jump logic), Last Card (Action card stack logic), Circuit Connect (Procedural pathfinding), Recall Race (Sequence buffering), Tic-Tac-Toe (Neural Duel), Swap Puzzle (Grid logic).
+   - Offline Mode: Solo levels must be playable without network pulse, syncing results upon reconnection.
 
-6. PERFORMANCE & HARDWARE:
+7. PERFORMANCE & HARDWARE:
    - Target: 60FPS fluid motion | < 50ms interaction lag via RTDB.
    - Media: Strict 9:16 vertical ratio for Reels with HLS adaptive bitrate transcoding.
    - Offline: Local-first data entry for all Lifestyle tools with background sync pulses.
-
-7. GAMING ARENA (RTDB PULSE):
-   - Logic: Turn-based synchronization via Realtime Database.
-   - Games: Checkers (Mandatory jump logic), Last Card (Action card stack logic), Circuit Connect (Procedural pathfinding), Recall Race (Sequence buffering), Tic-Tac-Toe (Neural Duel), Swap Puzzle (Grid logic).
-
-8. LIFESTYLE SUITE (8-NODE CLUSTER):
-   - Tools: Ledger, Scheduler, Strategic Plans, Smart Notes, Operations Node, Shopping List, Business Progress, Appraisal.
-   - Interconnect: Automated data bridging between tools to reduce manual entry.
 
 Zero placeholders. Zero reduction in logic. Maintain high-fidelity technical alignment across all 26 documentation nodes.
