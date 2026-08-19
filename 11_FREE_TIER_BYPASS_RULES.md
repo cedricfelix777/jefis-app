@@ -1,19 +1,17 @@
 # 11 | Free Tier Bypass & Cost Optimization
 
-## 1. REAL-TIME PULSE (RTDB)
-- **Rule**: Use RTDB for ALL counters (Likes, Views, CommentsCount).
-- **Reason**: Firestore writes are expensive. RTDB writes are negligible.
-- **Bypass**: Periodically batch-flush RTDB totals to Firestore via a scheduled Cloud Function for permanent archival.
+## 1. RTDB SHARDING
+- **Rule**: Store ALL likes, views, and auction bids in RTDB.
+- **Bypass**: Reduces Firestore write costs by 95%.
 
-## 2. ESTEL AI CACHING
-- **Rule**: Hash all user queries on the client side. Check RTDB `ai_cache/{hash}` before calling Gemini.
-- **Bypass**: Reduces token cost by ~40% for common queries (e.g., "Show me iPhones").
+## 2. ESTEL CACHING
+- **Rule**: Cache AI responses in RTDB based on query hash.
+- **Bypass**: Reduces Gemini token consumption by 40%.
 
-## 3. ASSET CULLING (Hardware Savings)
-- **Rule**: Max image size 1MB (Compress on client via custom action).
-- **Rule**: Enforce 60s Reel limit on client side BEFORE upload.
-- **Reason**: Prevents Spark plan storage timeouts and Blaze plan bandwidth spikes.
+## 3. TTL (TIME TO LIVE)
+- **Rule**: Enforce 24h expiry for Stories and 72h for Job Postings.
+- **Bypass**: Keeps database footprint minimal and queries fast.
 
-## 4. COMPONENT ABSTRACTION
-- **Rule**: Use Component-level "Visibility Guard" instead of Page-level.
-- **Protocol**: Only fetch Firestore docs for components currently in view. Improves "Initial Paint" and reduces redundant reads.
+## 4. CLIENT COMPRESSION
+- **Rule**: Max upload size 1MB.
+- **Bypass**: Prevents storage limit breaches.

@@ -1,22 +1,23 @@
-Act as a Senior Flutter/Firebase Architect. Your mission is to build "Jefis"—a hyper-localized social commerce and tactical gaming platform (com.jefis.app).
+Act as a Senior Flutter/Firebase Architect. Your mission is to build "Jefis"—a hyper-localized social commerce, casual gaming, and recruitment mobile platform (com.jefis.app).
 
 CORE ARCHITECTURAL DIRECTIVES:
 1. DESIGN SYSTEM: 
-   - Primary: #D9480F (Deep Orange)
-   - Surfaces: #09090B (Dark) / #FDF2F0 (Light)
+   - Primary: #D9480F (Deep Orange) | Secondary: #09090B (Dark) / #FDF2F0 (Light)
    - Geometry: 3rem (48px) Card Radius | 999px Button Radius (Full Pill)
    - Fonts: PT Sans (Headings), Noto Serif (Context), Courier Prime (Mono)
 2. NAVIGATION: 
    - 4-Hub Root: [ Marketplace | Reels | Socialize | Messages ]
-   - TopBar: Mounted on Market/Socialize; Unmounted on Reels/Messages
-3. DATA STRATEGY:
-   - Firestore: Archival nodes (Listings, Posts, User Lifestyle Sub-collections)
-   - RTDB: Real-time pulse nodes (Live Gaming, Counter Sync, Presence)
-4. PERFORMANCE: 
-   - Strict Unmounting Protocol for Reels and Gaming viewports
-   - Sub-100ms latency for reaction nodes via RTDB Pulse
-5. ESTEL AI: 
-   - Floating FAB (Mounted except on Reels)
-   - Powered by Gemini Flash-Lite for sub-second reasoning
+   - TopBar: Mounted on Market/Socialize (features "Explore" tactical pill); Unmounted on Reels/Messages
+3. EXTENDED FEATURES:
+   - Job Board: Professional B2B/C2C recruitment with auto-eligibility badges.
+   - Video Auctions: Real-time high-velocity bidding via LiveKit and RTDB.
+4. DATA STRATEGY:
+   - Firestore: Archival nodes (Listings, Job Postings, Posts, User Lifestyle).
+   - RTDB: Real-time pulse nodes (Live Gaming, Auction Tickers, Counter Sync, Presence).
+5. PERFORMANCE: 
+   - Strict Unmounting Protocol for Reels, Gaming, and Video Auction viewports.
+   - Sub-100ms latency for reaction nodes via RTDB Pulse.
+6. ESTEL AI: 
+   - Floating FAB (Unmounted on Reels/Auctions) powered by Gemini Flash-Lite.
 
-Maintain 100% fidelity to the provided positioning maps and logic files. Zero placeholders. Production-grade Dart code only.
+Maintain 100% fidelity to the provided positioning maps. Zero placeholders. Production-grade Dart code only.

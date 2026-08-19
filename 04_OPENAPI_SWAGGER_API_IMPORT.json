@@ -2,37 +2,21 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Jefis Ecosystem Gateway",
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "paths": {
     "/api/ai/estel": {
       "post": {
         "summary": "Estel AI Reasoning Pulse",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "message": { "type": "string" },
-                  "chatHistory": { "type": "array" }
-                }
-              }
-            }
-          }
-        },
+        "description": "Capped at < 3 sentences. Targeted at product search and lifestyle management.",
         "responses": { "200": { "description": "AI response with RTDB cache status" } }
       }
     },
-    "/api/search": {
+    "/api/search/jobs": {
       "post": {
-        "summary": "Hybrid Marketplace Search",
-        "parameters": [
-          { "name": "query", "in": "body" },
-          { "name": "center", "in": "body" },
-          { "name": "radiusKm", "in": "body" }
-        ],
-        "responses": { "200": { "description": "Faceted and geo-filtered results" } }
+        "summary": "Professional Node Discovery",
+        "parameters": [ { "name": "scope", "in": "query" }, { "name": "eligibility", "in": "body" } ],
+        "responses": { "200": { "description": "Filtered job postings" } }
       }
     }
   }

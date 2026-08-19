@@ -1,21 +1,8 @@
-ID,Type,Content/Path,Description
-app_name,Microcopy,Jefis,Global branding identity
-hub_market_label,Microcopy,Marketplace,Tab 1 Label
-hub_reels_label,Microcopy,Reels,Tab 2 Label
-hub_social_label,Microcopy,Socialize,Tab 3 Label
-hub_msg_label,Microcopy,Messages,Tab 4 Label
-icon_market,Icon,Home,Market Hub trigger
-icon_reels,Icon,Video,Reels Hub trigger
-icon_social,Icon,Users,Socialize Hub trigger
-icon_msg,Icon,MessagesSquare,Messages Hub trigger
-icon_publish,Icon,PlusCircle,Creation Portal trigger
-icon_ai,Icon,Zap,Estel Assistant FAB
-icon_toolbox,Icon,Briefcase,Professional Drawer trigger
-asset_logo_main,Path,assets/branding/logo.png,Ecosystem logo node
-asset_fallback_img,URL,https://picsum.photos/seed/jefis/800/600,Marketplace fallback
-asset_default_avatar,URL,https://images.unsplash.com/photo-1600180758890-6b94519a8ba6,Member ID fallback
-msg_no_results,Microcopy,"Coordinate Missing",Search fallback text
-msg_safety_alert,Microcopy,"Maintain Integrity",Security banner title
-cta_authenticate,Microcopy,"Sign In",Login button text
-cta_deploy,Microcopy,"Deploy Node",Publication button text
-cta_sync,Microcopy,"Sync Signal",Refresh button text
+ID,Category,Content,Asset_Reference
+CTA_1,Market,Explore Marketplace,ShoppingBag
+CTA_2,Reels,Watch Reels,Video
+CTA_3,Jobs,Job Board,Briefcase
+CTA_4,Auction,Live Auction,Gavel
+AI_1,Estel,How can I assist your lifestyle?,Zap
+ERR_1,Security,Signal Fragmented,ShieldAlert
+IMG_1,Placeholder,Default Listing,https://picsum.photos/seed/jefis/800/600

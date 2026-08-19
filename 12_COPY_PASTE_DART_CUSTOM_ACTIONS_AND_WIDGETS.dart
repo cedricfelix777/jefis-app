@@ -1,57 +1,20 @@
-import 'dart:math' as math;
 import 'package:firebase_database/firebase_database.dart';
-import 'package:haptic_feedback/haptic_feedback.dart';
+import 'package:vibration/vibrate.dart';
 
-/**
- * @fileOverview High-Fidelity Dart nodes for Jefis Ecosystem.
- * Production-grade custom actions for FlutterFlow.
- */
+// 1. RTDB Counter Listener
+Future<void> listenToLiveCounter(String nodeId, Function(int) onUpdate) async {
+  DatabaseReference ref = FirebaseDatabase.instance.ref("counters/$nodeId");
+  ref.onValue.listen((event) {
+    final val = event.snapshot.value as Map?;
+    if (val != null) onUpdate(val['likesCount'] ?? 0);
+  });
+}
 
-// 1. TACTICAL HAPTIC PULSE
-Future<void> triggerHapticPulse(String type) async {
-  switch (type) {
-    case 'heavy':
-      await HapticFeedback.heavyImpact();
-      break;
-    case 'medium':
-      await HapticFeedback.mediumImpact();
-      break;
-    case 'light':
-      await HapticFeedback.lightImpact();
-      break;
-    case 'success':
-      // Pattern: [50ms, 30ms, 50ms]
-      await HapticFeedback.selectionClick();
-      break;
-    default:
-      await HapticFeedback.lightImpact();
+// 2. Tactical Haptic Pulse
+Future<void> triggerTacticalHaptic(String intensity) async {
+  if (intensity == 'strong') {
+    Vibration.vibrate(pattern: [0, 50, 20, 50], intensities: [0, 255, 0, 255]);
+  } else {
+    Vibration.vibrate(duration: 15);
   }
-}
-
-// 2. REAL-TIME COUNTER SYNC (RTDB)
-Future<void> syncRTDBCounter(String nodeId, String field, int delta) async {
-  try {
-    DatabaseReference ref = FirebaseDatabase.instance.ref('counters/$nodeId/$field');
-    await ref.set(ServerValue.increment(delta));
-  } catch (e) {
-    print('RTDB Pulse Error: $e');
-  }
-}
-
-// 3. SPATIAL GEOPOSITION TRUNCATION
-double truncateCoord(double value) {
-  // Broad Spatial Bounding Box Protocol (~110m accuracy)
-  return (value * 1000).roundToDouble() / 1000;
-}
-
-// 4. ESTEL AI CACHE HASHING
-String generateNodeHash(String input) {
-  // Simple deterministic hash for RTDB cache keys
-  return input.trim().toLowerCase().hashCode.toString();
-}
-
-// 5. VIDEO ENGINE RECOVERY
-Future<void> executeHardwareRecovery() async {
-  // Placeholder for FlutterFlow to trigger video controller disposal
-  // This signal forces memory cleanup on tab navigation
 }

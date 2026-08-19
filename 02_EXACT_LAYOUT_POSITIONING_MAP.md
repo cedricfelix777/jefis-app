@@ -1,25 +1,30 @@
-# 02 | Exact Layout Positioning Map
+# 02 | Exact Layout Positioning Map (High-Fidelity)
 
-## 1. GRID SYSTEM (Base 8)
-- **Standard Padding**: 16px (Mobile) | 24px (Tablet)
-- **Item Spacing**: 8px (Tight) | 16px (Standard)
-- **Card Gaps**: 12px (Market Grid)
+## 1. THE 4-HUB ROOT (Bottom Bar)
+- **Market Node**: `/market` (Icon: `Home`) - 4:3 High-Density Grid.
+- **Reels Node**: `/reels` (Icon: `Video`) - 9:16 Full-Screen (Unmounts TopBar).
+- **Social Node**: `/socialize` (Icon: `Users`) - GIS Community Feed.
+- **Msg Node**: `/messages` (Icon: `MessagesSquare`) - Encrypted Signals.
 
-## 2. COMPONENT GEOMETRY
-- **Primary Cards**: `borderRadius: 48px` (3rem)
+## 2. CONTEXTUAL TOPBAR (Header)
+- **Market/Socialize**: 
+  - Left: `JefisLogo`
+  - Center: `GlobalSearchInput` (Full Pill)
+  - Right: `NotificationBell`, `LifestyleWidget`, `ExplorePill` (Tactical Dropdown)
+- **Explore Pill Dropdown**: 
+  - Item 1: `Video Auction` (Trigger: LiveVideoAuction Node)
+  - Item 2: `Job Board` (Trigger: JobPostingModule Node)
+  - Item 3: `Auctions` (Standard Bidding)
+
+## 3. LIFESTYLE SUITE (Drawer)
+- **Position**: Anchored to TopBar Utility stack. 
+- **Layout**: 2-column grid of 48px rounded cards for [Ledger, Scheduler, Notes, Plans, Business Progress, Shopping, Appraisal, Gaming].
+
+## 4. COMPONENT GEOMETRY
+- **Primary Cards**: `borderRadius: 48px`
 - **Action Sheets**: `borderRadius: 48px 48px 0 0`
-- **Buttons / Inputs**: `borderRadius: 999px` (Full Pill)
-- **Avatars**: `borderRadius: 24px` (Rounded Square Node)
+- **Buttons**: `borderRadius: 999px` (Full Pill)
 
-## 3. ASPECT RATIOS
-- **Marketplace Grid**: 4:3 (High Density)
-- **Reels Viewport**: 9:16 (Immersive Full Screen)
-- **Post Media**: 4:5 (Standard Social)
-- **Story Node**: 9:16 (Vertical ephemeral)
-
-## 4. LAYER DEPTH (Z-Index)
-- **Level 0**: Background Content
-- **Level 1**: Sticky TopBar / BottomNav
-- **Level 2**: Popovers / Tickers
-- **Level 3**: Estel AI FAB (z: 130)
-- **Level 4**: BottomSheets / Dialogs (z: 200+)
+## 5. VISIBILITY & UNMOUNT PROTOCOL
+- **Unmount TopBar & BottomBar**: `/reels`, `/gaming/*`, `/auction/live`.
+- **Unmount Estel FAB**: `/reels`, `/auction/live`.

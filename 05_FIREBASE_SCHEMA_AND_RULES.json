@@ -1,102 +1,34 @@
-
 {
   "firestore": {
-    "users": {
-      "id": "string",
-      "displayName": "string",
-      "role": "enum(user,seller,moderator,admin)",
-      "subscriptionPlan": "enum(freemium,pro)",
-      "city": "string",
-      "geohash": "string",
-      "fcmToken": "string",
-      "lifestyle": {
-        "budgeting": { "entries": "collection" },
-        "plans_doc": { "plans": "collection" },
-        "notes_doc": { "notes": "collection" },
-        "scheduler_doc": { "scheduler": "collection" }
-      }
-    },
-    "wallets": {
-      "userId": "string",
-      "balance": "number",
-      "currency": "string",
-      "lastUpdated": "timestamp",
-      "transactions": "collection(amount, type, description, timestamp)"
-    },
     "job_postings": {
-      "posterId": "string",
       "title": "string",
-      "companyName": "string",
       "scope": "enum(public,national,international)",
       "status": "enum(active,filled,closed)",
       "salaryAmount": "number",
-      "deadline": "timestamp",
       "expiresAt": "timestamp",
       "applications": "collection"
     },
     "listings": {
-      "userId": "string",
       "category": "string",
-      "type": "enum(sale,auction,rfq)",
       "price": "number",
       "geohash": "string",
-      "embedding": "vector_004",
-      "status": "available",
       "isFeatured": "boolean"
-    },
-    "socialPosts": {
-      "userId": "string",
-      "content": "string",
-      "mediaUrl": "string",
-      "geohash": "string",
-      "likes": "number",
-      "commentsCount": "number"
-    },
-    "reels": {
-      "userId": "string",
-      "videoUrl": "string",
-      "hlsUrl": "string",
-      "status": "ready",
-      "likesCount": "number"
-    },
-    "chats": {
-      "participants": "array<string>",
-      "type": "enum(public,private)",
-      "isGroup": "boolean",
-      "groupName": "string",
-      "groupType": "enum(socializing,professional)",
-      "lastMessageTimestamp": "timestamp",
-      "messages": "collection"
-    },
-    "talkRooms": {
-      "hostId": "string",
-      "title": "string",
-      "category": "string",
-      "status": "active",
-      "listenerCount": "number",
-      "createdAt": "timestamp"
-    },
-    "chatrooms": {
-      "heading": "string",
-      "topic": "string",
-      "status": "active",
-      "expiresAt": "timestamp",
-      "participantCount": "number"
-    },
-    "ai_chats": {
-      "userId": "string",
-      "sessionId": "string",
-      "history": "array<object>",
-      "timestamp": "timestamp"
     }
   },
   "rtdb": {
-    "presence": { "$uid": { "online": "boolean", "lastSeen": "timestamp" } },
-    "counters": { "$id": { "likesCount": "number", "views": "number", "commentsCount": "number" } },
-    "auctions": { "$auctionId": { "currentBid": "number", "timerEnd": "number", "status": "string" } },
-    "talkRoomStates": { "$roomId": { "handRaised": "object", "reactions": "object" } }
+    "auctions": {
+      "$id": {
+        "currentBid": "number",
+        "timerEnd": "number",
+        "status": "string"
+      }
+    },
+    "counters": {
+      "$id": { "likesCount": "number", "views": "number", "commentsCount": "number" }
+    }
   },
-  "rules": {
-    "firestore": "service cloud.firestore { match /databases/{database}/documents { function isAuthenticated() { return request.auth != null; } function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; } match /users/{userId} { allow read: if isAuthenticated(); allow write: if isOwner(userId); } match /wallets/{userId} { allow read: if isOwner(userId); allow write: if false; } match /job_postings/{id} { allow read: if true; allow create: if isAuthenticated(); } match /chats/{id} { allow read, update: if isAuthenticated() && (request.auth.uid in resource.data.participants || resource.data.type == 'public'); } } }"
-  }
+  "indexes": [
+    { "collectionGroup": "job_postings", "fields": [ "status", "scope", "expiresAt" ] },
+    { "collectionGroup": "chats", "fields": [ "participants", "lastMessageTimestamp" ] }
+  ]
 }

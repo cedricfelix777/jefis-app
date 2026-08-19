@@ -1,66 +1,20 @@
-
 {
-  "project": "Jefis Ecosystem",
-  "version": "2.5",
-  "theme_tokens": {
-    "colors": {
-      "primary_accent": "#D9480F",
-      "surface_dark": "#09090B",
-      "surface_light": "#FDF2F0",
-      "card_fill": "#FFFFFF",
-      "ui_accent": "#F59E0B",
-      "success_pulse": "#10B981",
-      "error_node": "#EF4444",
-      "border_tactical": "rgba(217, 72, 15, 0.1)"
-    },
-    "geometry": {
-      "card_radius": "48px",
-      "sheet_radius": "48px 48px 0px 0px",
-      "button_radius": "999px",
-      "input_radius": "999px",
-      "avatar_radius": "24px",
-      "grid_gap": "12px"
-    },
-    "typography": {
-      "heading_h1": {
-        "font": "PT Sans",
-        "weight": "900",
-        "style": "italic",
-        "letterSpacing": "-0.05em",
-        "size": "32px"
-      },
-      "body_text": {
-        "font": "PT Sans",
-        "weight": "500",
-        "lineHeight": "1.6",
-        "size": "14px"
-      },
-      "context_quote": {
-        "font": "Noto Serif",
-        "style": "italic",
-        "size": "16px"
-      },
-      "monospace_node": {
-        "font": "Courier Prime",
-        "size": "12px"
-      }
-    },
-    "module_overrides": {
-      "gaming_zone": {
-        "arena_bg": "#09090B",
-        "checkers_p1": "#D9480F",
-        "checkers_p2": "#F59E0B",
-        "card_duel_felt": "#0A2E1D"
-      },
-      "lifestyle_suite": {
-        "income_node": "#10B981",
-        "expense_node": "#EF4444",
-        "vault_bg": "#1E1B4B"
-      },
-      "immersive_reels": {
-        "viewport_bg": "#000000",
-        "overlay_blur": "15px"
-      }
-    }
+  "primary": "#D9480F",
+  "surface_dark": "#09090B",
+  "surface_light": "#FDF2F0",
+  "geometry": {
+    "card_radius": "48px",
+    "button_radius": "999px",
+    "avatar_radius": "24px"
+  },
+  "fonts": {
+    "heading": "PT Sans",
+    "body": "Noto Serif",
+    "mono": "Courier Prime"
+  },
+  "modules": {
+    "jobs": "#4F46E5",
+    "auctions": "#EA580C",
+    "gaming": "#06B6D4"
   }
 }
