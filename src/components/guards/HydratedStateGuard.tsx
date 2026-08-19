@@ -30,7 +30,14 @@ export function HydratedStateGuard({ children }: HydratedStateGuardProps) {
         <div className="h-20 w-full bg-background border-b animate-pulse" />
         
         {/* Main Body Skeleton */}
-        <main className="flex-1 pb-24 pt-20 h-full bg-background" />
+        <main className="flex-1 pb-24 pt-20 h-full bg-background">
+            <div className="container py-8 space-y-12">
+                 <div className="h-48 w-full bg-muted/10 rounded-[3rem] animate-pulse" />
+                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+                    {[1,2,3,4].map(i => <div key={i} className="aspect-square bg-muted/5 rounded-[2rem] animate-pulse" />)}
+                 </div>
+            </div>
+        </main>
         
         {/* Bottom Nav Skeleton */}
         <div className="h-16 w-full bg-background border-t fixed bottom-0 z-[100]" />

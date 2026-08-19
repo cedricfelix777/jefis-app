@@ -7,11 +7,14 @@ import { RentalDetailClient } from './RentalDetailClient';
  */
 
 export function generateStaticParams() {
-  // Mobile Deployment Protocol: Define fallback coordinate
   return [{ id: 'r1' }];
 }
 
-export default async function RentalDetailPage({ params }: { params: Promise<{ id: string }> }) {
+interface PageProps {
+    params: Promise<{ id: string }>;
+}
+
+export default async function RentalDetailPage({ params }: PageProps) {
   // Next.js 15 Enforced: Explicitly await params before passing to client hydration.
   const { id } = await params;
   

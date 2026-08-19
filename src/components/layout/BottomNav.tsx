@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -12,8 +12,8 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Velocity Intent-Based Bottom Navigation.
- * HARDENED: All hooks are declared at the top to satisfy React 19 Rules of Hooks.
- * IMMERSIVE MODE: Strictly unmounts when the Reels tab is active or media is playing.
+ * HARDENED: All hooks are hoisted to top-level to satisfy Next.js 15 / React 19 standards.
+ * UNMOUNTING PROTOCOL: Strictly unmounts during /reels, /gaming, and /call viewports.
  */
 
 const navItems = [
@@ -25,10 +25,11 @@ const navItems = [
 
 export function BottomNav() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user, firestore } = useFirebase() || {};
 
-  // 1. HOOK HOISTING: Declare all hooks before conditional early returns
+  // 1. HOOK HOISTING: Always execute hooks regardless of early returns
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -44,18 +45,20 @@ export function BottomNav() {
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
-  // 2. IMMERSIVE GATE: Early return for specialized UI states
-  if (activeTab === 'reels' || isMenuOpen || isLifestyleOpen) return null;
+  // Path Check for Unmounting Protocol
+  const isImmersive = pathname.includes('/reels') || 
+                      pathname.includes('/gaming') || 
+                      pathname.includes('/call') || 
+                      activeTab === 'reels';
+
+  // 2. UNMOUNTING GATE: Early return for immersive states
+  if (isImmersive || isMenuOpen || isLifestyleOpen) return null;
 
   const handleTabTap = (id: string) => {
     audioManager.vibrate(15);
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', id);
     router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
-  const handlePrefetch = (href: string) => {
-      router.prefetch(href);
   };
 
   return (
@@ -71,8 +74,6 @@ export function BottomNav() {
             <button 
                 key={item.id}
                 onClick={() => handleTabTap(item.id)}
-                onTouchStart={() => handlePrefetch(item.href)}
-                onMouseEnter={() => handlePrefetch(item.href)}
                 className="relative flex-1 flex flex-col items-center justify-center group h-full transition-all active:scale-90"
             >
                 <AnimatePresence>

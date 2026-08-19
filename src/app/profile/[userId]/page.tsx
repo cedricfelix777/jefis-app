@@ -7,11 +7,14 @@ import { ProfileClient } from './ProfileClient';
  */
 
 export function generateStaticParams() {
-  // Mobile Deployment Protocol: Define fallback coordinate
   return [{ userId: 'current' }];
 }
 
-export default async function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
+interface PageProps {
+    params: Promise<{ userId: string }>;
+}
+
+export default async function ProfilePage({ params }: PageProps) {
   // Next.js 15 Enforced: Explicitly await the params Promise to ensure stable coordinate resolution.
   const { userId } = await params;
   

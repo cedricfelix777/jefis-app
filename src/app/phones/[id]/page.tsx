@@ -3,14 +3,18 @@ import { PhoneDetailClient } from './PhoneDetailClient';
 
 /**
  * @fileOverview High-Fidelity Phone Detail Entry Node.
- * Hardened: Declarative async params unwrapping for Next.js 15.
+ * Hardened: Strictly awaiting params Promise for Next.js 15 App Router.
  */
 
 export function generateStaticParams() {
   return [{ id: 'p1' }];
 }
 
-export default async function PhoneDetailPage({ params }: { params: Promise<{ id: string }> }) {
+interface PageProps {
+    params: Promise<{ id: string }>;
+}
+
+export default async function PhoneDetailPage({ params }: PageProps) {
   // Next.js 15: params is a Promise in Server Components
   const { id } = await params;
   

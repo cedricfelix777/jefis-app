@@ -19,8 +19,7 @@ import { Button } from '../ui/button';
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
  * HARDENED: Strictly follows Rules of Hooks by hoisting declarations above early returns.
- * IMMERSIVE MODE: In Reels section, all elements are removed except the branding logo node.
- * SEARCH VISIBILITY: Purged from Reels and Messages to maintain signal focus.
+ * IMMERSIVE MODE: In Reels and Gaming, the TopBar is explicitly unmounted for visual real estate.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -37,11 +36,14 @@ export function TopBar() {
   const [activeTab, setActiveTab] = useState<string | null>(null);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     const tab = new URLSearchParams(window.location.search).get('tab');
     setActiveTab(tab);
   }, [pathname]);
 
   const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
+  const isGaming = cleanPath.startsWith('/gaming');
+  const isCall = cleanPath.startsWith('/call');
   const isSocialize = cleanPath.startsWith('/socialize');
   const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
@@ -52,7 +54,7 @@ export function TopBar() {
 
   // 3. HOOK HOISTING
   const isBackArrowMode = useMemo(() => {
-    const rootHubs = ['/', '/socialize', '/reels', '/messages'];
+    const rootHubs = ['/', '/socialize', '/reels', '/messages', '/gaming'];
     const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
         ? cleanPath.slice(0, -1) 
         : (cleanPath === '' ? '/' : cleanPath);
@@ -60,14 +62,14 @@ export function TopBar() {
     return !rootHubs.includes(normalized);
   }, [cleanPath]);
 
-  // 4. EARLY RETURN GATES
-  if (isConversation || isOnboarding) return null;
+  // 4. EARLY RETURN GATES (UNMOUNTING PROTOCOL)
+  if (isConversation || isOnboarding || isCall) return null;
 
   /**
-   * IMMERSIVE REELS MODE: Logo Node Only
-   * Completely bypasses standard header rendering for a true full-screen experience.
+   * IMMERSIVE MODE: Logo Node Only
+   * Minimalist overlay for Reels and Gaming to ensure total focus.
    */
-  if (isReels) {
+  if (isReels || isGaming) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
         <Link 

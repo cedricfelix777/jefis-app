@@ -7,12 +7,15 @@ import { ChatroomClient } from './ChatroomClient';
  */
 
 export function generateStaticParams() {
-  // Mobile Deployment Protocol: Define fallback coordinate
   return [{ roomId: 'lobby' }];
 }
 
-export default async function ChatroomPage({ params }: { params: Promise<{ roomId: string }> }) {
-  // Explicitly await the params Promise to ensure stable coordinate resolution.
+interface PageProps {
+    params: Promise<{ roomId: string }>;
+}
+
+export default async function ChatroomPage({ params }: PageProps) {
+  // Next.js 15 Enforced: Explicitly await the params Promise to ensure stable coordinate resolution.
   const { roomId } = await params;
   
   return (

@@ -20,7 +20,7 @@ interface PageProps {
 }
 
 export default function Page({ params }: PageProps) {
-    // Next.js 15 Protocol: Await params Promise before render
+    // Next.js 15 Protocol: Await params Promise before render in client component
     const resolvedParams = use(params);
     return <CheckersGame params={resolvedParams} />;
 }
