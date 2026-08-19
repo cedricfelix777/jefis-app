@@ -5,12 +5,18 @@ import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { ref, onValue, update, off } from 'firebase/database';
 import { Button } from '@/components/ui/button';
-import { Trophy, X, Circle, RefreshCcw, Zap, ArrowLeft, Loader2 } from 'lucide-react';
+import { Trophy, X, Circle, RefreshCcw, Zap, ArrowLeft, Loader2, MessageSquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
 import { GameLoading } from '@/components/game-loading';
+import { GameChat } from '@/components/game-chat';
+
+/**
+ * @fileOverview High-Performance Core for Tic-Tac-Toe.
+ * Hardened with Multi-Seat RTDB Pulse and Integrated Battle Comms.
+ */
 
 type Symbol = 'X' | 'O' | null;
 
@@ -18,7 +24,7 @@ export default function TicTacToeGame({ params }: { params: { roomCode: string }
     const { roomCode } = params;
     const router = useRouter();
     const { toast } = useToast();
-    const { database, user, isUserLoading } = useFirebase();
+    const { database, user, isUserLoading } = useFirebase() || {};
 
     const [board, setBoard] = useState<Symbol[]>(Array(9).fill(null));
     const [winner, setWinner] = useState<Symbol | 'draw' | null>(null);
@@ -79,7 +85,7 @@ export default function TicTacToeGame({ params }: { params: { roomCode: string }
     }, [database, roomCode, router, winner, handleWinResult]);
 
     const handleClick = (i: number) => {
-        if (!user || board[i] || winner || !multiplayerState) return;
+        if (!user || board[i] || winner || !multiplayerState || !database) return;
         if (multiplayerState.status === 'waiting' || multiplayerState.turn !== user.uid) return;
 
         const mySymbol = multiplayerState.players[user.uid].symbol;
@@ -88,7 +94,7 @@ export default function TicTacToeGame({ params }: { params: { roomCode: string }
         
         const winResult = calculateWinner(newBoard);
         
-        update(ref(database!, `games/tictactoe/${roomCode}`), {
+        update(ref(database, `games/tictactoe/${roomCode}`), {
             board: newBoard,
             turn: Object.keys(multiplayerState.players).find(id => id !== user.uid),
             status: winResult ? 'finished' : 'playing'
@@ -120,6 +126,8 @@ export default function TicTacToeGame({ params }: { params: { roomCode: string }
             className="min-h-screen flex flex-col px-4 pb-24 bg-cover bg-center transition-all duration-1000"
             style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.85), rgba(0,0,0,0.85)), url(${getNatureBg(12)})` }}
         >
+            <GameChat roomCode={roomCode} gameType="tictactoe" />
+
             <div className="container max-w-2xl mx-auto py-8 space-y-12">
                 <div className="flex items-center justify-between relative z-10">
                     <Button variant="ghost" onClick={() => router.push('/gaming/tictactoe')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">

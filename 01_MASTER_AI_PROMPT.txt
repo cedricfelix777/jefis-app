@@ -18,6 +18,7 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Methods: Phone (OTP), Google Sign-In, and Anonymous (Guest) login.
    - Anonymous Protocol: Allow full discovery of Marketplace, Public Groups, and Discover feed. Require full auth for Transactions, Publishing, and Private Messages.
    - Identity Sync: Merge guest lifestyle nodes into permanent UIDs upon upgrade.
+   - Onboarding: Mandatory 3-step wizard (Identity -> Interests -> Compliance) following auth.
 
 4. MEDIA & TRANSMISSION (LIVEKIT CORE):
    - Engine: All live audio (Talk Rooms), video (Auctions), and P2P calls (Video/Audio) MUST use LiveKit SFU. 
@@ -37,4 +38,4 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Interconnection: Budget Ledger auto-logs "Bought" items from Shopping List. Scheduler keywords (e.g., "Meeting") prompt Smart Note drafts.
    - Offline Mode: Local-first IndexedDB entries with background sync pulses when online.
 
-Maintain absolute technical alignment across all 30 documentation nodes. Zero placeholders. Zero reduction in logic.
+Maintain absolute technical alignment across all 32 documentation nodes. Zero placeholders. Zero reduction in logic.
