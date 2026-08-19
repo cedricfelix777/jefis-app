@@ -3,10 +3,12 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { Link } from '@/navigation';
 import { createResilientLoader } from '@/lib/safe-dynamic';
 import { TickerTape } from "@/components/ticker-tape";
 import { SafetyBanner } from "@/components/safety-banner";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sparkles, Calendar, Zap, Gavel, ShoppingBag, Video, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { events } from "@/lib/events-data";
