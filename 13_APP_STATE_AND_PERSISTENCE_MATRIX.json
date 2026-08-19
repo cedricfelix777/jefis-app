@@ -1,0 +1,9 @@
+{
+  "variables": {
+    "user_session": { "type": "JSON", "persist": true, "fields": ["uid", "role", "plan"] },
+    "is_reel_playing": { "type": "Boolean", "persist": false, "desc": "Triggers unmount protocols" },
+    "saved_listings": { "type": "List<String>", "persist": true },
+    "high_performance_mode": { "type": "Boolean", "persist": true },
+    "current_game_state": { "type": "JSON", "persist": false, "desc": "RTDB local replica" }
+  }
+}

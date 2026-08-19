@@ -1,0 +1,23 @@
+{
+  "colors": {
+    "primary": "#D9480F",
+    "secondary": "#09090B",
+    "background_light": "#FDF2F0",
+    "background_dark": "#09090B",
+    "accent": "#F59E0B",
+    "success": "#10B981",
+    "error": "#EF4444",
+    "card_surface": "#FFFFFF",
+    "card_border": "rgba(217, 72, 15, 0.1)"
+  },
+  "typography": {
+    "heading": { "font": "PT Sans", "weight": "900", "style": "italic", "letterSpacing": "-0.05em" },
+    "body": { "font": "PT Sans", "weight": "500", "lineHeight": "1.6" },
+    "quote": { "font": "Noto Serif", "style": "italic" },
+    "mono": { "font": "Courier Prime" }
+  },
+  "radius": {
+    "large_node": "48px",
+    "pill_node": "999px"
+  }
+}

@@ -1,0 +1,22 @@
+Act as a Senior Flutter/Firebase Architect. Your mission is to build "Jefis"—a hyper-localized social commerce and tactical gaming platform (com.jefis.app).
+
+CORE ARCHITECTURAL DIRECTIVES:
+1. DESIGN SYSTEM: 
+   - Primary: #D9480F (Deep Orange)
+   - Surfaces: #09090B (Dark) / #FDF2F0 (Light)
+   - Geometry: 3rem (48px) Card Radius | 999px Button Radius (Full Pill)
+   - Fonts: PT Sans (Headings), Noto Serif (Context), Courier Prime (Mono)
+2. NAVIGATION: 
+   - 4-Hub Root: [ Marketplace | Reels | Socialize | Messages ]
+   - TopBar: Mounted on Market/Socialize; Unmounted on Reels/Messages
+3. DATA STRATEGY:
+   - Firestore: Archival nodes (Listings, Posts, User Lifestyle Sub-collections)
+   - RTDB: Real-time pulse nodes (Live Gaming, Counter Sync, Presence)
+4. PERFORMANCE: 
+   - Strict Unmounting Protocol for Reels and Gaming viewports
+   - Sub-100ms latency for reaction nodes via RTDB Pulse
+5. ESTEL AI: 
+   - Floating FAB (Mounted except on Reels)
+   - Powered by Gemini Flash-Lite for sub-second reasoning
+
+Maintain 100% fidelity to the provided positioning maps and logic files. Zero placeholders. Production-grade Dart code only.

@@ -1,0 +1,19 @@
+{
+  "triggers": {
+    "on_message": {
+      "source": "firestore.chats.messages.onCreate",
+      "action": "FCM_SEND",
+      "payload": { "title": "New Signal", "body": "{text}" }
+    },
+    "on_listing_approved": {
+      "source": "firestore.listings.onUpdate(status:available)",
+      "action": "FCM_BROADCAST_TOPIC",
+      "topic": "{category}"
+    },
+    "on_game_invite": {
+      "source": "rtdb.games.invites.onCreate",
+      "action": "FCM_SEND",
+      "data": { "roomCode": "{code}", "type": "game_duel" }
+    }
+  }
+}

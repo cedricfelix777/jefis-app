@@ -1,0 +1,35 @@
+{
+  "firestore": {
+    "users": {
+      "id": "string",
+      "displayName": "string",
+      "role": "enum(user,seller,moderator,admin)",
+      "subscriptionPlan": "enum(freemium,pro)",
+      "lifestyle": {
+        "budgeting": { "entries": "collection" },
+        "plans_doc": { "plans": "collection" },
+        "notes_doc": { "notes": "collection" }
+      }
+    },
+    "listings": {
+      "userId": "string",
+      "category": "string",
+      "price": "number",
+      "geohash": "string",
+      "embedding": "vector_004"
+    },
+    "reels": {
+      "status": "ready",
+      "hlsUrl": "string",
+      "likesCount": "number"
+    }
+  },
+  "rtdb": {
+    "presence": { "$uid": { "online": "boolean", "lastSeen": "timestamp" } },
+    "counters": { "$id": { "likesCount": "number", "views": "number" } },
+    "games": {
+      "checkers": { "$roomCode": "object" },
+      "lastcard": { "$roomCode": "object" }
+    }
+  }
+}
