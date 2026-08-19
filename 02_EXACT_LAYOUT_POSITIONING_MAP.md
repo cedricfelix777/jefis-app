@@ -2,6 +2,7 @@
 
 ## 1. THE ROOT HUB (Bottom Bar)
 The BottomBar is a persistent 5-node anchored node (Blur 15px) providing zone switches.
+Radius: `3rem` top corners only. Blur: `15px`. Background: `RGBA(9, 9, 11, 0.95)`.
 
 | Node ID | Icon | Label | Route | Behavior |
 | :--- | :--- | :--- | :--- | :--- |
@@ -13,12 +14,13 @@ The BottomBar is a persistent 5-node anchored node (Blur 15px) providing zone sw
 
 ## 2. CONTEXTUAL TOPBAR (Header)
 The TopBar adapts its widget tree based on the active ecosystem coordinate.
+Height: `80px`. Padding: `16px`. Shadow: `None` (Use 1px border-bottom).
 
 ### A. Widget Tree Layout (Market/Socialize Only):
-- **Left Node**: `JefisLogo` (Redirects to Market Root).
+- **Left Node**: `JefisLogo` (40px). Redirects to Market Root.
 - **Center Node**: `GlobalSearchInput` (Full Pill). Search is HIDDEN on Reels and Messages.
 - **Right Node (Utility Stack)**: 
-  - `NotificationBell`: Opens Activity Sheet.
+  - `NotificationBell`: Opens Activity Sheet (48px Radius).
   - `LifestyleWidget`: Opens Strategy Drawer (2-column grid of 48px cards).
   - `NavigationHub`: `EllipsisVertical` icon for global system menu.
 
@@ -29,11 +31,16 @@ The TopBar adapts its widget tree based on the active ecosystem coordinate.
 - **Avatars**: `borderRadius: 24px` (Rounded Square).
 
 ## 4. VISIBILITY & UNMOUNT PROTOCOL
-- **Unmount Everything**: `/reels`, `/gaming/*`, `/auction/live`.
-- **Mount Estel FAB**: Persistent on Market, Socialize, and Messages.
+- **Unmount Top/BottomBars**: `/reels`, `/gaming/*`, `/auction/live`.
+- **Mount Estel FAB**: Persistent on Market, Socialize, and Messages. Position: `bottom: 24px, right: 24px`.
+- **Contextual Search**: Display ONLY on `/market` and `/socialize`.
 
 ## 5. LAYER DEPTH (Z-Index)
 - **Level 1**: Header/BottomNav (Blur).
 - **Level 2**: Popovers/Tickers.
 - **Level 3**: Estel AI FAB (z: 130).
 - **Level 4**: BottomSheets/Dialogs (z: 200+).
+
+## 6. DRAWER SPECIFICATIONS
+- **Strategy Drawer (Right)**: Width `320px`. Background `Zinc Dark`. Radius `48px 0 0 48px`.
+- **Publish Portal (Bottom)**: Height `75%`. Radius `48px 48px 0 0`. 2x2 Grid of action nodes.

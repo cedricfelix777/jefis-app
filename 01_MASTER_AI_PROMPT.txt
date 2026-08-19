@@ -31,4 +31,12 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Media: Strict 9:16 vertical ratio for Reels with HLS adaptive bitrate transcoding.
    - Offline: Local-first data entry for all Lifestyle tools with background sync pulses.
 
-Zero placeholders. Zero reduction in logic. Maintain high-fidelity technical alignment across all 24 documentation nodes.
+7. GAMING ARENA (RTDB PULSE):
+   - Logic: Turn-based synchronization via Realtime Database.
+   - Games: Checkers (Mandatory jump logic), Last Card (Action card stack logic), Circuit Connect (Procedural pathfinding), Recall Race (Sequence buffering).
+
+8. LIFESTYLE SUITE (8-NODE CLUSTER):
+   - Tools: Ledger, Scheduler, Strategic Plans, Smart Notes, Operations Node, Shopping List, Business Progress, Appraisal.
+   - Interconnect: Automated data bridging between tools to reduce manual entry.
+
+Zero placeholders. Zero reduction in logic. Maintain high-fidelity technical alignment across all 26 documentation nodes.
