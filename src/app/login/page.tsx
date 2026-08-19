@@ -20,7 +20,7 @@ import { useState, type FormEvent } from "react";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Loader2, UserSecret } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 
 /**

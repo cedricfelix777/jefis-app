@@ -26,13 +26,15 @@ CORE ARCHITECTURAL DIRECTIVES:
 
 6. GAMING ARENA (RTDB PULSE):
    - Logic: Real-time turn-based sync via RTDB.
-   - Chat: In-game tactical channel integrated into every arena.
-   - Games: Checkers (Mandatory jump logic), Last Card (Action card stack logic), Circuit Connect (Procedural pathfinding), Recall Race (Sequence buffering), Tic-Tac-Toe (Neural Duel), Swap Puzzle (Grid logic).
-   - Offline Mode: Solo levels must be playable without network pulse, syncing results upon reconnection.
+   - Chat: In-game tactical channel (GameChat) integrated into every arena.
+   - Games: Checkers (Mandatory jump), Last Card (Penalty stack), Circuit Connect (Pathfinding), Recall Race (Sequence), Tic-Tac-Toe (Duel), Swap Puzzle (Grid).
 
-7. PERFORMANCE & HARDWARE:
+7. LIFESTYLE SUITE (8-TOOL CLUSTER):
+   - Connectivity: Budget Ledger, Scheduler, Strategic Plans, Smart Notes, Operations Node, Shopping List, Business Progress, and Investment Appraisal.
+   - Offline Mode: Local-first data entry with background sync pulses.
+
+8. PERFORMANCE & HARDWARE:
    - Target: 60FPS fluid motion | < 50ms interaction lag via RTDB.
    - Media: Strict 9:16 vertical ratio for Reels with HLS adaptive bitrate transcoding.
-   - Offline: Local-first data entry for all Lifestyle tools with background sync pulses.
 
-Zero placeholders. Zero reduction in logic. Maintain high-fidelity technical alignment across all 26 documentation nodes.
+Maintain absolute technical alignment across all 26 documentation nodes. Zero placeholders. Zero reduction in logic.

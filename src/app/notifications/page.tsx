@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -72,7 +71,7 @@ export default function NotificationsPage() {
 
     return (
         <div className="container max-w-2xl mx-auto py-12 px-4 pb-32 space-y-10 animate-in fade-in duration-500">
-            <header className="flex justify-between items-center">
+            <header className="flex justify-between items-center px-2">
                 <div className="space-y-1">
                     <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Activity Center</h1>
                     <p className="text-sm text-muted-foreground font-medium">Your live ecosystem updates.</p>
@@ -115,7 +114,7 @@ export default function NotificationsPage() {
                         </Card>
                     ))
                 ) : (
-                    <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
+                    <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed mx-2">
                         <Bell className="h-12 w-12 mx-auto opacity-10 mb-4" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Frequency Silent</h3>
                         <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto mt-2">Check back later for new interactions in your circle.</p>
@@ -123,7 +122,7 @@ export default function NotificationsPage() {
                 )}
             </div>
             
-            <Card className="bg-slate-950 text-white rounded-[2.5rem] p-8 border-none overflow-hidden relative shadow-2xl">
+            <Card className="bg-slate-950 text-white rounded-[2.5rem] p-8 border-none overflow-hidden relative shadow-2xl mx-2">
                 <div className="absolute top-0 right-0 p-10 opacity-10 rotate-12"><ShieldCheck className="h-32 w-32" /></div>
                 <div className="relative z-10 space-y-4">
                     <h3 className="text-2xl font-black italic uppercase tracking-tighter">Security Protocol</h3>
