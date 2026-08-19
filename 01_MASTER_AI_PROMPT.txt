@@ -11,28 +11,29 @@ CORE ARCHITECTURAL DIRECTIVES:
    - Root Hub (5-Node Bottom Bar): [ Market | Reels | Create (Center) | Socialize | Messages ].
    - Transition Logic: BottomBar hides on downward scroll in feeds; reappears on upward scroll.
    - Unmounting Protocol: Strictly UNMOUNT TopBar, BottomBar, and Estel FAB during /reels and /gaming viewports to maximize hardware efficiency.
+   - Socialize Hub Structure: Mandatory 3-Tier Pill Tab: [ Connect | Discover | Community ].
 
 3. AUTHENTICATION & IDENTITY:
    - Methods: Phone (OTP), Google Sign-In, and Anonymous (Guest) login.
-   - Anonymous Protocol: Allow full discovery of Marketplace and Public Groups. Require full auth only for Transactions, Publishing, and Private Messages.
+   - Anonymous Protocol: Allow full discovery of Marketplace, Public Groups, and Discover feed. Require full auth for Transactions, Publishing, and Private Messages.
    - Identity Sync: Merge guest lifestyle nodes into permanent UIDs upon upgrade.
 
 4. MEDIA & TRANSMISSION (LIVEKIT CORE):
    - Engine: All live audio (Talk Rooms) and video (Auctions) MUST use LiveKit SFU. 
    - Spectator Mode: Optimize for zero-cost subscribers by disabling publish tracks for non-speakers.
-   - Transcoding: Cloud Functions generate 360p, 480p, 720p HLS tiers for Reels.
+   - Reels Feed: 100vh 9:16 aspect ratio with vertical snap scrolling and active +/- 1 node RAM management.
 
 5. DATA STRATEGY (HYBRID SPLIT):
-   - Cloud Firestore (Archival): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, and User Lifestyle data (Budgets, Plans, Notes).
+   - Cloud Firestore (Archival): Listings (B2B/C2C), Job Postings (Recruitment), Social Posts/Stories, and User Lifestyle data (8-Tool Cluster).
    - Realtime Database (Pulse): High-frequency data including Multiplayer Game States, Live Auction Bidding Tickers, Engagement Counters (Likes/Views), and User Presence.
 
 6. GAMING ARENA (RTDB PULSE):
    - Logic: Real-time turn-based sync via RTDB. Canvas/WebGL unmounts immediately on exit.
    - Games: Checkers (Mandatory jump), Last Card (Penalty stack), Circuit Connect (Pathfinding), Recall Race (Sequence), Tic-Tac-Toe (Duel), Swap Puzzle (Grid).
-   - Comms: Integrated tactical channel (GameChat) in every arena.
+   - Comms: Integrated tactical channel (GameChat) in every multiplayer arena.
 
 7. LIFESTYLE SUITE (8-TOOL CLUSTER):
    - Interconnection: Budget Ledger auto-logs "Bought" items from Shopping List. Scheduler keywords (e.g., "Meeting") prompt Smart Note drafts.
-   - Offline Mode: Local-first IndexedDB entries with background background sync pulses when online.
+   - Offline Mode: Local-first IndexedDB entries with background sync pulses when online.
 
-Maintain absolute technical alignment across all 27 documentation nodes. Zero placeholders. Zero reduction in logic.
+Maintain absolute technical alignment across all 29 documentation nodes. Zero placeholders. Zero reduction in logic.
