@@ -26,10 +26,9 @@ import { audioManager } from "@/lib/audio-manager";
 
 /**
  * @fileOverview Hardened Jefis Login Node.
- * Strictly enforces 48px radii and 999px button pills.
- * Features: Email, Google, and Anonymous Guest access.
+ * Strictly identity-focused for the GLOBAL DIGITAL COMMUNITY.
+ * Enforces 48px radii and high-contrast entry protocols.
  */
-
 export default function LoginPage() {
   const auth = useAuth();
   const firestore = useFirestore();
@@ -67,6 +66,7 @@ export default function LoginPage() {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       
+      // Update Identity Node using UID to satisfy security rules
       const userRef = doc(firestore, 'users', result.user.uid);
       setDocumentNonBlocking(userRef, {
         id: result.user.uid,
@@ -113,12 +113,12 @@ export default function LoginPage() {
           <div className="relative mx-auto mb-6 h-20 w-20 block">
             <Image src="/logo.png" alt="Jefis" fill sizes="80px" className="rounded-[1.5rem] shadow-xl object-cover border-2 border-primary/20 bg-background" priority unoptimized />
           </div>
-          <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Sign In</CardTitle>
-          <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60">Ecosystem Access Node</CardDescription>
+          <CardTitle className="text-4xl font-black italic uppercase tracking-tighter leading-none">Sign In</CardTitle>
+          <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60 mt-1">Ecosystem Access Node</CardDescription>
         </CardHeader>
 
         <CardContent className="grid gap-6 p-8">
-            <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2" onClick={handleGuestSignIn} disabled={isLoading}>
+            <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2 shadow-sm transition-all active:scale-95" onClick={handleGuestSignIn} disabled={isLoading}>
                 <Zap className="h-4 w-4" /> Explore as Guest
             </Button>
 
@@ -129,14 +129,11 @@ export default function LoginPage() {
 
             <form onSubmit={handleLogin} className="grid gap-5">
                 <div className="space-y-2">
-                    <Label htmlFor="login-email" className="text-[10px] font-black uppercase ml-1 opacity-40">Email Coordinates</Label>
+                    <Label htmlFor="login-email" className="text-[10px] font-black uppercase ml-1 opacity-40">Email</Label>
                     <Input id="login-email" type="email" placeholder="name@jefis.app" required value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full h-12 bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <div className="space-y-2">
-                    <div className="flex justify-between items-center px-1">
-                        <Label htmlFor="login-password" title="Forgot Password?" className="text-[10px] font-black uppercase opacity-40">Access Key</Label>
-                        <span className="text-[9px] font-black text-primary uppercase italic cursor-pointer">Forgot?</span>
-                    </div>
+                    <Label htmlFor="login-password" title="Forgot Password?" className="text-[10px] font-black uppercase ml-1 opacity-40">Access Key</Label>
                     <Input id="login-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-full h-12 bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <Button className="w-full h-14 rounded-full font-black uppercase italic tracking-widest bg-primary text-white shadow-xl shadow-primary/20 transition-all active:scale-95" type="submit" disabled={isLoading}>
@@ -149,7 +146,7 @@ export default function LoginPage() {
                 <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.5em]"><span className="bg-card px-3 text-muted-foreground/40">Connect via Pulse</span></div>
             </div>
 
-            <Button variant="outline" className="w-full h-12 rounded-full font-black uppercase text-[10px] border-primary/20 text-primary gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
+            <Button variant="outline" className="w-full h-12 rounded-full font-black uppercase text-[10px] border-primary/20 text-primary gap-2 transition-all active:scale-95 shadow-sm" onClick={handleGoogleSignIn} disabled={isLoading}>
                 <Sparkles className="h-3.5 w-3.5" /> Google Account
             </Button>
         </CardContent>
@@ -163,7 +160,7 @@ export default function LoginPage() {
       
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 opacity-20">
           <ShieldCheck className="h-4 w-4 text-primary" />
-          <span className="text-[8px] font-black uppercase tracking-[0.4em]">Secure Vault Protocol v2.5</span>
+          <span className="text-[8px] font-black uppercase tracking-[0.4em]">Authenticated Node v2.5</span>
       </div>
     </div>
   );

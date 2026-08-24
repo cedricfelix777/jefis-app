@@ -200,7 +200,7 @@ export default function OnboardingPage() {
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -20 }}
                         >
-                            <StepCard title="Basic Identity" description="Establish your public persona coordinates.">
+                            <StepCard title="Basic Identity" description="Establish your persona coordinates.">
                                 <div className="flex flex-col items-center gap-8 py-6">
                                     <div className="relative group">
                                         <div className="h-32 w-32 rounded-full border-4 border-primary/20 p-1 relative overflow-hidden bg-muted shadow-2xl">
@@ -217,7 +217,7 @@ export default function OnboardingPage() {
                                         <button 
                                             type="button"
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="absolute -bottom-1 -right-1 h-11 w-11 bg-primary text-white rounded-full flex items-center justify-center shadow-2xl border-4 border-background transition-transform active:scale-90"
+                                            className="absolute -bottom-1 -right-1 h-10 w-10 bg-primary text-white rounded-full flex items-center justify-center shadow-2xl border-4 border-background transition-transform active:scale-90"
                                         >
                                             <Camera className="h-5 w-5" />
                                         </button>
@@ -256,7 +256,7 @@ export default function OnboardingPage() {
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -20 }}
                         >
-                            <StepCard title="Regional Presence" description="Select your interests and home city.">
+                            <StepCard title="Regional Presence" description="Select interests and city.">
                                 <div className="space-y-8 py-6">
                                     <div className="space-y-4">
                                         <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Ecosystem Interests</Label>
@@ -334,7 +334,7 @@ export default function OnboardingPage() {
                                     <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 flex items-center gap-4">
                                         <Sparkles className="h-6 w-6 text-primary animate-pulse" />
                                         <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed italic">
-                                            "Finalizing these coordinates will unlock full access to the Jefis Marketplace and Communities."
+                                            "Finalizing these coordinates will unlock full access to the Jefis Hub."
                                         </p>
                                     </div>
 

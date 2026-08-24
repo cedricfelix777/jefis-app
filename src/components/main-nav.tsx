@@ -5,17 +5,15 @@ import {
     EllipsisVertical, 
     Settings, 
     Shield, 
-    UserCircle,
-    Sun,
-    Moon,
-    Palette,
-    Monitor,
+    LayoutGrid,
+    Bookmark,
     Languages,
+    Palette,
     Zap,
+    ShieldAlert,
     Globe,
-    Loader2,
-    LogOut,
-    ShieldAlert
+    ChevronRight,
+    Sparkles
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -24,59 +22,25 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
   DropdownMenuLabel,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
-  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/firebase";
-import { useTheme } from "next-themes";
-import { useOnDeviceTranslation } from "@/hooks/use-on-device-translation";
-import { useToast } from "@/hooks/use-toast";
 import { useInteractionStore } from "@/lib/store";
-
-interface MainNavProps {
-    gameMode?: boolean;
-}
+import { audioManager } from "@/lib/audio-manager";
 
 /**
- * @fileOverview Universal Ecosystem Context Menu.
- * Optimized with Spec 33 Alignment for theme and AI pulse.
+ * @fileOverview High-Fidelity Ecosystem Command Center.
+ * Host for: Appearance, Language, Feed, Archives, Translation, and Settings.
  */
-export function MainNav({ gameMode }: MainNavProps) {
+export function MainNav() {
   const router = useRouter();
-  const auth = useAuth();
-  const { setTheme } = useTheme();
-  const { toast } = useToast();
-  const { isSupported, isModelLoading, translateText } = useOnDeviceTranslation();
-  
   const setIsMenuOpen = useInteractionStore(state => state.setIsMenuOpen);
 
-  const handleLogout = () => {
-      auth.signOut();
-      router.push('/login');
-  };
-
-  const handleLanguageSync = async (langName: string, code: string) => {
-      if (!isSupported) {
-          toast({ variant: 'destructive', title: "Hardware Node Mismatch", description: "This browser doesn't support on-device AI translation." });
-          return;
-      }
-      
-      toast({ 
-        title: `Syncing ${langName} Node... 🌿`, 
-        description: "Establishing local translation model." 
-      });
-
-      try {
-          await translateText("Welcome to Jefis Ecosystem", "en", code);
-          toast({ title: `${langName} Synced! ✨` });
-      } catch (err: any) {
-          toast({ variant: 'destructive', title: "Sync Failed" });
-      }
+  const handleAction = (href: string) => {
+      audioManager.playSFX('click');
+      setIsMenuOpen(false);
+      router.push(href);
   };
 
   return (
@@ -87,69 +51,72 @@ export function MainNav({ gameMode }: MainNavProps) {
           <span className="sr-only">Open system menu</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 rounded-[1.8rem] p-2 shadow-2xl z-[301] border-none bg-card">
-        {gameMode ? (
-            <>
-                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Arena Session</DropdownMenuLabel>
-                <DropdownMenuItem className="rounded-xl gap-3 py-3" onClick={() => router.push('/gaming')}>
-                    <div className="h-8 w-8 rounded-lg bg-red-50 flex items-center justify-center text-red-600"><LogOut className="h-4 w-4" /></div>
-                    <span className="font-bold">Quit Game Arena</span>
-                </DropdownMenuItem>
-            </>
-        ) : (
-            <>
-                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Ecosystem Options</DropdownMenuLabel>
-                
-                <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
-                        <div className="h-8 w-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600">
-                            {isModelLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Languages className="h-4 w-4"/>}
-                        </div>
-                        <span className="font-bold">Language Sync</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[200px] border-none">
-                            <DropdownMenuItem onClick={() => handleLanguageSync("Swahili", "sw")} className="rounded-xl gap-3">
-                                <div className="h-4 w-4 rounded-full bg-green-600 flex items-center justify-center text-white text-[8px] font-black">TZ</div> 
-                                <span>Swahili</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleLanguageSync("Spanish", "es")} className="rounded-xl gap-3">
-                                <div className="h-4 w-4 rounded-full bg-red-600 flex items-center justify-center text-white text-[8px] font-black">ES</div> 
-                                <span>Spanish</span>
-                            </DropdownMenuItem>
-                        </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                </DropdownMenuSub>
-                
-                <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="rounded-xl gap-3 py-3">
-                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><Palette className="h-4 w-4"/></div>
-                        <span className="font-bold">Appearance</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                        <DropdownMenuSubContent className="rounded-2xl p-2 shadow-2xl min-w-[160px] border-none">
-                            <DropdownMenuItem onClick={() => setTheme("light")} className="rounded-xl gap-3">
-                                <Sun className="h-4 w-4" /> Studio Light
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setTheme("dark")} className="rounded-xl gap-3">
-                                <Moon className="h-4 w-4" /> Vibe Dark
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setTheme("system")} className="rounded-xl gap-3">
-                                <Monitor className="h-4 w-4" /> Auto Node
-                            </DropdownMenuItem>
-                        </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                </DropdownMenuSub>
-
-                <DropdownMenuSeparator className="my-2" />
-                
-                <DropdownMenuItem onClick={handleLogout} className="rounded-xl gap-3 py-3 text-destructive font-black uppercase italic tracking-widest">
-                    <div className="h-8 w-8 rounded-lg bg-red-50 flex items-center justify-center"><LogOut className="h-4 w-4" /></div>
-                    <span>Sign Out Node</span>
-                </DropdownMenuItem>
-            </>
-        )}
+      <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-3 shadow-2xl z-[301] border-none bg-card">
+        <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-2 mb-2">Command Center</DropdownMenuLabel>
+        
+        <div className="grid gap-1">
+            <OptionItem 
+                icon={<LayoutGrid className="h-5 w-5" />} 
+                label="Ecosystem Feed" 
+                desc="Unified system pulses"
+                onClick={() => handleAction('/feeds')} 
+            />
+            <OptionItem 
+                icon={<Bookmark className="h-5 w-5" />} 
+                label="Saved Archives" 
+                desc="Bookmarked listings"
+                onClick={() => handleAction('/saved')} 
+            />
+            <OptionItem 
+                icon={<Languages className="h-5 w-5" />} 
+                label="Translation Mirror" 
+                desc="Neural language sync"
+                onClick={() => handleAction('/translate')} 
+            />
+            <OptionItem 
+                icon={<Palette className="h-5 w-5" />} 
+                label="Appearance" 
+                desc="Theme engine & vibe"
+                onClick={() => handleAction('/settings')} 
+            />
+            
+            <DropdownMenuSeparator className="my-2" />
+            
+            <OptionItem 
+                icon={<Settings className="h-5 w-5" />} 
+                label="App Settings" 
+                desc="Global configurations"
+                onClick={() => handleAction('/settings')} 
+            />
+            <OptionItem 
+                icon={<Shield className="h-5 w-5" />} 
+                label="Privacy Center" 
+                desc="Visibility & data nodes"
+                onClick={() => handleAction('/settings/privacy')} 
+            />
+            
+            <div className="mt-4 p-4 rounded-2xl bg-primary text-white relative overflow-hidden group cursor-pointer active:scale-95 transition-all" onClick={() => handleAction('/feeds')}>
+                <div className="absolute top-0 right-0 p-3 opacity-20 rotate-12"><Zap className="h-10 w-10" /></div>
+                <div className="relative z-10 flex items-center gap-3">
+                    <Sparkles className="h-5 w-5 animate-pulse" />
+                    <span className="font-black italic uppercase tracking-tighter text-sm">System Update v2.5</span>
+                </div>
+            </div>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+function OptionItem({ icon, label, desc, onClick, className }: any) {
+    return (
+        <DropdownMenuItem className={cn("rounded-2xl gap-4 py-4 cursor-pointer focus:bg-muted", className)} onClick={onClick}>
+            <div className="h-10 w-10 rounded-xl bg-muted/40 flex items-center justify-center text-primary shadow-inner shrink-0">{icon}</div>
+            <div className="flex-1 min-w-0">
+                <p className="font-black italic uppercase tracking-tighter text-sm leading-none">{label}</p>
+                <p className="text-[10px] font-bold uppercase opacity-40 mt-1 truncate">{desc}</p>
+            </div>
+            <ChevronRight className="h-3 w-3 opacity-10" />
+        </DropdownMenuItem>
+    );
 }

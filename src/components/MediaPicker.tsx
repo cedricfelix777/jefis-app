@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -113,7 +112,6 @@ export function MediaPicker({
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>Media capture and selection portal.</SheetDescription>
           </SheetHeader>
-          <h2>Select Media Attachment</h2>
         </div>
 
         {isProcessing && (
@@ -189,7 +187,7 @@ export function MediaPicker({
             <QRScanner onResult={(txt) => { onQRResult(txt); onClose(); }} onClose={() => setActiveLayer('picker')} />
           )}
         </div>
-      </div>
+      </div >
     </Sheet>
   );
 }
