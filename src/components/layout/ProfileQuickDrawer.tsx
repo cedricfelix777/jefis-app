@@ -11,6 +11,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 import { 
     LogOut, 
     ChevronRight, 
@@ -39,6 +40,7 @@ interface ProfileQuickDrawerProps {
 /**
  * @fileOverview High-Fidelity Jefis Global Navigation Hub.
  * Hardened to match Spec 33: Command Center logic and styling.
+ * FIXED: Resolved ScrollArea reference error.
  */
 export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerProps) {
     const { user, auth, firestore } = useFirebase() || {};
@@ -120,6 +122,8 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
                             />
                         </section>
 
+                        <Separator className="opacity-20" />
+
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Preferences</p>
                             
@@ -137,6 +141,8 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
                                 onClick={() => handleAction('/settings')}
                             />
                         </section>
+
+                        <Separator className="opacity-20" />
 
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Security & Management</p>
@@ -166,6 +172,8 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
                                 onClick={() => handleAction('/settings/privacy')}
                             />
                         </section>
+
+                        <Separator className="opacity-20" />
 
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Identity</p>

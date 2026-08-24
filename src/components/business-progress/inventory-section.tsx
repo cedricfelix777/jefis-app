@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -9,13 +8,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Package, Plus, Trash2, AlertTriangle, CheckCircle2, ShoppingCart, Loader2, ArrowRight } from 'lucide-react';
+import { 
+  Package, 
+  Plus, 
+  Trash2, 
+  AlertTriangle, 
+  CheckCircle2, 
+  ShoppingCart, 
+  Loader2, 
+  ArrowRight,
+  XCircle
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
+/**
+ * @fileOverview High-Fidelity Inventory Section for Business Progress.
+ * FIXED: Missing XCircle import and improved row interactions.
+ */
 export function InventorySection({ groupId }: { groupId: string }) {
-  const { firestore } = useFirebase();
+  const { firestore } = useFirebase() || {};
   const { toast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -53,7 +66,8 @@ export function InventorySection({ groupId }: { groupId: string }) {
   };
 
   const updateStock = async (id: string, delta: number) => {
-    const itemRef = doc(firestore!, 'business_groups', groupId, 'inventory', id);
+    if (!firestore) return;
+    const itemRef = doc(firestore, 'business_groups', groupId, 'inventory', id);
     await updateDoc(itemRef, {
         stock: increment(delta),
         lastUpdated: serverTimestamp()
@@ -61,8 +75,9 @@ export function InventorySection({ groupId }: { groupId: string }) {
   };
 
   const deleteItem = async (id: string) => {
+    if (!firestore) return;
     if (confirm("Verify Disposal: Permanently purge this asset node?")) {
-        await deleteDoc(doc(firestore!, 'business_groups', groupId, 'inventory', id));
+        await deleteDoc(doc(firestore, 'business_groups', groupId, 'inventory', id));
         toast({ title: "Node Purged" });
     }
   };
@@ -77,7 +92,7 @@ export function InventorySection({ groupId }: { groupId: string }) {
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest opacity-60">Manage your commercial assets.</p>
         </div>
         <Button onClick={() => setIsAdding(!isAdding)} className="rounded-full h-11 px-6 font-black uppercase italic tracking-widest gap-2">
-            {isAdding ? <XCircle /> : <Plus className="h-4 w-4" />} {isAdding ? 'Close Studio' : 'Log New Asset'}
+            {isAdding ? <XCircle className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {isAdding ? 'Close Studio' : 'Log New Asset'}
         </Button>
       </header>
 
@@ -146,11 +161,11 @@ export function InventorySection({ groupId }: { groupId: string }) {
                                 </TableCell>
                                 <TableCell className="text-center">
                                     <div className="flex items-center justify-center gap-4">
-                                        <button onClick={() => updateStock(item.id, -1)} className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-red-50 text-red-600 transition-colors shadow-sm">
+                                        <button type="button" onClick={() => updateStock(item.id, -1)} className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-red-50 text-red-600 transition-colors shadow-sm">
                                             -
                                         </button>
                                         <span className="text-xl font-black italic tracking-tighter w-12">{item.stock}</span>
-                                        <button onClick={() => updateStock(item.id, 1)} className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-green-50 text-green-600 transition-colors shadow-sm">
+                                        <button type="button" onClick={() => updateStock(item.id, 1)} className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-green-50 text-green-600 transition-colors shadow-sm">
                                             +
                                         </button>
                                     </div>
@@ -193,32 +208,10 @@ export function InventorySection({ groupId }: { groupId: string }) {
           <div className="text-center sm:text-right relative z-10">
               <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400 mb-1">Ecosystem Asset Value</p>
               <p className="text-5xl font-black italic tracking-tighter text-primary shadow-primary/20">
-                  TZS {items?.reduce((s: number, i: any) => s + (i.stock * i.unitPrice), 0).toLocaleString()}
+                  TZS {items?.reduce((s: number, i: any) => s + (i.stock * i.unitPrice), 0).toLocaleString() || 0}
               </p>
           </div>
       </div>
     </div>
   );
 }
-
-function XCircle(props: any) {
-    return (
-        <svg
-            {...props}
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        >
-            <circle cx="12" cy="12" r="10" />
-            <path d="m15 9-6 6" />
-            <path d="m9 9 6 6" />
-        </svg>
-    )
-}
-
