@@ -42,6 +42,15 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    match /login_activity/{id} {
+      allow create: if true; // Allow logging of all attempts
+      allow read: if isAdmin();
+    }
+
+    match /userAgreements/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
     // COLLECTION GROUP RULES
     match /{path=**}/stories/{storyId} {
       allow read: if isAuthenticated();
