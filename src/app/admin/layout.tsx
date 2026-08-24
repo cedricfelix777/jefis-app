@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -23,7 +22,7 @@ import { audioManager } from '@/lib/audio-manager';
  * 3. Master Key Authorization (Secret Password)
  */
 
-const MASTER_KEY = "JEFIS-2025-NODE"; // Primary authorization coordinate
+const MASTER_KEY = "JEFIS-2025-NODE"; 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, firestore, isUserLoading } = useFirebase() || {};
@@ -51,9 +50,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const checkAuth = async () => {
-      // Identity Pulse: Ensure services and user nodes are hydrated
+      // 1. Wait for services and user node to resolve
       if (!firestore || isUserLoading) return;
 
+      // 2. Handle unauthenticated state
+      if (!user) {
+          setAuthorized(false);
+          return;
+      }
+
+      // 3. Resolve privileged claims
       if (!isAdminDocLoading && !isUserDocLoading) {
         const isGlobalAdmin = !!adminDoc;
         const hasPrivilegedRole = userData?.role === 'admin' || userData?.role === 'moderator';
@@ -69,7 +75,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               setIsAdminRegistryEmpty(true);
             }
           } catch (e: any) {
-            // If permissions error here, it means registry is likely not empty and user is denied
+            // Permission errors here are expected for non-admins, silenced
             if (e.code !== 'permission-denied') {
                 console.warn("Ecosystem Signal: Admin registry check throttled.");
             }
@@ -88,14 +94,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     audioManager.vibrate([50, 30, 50]);
     
     try {
-      // 1. Establish Admin Node
       await setDoc(doc(firestore, 'admins', user.uid), {
         email: user.email,
         claimedAt: serverTimestamp(),
         level: 'super-admin'
       });
 
-      // 2. Update User Identity Node
       await updateDoc(doc(firestore, 'users', user.uid), {
         role: 'admin',
         updatedAt: serverTimestamp()

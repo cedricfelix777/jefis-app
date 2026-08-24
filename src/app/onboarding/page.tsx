@@ -17,9 +17,7 @@ import {
     ChevronLeft, 
     ShieldCheck, 
     Zap, 
-    Globe, 
     Sparkles, 
-    CheckCircle2,
     Loader2,
     Calendar,
     Activity
@@ -60,6 +58,14 @@ export default function OnboardingPage() {
     const [hasScrolledLegal, setHasScrolledLegal] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        return () => {
+            if (photoURL?.startsWith('blob:')) {
+                URL.revokeObjectURL(photoURL);
+            }
+        };
+    }, [photoURL]);
 
     const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -118,6 +124,7 @@ export default function OnboardingPage() {
             toast({ title: "Identity Deployed! 🚀" });
             router.push('/');
         } catch (e) {
+            console.error("Onboarding sync failure:", e);
             toast({ variant: 'destructive', title: "Sync Interrupted" });
         } finally {
             setIsLoading(false);
@@ -126,12 +133,12 @@ export default function OnboardingPage() {
 
     const nextStep = () => {
         audioManager.vibrate(20);
-        setStep(step + 1);
+        setStep(prev => prev + 1);
     };
 
     const prevStep = () => {
         audioManager.vibrate(10);
-        setStep(step - 1);
+        setStep(prev => prev - 1);
     };
 
     return (
@@ -196,7 +203,7 @@ export default function OnboardingPage() {
                             <StepCard title="Basic Identity" description="Establish your public persona coordinates.">
                                 <div className="flex flex-col items-center gap-8 py-6">
                                     <div className="relative group">
-                                        <div className="h-32 w-32 rounded-full border-4 border-primary/20 p-1 relative overflow-hidden bg-muted">
+                                        <div className="h-32 w-32 rounded-full border-4 border-primary/20 p-1 relative overflow-hidden bg-muted shadow-2xl">
                                             <Avatar className="h-full w-full rounded-full">
                                                 <AvatarImage src={photoURL} className="object-cover" />
                                                 <AvatarFallback className="bg-transparent text-4xl font-black italic">U</AvatarFallback>
@@ -324,7 +331,7 @@ export default function OnboardingPage() {
                                         </div>
                                     </div>
 
-                                    <div className="bg-primary/5 p-6 rounded-[2rem] border-2 border-dashed border-primary/20 flex items-center gap-4">
+                                    <div className="bg-primary/5 p-6 rounded-[2rem] border border-dashed border-primary/20 flex items-center gap-4">
                                         <Sparkles className="h-6 w-6 text-primary animate-pulse" />
                                         <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed italic">
                                             "Finalizing these coordinates will unlock full access to the Jefis Marketplace and Communities."
@@ -333,7 +340,11 @@ export default function OnboardingPage() {
 
                                     <div className="flex gap-4 w-full">
                                         <Button variant="ghost" onClick={prevStep} className="h-16 w-20 rounded-2xl border-2"><ChevronLeft /></Button>
-                                        <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={executeFinalSync} disabled={isLoading}>
+                                        <Button 
+                                            className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" 
+                                            onClick={executeFinalSync} 
+                                            disabled={isLoading}
+                                        >
                                             {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Deploy Identity Node"}
                                         </Button>
                                     </div>
