@@ -91,9 +91,12 @@ export function InventorySection({ groupId }: { groupId: string }) {
             </h3>
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest opacity-60">Manage your commercial assets.</p>
         </div>
-        <Button onClick={() => setIsAdding(!isAdding)} className="rounded-full h-11 px-6 font-black uppercase italic tracking-widest gap-2">
+        <button 
+          onClick={() => setIsAdding(!isAdding)} 
+          className="rounded-full h-11 px-6 font-black uppercase italic tracking-widest gap-2 bg-primary text-white shadow-lg active:scale-95 transition-all flex items-center justify-center"
+        >
             {isAdding ? <XCircle className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {isAdding ? 'Close Studio' : 'Log New Asset'}
-        </Button>
+        </button>
       </header>
 
       {isAdding && (
@@ -189,9 +192,8 @@ export function InventorySection({ groupId }: { groupId: string }) {
                                     <Package className="h-16 w-16" />
                                     <p className="text-xs font-black uppercase tracking-[0.3em]">No Assets Logged</p>
                                 </div>
-                            </TableCell>
-                        </TableRow>
-                    )}
+                            </TableRow>
+                        )}
                 </TableBody>
             </Table>
          </ScrollArea>

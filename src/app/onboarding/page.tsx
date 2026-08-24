@@ -275,6 +275,7 @@ export default function OnboardingPage() {
                                             {CATEGORIES.map(c => (
                                                 <button 
                                                     key={c.id}
+                                                    type="button"
                                                     onClick={() => setSelectedCats(prev => prev.includes(c.id) ? prev.filter(i => i !== c.id) : [...prev, c.id])}
                                                     className={cn(
                                                         "p-5 rounded-[1.8rem] border-2 transition-all flex flex-col items-center gap-2 group active:scale-95",

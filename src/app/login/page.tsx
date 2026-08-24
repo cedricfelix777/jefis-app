@@ -94,7 +94,7 @@ export default function LoginPage() {
       await signInAnonymously(auth);
       document.cookie = "session=true; path=/";
       toast({ title: "Guest Mode Active 🌿", description: "Limited access node established." });
-      router.push("/onboarding"); // Force guests into the compliance wizard
+      router.push("/onboarding");
     } catch (error) {
       toast({ variant: 'destructive', title: "Handshake Failed" });
     } finally {
