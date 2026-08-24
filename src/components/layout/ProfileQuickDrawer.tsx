@@ -6,16 +6,13 @@ import {
     SheetContent, 
     SheetHeader, 
     SheetTitle,
-    SheetDescription,
-    SheetClose
+    SheetDescription
 } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
-    User, 
     LogOut, 
-    UserPlus, 
-    ShieldAlert, 
     ChevronRight, 
     Zap,
     Settings,
@@ -25,13 +22,13 @@ import {
     Shield,
     Sparkles,
     LayoutGrid,
-    ShieldCheck
+    ShieldCheck,
+    ShieldAlert
 } from 'lucide-react';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { audioManager } from '@/lib/audio-manager';
-import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 interface ProfileQuickDrawerProps {
@@ -221,7 +218,7 @@ function NavButton({ icon, label, desc, onClick, className, iconBg }: any) {
                 <p className="text-sm font-black italic uppercase tracking-tighter leading-none">{label}</p>
                 <p className="text-[9px] font-bold uppercase opacity-40 mt-1 truncate tracking-widest">{desc}</p>
             </div>
-            <ChevronRight className="h-4 w-4 opacity-10 group-hover:opacity-40 transition-opacity" />
+            <ChevronRight className="h-4 w-4 opacity-10 group-hover:opacity-100 transition-opacity" />
         </button>
     );
 }
