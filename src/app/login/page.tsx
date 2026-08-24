@@ -20,7 +20,7 @@ import { useState, type FormEvent } from "react";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Loader2, Zap, ShieldCheck } from "lucide-react";
+import { Loader2, Zap, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { audioManager } from "@/lib/audio-manager";
 
@@ -94,7 +94,7 @@ export default function LoginPage() {
       await signInAnonymously(auth);
       document.cookie = "session=true; path=/";
       toast({ title: "Guest Mode Active 🌿", description: "Limited access node established." });
-      router.push("/");
+      router.push("/onboarding"); // Force guests into the compliance wizard
     } catch (error) {
       toast({ variant: 'destructive', title: "Handshake Failed" });
     } finally {

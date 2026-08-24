@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
@@ -20,7 +20,9 @@ import {
     Globe, 
     Sparkles, 
     CheckCircle2,
-    Loader2
+    Loader2,
+    Calendar,
+    Activity
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +31,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TermsOfService } from '@/components/legal/TermsOfService';
 import { SafetyDisclaimer } from '@/components/legal/SafetyDisclaimer';
+import { AnimatePresence, motion as m } from 'framer-motion';
 
 const CATEGORIES = [
     { id: 'life', label: 'Life & Events', icon: '🎟️' },
@@ -39,7 +42,7 @@ const CATEGORIES = [
 
 /**
  * @fileOverview High-Fidelity Jefis Onboarding Wizard.
- * Strictly implements the 3-step sequence defined in Doc 32.
+ * Strictly implements the 4-step sequence: Compliance -> Identity -> Preferences -> Details.
  */
 export default function OnboardingPage() {
     const { user, firestore, storage } = useFirebase() || {};
@@ -56,6 +59,8 @@ export default function OnboardingPage() {
     const [photoURL, setPhotoURL] = useState(user?.photoURL || '');
     const [selectedCats, setSelectedCats] = useState<string[]>([]);
     const [city, setCity] = useState('');
+    const [birthday, setBirthday] = useState('');
+    const [vibeStatus, setVibeStatus] = useState('Feeling Inspired 🌿');
     const [agreedToTerms, setAgreedToTerms] = useState(false);
     const [hasScrolledLegal, setHasScrolledLegal] = useState(false);
 
@@ -89,21 +94,35 @@ export default function OnboardingPage() {
         try {
             const batch = writeBatch(firestore);
             const userRef = doc(firestore, 'users', user.uid);
+            const agreementRef = doc(firestore, 'userAgreements', user.uid);
             
-            batch.update(userRef, {
+            // 1. Archive User Profile Coordinates
+            batch.set(userRef, {
+                id: user.uid,
                 username: handle.toLowerCase(),
                 displayName: displayName || user.displayName,
                 profilePictureUrl: photoURL,
                 interests: selectedCats,
                 city,
+                birthday,
+                vibeStatus,
                 onboardingComplete: true,
+                isAnonymous: user.isAnonymous,
+                updatedAt: serverTimestamp(),
+                createdAt: serverTimestamp()
+            }, { merge: true });
+
+            // 2. Archive Compliance Node
+            batch.set(agreementRef, {
+                userId: user.uid,
                 termsAccepted: true,
-                termsAcceptedAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
+                disclaimerAccepted: true,
+                acceptedAt: serverTimestamp(),
+                version: "1.2"
             });
 
             await batch.commit();
-            toast({ title: "Protocol Fulfilled! 🚀", description: "Welcome to the GLOBAL DIGITAL COMMUNITY." });
+            toast({ title: "Identity Deployed! 🚀", description: "Welcome to the GLOBAL DIGITAL COMMUNITY." });
             router.push('/');
         } catch (e) {
             toast({ variant: 'destructive', title: "Sync Interrupted" });
@@ -117,6 +136,11 @@ export default function OnboardingPage() {
         setStep(step + 1);
     };
 
+    const prevStep = () => {
+        audioManager.vibrate(10);
+        setStep(step - 1);
+    };
+
     return (
         <div className="fixed inset-0 z-[2000] bg-background flex flex-col items-center justify-center p-4 overflow-hidden">
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
@@ -126,15 +150,44 @@ export default function OnboardingPage() {
             <div className="max-w-xl w-full space-y-12 relative z-10">
                 <div className="space-y-4 px-2">
                     <div className="flex justify-between items-end">
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Identity Node Deployment</p>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase">Step {step} of 3</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Identity Configuration</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase">Step {step} of 4</p>
                     </div>
-                    <Progress value={(step / 3) * 100} className="h-1.5 bg-muted shadow-inner" />
+                    <Progress value={(step / 4) * 100} className="h-1.5 bg-muted shadow-inner" />
                 </div>
 
                 <AnimatePresence mode="wait">
                     {step === 1 && (
-                        <StepCard key="s1" title="Basic Identity" description="Establish your public persona coordinates.">
+                        <StepCard key="s1" title="Ecosystem Compliance" description="Mandatory protocol verification.">
+                            <div className="space-y-8 py-4">
+                                <Card className="rounded-[2rem] border-2 border-dashed border-primary/20 overflow-hidden bg-muted/5">
+                                    <ScrollArea className="h-48 p-6" onScroll={(e: any) => {
+                                        const { scrollTop, scrollHeight, clientHeight } = e.target;
+                                        if (scrollTop + clientHeight >= scrollHeight - 10) setHasScrolledLegal(true);
+                                    }}>
+                                        <div className="space-y-8 opacity-60 pointer-events-none">
+                                            <TermsOfService />
+                                            <SafetyDisclaimer />
+                                        </div>
+                                    </ScrollArea>
+                                </Card>
+
+                                <div className="flex items-center space-x-3 bg-muted/40 p-5 rounded-[1.8rem] border-2 border-transparent">
+                                    <Checkbox id="terms" checked={agreedToTerms} onCheckedChange={(v) => setAgreedToTerms(!!v)} disabled={!hasScrolledLegal} className="h-6 w-6 rounded-lg" />
+                                    <Label htmlFor="terms" className="text-[10px] font-bold leading-relaxed cursor-pointer italic">
+                                        I Accept the <span className="text-primary uppercase font-black">Protocol Terms</span> & <span className="text-primary uppercase font-black">Safety Disclaimer</span>.
+                                    </Label>
+                                </div>
+
+                                <Button className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={nextStep} disabled={!agreedToTerms}>
+                                    Agree & Continue <ChevronRight className="ml-2 h-5 w-5" />
+                                </Button>
+                            </div>
+                        </StepCard>
+                    )}
+
+                    {step === 2 && (
+                        <StepCard key="s2" title="Basic Identity" description="Establish your public persona coordinates.">
                             <div className="flex flex-col items-center gap-8 py-6">
                                 <div className="relative group">
                                     <div className="h-32 w-32 rounded-full border-4 border-primary/20 p-1 relative overflow-hidden bg-muted">
@@ -182,18 +235,21 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
 
-                                <Button className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={nextStep} disabled={!handle || !displayName}>
-                                    Establish Node <ChevronRight className="ml-2 h-5 w-5" />
-                                </Button>
+                                <div className="flex gap-4 w-full">
+                                    <Button variant="ghost" onClick={prevStep} className="h-16 w-20 rounded-2xl border-2"><ChevronLeft /></Button>
+                                    <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={nextStep} disabled={!handle || !displayName}>
+                                        Establish Node <ChevronRight className="ml-2 h-5 w-5" />
+                                    </Button>
+                                </div>
                             </div>
                         </StepCard>
                     )}
 
-                    {step === 2 && (
-                        <StepCard key="s2" title="Location & Roles" description="Define your strategic interests in the marketplace.">
+                    {step === 3 && (
+                        <StepCard key="s3" title="Regional Presence" description="Select your interests and home city.">
                             <div className="space-y-8 py-6">
                                 <div className="space-y-4">
-                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Ecosystem Hub</Label>
+                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Ecosystem Interests</Label>
                                     <div className="grid grid-cols-2 gap-3">
                                         {CATEGORIES.map(c => (
                                             <button 
@@ -212,12 +268,12 @@ export default function OnboardingPage() {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Home Coordinate (City)</Label>
+                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Home City</Label>
                                     <Input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Dar es Salaam" className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" />
                                 </div>
 
-                                <div className="flex gap-4">
-                                    <Button variant="ghost" onClick={() => setStep(1)} className="h-16 w-20 rounded-2xl border-2 border-muted"><ChevronLeft /></Button>
+                                <div className="flex gap-4 w-full">
+                                    <Button variant="ghost" onClick={prevStep} className="h-16 w-20 rounded-2xl border-2"><ChevronLeft /></Button>
                                     <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={nextStep} disabled={selectedCats.length === 0 || !city}>
                                         Sync Preferences <ChevronRight className="ml-2 h-5 w-5" />
                                     </Button>
@@ -226,31 +282,47 @@ export default function OnboardingPage() {
                         </StepCard>
                     )}
 
-                    {step === 3 && (
-                        <StepCard key="s3" title="Ecosystem Compliance" description="Mandatory protocol verification.">
-                            <div className="space-y-8 py-4">
-                                <Card className="rounded-[2rem] border-2 border-dashed border-primary/20 overflow-hidden bg-muted/5">
-                                    <ScrollArea className="h-48 p-6" onScroll={(e: any) => {
-                                        const { scrollTop, scrollHeight, clientHeight } = e.target;
-                                        if (scrollTop + clientHeight >= scrollHeight - 5) setHasScrolledLegal(true);
-                                    }}>
-                                        <div className="space-y-8 opacity-60 pointer-events-none">
-                                            <TermsOfService />
-                                            <SafetyDisclaimer />
-                                        </div>
-                                    </ScrollArea>
-                                </Card>
-
-                                <div className="flex items-center space-x-3 bg-muted/40 p-5 rounded-[1.8rem] border-2 border-transparent">
-                                    <Checkbox id="final-terms" checked={agreedToTerms} onCheckedChange={(v) => setAgreedToTerms(!!v)} disabled={!hasScrolledLegal} className="h-6 w-6 rounded-lg" />
-                                    <Label htmlFor="final-terms" className="text-[10px] font-bold leading-relaxed cursor-pointer italic">
-                                        I Understand and accept the <span className="text-primary uppercase font-black">Protocol Terms</span> & <span className="text-primary uppercase font-black">Safety Disclaimer</span>.
-                                    </Label>
+                    {step === 4 && (
+                        <StepCard key="s4" title="Final Coordinates" description="Account status and birthday details.">
+                            <div className="space-y-8 py-6">
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Ecosystem Status</Label>
+                                    <div className="relative">
+                                        <Activity className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary opacity-40" />
+                                        <Input 
+                                            value={vibeStatus} 
+                                            onChange={e => setVibeStatus(e.target.value)} 
+                                            placeholder="What's your current vibe?" 
+                                            className="h-14 pl-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="flex gap-4">
-                                    <Button variant="ghost" onClick={() => setStep(2)} className="h-16 w-20 rounded-2xl border-2 border-muted"><ChevronLeft /></Button>
-                                    <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={executeFinalSync} disabled={!agreedToTerms || isLoading}>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1 flex items-center justify-between">
+                                        Birthday Node <span className="text-[8px] opacity-40 font-bold lowercase">Optional</span>
+                                    </Label>
+                                    <div className="relative">
+                                        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary opacity-40" />
+                                        <Input 
+                                            type="date" 
+                                            value={birthday} 
+                                            onChange={e => setBirthday(e.target.value)} 
+                                            className="h-14 pl-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="bg-primary/5 p-6 rounded-[2rem] border-2 border-dashed border-primary/20 flex items-center gap-4">
+                                    <Sparkles className="h-6 w-6 text-primary animate-pulse" />
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed italic">
+                                        "Finalizing these coordinates will unlock full access to the Jefis Marketplace and Communities."
+                                    </p>
+                                </div>
+
+                                <div className="flex gap-4 w-full">
+                                    <Button variant="ghost" onClick={prevStep} className="h-16 w-20 rounded-2xl border-2"><ChevronLeft /></Button>
+                                    <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={executeFinalSync} disabled={isLoading}>
                                         {isLoading ? <Loader2 className="animate-spin" /> : "Deploy Identity Node"}
                                     </Button>
                                 </div>
@@ -265,7 +337,7 @@ export default function OnboardingPage() {
 
 function StepCard({ title, description, children }: any) {
     return (
-        <Card className="rounded-[3.5rem] border-none shadow-2xl bg-card/90 backdrop-blur-md overflow-hidden animate-in zoom-in-95 duration-500">
+        <Card className="rounded-[3.5rem] border-none shadow-2xl bg-card/90 backdrop-blur-md overflow-hidden">
             <CardHeader className="bg-primary/5 p-10 text-center border-b border-dashed">
                 <CardTitle className="text-3xl font-black italic uppercase tracking-tighter leading-none mb-2">{title}</CardTitle>
                 <CardDescription className="font-medium text-muted-foreground italic px-4">"{description}"</CardDescription>
