@@ -31,7 +31,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TermsOfService } from '@/components/legal/TermsOfService';
 import { SafetyDisclaimer } from '@/components/legal/SafetyDisclaimer';
-import { AnimatePresence, motion as m } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const CATEGORIES = [
     { id: 'life', label: 'Life & Events', icon: '🎟️' },
@@ -43,7 +43,7 @@ const CATEGORIES = [
 /**
  * @fileOverview High-Fidelity Jefis Onboarding Wizard.
  * Strictly implements the 4-step sequence: Compliance -> Identity -> Preferences -> Details.
- * HARDENED: Fixed syntax error in Step 4 button and improved layout scaling.
+ * HARDENED: Resolved Next.js compilation syntax error and improved block balancing.
  */
 export default function OnboardingPage() {
     const { user, firestore, storage } = useFirebase() || {};
@@ -159,7 +159,7 @@ export default function OnboardingPage() {
 
                 <AnimatePresence mode="wait">
                     {step === 1 && (
-                        <m.div 
+                        <motion.div 
                             key="s1"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -191,11 +191,11 @@ export default function OnboardingPage() {
                                     </Button>
                                 </div>
                             </StepCard>
-                        </m.div>
+                        </motion.div>
                     )}
 
                     {step === 2 && (
-                        <m.div 
+                        <motion.div 
                             key="s2"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -257,11 +257,11 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
                             </StepCard>
-                        </m.div>
+                        </motion.div>
                     )}
 
                     {step === 3 && (
-                        <m.div 
+                        <motion.div 
                             key="s3"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -301,11 +301,11 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
                             </StepCard>
-                        </m.div>
+                        </motion.div>
                     )}
 
                     {step === 4 && (
-                        <m.div 
+                        <motion.div 
                             key="s4"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -360,7 +360,7 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
                             </StepCard>
-                        </m.div>
+                        </motion.div>
                     )}
                 </AnimatePresence>
             </div>
@@ -377,5 +377,5 @@ function StepCard({ title, description, children }: any) {
             </CardHeader>
             <CardContent className="p-10">{children}</CardContent>
         </Card>
-    )
+    );
 }

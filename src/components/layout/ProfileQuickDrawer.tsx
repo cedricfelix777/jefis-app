@@ -40,7 +40,6 @@ interface ProfileQuickDrawerProps {
 /**
  * @fileOverview High-Fidelity Jefis Global Navigation Hub.
  * Hardened to match Spec 33: Command Center logic and styling.
- * FIXED: Resolved ScrollArea reference error.
  */
 export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerProps) {
     const { user, auth, firestore } = useFirebase() || {};

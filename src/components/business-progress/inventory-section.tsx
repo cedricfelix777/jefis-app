@@ -25,7 +25,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 /**
  * @fileOverview High-Fidelity Inventory Section for Business Progress.
- * FIXED: Missing XCircle import and improved row interactions.
+ * Managed tactical coordinates for industrial and retail assets.
  */
 export function InventorySection({ groupId }: { groupId: string }) {
   const { firestore } = useFirebase() || {};
@@ -119,7 +119,7 @@ export function InventorySection({ groupId }: { groupId: string }) {
                     <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Unit Value (TZS)</Label>
                     <Input name="price" type="number" required placeholder="0.00" className="h-12 rounded-xl" />
                 </div>
-                <Button type="submit" className="sm:col-span-4 h-14 rounded-2xl font-black uppercase italic tracking-widest" disabled={loading}>
+                <Button type="submit" className="sm:col-span-4 h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl" disabled={loading}>
                     {loading ? <Loader2 className="animate-spin" /> : "Verify & Deploy Asset"}
                 </Button>
              </form>
