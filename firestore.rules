@@ -48,12 +48,13 @@ service cloud.firestore {
     }
 
     match /userAgreements/{userId} {
-      allow read, write: if isOwner(userId) || isAdmin();
+      allow read: if true; // Allow checking for agreement status
+      allow write: if isOwner(userId) || isAdmin();
     }
 
     // CHATROOMS & TALK ROOMS
     match /chatrooms/{id} {
-      allow read: if true;
+      allow read: if true; // Public discovery for all (Guests included)
       allow write: if isAuthenticated();
       match /messages/{mid} {
         allow read, write: if isAuthenticated();
@@ -61,13 +62,14 @@ service cloud.firestore {
     }
 
     match /talkRooms/{id} {
-      allow read: if true;
+      allow read: if true; // Public discovery for all (Guests included)
       allow write: if isAuthenticated();
     }
 
     // BUSINESS & LOGISTICS
     match /business_groups/{id} {
-      allow read, write: if isAuthenticated() && (resource == null || resource.data.adminId == request.auth.uid);
+      allow read: if isAuthenticated() && (resource == null || resource.data.adminId == request.auth.uid || request.auth.uid in resource.data.teamMembers);
+      allow write: if isAuthenticated() && (resource == null || resource.data.adminId == request.auth.uid);
       match /entries/{eid} {
         allow read, write: if isAuthenticated();
       }
@@ -109,7 +111,7 @@ service cloud.firestore {
     }
 
     match /{path=**}/reels/{reelId} {
-      allow read: if true;
+      allow read: if true; // Public discovery for all
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update: if (
         isOwner(resource.data.userId) || 
@@ -121,7 +123,7 @@ service cloud.firestore {
 
     // RECRUITMENT NODE SECURITY
     match /job_postings/{jobId} {
-      allow read: if true;
+      allow read: if true; // Public discovery for all (Guests included)
       allow create: if isAuthenticated();
       allow update: if isOwner(resource.data.posterId) || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applicantCount'])
@@ -140,7 +142,7 @@ service cloud.firestore {
 
     // IDENTITY & LIFESTYLE NODES
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if true; // Allow basic profile discovery
       allow write: if isOwner(userId) || isAdmin();
 
       match /following/{followedId} {
@@ -161,7 +163,7 @@ service cloud.firestore {
 
     // MARKETPLACE & SOCIAL NODES
     match /listings/{id} {
-      allow read: if true;
+      allow read: if true; // Public discovery for all (Guests included)
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update: if (
         isOwner(resource.data.userId) || 
@@ -177,7 +179,7 @@ service cloud.firestore {
     }
 
     match /socialPosts/{id} {
-      allow read: if true;
+      allow read: if true; // Public discovery for all (Guests included)
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update: if (
         isOwner(resource.data.userId) || 

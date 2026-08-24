@@ -29,7 +29,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TermsOfService } from '@/components/legal/TermsOfService';
 import { SafetyDisclaimer } from '@/components/legal/SafetyDisclaimer';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 const CATEGORIES = [
     { id: 'life', label: 'Life & Events', icon: '🎟️' },
@@ -158,7 +158,7 @@ export default function OnboardingPage() {
 
                 <AnimatePresence mode="wait">
                     {step === 1 && (
-                        <motion.div 
+                        <m.div 
                             key="s1"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -190,11 +190,11 @@ export default function OnboardingPage() {
                                     </Button>
                                 </div>
                             </StepCard>
-                        </motion.div>
+                        </m.div>
                     )}
 
                     {step === 2 && (
-                        <motion.div 
+                        <m.div 
                             key="s2"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -246,11 +246,11 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
                             </StepCard>
-                        </motion.div>
+                        </m.div>
                     )}
 
                     {step === 3 && (
-                        <motion.div 
+                        <m.div 
                             key="s3"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -291,11 +291,11 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
                             </StepCard>
-                        </motion.div>
+                        </m.div>
                     )}
 
                     {step === 4 && (
-                        <motion.div 
+                        <m.div 
                             key="s4"
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -350,7 +350,7 @@ export default function OnboardingPage() {
                                     </div>
                                 </div>
                             </StepCard>
-                        </motion.div>
+                        </m.div>
                     )}
                 </AnimatePresence>
             </div>

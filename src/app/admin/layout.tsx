@@ -119,7 +119,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (adminKeyInput.trim() === MASTER_KEY) {
         promoteIdentity();
     } else {
-        audioManager.vibrate(200);
+        audioManager.vibrate(20);
         toast({ variant: 'destructive', title: "Invalid Key", description: "This coordinate does not match our security logs." });
     }
   };
