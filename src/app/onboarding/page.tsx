@@ -40,11 +40,6 @@ const CATEGORIES = [
     { id: 'tech', label: 'Electronics & Motors', icon: '📱' }
 ];
 
-/**
- * @fileOverview High-Fidelity Jefis Onboarding Wizard.
- * Strictly implements the 4-step sequence: Compliance -> Identity -> Preferences -> Details.
- * HARDENED: Resolved Next.js compilation syntax error and improved block balancing.
- */
 export default function OnboardingPage() {
     const { user, firestore, storage } = useFirebase() || {};
     const router = useRouter();
@@ -54,7 +49,6 @@ export default function OnboardingPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
 
-    // Form State
     const [handle, setHandle] = useState('');
     const [displayName, setDisplayName] = useState(user?.displayName || '');
     const [photoURL, setPhotoURL] = useState(user?.photoURL || '');
@@ -97,7 +91,6 @@ export default function OnboardingPage() {
             const userRef = doc(firestore, 'users', user.uid);
             const agreementRef = doc(firestore, 'userAgreements', user.uid);
             
-            // 1. Archive User Profile Coordinates
             batch.set(userRef, {
                 id: user.uid,
                 username: handle.toLowerCase(),
@@ -113,7 +106,6 @@ export default function OnboardingPage() {
                 createdAt: serverTimestamp()
             }, { merge: true });
 
-            // 2. Archive Compliance Node
             batch.set(agreementRef, {
                 userId: user.uid,
                 termsAccepted: true,
@@ -123,7 +115,7 @@ export default function OnboardingPage() {
             });
 
             await batch.commit();
-            toast({ title: "Identity Deployed! 🚀", description: "Welcome to the GLOBAL DIGITAL COMMUNITY." });
+            toast({ title: "Identity Deployed! 🚀" });
             router.push('/');
         } catch (e) {
             toast({ variant: 'destructive', title: "Sync Interrupted" });
@@ -230,22 +222,12 @@ export default function OnboardingPage() {
                                             <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Ecosystem @Handle</Label>
                                             <div className="relative">
                                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-primary italic">@</span>
-                                                <Input 
-                                                    value={handle} 
-                                                    onChange={e => setHandle(e.target.value.toLowerCase().replace(/\s/g, ''))} 
-                                                    placeholder="unique_handle" 
-                                                    className="h-14 pl-10 rounded-2xl bg-muted/30 border-none shadow-inner font-bold text-lg"
-                                                />
+                                                <Input value={handle} onChange={e => setHandle(e.target.value.toLowerCase().replace(/\s/g, ''))} placeholder="unique_handle" className="h-14 pl-10 rounded-2xl bg-muted/30 border-none shadow-inner font-bold text-lg" />
                                             </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Identity Name</Label>
-                                            <Input 
-                                                value={displayName} 
-                                                onChange={e => setDisplayName(e.target.value)} 
-                                                placeholder="John Doe" 
-                                                className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold text-lg"
-                                            />
+                                            <Input value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="John Doe" className="h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold text-lg" />
                                         </div>
                                     </div>
 
@@ -351,12 +333,8 @@ export default function OnboardingPage() {
 
                                     <div className="flex gap-4 w-full">
                                         <Button variant="ghost" onClick={prevStep} className="h-16 w-20 rounded-2xl border-2"><ChevronLeft /></Button>
-                                        <Button 
-                                            className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" 
-                                            onClick={executeFinalSync} 
-                                            disabled={isLoading}
-                                        >
-                                            {isLoading ? <Loader2 className="animate-spin" /> : "Deploy Identity Node"}
+                                        <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={executeFinalSync} disabled={isLoading}>
+                                            {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Deploy Identity Node"}
                                         </Button>
                                     </div>
                                 </div>

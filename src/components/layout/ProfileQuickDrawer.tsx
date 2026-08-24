@@ -73,7 +73,6 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
                     </SheetHeader>
                 </div>
 
-                {/* HEADER: Identity Pulse */}
                 <div className="bg-primary p-8 pb-10 text-white shrink-0 relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12">
                         <Zap className="h-32 w-32" />
@@ -100,100 +99,44 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
                     </div>
                 </div>
 
-                {/* ITEMS: Command Center Nodes */}
                 <ScrollArea className="flex-1">
                     <div className="p-4 space-y-8">
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Core Ecosystem</p>
-                            
-                            <NavButton 
-                                icon={<LayoutGrid className="h-5 w-5" />} 
-                                label="Ecosystem Feed" 
-                                desc="Broadcasting system updates"
-                                onClick={() => handleAction('/feeds')}
-                            />
-
-                            <NavButton 
-                                icon={<Bookmark className="h-5 w-5" />} 
-                                label="Saved Archives" 
-                                desc="Vaulted listings & posts"
-                                onClick={() => handleAction('/saved')}
-                            />
+                            <NavButton icon={<LayoutGrid className="h-5 w-5" />} label="Ecosystem Feed" desc="Broadcasting system updates" onClick={() => handleAction('/feeds')} />
+                            <NavButton icon={<Bookmark className="h-5 w-5" />} label="Saved Archives" desc="Vaulted listings & posts" onClick={() => handleAction('/saved')} />
                         </section>
 
                         <Separator className="opacity-20" />
 
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Preferences</p>
-                            
-                            <NavButton 
-                                icon={<Languages className="h-5 w-5" />} 
-                                label="Translation" 
-                                desc="Real-time localization node"
-                                onClick={() => handleAction('/translate')}
-                            />
-
-                            <NavButton 
-                                icon={<Palette className="h-5 w-5" />} 
-                                label="Appearance" 
-                                desc="Theme engine & font scale"
-                                onClick={() => handleAction('/settings')}
-                            />
+                            <NavButton icon={<Languages className="h-5 w-5" />} label="Translation" desc="Real-time localization node" onClick={() => handleAction('/translate')} />
+                            <NavButton icon={<Palette className="h-5 w-5" />} label="Appearance" desc="Theme engine & font scale" onClick={() => handleAction('/settings')} />
                         </section>
 
                         <Separator className="opacity-20" />
 
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Security & Management</p>
-                            
                             {isAdmin && (
-                                <NavButton 
-                                    icon={<ShieldAlert className="h-5 w-5" />} 
-                                    label="Admin Center" 
-                                    desc="Command center analytics"
-                                    onClick={() => handleAction('/admin')}
-                                    className="bg-red-50/50 text-red-600 border-red-100 hover:bg-red-100"
-                                    iconBg="bg-red-100"
-                                />
+                                <NavButton icon={<ShieldAlert className="h-5 w-5" />} label="Admin Center" desc="Command center analytics" onClick={() => handleAction('/admin')} className="bg-red-50/50 text-red-600 border-red-100 hover:bg-red-100" iconBg="bg-red-100" />
                             )}
-
-                            <NavButton 
-                                icon={<Settings className="h-5 w-5" />} 
-                                label="Configuration" 
-                                desc="Global app settings"
-                                onClick={() => handleAction('/settings')}
-                            />
-
-                            <NavButton 
-                                icon={<Shield className="h-5 w-5" />} 
-                                label="Privacy Center" 
-                                desc="Visibility & data masks"
-                                onClick={() => handleAction('/settings/privacy')}
-                            />
+                            <NavButton icon={<Settings className="h-5 w-5" />} label="Configuration" desc="Global app settings" onClick={() => handleAction('/settings')} />
+                            <NavButton icon={<Shield className="h-5 w-5" />} label="Privacy Center" desc="Visibility & data masks" onClick={() => handleAction('/settings/privacy')} />
                         </section>
 
                         <Separator className="opacity-20" />
 
                         <section className="space-y-1">
                             <p className="text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground ml-3 mb-2 opacity-50">Identity</p>
-                            <NavButton 
-                                icon={<Sparkles className="h-5 w-5" />} 
-                                label="Edit My Vibe" 
-                                desc="Personalization studio"
-                                onClick={() => handleAction('/profile/edit')}
-                                iconBg="bg-primary/10"
-                                className="text-primary border-primary/10"
-                            />
+                            <NavButton icon={<Sparkles className="h-5 w-5" />} label="Edit My Vibe" desc="Personalization studio" onClick={() => handleAction('/profile/edit')} iconBg="bg-primary/10" className="text-primary border-primary/10" />
                         </section>
                     </div>
                 </ScrollArea>
 
                 <div className="p-6 border-t bg-muted/20 pb-10 space-y-4">
-                    <Button 
-                        variant="destructive" 
-                        className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl gap-2 active:scale-95 transition-all"
-                        onClick={handleLogout}
-                    >
+                    <Button variant="destructive" className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl gap-2 active:scale-95 transition-all" onClick={handleLogout} >
                         <LogOut className="h-4 w-4" /> Execute Sign Out
                     </Button>
                     <div className="flex items-center justify-center gap-2 opacity-20">
@@ -208,17 +151,8 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
 
 function NavButton({ icon, label, desc, onClick, className, iconBg }: any) {
     return (
-        <button 
-            onClick={onClick}
-            className={cn(
-                "w-full flex items-center gap-4 p-4 rounded-2xl transition-all hover:bg-muted active:scale-[0.98] group border-2 border-transparent",
-                className
-            )}
-        >
-            <div className={cn(
-                "h-11 w-11 rounded-xl bg-background flex items-center justify-center shadow-sm group-hover:shadow-md transition-all shrink-0",
-                iconBg
-            )}>
+        <button onClick={onClick} className={cn("w-full flex items-center gap-4 p-4 rounded-2xl transition-all hover:bg-muted active:scale-[0.98] group border-2 border-transparent", className)} >
+            <div className={cn("h-11 w-11 rounded-xl bg-background flex items-center justify-center shadow-sm group-hover:shadow-md transition-all shrink-0", iconBg)}>
                 {icon}
             </div>
             <div className="flex-1 text-left min-w-0">
