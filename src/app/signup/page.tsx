@@ -12,14 +12,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth, useUser, useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, updateProfile, signInAnonymously } from "firebase/auth";
+import { doc, serverTimestamp } from "firebase/firestore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { doc, serverTimestamp, collection } from "firebase/firestore";
-import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { Loader2, Sparkles, ShieldCheck, Zap } from "lucide-react";
 import Image from "next/image";
 import { audioManager } from "@/lib/audio-manager";
@@ -107,6 +108,22 @@ export default function SignupPage() {
     }
   };
 
+  const handleGuestSignIn = async () => {
+    if (!auth) return;
+    setIsLoading(true);
+    audioManager.vibrate(20);
+    try {
+      await signInAnonymously(auth);
+      document.cookie = "session=true; path=/";
+      toast({ title: "Guest Mode Active 🌿", description: "Limited access node established." });
+      router.push("/");
+    } catch (error) {
+      toast({ variant: 'destructive', title: "Handshake Failed" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4 bg-background relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
@@ -121,6 +138,15 @@ export default function SignupPage() {
         </CardHeader>
         
         <CardContent className="grid gap-6 p-8">
+            <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2" onClick={handleGuestSignIn} disabled={isLoading}>
+                <Zap className="h-4 w-4" /> Explore as Guest
+            </Button>
+
+            <div className="relative my-2">
+                <div className="absolute inset-0 flex items-center"><Separator /></div>
+                <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.5em]"><span className="bg-card px-3 text-muted-foreground/40">OR REGISTER</span></div>
+            </div>
+
             <form onSubmit={handleSignup} className="grid gap-5">
                 <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase ml-1 opacity-40">Identity Name</Label>
