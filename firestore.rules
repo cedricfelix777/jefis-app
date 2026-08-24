@@ -48,7 +48,7 @@ service cloud.firestore {
     }
 
     match /userAgreements/{userId} {
-      allow read: if true; // Allow checking for agreement status
+      allow read: if true; 
       allow write: if isOwner(userId) || isAdmin();
     }
 

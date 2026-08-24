@@ -158,7 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             "The Admin Registry is empty. Claim the Super Admin role for this ecosystem."
                         </p>
                     </div>
-                    <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-tighter shadow-xl bg-primary text-white gap-2 transition-all active:scale-95" onClick={promoteIdentity} disabled={isPromoting}>
+                    <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white gap-2 transition-all active:scale-95" onClick={promoteIdentity} disabled={isPromoting}>
                         {isPromoting ? <Loader2 className="animate-spin h-5 w-5" /> : <><CheckCircle2 className="h-5 w-5" /> Claim Admin Node</>}
                     </Button>
                 </Card>

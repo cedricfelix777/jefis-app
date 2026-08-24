@@ -17,7 +17,8 @@ import {
   ShoppingCart, 
   Loader2, 
   ArrowRight,
-  XCircle
+  XCircle,
+  Zap
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -192,8 +193,9 @@ export function InventorySection({ groupId }: { groupId: string }) {
                                     <Package className="h-16 w-16" />
                                     <p className="text-xs font-black uppercase tracking-[0.3em]">No Assets Logged</p>
                                 </div>
-                            </TableRow>
-                        )}
+                            </TableCell>
+                        </TableRow>
+                    )}
                 </TableBody>
             </Table>
          </ScrollArea>
