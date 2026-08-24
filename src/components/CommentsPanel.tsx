@@ -163,7 +163,9 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
     };
 
     const CommentRow = ({ index, style }: { index: number, style: React.CSSProperties }) => {
-        const comment = comments![index];
+        const comment = (comments || [])[index];
+        if (!comment) return null;
+        
         return (
             <div style={style} className="px-6 py-3" role="listitem">
                 <div className={cn(

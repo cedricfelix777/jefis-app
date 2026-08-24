@@ -322,7 +322,7 @@ export default function OnboardingPage() {
 
                                 <div className="flex gap-4 w-full">
                                     <Button variant="ghost" onClick={prevStep} className="h-16 w-20 rounded-2xl border-2"><ChevronLeft /></Button>
-                                    <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" onClick={executeFinalSync} disabled={isLoading}>
+                                    <Button className="flex-1 h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-primary text-white shadow-xl" executeFinalSync} disabled={isLoading}>
                                         {isLoading ? <Loader2 className="animate-spin" /> : "Deploy Identity Node"}
                                     </Button>
                                 </div>
