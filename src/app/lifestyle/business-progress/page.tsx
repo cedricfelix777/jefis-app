@@ -35,8 +35,12 @@ import { calculateTotals, calculateProgress, exportToPhone } from '@/lib/busines
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
+/**
+ * @fileOverview High-Fidelity Business Progress Suite.
+ * Implementation of Spec 16: Operations Node with real-time sync.
+ */
 export default function BusinessProgressPage() {
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
 
@@ -147,13 +151,13 @@ function StatCard({ label, value, icon, color }: any) {
 }
 
 function CreateGroupForm({ userId }: { userId: string }) {
-  const { firestore } = useFirebase();
+  const { firestore } = useFirebase() || {};
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!userId) return;
+    if (!userId || !firestore) return;
     setLoading(true);
     const formData = new FormData(e.currentTarget);
     try {
@@ -164,28 +168,28 @@ function CreateGroupForm({ userId }: { userId: string }) {
         teamMembers: [],
         createdAt: serverTimestamp()
       };
-      await setDoc(doc(collection(firestore!, 'business_groups')), groupData);
+      await setDoc(doc(collection(firestore, 'business_groups')), groupData);
       toast({ title: "Workspace Deployed ✨" });
     } catch (e) { toast({ variant: 'destructive', title: "Deployment Failed" }); }
     finally { setLoading(false); }
   };
 
   return (
-    <Card className="max-w-md mx-auto rounded-[3rem] p-10 bg-card/50">
+    <Card className="max-w-md mx-auto rounded-[3rem] p-10 bg-card/50 shadow-2xl">
       <CardHeader className="text-center p-0 mb-8">
         <CardTitle className="text-3xl font-black italic uppercase tracking-tighter">Initialize Ops</CardTitle>
       </CardHeader>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-2">
           <Label className="text-[10px] font-black uppercase ml-1 opacity-60">Trading Entity Name</Label>
-          <Input name="name" required placeholder="e.g. Skyline Logistics" className="rounded-2xl h-12" />
+          <Input name="name" required placeholder="e.g. Skyline Logistics" className="rounded-2xl h-14 bg-muted/30 border-none shadow-inner font-bold" />
         </div>
         <div className="space-y-2">
           <Label className="text-[10px] font-black uppercase ml-1 opacity-60">Revenue Target (TZS)</Label>
-          <Input name="target" type="number" required placeholder="0.00" className="rounded-2xl h-12" />
+          <Input name="target" type="number" required placeholder="0.00" className="rounded-2xl h-14 bg-muted/30 border-none shadow-inner font-bold" />
         </div>
-        <Button className="w-full h-14 rounded-2xl font-black uppercase italic" disabled={loading}>
-          {loading ? <Loader2 className="animate-spin" /> : "Deploy Node"}
+        <Button className="w-full h-16 rounded-[1.5rem] font-black uppercase italic tracking-widest bg-indigo-600 text-white shadow-xl" disabled={loading}>
+          {loading ? <Loader2 className="animate-spin" /> : "Deploy Business Node"}
         </Button>
       </form>
     </Card>

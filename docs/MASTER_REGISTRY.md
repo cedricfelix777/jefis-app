@@ -1,6 +1,6 @@
 # Jefis Master Documentation Registry (FlutterFlow Generation)
 
-This document serves as the absolute index for all 35 architectural nodes generated to ensure 100% technical fidelity during the native FlutterFlow build process.
+This document serves as the absolute index for all architectural nodes generated to ensure 100% technical fidelity during the native FlutterFlow build process.
 
 ## 1. Core Architecture & Blueprints
 - **01_MASTER_AI_PROMPT.txt**: Senior Lead Architect prompt for FlutterFlow.
@@ -39,8 +39,8 @@ This document serves as the absolute index for all 35 architectural nodes genera
 - **33_NAVIGATION_HUB_SYSTEM.md**: Global Command Center drawer logic.
 
 ## 4. Master Design References
-- **37A_UI_VISUAL_MAP.md**: Definitive authority for visual parity.
-- **37B_UX_INTERACTION_MAP.md**: Definitive authority for behavioral logic.
+- **docs/37A_UI_VISUAL_MAP.md**: Definitive authority for visual parity.
+- **docs/37B_UX_INTERACTION_MAP.md**: Definitive authority for behavioral logic.
 
 ---
-**Verdict:** Ready for FlutterFlow Assembly. 🌿🚀🛡️✨
+**Verdict:** 35 Nodes Verified. Ready for FlutterFlow Assembly. 🌿🚀🛡️✨

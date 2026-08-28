@@ -31,7 +31,7 @@ import { audioManager } from "@/lib/audio-manager";
 
 /**
  * @fileOverview High-Fidelity Ecosystem Command Center.
- * Host for: Appearance, Language, Feed, Archives, Translation, and Settings.
+ * Host for Global options: Feed, Saved, Translation, Theme, and Privacy.
  */
 export function MainNav() {
   const router = useRouter();

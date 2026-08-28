@@ -106,7 +106,7 @@ export function MediaPicker({
 
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-[3rem] border-none p-0 overflow-hidden bg-background max-h-[90vh] z-[3000]">
+      <SheetContent side="bottom" className="rounded-t-[3rem] border-none p-0 overflow-hidden bg-background max-h-[90vh] z-[3000] shadow-2xl">
         <div className="sr-only">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
@@ -163,7 +163,7 @@ export function MediaPicker({
               
               <div className="pt-4 flex flex-col items-center gap-4">
                 <Button variant="ghost" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] opacity-40" onClick={onClose}>Cancel</Button>
-                <div className="flex items-center gap-2 opacity-20">
+                <div className="flex items-center justify-center gap-2 opacity-20">
                     <ShieldCheck className="h-3 w-3" />
                     <span className="text-[8px] font-black uppercase tracking-[0.3em]">Encrypted Pipeline</span>
                 </div>
@@ -187,7 +187,7 @@ export function MediaPicker({
             <QRScanner onResult={(txt) => { onQRResult(txt); onClose(); }} onClose={() => setActiveLayer('picker')} />
           )}
         </div>
-      </div >
+      </SheetContent>
     </Sheet>
   );
 }

@@ -26,8 +26,7 @@ import { audioManager } from "@/lib/audio-manager";
 
 /**
  * @fileOverview Hardened Jefis Login Node.
- * Strictly focused on authentication protocols for the GLOBAL DIGITAL COMMUNITY.
- * Enforces 48px radii and 999px button pills.
+ * Restored to high-fidelity entry portal focusing exclusively on authentication protocols.
  */
 export default function LoginPage() {
   const auth = useAuth();
@@ -66,7 +65,7 @@ export default function LoginPage() {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       
-      // Update Identity Node using UID to satisfy security rules
+      // Update Identity Node
       const userRef = doc(firestore, 'users', result.user.uid);
       setDocumentNonBlocking(userRef, {
         id: result.user.uid,
@@ -79,7 +78,6 @@ export default function LoginPage() {
       document.cookie = "session=true; path=/";
       router.push("/");
     } catch (error) {
-      console.error("Auth Sync Failure:", error);
       toast({ variant: 'destructive', title: "Auth Sync Failure" });
     } finally {
       setIsLoading(false);

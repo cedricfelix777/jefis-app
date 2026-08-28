@@ -40,7 +40,7 @@ interface ProfileQuickDrawerProps {
 
 /**
  * @fileOverview High-Fidelity Jefis Account Hub.
- * Matches Spec 32: Account management, wallet, and logistics.
+ * Hosts all member-specific coordinates: Wallet, Logistics, and Session management.
  */
 export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerProps) {
     const { user, auth, firestore } = useFirebase() || {};
@@ -61,7 +61,7 @@ export function ProfileQuickDrawer({ isOpen, onOpenChange }: ProfileQuickDrawerP
                 <div className="sr-only">
                     <SheetHeader>
                         <SheetTitle>Account Hub</SheetTitle>
-                        <SheetDescription>Identity management node.</SheetDescription>
+                        <SheetDescription>Identity and asset management node.</SheetDescription>
                     </SheetHeader>
                 </div>
 
