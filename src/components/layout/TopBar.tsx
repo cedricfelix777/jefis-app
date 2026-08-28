@@ -18,8 +18,8 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Ecosystem Header.
- * HARDENED: Strictly follows Rules of Hooks by hoisting declarations above early returns.
  * IMMERSIVE MODE: In Reels and Gaming, the TopBar is explicitly unmounted for visual real estate.
+ * REFINED: Search bar hidden on Messages, Reels, and Onboarding per Spec.
  */
 export function TopBar() {
   const pathname = usePathname();
@@ -67,7 +67,6 @@ export function TopBar() {
 
   /**
    * IMMERSIVE MODE: Logo Node Only
-   * Minimalist overlay for Reels and Gaming to ensure total focus.
    */
   if (isReels || isGaming) {
     return (
@@ -93,10 +92,6 @@ export function TopBar() {
     );
   }
 
-  /**
-   * STANDARD ECOSYSTEM MODE
-   * Full header with search, navigation, and lifestyle widgets.
-   */
   return (
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",

@@ -181,7 +181,7 @@ function SocializeView() {
 
             <TabsContent value="discover" className="flex-1 m-0">
                 {posts.length > 0 ? (
-                    <AutoSizer>{({ height, width }) => (<List height={height || 800} width={width} itemCount={posts.length} itemSize={580} className="scrollbar-hide">{Row}</List>)}</AutoSizer>
+                    <AutoSizer>{({ height, width }) => (<List height={height || 800} width={width} itemCount={posts.length} itemSize={580} className="scrollbar-hide px-4">{Row}</List>)}</AutoSizer>
                 ) : (
                     <div className="py-40 text-center opacity-20 italic">
                         <SearchX className="h-16 w-16 mx-auto mb-4" />
@@ -190,7 +190,7 @@ function SocializeView() {
                 )}
             </TabsContent>
 
-            <TabsContent value="community" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-10 pb-20">
+            <TabsContent value="community" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-10 pb-20 px-4">
                 <section className="space-y-6">
                     <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2">
                         <Globe className="h-4 w-4" /> Public Discovery Groups

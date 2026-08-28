@@ -42,8 +42,8 @@ type Conversation = {
 
 /**
  * @fileOverview High-Fidelity Signal-Style Messages Hub.
- * Differentiated from Socialize with an inbox-focused aesthetic.
  * Mandatory Nodes: Direct (1v1), Groups, and Calls.
+ * REFINED: Search bar positioned shared correctly below the tabs.
  */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase() || {};
@@ -125,7 +125,7 @@ export default function MessagesPage() {
                     <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Calls</TabsTrigger>
                 </TabsList>
 
-                {/* SHARED SEARCH NODE: Positioned below header and tabs */}
+                {/* SHARED SEARCH NODE: Correctly positioned below header and tabs */}
                 <div className="relative group mb-6 shrink-0">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
                     <Input 

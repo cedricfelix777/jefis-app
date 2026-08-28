@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -7,6 +6,7 @@ import { collection, query, orderBy, where, doc, setDoc, serverTimestamp } from 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
 import { 
   Briefcase, 
   Plus, 
@@ -34,11 +34,11 @@ import { InsightsSection } from '@/components/business-progress/insights-section
 import { calculateTotals, calculateProgress, exportToPhone } from '@/lib/business-progress-helpers';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 /**
  * @fileOverview Jefis Strategic Operations Center.
  * Optimized for high-precision manual business management.
- * Features: Ledger, Inventory, Deterministic Insights, and Professional Reporting.
  */
 
 export default function BusinessProgressPage() {
@@ -69,13 +69,13 @@ export default function BusinessProgressPage() {
 
   const handlePrint = () => {
     window.print();
-    toast({ title: "Print Protocol Initiated", description: "Generating professional statement..." });
+    toast({ title: "Print Protocol Initiated" });
   };
 
   const handleExport = () => {
     if (!entries) return;
     exportToPhone(entries, `jefis_business_archive_${Date.now()}`);
-    toast({ title: "Archive Exported! 📱", description: "Strategic records saved to local phone storage." });
+    toast({ title: "Archive Exported! 📱" });
   };
 
   if (groupLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-12 w-12 opacity-20" /></div>;
@@ -104,21 +104,6 @@ export default function BusinessProgressPage() {
           <Button variant="outline" size="icon" className="rounded-full h-11 w-11 border-indigo-200 text-indigo-600" onClick={handleExport} title="Download JSON Archive"><Download className="h-4 w-4" /></Button>
         </div>
       </header>
-
-      {/* Very Brief User Guide - Hidden on Print */}
-      <Card className="bg-primary/5 border-2 border-dashed border-primary/20 rounded-[2rem] print:hidden">
-        <CardContent className="p-6 flex items-start gap-4">
-            <div className="h-10 w-10 rounded-xl bg-background flex items-center justify-center shadow-sm shrink-0">
-                <Info className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-                <p className="text-sm font-black uppercase tracking-tighter text-primary">Operations Protocol</p>
-                <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
-                    Manage your commercial lifecycle. Track inventory assets, audit daily income/outflow, and analyze business health metrics through deterministic logic. 🌿
-                </p>
-            </div>
-        </CardContent>
-      </Card>
 
       {!businessGroup ? (
         <CreateGroupForm userId={user?.uid || ''} />
@@ -172,16 +157,6 @@ export default function BusinessProgressPage() {
                         <p className="text-sm text-indigo-900/60 leading-relaxed font-medium italic">
                            "Every operation logged is archived with a cryptographic hash link to your member ID. Integrity is maintained through deterministic validation."
                         </p>
-                        <div className="pt-4 border-t border-indigo-200/50 space-y-3">
-                           <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-bold uppercase opacity-60">Auth Level</span>
-                              <span className="text-[10px] font-black uppercase text-indigo-600">Admin</span>
-                           </div>
-                           <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-bold uppercase opacity-60">Data Redundancy</span>
-                              <span className="text-[10px] font-black uppercase text-indigo-600">Cloud + Local</span>
-                           </div>
-                        </div>
                      </Card>
                   </div>
                </div>
@@ -205,12 +180,6 @@ export default function BusinessProgressPage() {
           </Tabs>
         </>
       )}
-
-      {/* Hidden print footer for professional statements */}
-      <footer className="hidden print:block border-t pt-8 mt-12 text-center">
-          <p className="text-xs font-black uppercase tracking-[0.3em] opacity-40">Verified Business Operations Node Statement</p>
-          <p className="text-[10px] italic text-muted-foreground mt-1">Generated via Jefis Digital Lifestyle Ecosystem • {new Date().toLocaleDateString()}</p>
-      </footer>
     </div>
   );
 }
@@ -280,7 +249,7 @@ function CreateGroupForm({ userId }: { userId: string }) {
           <Label className="text-[10px] font-black uppercase ml-1 opacity-60">Operational Milestone (TZS)</Label>
           <Input name="target" type="number" required placeholder="0.00" className="rounded-2xl h-14 bg-muted/30 border-none shadow-inner font-black text-xl text-primary" />
         </div>
-        <Button className="w-full h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-2xl transition-all active:scale-95" disabled={loading}>
+        <Button className="w-full h-16 rounded-2xl font-black uppercase italic tracking-widest shadow-xl transition-all active:scale-95" disabled={loading}>
           {loading ? <Loader2 className="animate-spin" /> : "Deploy Operations Node"}
         </Button>
       </form>
