@@ -22,7 +22,8 @@ import {
     Sparkles,
     Flame,
     Clock,
-    Mic
+    Mic,
+    ChevronDown
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit, where, doc, updateDoc, arrayUnion, runTransaction, orderBy } from "firebase/firestore";
@@ -61,7 +62,8 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Socialize Hub.
- * Hardened with the new 3-Tier Structure: [ Connect | Discover | Community ].
+ * REFINED: Returns Connect to a tactical trigger below the headlines as requested.
+ * TABS: Focuses on Discover and Community.
  */
 export default function SocializePage() {
     return (
@@ -77,9 +79,9 @@ function SocializeView() {
     const { toast } = useToast();
     const { user, firestore } = useFirebase() || {};
     
-    // TAB PROTOCOL: Connect | Discover | Community
+    // TAB PROTOCOL: Discover | Community
     const tabParam = searchParams.get('tab');
-    const initialTab = tabParam || 'discover';
+    const initialTab = tabParam === 'community' ? 'community' : 'discover';
     
     const [activeTab, setActiveTab] = useState(initialTab);
     const [isSyncing, setIsSyncing] = useState(false);
@@ -110,21 +112,14 @@ function SocializeView() {
         performSync();
     }, [firestore, isHydrated, user]);
 
-    // 1. DISCOVER NODE: New Members & Following
+    // NETWORK QUERIES
     const followingRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
     const { data: followingList } = useCollection(followingRef);
 
     const discoveryUsersQuery = useMemoFirebase(() => (firestore) ? query(collection(firestore, 'users'), limit(20)) : null, [firestore]);
     const { data: discoveryUsers, isLoading: isUsersLoading } = useCollection<any>(discoveryUsersQuery);
 
-    // 2. CONNECT NODE: Talk Rooms & Chatrooms
-    const talkRoomsQuery = useMemoFirebase(() => (firestore) ? query(collection(firestore, 'talkRooms'), where('status', '==', 'active'), limit(10)) : null, [firestore]);
-    const { data: talkRooms } = useCollection<any>(talkRoomsQuery);
-
-    const chatroomsQuery = useMemoFirebase(() => (firestore) ? query(collection(firestore, 'chatrooms'), where('status', '==', 'active'), limit(10)) : null, [firestore]);
-    const { data: chatrooms } = useCollection<any>(chatroomsQuery);
-
-    // 3. COMMUNITY NODE: Public Groups
+    // PUBLIC GROUPS QUERY
     const publicGroupsQuery = useMemoFirebase(() => (firestore) ? query(
         collection(firestore, 'chats'), 
         where('isGroup', '==', true), 
@@ -163,10 +158,34 @@ function SocializeView() {
 
     return (
       <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col bg-background">
-        <header className="flex justify-between items-start mb-8 shrink-0">
+        <header className="flex justify-between items-start mb-6 shrink-0">
             <div className="space-y-1">
                 <h1 className="text-4xl font-headline font-bold text-primary flex items-center gap-3 italic uppercase tracking-tighter">Socialize</h1>
                 <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-60">Global Community Node</p>
+                
+                {/* TACTICAL CONNECT TRIGGER: Positioned below headlines as requested */}
+                <div className="pt-2">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm" className="rounded-full gap-2 border-primary/20 h-9 px-4 shadow-sm active:scale-95 transition-all bg-primary/5 text-primary">
+                                <MessageSquare className="h-3.5 w-3.5" />
+                                <span className="text-[10px] font-black uppercase tracking-tighter">Connect Hub</span>
+                                <ChevronDown className="h-3 w-3 opacity-40" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-72 rounded-[2rem] p-3 shadow-2xl z-[300] border-none bg-card">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-2 mb-2">Interaction Nodes</DropdownMenuLabel>
+                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer" onClick={() => router.push('/talkrooms')}>
+                                <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-600 shadow-inner"><Radio className="h-5 w-5"/></div>
+                                <div><p className="font-black italic uppercase text-sm leading-none">Live Talk</p><p className="text-[10px] opacity-60 mt-1 uppercase font-bold">Audio Broadcasts</p></div>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-2xl gap-3 py-4 cursor-pointer" onClick={() => router.push('/chatrooms')}>
+                                <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center text-green-600 shadow-inner"><MessageSquare className="h-5 w-5"/></div>
+                                <div><p className="font-black italic uppercase text-sm leading-none">Discussions</p><p className="text-[10px] opacity-60 mt-1 uppercase font-bold">72h Topic Nodes</p></div>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
             <div className="bg-primary/5 px-4 py-2 rounded-full border border-primary/10 flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-primary" />
@@ -177,74 +196,10 @@ function SocializeView() {
         {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full flex-1 flex flex-col overflow-hidden">
-            <TabsList className="grid w-full grid-cols-3 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
-                <TabsTrigger value="connect" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Connect</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
                 <TabsTrigger value="discover" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discover</TabsTrigger>
                 <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community</TabsTrigger>
             </TabsList>
-
-            <TabsContent value="connect" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-10 pb-20">
-                {/* LIVE TALK NODES */}
-                <section className="space-y-6">
-                    <div className="px-2 flex justify-between items-center">
-                        <div>
-                            <h2 className="text-sm font-black italic uppercase tracking-widest text-orange-600 flex items-center gap-2">
-                                <Radio className="h-4 w-4" /> Live Talk
-                            </h2>
-                            <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60">Synchronous Audio Hubs</p>
-                        </div>
-                        <Button variant="link" onClick={() => router.push('/talkrooms')} className="text-[10px] font-black text-orange-600">View All</Button>
-                    </div>
-                    <div className="grid gap-3">
-                        {talkRooms?.map(room => (
-                            <Card key={room.id} className="rounded-3xl border-none shadow-md bg-card overflow-hidden hover:shadow-xl transition-all cursor-pointer" onClick={() => router.push(`/talkrooms/${room.id}`)}>
-                                <CardContent className="p-5 flex items-center justify-between">
-                                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                                        <div className="relative">
-                                            <Avatar className="h-12 w-12 border-2 border-orange-500/20"><AvatarImage src={room.hostAvatar} /><AvatarFallback>H</AvatarFallback></Avatar>
-                                            <div className="absolute -bottom-1 -right-1 bg-orange-600 p-1.5 rounded-full border-2 border-background animate-pulse"><Mic className="h-2.5 w-2.5 text-white"/></div>
-                                        </div>
-                                        <div className="min-w-0">
-                                            <h3 className="font-black italic uppercase tracking-tighter text-sm truncate">{room.title}</h3>
-                                            <p className="text-[9px] font-bold text-muted-foreground uppercase mt-1">{room.listenerCount} Listeners</p>
-                                        </div>
-                                    </div>
-                                    <Button variant="outline" size="sm" className="rounded-full border-orange-600/20 text-orange-600 h-9 font-black uppercase text-[9px]">Enter Node</Button>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                </section>
-
-                {/* DISCUSSION NODES */}
-                <section className="space-y-6">
-                    <div className="px-2 flex justify-between items-center">
-                        <div>
-                            <h2 className="text-sm font-black italic uppercase tracking-widest text-green-600 flex items-center gap-2">
-                                <MessageSquare className="h-4 w-4" /> Discussions
-                            </h2>
-                            <p className="text-[8px] font-bold uppercase text-muted-foreground opacity-60">72h Ephemeral Topic Nodes</p>
-                        </div>
-                        <Button variant="link" onClick={() => router.push('/chatrooms')} className="text-[10px] font-black text-green-600">View All</Button>
-                    </div>
-                    <div className="grid gap-3">
-                        {chatrooms?.map(room => (
-                            <Card key={room.id} className="rounded-3xl border-none shadow-md bg-card overflow-hidden hover:shadow-xl transition-all cursor-pointer" onClick={() => router.push(`/chatrooms/${room.id}`)}>
-                                <CardContent className="p-5 flex items-center justify-between">
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className="font-black italic uppercase tracking-tighter text-sm truncate">{room.heading}</h3>
-                                        <div className="flex items-center gap-3 mt-1.5">
-                                            <Badge variant="secondary" className="bg-green-600/10 text-green-600 text-[7px] font-black uppercase">{room.topic}</Badge>
-                                            <span className="text-[9px] font-black text-red-500 flex items-center gap-1"><Clock className="h-2.5 w-2.5" /> 72h Node</span>
-                                        </div>
-                                    </div>
-                                    <ChevronRight className="h-4 w-4 opacity-20" />
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                </section>
-            </TabsContent>
 
             <TabsContent value="discover" className="flex-1 m-0">
                 {posts.length > 0 ? (
