@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { 
     Users, 
     Loader2, 
-    MessageSquare,
+    MessageCircle,
     Globe,
     Zap,
     SearchX,
@@ -144,7 +144,7 @@ function SocializeView() {
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="w-full rounded-2xl gap-3 border-primary/20 h-12 px-5 shadow-sm active:scale-95 transition-all bg-primary/5 text-primary">
-                        <MessageSquare className="h-4 w-4" />
+                        <MessageCircle className="h-4 w-4" />
                         <span className="text-xs font-black uppercase tracking-tighter">Connect Hub Drawer</span>
                         <ChevronDown className="h-4 w-4 opacity-40 ml-auto" />
                     </Button>
@@ -160,7 +160,7 @@ function SocializeView() {
                             onClick={() => router.push('/talkrooms')} 
                         />
                         <ConnectItem 
-                            icon={<MessageSquare className="h-6 w-6"/>} 
+                            icon={<MessageCircle className="h-6 w-6"/>} 
                             label="Discussions" 
                             desc="72h high-speed topics"
                             color="bg-green-500 text-green-600"
@@ -207,7 +207,7 @@ function SocializeView() {
                                         </div>
                                     </div>
                                     <Button onClick={() => handleJoinGroup(group)} disabled={joiningGroupId === group.id} className="rounded-xl h-10 px-6 font-black uppercase text-[10px] bg-primary text-white shadow-lg">
-                                        {joiningGroupId === group.id ? <Loader2 className="h-3 w-3 animate-spin"/> : 'Enter'}
+                                        {joiningGroupId === group.id ? <Loader2 className="h-3.5 w-3.5 animate-spin"/> : 'Enter'}
                                     </Button>
                                 </CardContent>
                             </Card>

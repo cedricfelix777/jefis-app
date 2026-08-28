@@ -26,8 +26,8 @@ import { audioManager } from "@/lib/audio-manager";
 
 /**
  * @fileOverview Hardened Jefis Login Node.
- * Strictly identity-focused for the GLOBAL DIGITAL COMMUNITY.
- * Enforces 48px radii and high-contrast entry protocols.
+ * Strictly focused on authentication protocols for the GLOBAL DIGITAL COMMUNITY.
+ * Enforces 48px radii and 999px button pills.
  */
 export default function LoginPage() {
   const auth = useAuth();
@@ -94,7 +94,7 @@ export default function LoginPage() {
       await signInAnonymously(auth);
       document.cookie = "session=true; path=/";
       toast({ title: "Guest Mode Active 🌿", description: "Limited access node established." });
-      router.push("/onboarding");
+      router.push("/");
     } catch (error) {
       toast({ variant: 'destructive', title: "Handshake Failed" });
     } finally {
@@ -129,7 +129,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleLogin} className="grid gap-5">
                 <div className="space-y-2">
-                    <Label htmlFor="login-email" className="text-[10px] font-black uppercase ml-1 opacity-40">Email</Label>
+                    <Label htmlFor="login-email" className="text-[10px] font-black uppercase ml-1 opacity-40">Email Coordinates</Label>
                     <Input id="login-email" type="email" placeholder="name@jefis.app" required value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full h-12 bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <div className="space-y-2">
@@ -160,7 +160,7 @@ export default function LoginPage() {
       
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 opacity-20">
           <ShieldCheck className="h-4 w-4 text-primary" />
-          <span className="text-[8px] font-black uppercase tracking-[0.4em]">Authenticated Node v2.5</span>
+          <span className="text-[8px] font-black uppercase tracking-[0.4em]">Secure Vault Protocol v2.5</span>
       </div>
     </div>
   );
