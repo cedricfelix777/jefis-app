@@ -1,9 +1,11 @@
 import { initializeFirebase } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { compressImage } from './compressMedia';
 
 /**
- * @fileOverview Unified media upload handler for Jefis Ecosystem.
- * Supports images and videos with size validation and cloud persistence.
+ * @fileOverview Hardened Media Ingestion Node.
+ * refactor: Integrated client-side compression and Cache-Control enforcement.
+ * cost: Reduces storage space and egress fees by optimizing assets before transmission.
  */
 
 export async function uploadMedia(
@@ -15,33 +17,41 @@ export async function uploadMedia(
   const { storage } = initializeFirebase();
 
   try {
-    // 1. Validate file type
-    if (type === 'image' && !file.type.startsWith('image/')) {
-      // Allow Blob without specific type check if it's from our capture
+    let finalFile = file;
+
+    // 1. Mandatory Client-Side Optimization (Cost: $0)
+    if (type === 'image' && file instanceof File) {
+        onProgress(5);
+        finalFile = await compressImage(file);
     }
     
-    // 2. Validate size constraints
-    const maxSize = type === 'image' ? 5 * 1024 * 1024 : 100 * 1024 * 1024;
-    if (file.size > maxSize) {
-      throw new Error(`File too large. Maximum allowed: ${maxSize / (1024 * 1024)}MB`);
+    // 2. Size Validation Node
+    const maxSize = type === 'image' ? 1 * 1024 * 1024 : 100 * 1024 * 1024;
+    if (finalFile.size > maxSize) {
+      throw new Error(`Capacity Alert: File exceeds ecosystem limit (${maxSize / 1024 / 1024}MB)`);
     }
 
-    // 3. Generate secure cloud path
+    // 3. Secure Path Generation
     const timestamp = Date.now();
-    const originalName = (file as File).name || `upload_${timestamp}.${type === 'image' ? 'jpg' : 'mp4'}`;
-    const cleanFileName = originalName.replace(/[^a-zA-Z0-9.]/g, '_');
-    const filename = `${type}s/${userId}/${timestamp}_${cleanFileName}`;
+    const filename = `${type}s/${userId}/${timestamp}_jefis_node.${type === 'image' ? 'jpg' : 'mp4'}`;
     const storageRef = ref(storage, filename);
 
-    // 4. Perform Atomic Upload
-    onProgress(10); 
-    const snapshot = await uploadBytes(storageRef, file);
+    // 4. Atomic Upload with CDN-Optimized Metadata
+    onProgress(15);
+    const metadata = {
+        contentType: type === 'image' ? 'image/jpeg' : 'video/mp4',
+        cacheControl: 'public, max-age=31536000, immutable', // Aggressive CDN caching
+        customMetadata: {
+            'node-origin': 'jefis-ecosystem-v1'
+        }
+    };
+
+    const snapshot = await uploadBytes(storageRef, finalFile, metadata);
     onProgress(100);
 
-    const downloadURL = await getDownloadURL(snapshot.ref);
-    return downloadURL;
+    return await getDownloadURL(snapshot.ref);
   } catch (error: any) {
-    console.error('Media upload error:', error);
+    console.error('Media ingestion failure:', error);
     throw error;
   }
 }

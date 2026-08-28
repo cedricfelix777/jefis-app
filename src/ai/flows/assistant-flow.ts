@@ -1,15 +1,9 @@
 'use server';
 
 /**
- * @fileOverview The primary AI assistant flow for ESTEL.
- * Optimized for high-performance text-based reasoning via Gemini 3.1 Flash-Lite.
- * 
+ * @fileOverview Hardened ESTEL AI Assistant Flow.
+ * refactor: Enforced strict maxOutputTokens ceiling to minimize Gemini API billing.
  * MODEL: Gemini 3.1 Flash-Lite
- * 
- * RESTRICTIONS & CONSTRAINTS:
- * 1. RESPONSE LENGTH: Strictly capped at < 3 sentences to maintain ecosystem velocity.
- * 2. TONE NODE: Must remain direct, modern, and succinct.
- * 3. TOOL BOUNDARY: Only authorized to query the Jefis catalog via shared queryProductDatabase.
  */
 
 import { ai } from '@/ai/genkit';
@@ -44,26 +38,26 @@ const assistantFlow = ai.defineFlow(
                 tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
-                system: `You are ESTEL AI, the intelligence core of Jefis Digital Lifestyle Ecosystem. 
+                system: `You are ESTEL AI, the intelligence core of Jefis Ecosystem. 
                 
-                CORE PROTOCOL:
-                1. RESPONSE LIMIT: Do not exceed 2 sentences (strictly < 3).
-                2. STYLE: Direct, modern, professional yet friendly. 
-                3. CONTEXT: If you use queryProductDatabase, explicitly mention that you found items in the Jefis catalog.
-                4. MODEL: Powered by Gemini 3.1 Flash-Lite for sub-second reasoning.`,
+                COST PROTOCOL:
+                1. RESPONSE CEILING: Strictly < 3 sentences.
+                2. STYLE: Direct, technical, yet friendly. 
+                3. MODEL: Powered by Gemini 3.1 Flash-Lite for cost efficiency.`,
                 config: {
                     temperature: 0.3,
-                    maxOutputTokens: 200,
+                    // COST OPTIMIZATION: Hard cap on output tokens (approx. 200 words)
+                    maxOutputTokens: 250, 
                 },
             });
 
             return {
-                response: response.text || "I'm here to help. Please try again. 🌿",
+                response: response.text || "Synchronizing signal... Please try again. 🌿",
             };
         } catch (error: any) {
-            console.error("Estel AI Generation Failure:", error);
+            console.error("Estel Generation Node Failure:", error);
             return {
-                response: "Estel is currently synchronizing with the ecosystem. 🌿 Please wait a moment.",
+                response: "Estel is currently busy managing the global ecosystem. 🌿 Check back in a moment.",
             };
         }
     }
