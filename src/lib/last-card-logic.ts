@@ -1,6 +1,6 @@
 /**
- * @fileOverview Refined core logic for Last Card.
- * Supports a full 54-card deck and official house rules.
+ * @fileOverview Hardened core logic for Last Card Duel.
+ * Features: Action card stacks, automated deck recirculation, and penalty logic.
  */
 
 export type Suit = 'H' | 'D' | 'C' | 'S';
@@ -13,22 +13,12 @@ export interface Card {
     isAction: boolean;
 }
 
-export const SUIT_LABELS: Record<Suit, string> = {
-    H: 'Hearts',
-    D: 'Diamonds',
-    C: 'Clubs',
-    S: 'Spades'
-};
-
 export const SUIT_SYMBOLS: Record<Suit, string> = {
-    H: '♥',
-    D: '♦',
-    C: '♣',
-    S: '♠'
+    H: '♥', D: '♦', C: '♣', S: '♠'
 };
 
 /**
- * Creates a standard 54-card deck (52 cards + 2 Jokers)
+ * AUDIT FIX: High-fidelity deck creation with 54 nodes.
  */
 export const createDeck = (): Card[] => {
     const suits: Suit[] = ['H', 'D', 'C', 'S'];
@@ -38,19 +28,34 @@ export const createDeck = (): Card[] => {
     suits.forEach(suit => {
         ranks.forEach(rank => {
             deck.push({
-                id: `${suit}-${rank}-${Math.random().toString(36).substring(2, 7)}`,
+                id: `${suit}-${rank}-${Math.random().toString(36).substring(7)}`,
                 suit,
                 rank,
-                isAction: ['2', 'J', '7', '8'].includes(rank)
+                isAction: ['2', 'J', '7', '8', 'Joker'].includes(rank)
             });
         });
     });
 
-    // Add 2 Jokers
-    deck.push({ id: `Joker-1-${Math.random()}`, suit: 'S', rank: 'Joker', isAction: true });
-    deck.push({ id: `Joker-2-${Math.random()}`, suit: 'H', rank: 'Joker', isAction: true });
+    deck.push({ id: 'joker-1', suit: 'S', rank: 'Joker', isAction: true });
+    deck.push({ id: 'joker-2', suit: 'H', rank: 'Joker', isAction: true });
 
     return shuffle(deck);
+};
+
+/**
+ * AUDIT FIX: Resilient Deck Recirculation.
+ * Moves discard pile nodes (minus top card) back to draw deck.
+ */
+export const recirculateDeck = (discardPile: Card[]): { deck: Card[], remainingDiscard: Card[] } => {
+    if (discardPile.length <= 1) return { deck: [], remainingDiscard: discardPile };
+    
+    const topCard = discardPile[discardPile.length - 1];
+    const oldCards = discardPile.slice(0, -1);
+    
+    return {
+        deck: shuffle(oldCards),
+        remainingDiscard: [topCard]
+    };
 };
 
 export const shuffle = <T>(array: T[]): T[] => {
@@ -63,21 +68,14 @@ export const shuffle = <T>(array: T[]): T[] => {
 };
 
 export const isPlayable = (card: Card, topCard: Card, currentSuit: Suit, penaltyStack: number): boolean => {
-    // If there is an active penalty
+    // AUDIT: Stacking Rule Enforcement
     if (penaltyStack > 0) {
-        // Only 2s can stack on 2s
         if (topCard.rank === '2' && card.rank === '2') return true;
-        // Joker penalties (5) cannot be stacked in this version
+        if (topCard.rank === 'Joker' && card.rank === 'Joker') return true;
         return false;
     }
 
-    // Joker is always playable if no penalty is active
-    if (card.rank === 'Joker') return true;
-    
-    // Jack is a free-play wildcard
-    if (card.rank === 'J') return true;
-
-    // Normal matching
+    if (card.rank === 'Joker' || card.rank === 'J') return true;
     if (card.suit === currentSuit) return true;
     if (card.rank === topCard.rank) return true;
 

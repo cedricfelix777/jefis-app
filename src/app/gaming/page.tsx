@@ -20,7 +20,10 @@ import {
     Music,
     Info,
     Hash,
-    ChevronRight
+    ChevronRight,
+    Flame,
+    Sparkles,
+    Target
 } from 'lucide-react';
 import { Link, useRouter } from '@/navigation';
 import { cn } from '@/lib/utils';
@@ -31,6 +34,7 @@ import { audioManager, type GameSettings } from '@/lib/audio-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { m, AnimatePresence } from 'framer-motion';
+import { useGamificationStore } from '@/lib/gamification-store';
 
 const DEFAULT_SETTINGS: GameSettings = {
   volume: 80,
@@ -52,26 +56,12 @@ const MOCK_LEADERBOARD = [
     { userName: "Jefis_Player", score: 1720 },
 ];
 
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.15 // Sequential entrance to reduce initial CPU load
-    }
-  }
-};
-
-const item = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0 }
-};
-
 export default function GamingZoneHub() {
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
     const [isPending, startTransition] = useTransition();
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
+    const { streak, xp, level } = useGamificationStore();
     const { toast } = useToast();
 
     useEffect(() => {
@@ -108,15 +98,15 @@ export default function GamingZoneHub() {
             meta: { mode: 'Solo / Multi', difficulty: 'Easy', time: '3m' }
         },
         { 
-            id: 'swap-puzzle', 
-            title: 'Swap Puzzle', 
-            description: 'Restore ecosystem visuals in record time.', 
-            icon: Puzzle, 
-            href: '/gaming/swap-puzzle', 
-            color: 'text-primary', 
-            bg: 'bg-primary/5', 
-            border: 'border-primary/20',
-            meta: { mode: 'Solo Only', difficulty: 'Medium', time: '4m' }
+            id: 'bubble-shooter', 
+            title: 'Bubble Pop', 
+            description: 'Match-3 physics node with trajectory aiming.', 
+            icon: Zap, 
+            href: '/gaming/bubble-shooter', 
+            color: 'text-cyan-500', 
+            bg: 'bg-cyan-500/5', 
+            border: 'border-cyan-500/20',
+            meta: { mode: 'Arcade', difficulty: 'Easy', time: '2m' }
         },
         { 
             id: 'memory', 
@@ -128,28 +118,6 @@ export default function GamingZoneHub() {
             bg: 'bg-pink-500/5', 
             border: 'border-pink-500/20',
             meta: { mode: 'Solo / Multi', difficulty: 'Hard', time: '3m' }
-        },
-        { 
-            id: 'circuit', 
-            title: 'Circuit Connect', 
-            description: 'Restore grid efficiency by connecting electrical nodes.', 
-            icon: Zap, 
-            href: '/gaming/circuit', 
-            color: 'text-blue-500', 
-            bg: 'bg-blue-500/5', 
-            border: 'border-blue-500/20',
-            meta: { mode: 'Solo / Multi', difficulty: 'Hard', time: '4m' }
-        },
-        { 
-            id: 'tictactoe', 
-            title: 'X and O Duel', 
-            description: 'High-speed tactical duels in the multiplayer arena.', 
-            icon: Hash, 
-            href: '/gaming/tictactoe', 
-            color: 'text-orange-500', 
-            bg: 'bg-orange-500/5', 
-            border: 'border-orange-500/20',
-            meta: { mode: 'Multiplayer', difficulty: 'Easy', time: '2m' }
         },
     ];
 
@@ -164,7 +132,14 @@ export default function GamingZoneHub() {
                     </div>
                     <div>
                         <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary leading-none">Gaming Hub</h1>
-                        <p className="text-muted-foreground text-sm font-medium mt-1 uppercase tracking-widest">Tactical Arena • RTDB Optimized</p>
+                        <div className="flex items-center gap-3 mt-1">
+                            <Badge variant="outline" className="rounded-full bg-orange-500/10 text-orange-600 gap-1.5 border-orange-200">
+                                <Flame className="h-3 w-3 fill-current" /> {streak} Day Streak
+                            </Badge>
+                            <Badge variant="outline" className="rounded-full bg-blue-500/10 text-blue-600 gap-1.5 border-blue-200">
+                                <Target className="h-3 w-3" /> Lvl {level} Analyst
+                            </Badge>
+                        </div>
                     </div>
                 </div>
 
@@ -193,12 +168,6 @@ export default function GamingZoneHub() {
                                     <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Vibrate className="h-4 w-4 text-primary"/> Haptic Feedback</Label>
                                     <Switch checked={settings.hapticEnabled} onCheckedChange={(v) => updateSetting('hapticEnabled', v)} />
                                 </div>
-                                <div className="p-4 rounded-xl bg-muted/30 border-2 border-dashed flex items-start gap-3">
-                                    <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                                    <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase">
-                                        Note: Specific game mechanics are adjusted within each game's own lobby console.
-                                    </p>
-                                </div>
                             </div>
                             <div className="p-4 border-t bg-muted/20 text-center">
                                 <DialogClose asChild><Button variant="ghost" className="w-full font-black uppercase text-xs">Apply & Exit</Button></DialogClose>
@@ -208,46 +177,59 @@ export default function GamingZoneHub() {
                 </div>
             </header>
 
+            {/* DAILY HABIT LOOP WIDGET */}
+            <Card className="rounded-[2.5rem] bg-indigo-950 border-none shadow-2xl overflow-hidden relative group">
+                <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12 transition-transform group-hover:scale-110">
+                    <Sparkles className="h-32 w-32" />
+                </div>
+                <CardContent className="p-10 flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
+                    <div className="space-y-2 text-center md:text-left">
+                        <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white">Daily Opportunity Node</h3>
+                        <p className="text-sm text-indigo-200/80 font-medium italic">"Complete 3 matches today to earn +500 XP and maintain your 🔥 streak!"</p>
+                    </div>
+                    <div className="flex items-center gap-6">
+                        <div className="text-center">
+                            <p className="text-[10px] font-black uppercase text-indigo-400 mb-1">XP Progress</p>
+                            <p className="text-3xl font-black italic text-primary">{xp % 1000}/1000</p>
+                        </div>
+                        <Button className="rounded-xl h-14 px-8 bg-primary text-white font-black uppercase italic shadow-xl">Activate Quest</Button>
+                    </div>
+                </CardContent>
+            </Card>
+
             <div className="grid lg:grid-cols-12 gap-10">
-                <m.div 
-                    variants={container}
-                    initial="hidden"
-                    animate="show"
-                    className="lg:col-span-8 grid md:grid-cols-2 gap-6"
-                >
+                <div className="lg:col-span-8 grid md:grid-cols-2 gap-6">
                     {games.map((game) => (
-                        <m.div key={game.id} variants={item}>
-                            <Card 
-                                onMouseEnter={() => router.prefetch(game.href)} // Intent-based prefetching
-                                onTouchStart={() => router.prefetch(game.href)}
-                                className={cn(
-                                    "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
-                                    game.border
-                                )}
-                            >
-                                <CardHeader className="p-6">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shadow-inner", game.bg, game.color)}>
-                                            <game.icon className="h-6 w-6" />
-                                        </div>
-                                        <Badge variant="outline" className="text-[8px] font-black uppercase">{game.meta.time} Match</Badge>
+                        <Card 
+                            key={game.id}
+                            className={cn(
+                                "h-full hover:shadow-2xl transition-all hover:-translate-y-1 border-2 relative overflow-hidden group bg-card",
+                                game.border
+                            )}
+                        >
+                            <CardHeader className="p-6">
+                                <div className="flex justify-between items-start mb-4">
+                                    <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shadow-inner", game.bg, game.color)}>
+                                        <game.icon className="h-6 w-6" />
                                     </div>
-                                    <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
-                                    <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
-                                </CardHeader>
-                                <CardFooter className="px-6 pb-6 pt-2">
-                                    <Button 
-                                        className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg transition-all active:scale-95", game.color.replace('text', 'bg'), "text-white")}
-                                        onClick={() => startTransition(() => router.push(game.href))}
-                                        disabled={isPending}
-                                    >
+                                    <Badge variant="outline" className="text-[8px] font-black uppercase">{game.meta.time} Match</Badge>
+                                </div>
+                                <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none">{game.title}</CardTitle>
+                                <CardDescription className="font-medium text-xs leading-relaxed mt-2 opacity-60 italic">"{game.description}"</CardDescription>
+                            </CardHeader>
+                            <CardFooter className="px-6 pb-6 pt-2">
+                                <Button 
+                                    className={cn("w-full rounded-xl font-black uppercase italic tracking-widest gap-2 shadow-lg", game.color.replace('text', 'bg'), "text-white")}
+                                    asChild
+                                >
+                                    <Link href={game.href}>
                                         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Battle Now <ArrowRight className="h-4 w-4" /></>}
-                                    </Button>
-                                </CardFooter>
-                            </Card>
-                        </m.div>
+                                    </Link>
+                                </Button>
+                            </CardFooter>
+                        </Card>
                     ))}
-                </m.div>
+                </div>
 
                 <div className="lg:col-span-4 space-y-6">
                     <Card className="rounded-[2.5rem] bg-slate-900 text-white p-8 border-none shadow-2xl relative overflow-hidden">
@@ -266,12 +248,6 @@ export default function GamingZoneHub() {
                                 ))}
                             </div>
                         </div>
-                    </Card>
-                    
-                    <Card className="rounded-[2.5rem] bg-primary/5 border-2 border-dashed border-primary/20 p-8 text-center space-y-4">
-                         <Zap className="h-8 w-8 text-primary mx-auto animate-pulse" />
-                         <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">High-Velocity Signal Active</p>
-                         <p className="text-xs font-medium italic text-muted-foreground leading-relaxed">"The gaming hub uses RTDB Pulse for sub-50ms multiplayer latency. Navigation nodes are pre-hydrated for zero-lag transitions."</p>
                     </Card>
                 </div>
             </div>

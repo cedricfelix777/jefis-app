@@ -13,33 +13,30 @@ import { NotificationBell } from '../notification-bell';
 import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
 import { UserNav } from '../user-nav';
+import { StreakDisplay } from '../gamification/StreakDisplay';
 import { PlusCircle } from 'lucide-react';
 import { Button } from '../ui/button';
+import { useGamificationStore } from '@/lib/gamification-store';
 
-/**
- * @fileOverview High-Fidelity Ecosystem Header.
- * IMMERSIVE MODE: In Reels and Gaming, the TopBar is explicitly unmounted for visual real estate.
- * REFINED: Search bar hidden on Messages, Reels, and Onboarding per Spec.
- */
 export function TopBar() {
   const pathname = usePathname();
   const isHidden = useScrollDirection(10, 50);
+  const { checkStreak } = useGamificationStore();
   
-  // 1. NORMALIZE COORDINATES
   const segments = pathname.split('/').filter(Boolean);
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
   const cleanPath = useMemo(() => {
     return hasLocale ? '/' + segments.slice(1).join('/') : pathname;
   }, [hasLocale, segments, pathname]);
 
-  // 2. CONTEXTUAL DETECTION
   const [activeTab, setActiveTab] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const tab = new URLSearchParams(window.location.search).get('tab');
     setActiveTab(tab);
-  }, [pathname]);
+    checkStreak(); // AUDIT: Update daily login signal on mount
+  }, [pathname, checkStreak]);
 
   const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
   const isGaming = cleanPath.startsWith('/gaming');
@@ -49,10 +46,8 @@ export function TopBar() {
   const isConversation = cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
 
-  // Hardened Logic: Remove search in Reels, Messages, and Onboarding
   const shouldHideSearch = isReels || isMessages || isOnboarding;
 
-  // 3. HOOK HOISTING
   const isBackArrowMode = useMemo(() => {
     const rootHubs = ['/', '/socialize', '/reels', '/messages', '/gaming'];
     const normalized = (cleanPath.endsWith('/') && cleanPath.length > 1) 
@@ -62,12 +57,8 @@ export function TopBar() {
     return !rootHubs.includes(normalized);
   }, [cleanPath]);
 
-  // 4. EARLY RETURN GATES (UNMOUNTING PROTOCOL)
   if (isConversation || isOnboarding || isCall) return null;
 
-  /**
-   * IMMERSIVE MODE: Logo Node Only
-   */
   if (isReels || isGaming) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
@@ -119,10 +110,6 @@ export function TopBar() {
                 className="object-cover" 
               />
             </div>
-            <div className="hidden sm:flex flex-col">
-              <span className="text-lg font-black italic uppercase tracking-tighter text-primary leading-none">Jefis</span>
-              <span className="text-[7px] font-black uppercase tracking-0.2em opacity-40">Ecosystem</span>
-            </div>
           </Link>
           
           <UserNav />
@@ -135,6 +122,7 @@ export function TopBar() {
         )}
 
         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <StreakDisplay />
           <NotificationBell />
           <LifestyleWidget />
           <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary hover:bg-primary/5 active:scale-90 transition-all" asChild title="Publish Portal">
