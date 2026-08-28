@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 import { type SearchCategory } from '@/hooks/useSocializeSearch';
 
 /**
- * @fileOverview Refined Modern Instant-Search UI for Socialize.
- * Optimized with useTransition for 60FPS fluid motion during filtering.
+ * @fileOverview High-Fidelity Localized Search for Socialize.
+ * Features functional categories: All, People, Hashtags (Tags), Media.
  */
 
 const CATEGORIES: { id: SearchCategory; icon: any; label: string }[] = [
@@ -40,11 +40,10 @@ export function SocializeSearch() {
         else params.delete('s_cat');
 
         const timeout = setTimeout(() => {
-            // Decouple navigation from input focus for smoothness
             startTransition(() => {
                 router.push(`?${params.toString()}`, { scroll: false });
             });
-        }, 150);
+        }, 300);
 
         return () => clearTimeout(timeout);
     }, [localQuery, activeCategory, router, searchParams]);
@@ -53,31 +52,28 @@ export function SocializeSearch() {
         startTransition(() => {
             setActiveCategory(cat);
         });
-        if (typeof navigator !== 'undefined' && navigator.vibrate) {
-            navigator.vibrate(10);
-        }
     };
 
     return (
-        <div className="flex flex-col gap-1.5 w-full animate-in fade-in zoom-in-95 duration-500">
-            {/* 1. High-Visibility Search Input */}
+        <div className="flex flex-col gap-3 w-full">
+            {/* 1. HIGH-FIDELITY SEARCH BAR */}
             <div className="relative group">
-                <div className="absolute left-3.5 top-1/2 -translate-y-1/2">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2">
                     {isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        <Loader2 className="h-5 w-5 animate-spin text-primary" />
                     ) : (
                         <Search className={cn(
-                            "h-4 w-4 transition-colors duration-300",
+                            "h-5 w-5 transition-colors duration-300",
                             isFocused ? "text-primary" : "text-muted-foreground"
                         )} />
                     )}
                 </div>
                 
                 <Input
-                    placeholder="Search people, tags, or posts..."
+                    placeholder="Search people, tags, or media..."
                     className={cn(
-                        "pl-11 pr-10 rounded-xl bg-muted/60 border-2 border-transparent h-10 text-sm font-medium transition-all shadow-inner",
-                        isFocused ? "bg-background border-primary/20 shadow-lg ring-4 ring-primary/5" : "hover:bg-muted/80"
+                        "pl-12 pr-12 rounded-[1.5rem] bg-muted/40 border-2 border-transparent h-14 text-base font-bold transition-all shadow-inner placeholder:italic",
+                        isFocused ? "bg-background border-primary/20 shadow-xl" : "hover:bg-muted/60"
                     )}
                     value={localQuery}
                     onChange={(e) => setLocalQuery(e.target.value)}
@@ -86,32 +82,32 @@ export function SocializeSearch() {
                     autoComplete="off"
                 />
 
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
                     {localQuery && (
                         <button 
                             onClick={() => setLocalQuery('')}
-                            className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-primary transition-all active:scale-90"
+                            className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-primary transition-all active:scale-90"
                         >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-4 w-4" />
                         </button>
                     )}
                 </div>
             </div>
 
-            {/* 2. Arranged Category Node */}
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-0.5">
+            {/* 2. FUNCTIONAL CATEGORIES */}
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-1 pb-1">
                 {CATEGORIES.map((cat) => (
                     <button
                         key={cat.id}
                         onClick={() => handleCategoryClick(cat.id)}
                         className={cn(
-                            "flex items-center gap-1.5 px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap border",
+                            "flex items-center gap-2 px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border-2",
                             activeCategory === cat.id 
-                                ? "bg-primary text-white border-primary shadow-sm" 
-                                : "bg-muted/30 text-muted-foreground border-transparent hover:border-muted/60"
+                                ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-105" 
+                                : "bg-card text-muted-foreground border-muted hover:border-primary/20"
                         )}
                     >
-                        <cat.icon className="h-2.5 w-2.5" />
+                        <cat.icon className="h-3.5 w-3.5" />
                         {cat.label}
                     </button>
                 ))}
