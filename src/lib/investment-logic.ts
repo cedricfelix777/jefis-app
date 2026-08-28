@@ -5,9 +5,6 @@ import { CashFlow } from './types/investment';
  * All functions are deterministic and intended for zero-compute execution in the browser.
  */
 
-/**
- * NPV = SUM(Cash Flow / (1 + r)^t) - Initial Investment
- */
 export function calculateNPV(initialInvestment: number, discountRate: number, cashFlows: CashFlow[]): number {
   const r = discountRate / 100;
   const pvOfCashFlows = cashFlows.reduce((sum, cf) => {
@@ -16,15 +13,11 @@ export function calculateNPV(initialInvestment: number, discountRate: number, ca
   return pvOfCashFlows - initialInvestment;
 }
 
-/**
- * IRR = Rate where NPV = 0
- * Uses iterative bisection method for high stability in browser memory.
- */
 export function calculateIRR(initialInvestment: number, cashFlows: CashFlow[]): number {
   let low = -1.0;
-  let high = 1.0;
+  let high = 2.0;
   let iterations = 0;
-  const maxIterations = 50; // Optimized for browser performance
+  const maxIterations = 50;
   const precision = 0.0001;
 
   while (iterations < maxIterations) {
@@ -41,9 +34,6 @@ export function calculateIRR(initialInvestment: number, cashFlows: CashFlow[]): 
   return low * 100;
 }
 
-/**
- * Payback Period = Year before full recovery + (Unrecovered amount / Cash flow in next year)
- */
 export function calculatePaybackPeriod(initialInvestment: number, cashFlows: CashFlow[]): number {
   let cumulative = 0;
   for (let i = 0; i < cashFlows.length; i++) {
@@ -57,12 +47,9 @@ export function calculatePaybackPeriod(initialInvestment: number, cashFlows: Cas
       return yearBefore + (unrecovered / cashFlows[i].amount);
     }
   }
-  return -1; // Negative recovery node
+  return -1;
 }
 
-/**
- * PI = PV of Future Cash Flows / Initial Investment
- */
 export function calculatePI(initialInvestment: number, discountRate: number, cashFlows: CashFlow[]): number {
   const r = discountRate / 100;
   const pvOfCashFlows = cashFlows.reduce((sum, cf) => {
@@ -71,25 +58,21 @@ export function calculatePI(initialInvestment: number, discountRate: number, cas
   return initialInvestment === 0 ? 0 : pvOfCashFlows / initialInvestment;
 }
 
-/**
- * Manual Interpretation Engine
- * Provides deterministic comments based on pure result thresholds.
- */
 export function getManualSuggestions(results: { npv: number; irr: number; pi: number; payback: number }, discountRate: number): string[] {
     const suggestions: string[] = [];
     
     if (results.npv > 0) {
-        suggestions.push("POSITIVE WEALTH CREATION: This project generates significant value beyond your target hurdle rate. ✅");
-    } else if (results.npv < 0) {
-        suggestions.push("VALUE EROSION DETECTED: The projected inflows fail to cover the cost of capital. ❌");
+        suggestions.push("Wealth Created! This project adds net value to your node. ✅");
+    } else {
+        suggestions.push("Value Erosion: Capital cost exceeds projected inflows. ❌");
     }
     
     if (results.irr > discountRate) {
-        suggestions.push(`SUPERIOR YIELD: The yield (${results.irr.toFixed(1)}%) is higher than alternative bank deposits. ✨`);
+        suggestions.push(`High yield detected! Your ${results.irr.toFixed(1)}% yield beats the target. ✨`);
     }
 
     if (results.pi >= 1.2) {
-        suggestions.push("HIGH CAPITAL EFFICIENCY: Strong candidate for capital allocation. 🚀");
+        suggestions.push("Efficient node! Strong ROI per shilling invested. 🚀");
     }
 
     return suggestions;

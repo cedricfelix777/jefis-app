@@ -42,7 +42,6 @@ export async function POST(request: NextRequest) {
     // 1. NEURAL CACHE LOOKUP (Latency: <20ms, Cost: $0)
     const cachedSnapshot = await cacheRef.get();
     if (cachedSnapshot.exists()) {
-      console.log('Jefis Signal: Resolved from RTDB Cache Node.');
       return NextResponse.json({ reply: cachedSnapshot.val(), cached: true });
     }
 

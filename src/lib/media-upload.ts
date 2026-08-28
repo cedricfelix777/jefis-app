@@ -41,9 +41,6 @@ export async function uploadMedia(
     const metadata = {
         contentType: type === 'image' ? 'image/jpeg' : 'video/mp4',
         cacheControl: 'public, max-age=31536000, immutable', // Aggressive CDN caching
-        customMetadata: {
-            'node-origin': 'jefis-ecosystem-v1'
-        }
     };
 
     const snapshot = await uploadBytes(storageRef, finalFile, metadata);
