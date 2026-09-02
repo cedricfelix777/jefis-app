@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
@@ -19,7 +20,8 @@ import { SearchForm } from '../search-form';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * Updated: Restored inline SearchForm for Market. 
+ * Updated: Injected "Messages" title for Signal Hub.
+ * Restored inline SearchForm for Market. 
  * Minimalist Reels node featuring only the Jefis logo for navigation.
  */
 
@@ -97,11 +99,14 @@ export function TopBar() {
           </Link>
         </div>
 
-        {showHeaderSearch && (
-          <div className="flex-1 max-w-sm">
-            <SearchForm />
-          </div>
-        )}
+        <div className="flex-1 max-w-sm flex justify-center items-center">
+            {isMessages && (
+                <h1 className="text-2xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2 duration-500">
+                    Messages
+                </h1>
+            )}
+            {showHeaderSearch && <SearchForm />}
+        </div>
 
         <div className="flex items-center gap-1 shrink-0">
           <StreakDisplay />
