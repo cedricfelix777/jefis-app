@@ -13,16 +13,18 @@ import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
 import { UserNav } from '../user-nav';
 import { StreakDisplay } from '../gamification/StreakDisplay';
-import { PlusCircle, Search } from 'lucide-react';
+import { Search, PlusCircle } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useGamificationStore } from '@/lib/gamification-store';
 import { SearchForm } from '../search-form';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * Updated: Injected "Messages" title for Signal Hub.
- * Restored inline SearchForm for Market. 
- * Minimalist Reels node featuring only the Jefis logo for navigation.
+ * IMPLEMENTATION:
+ * 1. Market: Inline Search with Filters.
+ * 2. Messages: "Messages" Title + Global Search Icon (routes to /search).
+ * 3. Socialize: Clean Header + Global Search Icon (routes to /search).
+ * 4. Reels: Strictly Minimalist (Logo Only).
  */
 
 export function TopBar() {
@@ -53,8 +55,9 @@ export function TopBar() {
   const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
   const isConversation = !!cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
+  const isMarket = cleanPath === '/' || activeTab === 'market';
 
-  // IMMERSIVE MINIMALIST OVERRIDE: Reels only shows Jefis logo for navigation
+  // IMMERSIVE MINIMALIST OVERRIDE: Reels only shows Jefis logo
   if (isReels || isGaming || isCall) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
@@ -80,9 +83,6 @@ export function TopBar() {
 
   if (isConversation || isOnboarding) return null;
 
-  // Search Visibility Protocol: Only show header search on Marketplace/Root
-  const showHeaderSearch = !isMessages && !isSocialize;
-
   return (
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
@@ -99,16 +99,29 @@ export function TopBar() {
           </Link>
         </div>
 
+        {/* Contextual Center Node */}
         <div className="flex-1 max-w-sm flex justify-center items-center">
-            {isMessages && (
+            {isMessages ? (
                 <h1 className="text-2xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2 duration-500">
                     Messages
                 </h1>
+            ) : isMarket ? (
+                <SearchForm />
+            ) : (
+                <div className="flex items-center gap-2 opacity-20">
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em]">Ecosystem</span>
+                </div>
             )}
-            {showHeaderSearch && <SearchForm />}
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {/* Global Search Scope Trigger for non-market pages */}
+          {!isMarket && (
+             <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
+                <Search className="h-5 w-5" />
+             </Button>
+          )}
+          
           <StreakDisplay />
           <NotificationBell />
           <LifestyleWidget />

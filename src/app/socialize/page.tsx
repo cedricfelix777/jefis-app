@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState, useEffect, Suspense, useRef } from 'react';
@@ -49,6 +50,14 @@ const StoriesBar = dynamic(() => import('@/components/stories-bar').then(mod => 
 const SocialPostCard = dynamic(() => import('@/components/social-post-card').then(mod => mod.SocialPostCard), {
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
+
+/**
+ * @fileOverview High-Fidelity Social Hub Module.
+ * ARCHITECTURE:
+ * 1. SocializeSearch (Top Search Node with Categories)
+ * 2. Connect Hub Drawer (Directly below filters)
+ * 3. Primary Discovery Tabs (Discover | Community)
+ */
 
 export default function SocializePage() {
     return (
@@ -124,10 +133,11 @@ function SocializeView() {
             </div>
         </header>
 
-        {/* Categories Bar & Search Node */}
+        {/* 1. SOCIAL SEARCH NODE (TOP POSITION) */}
         <section className="mb-6 space-y-4">
             <SocializeSearch />
             
+            {/* 2. CONNECT HUB DRAWER (DIRECTLY BELOW FILTERS) */}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="w-full rounded-2xl gap-3 border-primary/20 h-12 px-5 bg-primary/5 text-primary">
@@ -146,9 +156,10 @@ function SocializeView() {
             </DropdownMenu>
         </section>
 
+        {/* 3. FEEDS & COMMUNITY (FOLLOW BELOW) */}
         {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
 
-        <Tabs value={activeTab} onOpenChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
             <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
                 <TabsTrigger value="discover" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discover</TabsTrigger>
                 <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community</TabsTrigger>
@@ -171,7 +182,7 @@ function SocializeView() {
                         <Globe className="h-4 w-4" /> Public Discovery Groups
                     </h2>
                     <div className="grid gap-3">
-                        {isGroupsLoading ? <SkeletonLoader count={3} variant="card" /> : publicGroups?.map(group => (
+                        {isGroupsLoading ? <SkeletonLoader count={3} variant="card" /> : publicGroups?.map((group: any) => (
                             <Card key={group.id} className="rounded-3xl border-none shadow-md overflow-hidden bg-card group hover:shadow-xl transition-all">
                                 <CardContent className="p-5 flex items-center justify-between gap-4">
                                     <div className="flex items-center gap-4 min-w-0">

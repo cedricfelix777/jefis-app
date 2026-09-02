@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
@@ -22,25 +23,11 @@ import { RelativeTime } from "@/components/relative-time";
 import Link from "next/link";
 import Fuse from 'fuse.js';
 
-type Conversation = {
-    id: string;
-    participants: string[];
-    lastMessage: string;
-    lastMessageSender: string;
-    lastMessageTimestamp: any;
-    participantDetails: { [key: string]: { displayName: string, profilePictureUrl?: string } };
-    isGroup?: boolean;
-    groupName?: string;
-    unreadCount?: number;
-};
-
 /**
  * @fileOverview High-Fidelity Signal-Style Messages Hub.
- * Layout Protocol:
- * 1. Header (Identity & Create)
- * 2. 3-Tab Switcher (Direct, Groups, Calls)
- * 3. Local Search Node
- * 4. Signal List
+ * SEARCH BEHAVIOR: 
+ * 1. In-App Thread Filter: Typing in the local bar filters active threads/groups/contacts.
+ * 2. Standalone People Search: Tapping header routes to /search for new merchant handles.
  */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase() || {};
@@ -76,6 +63,7 @@ export default function MessagesPage() {
 
     const { data: conversations, isLoading } = useCollection<Conversation>(conversationsQuery);
 
+    // THREAD FILTER: In-app real-time filtering of active conversations
     const filteredChats = useMemo(() => {
         if (!conversations) return [];
         
@@ -105,7 +93,6 @@ export default function MessagesPage() {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
-            {/* Header: Focused strictly on Title and Plus trigger */}
             <header className="flex justify-between items-center mb-8 shrink-0">
                 <div className="space-y-1">
                     <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
@@ -123,11 +110,11 @@ export default function MessagesPage() {
                     <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Calls</TabsTrigger>
                 </TabsList>
 
-                {/* LOCAL SEARCH NODE: Positioned correctly below the tab switcher, not in the global top bar */}
+                {/* IN-APP THREAD FILTER NODE */}
                 <div className="relative group mb-6 shrink-0">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
                     <Input 
-                        placeholder={activeTab === 'calls' ? "Search call history..." : `Search ${activeTab === 'messages' ? 'direct signals' : 'groups'}...`}
+                        placeholder={activeTab === 'calls' ? "Search call history..." : `Filter active ${activeTab}...`}
                         value={searchQuery} 
                         onChange={e => setSearchQuery(e.target.value)} 
                         className="pl-12 h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold placeholder:italic"
@@ -171,8 +158,8 @@ export default function MessagesPage() {
     );
 }
 
-function SignalLink({ convo, userId }: { convo: Conversation, userId: string }) {
-    const otherId = convo.participants?.find(p => p !== userId) || '';
+function SignalLink({ convo, userId }: { convo: any, userId: string }) {
+    const otherId = convo.participants?.find((p: string) => p !== userId) || '';
     const details = convo.participantDetails?.[otherId] || {};
     const unread = convo.unreadCount || 0;
     

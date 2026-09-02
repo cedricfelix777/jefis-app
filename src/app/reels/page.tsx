@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -22,8 +23,8 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview High-Fidelity Reels Discovery Feed.
- * Implements a 4-item Sliding Window [Prev, Active, Next1, Next2] for RAM stability.
- * Bandwidth-Aware: Strict preload="none" for distant nodes.
+ * OPERATIONAL PROTOCOL: Full-page display (100dvh) according to device.
+ * Implements a 4-item Sliding Window for RAM stability.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -63,7 +64,6 @@ export default function ReelsPage() {
 
     const reels = useMemo(() => data ? data.flat() : [], [data]);
 
-    // High-Threshold Observer Node: Enforces single-video focus (0.75 visibility required)
     useEffect(() => {
         if (!reels.length || !containerRef.current) return;
 
@@ -75,7 +75,6 @@ export default function ReelsPage() {
                         const idx = parseInt(indexAttr);
                         setActiveIndex(idx);
                         
-                        // Infinite Stream Pulse
                         if (idx >= reels.length - 3 && !isValidating) {
                             setSize(size + 1);
                         }
@@ -91,26 +90,23 @@ export default function ReelsPage() {
     }, [reels, isValidating, size, setSize]);
 
     return (
-        <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden">
-            <div className="absolute top-20 left-6 z-[100] flex items-center gap-3 pointer-events-none drop-shadow-lg">
-                <Radio className="h-4 w-4 text-red-600 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white">Discovery Stream</span>
-            </div>
-
-            <div className="absolute top-20 right-6 z-[100] flex flex-col gap-4">
-                <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="rounded-full bg-black/40 text-white backdrop-blur-xl border border-white/10 shadow-2xl active:scale-90 transition-transform" 
-                    onClick={() => router.push('/publish/reel')}
-                >
-                    <Plus className="h-6 w-6" />
-                </Button>
+        <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden h-[100dvh]">
+            {/* Minimalist Navigation Logo Overlay */}
+            <div className="absolute top-8 left-6 z-[100] flex items-center gap-3 pointer-events-auto">
+                <Link href="/?tab=market" className="group">
+                    <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/20 bg-black/20 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90">
+                        <img src="/logo.png" alt="Jefis" className="h-full w-full object-cover" />
+                    </div>
+                </Link>
+                <div className="flex items-center gap-2 drop-shadow-lg opacity-40">
+                    <Radio className="h-3 w-3 text-red-600 animate-pulse" />
+                    <span className="text-[8px] font-black uppercase tracking-[0.4em] text-white">Live</span>
+                </div>
             </div>
 
             <div 
                 ref={containerRef} 
-                className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black h-[100dvh]"
+                className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black h-full"
             >
                 {!reels.length && isValidating ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-white gap-6">
@@ -119,14 +115,7 @@ export default function ReelsPage() {
                     </div>
                 ) : (
                     reels.map((reel, idx) => {
-                        // 4-NODE SLIDING WINDOW PROTOCOL
-                        // 1. Prev
-                        // 2. Active
-                        // 3. Next+1
-                        // 4. Next+2
                         const isNodeHydrated = (idx >= activeIndex - 1) && (idx <= activeIndex + 2);
-                        
-                        // PRELOAD ENGINE: Only Active + Next 2 items get data authorization
                         const shouldPreload = (idx >= activeIndex) && (idx <= activeIndex + 2);
 
                         return (
