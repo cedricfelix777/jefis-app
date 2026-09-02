@@ -50,14 +50,6 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
-/**
- * @fileOverview High-Fidelity Socialize Hub.
- * Layout Protocol:
- * 1. Headlines
- * 2. Multi-Category Search (All, People, Tags, Media)
- * 3. Connect Hub Drawer
- * 4. Stories & Feeds
- */
 export default function SocializePage() {
     return (
         <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>}>
@@ -79,14 +71,7 @@ function SocializeView() {
     const searchCat = (searchParams.get('s_cat') as SearchCategory) || 'All';
 
     const { results: posts, isSearching } = useSocializeSearch(searchQuery, searchCat);
-    const { isHydrated } = useSocializeStore();
 
-    const handleTabChange = (val: string) => {
-        audioManager.vibrate(10);
-        setActiveTab(val);
-    };
-
-    // NETWORK QUERIES
     const discoveryUsersQuery = useMemoFirebase(() => (firestore) ? query(collection(firestore, 'users'), limit(20)) : null, [firestore]);
     const { data: discoveryUsers, isLoading: isUsersLoading } = useCollection<any>(discoveryUsersQuery);
 
@@ -139,14 +124,13 @@ function SocializeView() {
             </div>
         </header>
 
-        {/* 1. TOP-TIER CATEGORIZED SEARCH: Features All, People, Tags, Media */}
+        {/* Categories Bar & Search Node */}
         <section className="mb-6 space-y-4">
             <SocializeSearch />
             
-            {/* 2. CONNECT HUB DRAWER: Positioned below search categories */}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full rounded-2xl gap-3 border-primary/20 h-12 px-5 shadow-sm active:scale-95 transition-all bg-primary/5 text-primary">
+                    <Button variant="outline" className="w-full rounded-2xl gap-3 border-primary/20 h-12 px-5 bg-primary/5 text-primary">
                         <MessageCircle className="h-4 w-4" />
                         <span className="text-xs font-black uppercase tracking-tighter">Connect Hub Drawer</span>
                         <ChevronDown className="h-4 w-4 opacity-40 ml-auto" />
@@ -155,32 +139,19 @@ function SocializeView() {
                 <DropdownMenuContent className="w-[calc(100vw-2rem)] sm:w-96 rounded-[2.5rem] p-4 shadow-2xl z-[300] border-none bg-card" align="center">
                     <DropdownMenuLabel className="text-[10px] font-black uppercase opacity-40 ml-3 mb-3">Interaction Pulse</DropdownMenuLabel>
                     <div className="grid gap-2">
-                        <ConnectItem 
-                            icon={<Radio className="h-6 w-6"/>} 
-                            label="Live Talk" 
-                            desc="Real-time audio broadcasts"
-                            color="bg-orange-500 text-orange-600"
-                            onClick={() => router.push('/talkrooms')} 
-                        />
-                        <ConnectItem 
-                            icon={<MessageCircle className="h-6 w-6"/>} 
-                            label="Discussions" 
-                            desc="72h high-speed topics"
-                            color="bg-green-500 text-green-600"
-                            onClick={() => router.push('/chatrooms')} 
-                        />
+                        <ConnectItem icon={<Radio className="h-6 w-6"/>} label="Live Talk" desc="Real-time audio broadcasts" color="bg-orange-500 text-orange-600" onClick={() => router.push('/talkrooms')} />
+                        <ConnectItem icon={<MessageCircle className="h-6 w-6"/>} label="Discussions" desc="72h high-speed topics" color="bg-green-500 text-green-600" onClick={() => router.push('/chatrooms')} />
                     </div>
                 </DropdownMenuContent>
             </DropdownMenu>
         </section>
 
-        {/* 3. STORIES & FEEDS */}
         {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full flex-1 flex flex-col overflow-hidden">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
             <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
-                <TabsTrigger value="discover" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discover Feed</TabsTrigger>
-                <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community Hub</TabsTrigger>
+                <TabsTrigger value="discover" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discover</TabsTrigger>
+                <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community</TabsTrigger>
             </TabsList>
 
             <TabsContent value="discover" className="flex-1 m-0">
@@ -210,22 +181,11 @@ function SocializeView() {
                                             <p className="text-[9px] font-bold opacity-60 uppercase mt-1">{group.participants?.length || 0} Members</p>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleJoinGroup(group)} disabled={joiningGroupId === group.id} className="rounded-xl h-10 px-6 font-black uppercase text-[10px] bg-primary text-white shadow-lg">
+                                    <Button onClick={() => handleJoinGroup(group)} disabled={joiningGroupId === group.id} className="rounded-xl h-10 px-6 font-black uppercase text-[10px] bg-primary text-white">
                                         {joiningGroupId === group.id ? <Loader2 className="h-3.5 w-3.5 animate-spin"/> : 'Enter'}
                                     </Button>
                                 </CardContent>
                             </Card>
-                        ))}
-                    </div>
-                </section>
-
-                <section className="space-y-6">
-                    <h2 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2">
-                        <Sparkles className="h-4 w-4" /> New Member Carousel
-                    </h2>
-                    <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide">
-                        {isUsersLoading ? [1,2,3].map(i => <div key={i} className="min-w-[160px] h-48 rounded-[2rem] bg-muted animate-pulse" />) : discoveryUsers?.filter(u => u.id !== user?.uid).map(discUser => (
-                            <UserCard key={discUser.id} user={{ id: discUser.id, displayName: discUser.displayName || 'Member', avatarUrl: discUser.profilePictureUrl || '', location: discUser.city || 'Ecosystem' }} initialIsFollowing={false} />
                         ))}
                     </div>
                 </section>
@@ -245,7 +205,7 @@ function ConnectItem({ icon, label, desc, color, onClick }: any) {
                 <p className="font-black italic uppercase tracking-tighter text-lg leading-none group-hover:text-primary transition-colors">{label}</p>
                 <p className="text-[10px] font-bold uppercase opacity-40 mt-1">{desc}</p>
             </div>
-            <ChevronRight className="h-5 w-5 ml-auto opacity-10 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+            <ChevronRight className="h-5 w-5 ml-auto opacity-10" />
         </button>
     );
 }

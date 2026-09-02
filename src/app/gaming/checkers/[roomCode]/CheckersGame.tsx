@@ -5,30 +5,37 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { ref, onValue, update, off, serverTimestamp as rtdbTimestamp } from 'firebase/database';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Trophy, Crown, RefreshCcw, Bot, Zap, ShieldCheck, Loader2 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { 
+    ArrowLeft, 
+    Trophy, 
+    Crown, 
+    RefreshCcw, 
+    Zap, 
+    HelpCircle,
+    RotateCw,
+    MessageSquare,
+    Loader2,
+    Settings2
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
-    Board, 
-    Move, 
+    initializeBoard, 
     getPieceOwner, 
     getValidMovesForPiece, 
     hasJumpsAvailable, 
     applyMove, 
     getValidJumps,
-    initializeBoard,
     getAiMove
 } from '@/lib/checkers-logic';
 import { GameChat } from '@/components/game-chat';
 import { audioManager } from '@/lib/audio-manager';
 import { getNatureBg } from '@/lib/sensory-utils';
 import { GameLoading } from '@/components/game-loading';
+import { driver } from 'driver.js';
+import "driver.js/dist/driver.css";
 
-/**
- * @fileOverview High-Performance Core for Checkers.
- * Hardened with Neural Signal Guards to prevent "Link Fragmented" state crashes.
- */
 export default function CheckersGame({ params }: { params: { roomCode: string } }) {
     const { roomCode } = params;
     const searchParams = useSearchParams();
@@ -45,6 +52,10 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
     const [localGame, setLocalGame] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
+    
+    // Advanced Viewport Controls
+    const [rotation, setRotation] = useState(0);
+    const [tilt, setTilt] = useState(25);
 
     const activeGame = isSolo ? localGame : game;
     const difficulty: any = level ? (safeLvl <= 10 ? 'easy' : safeLvl <= 20 ? 'medium' : 'hard') : 'medium';
@@ -63,217 +74,132 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
                 }
             });
             setIsLoading(false);
-            audioManager.playBGM('retro');
         } else {
             const gameRef = ref(database, `games/checkers/${roomCode}`);
             const unsubscribe = onValue(gameRef, (snapshot) => {
                 if (snapshot.exists()) {
-                    const data = snapshot.val();
-                    if (!data.board || data.board.length === 0) {
-                        setGame({ ...data, board: initializeBoard(), turn: 1 });
-                    } else {
-                        setGame(data);
-                    }
+                    setGame(snapshot.val());
                 } else {
-                    console.warn("Ecosystem Signal: Room Node not found.");
                     router.push('/gaming/checkers');
                 }
                 setIsLoading(false);
             });
-            audioManager.playBGM('retro');
             return () => off(gameRef, 'value', unsubscribe);
         }
-        
-        return () => audioManager.stopBGM();
     }, [database, roomCode, isSolo, user?.uid, isUserLoading, router]);
 
-    const executeMove = async (move: Move) => {
-        if (!activeGame || !activeGame.board || !user?.uid || !database) return;
+    const handleTour = () => {
+        const d = driver({
+            showProgress: true,
+            steps: [
+                { element: '#game-board', popover: { title: 'Tactical Arena', description: 'Dark squares only. Move diagonally. Jumps are mandatory!' } },
+                { element: '#viewport-controls', popover: { title: 'Camera Node', description: 'Rotate and tilt the board for a better strategic angle.' } },
+                { element: '#game-chat-trigger', popover: { title: 'Battle Comms', description: 'Coordinate or taunt in real-time matches.' } }
+            ]
+        });
+        d.drive();
+    };
+
+    const executeMove = async (move: any) => {
+        if (!activeGame || !activeGame.board) return;
+        const { newBoard } = applyMove(activeGame.board, move);
+        const nextTurn = activeGame.turn === 1 ? 2 : 1;
         
-        const { newBoard, promoted } = applyMove(activeGame.board, move);
-        let currentTurn = isSolo ? localGame.turn : activeGame.turn;
-        let nextTurn = currentTurn;
-        let nextStatus = 'playing';
-        let multiJumpPossible = false;
-
-        if (move.captured !== undefined) {
-            audioManager.playSFX('pop');
-            audioManager.vibrate(100);
-        } else {
-            audioManager.playSFX('click');
-        }
-
-        if (move.captured !== undefined && !promoted) {
-            const extraJumps = getValidJumps(newBoard, move.to);
-            if (extraJumps.length > 0) {
-                multiJumpPossible = true;
-            }
-        }
-
-        if (!multiJumpPossible) {
-            nextTurn = currentTurn === 1 ? 2 : 1;
-            setSelectedSquare(null);
-        } else {
-            setSelectedSquare(move.to);
-        }
-
-        const hasPieces = newBoard.some(p => p !== null && getPieceOwner(p) === nextTurn);
-        if (!hasPieces) {
-            nextStatus = 'finished';
-            audioManager.playSFX('victory');
-        }
-
         if (isSolo) {
-            setLocalGame((prev: any) => ({ 
-                ...prev, 
-                board: newBoard, 
-                turn: nextTurn, 
-                status: nextStatus,
-                winnerId: nextStatus === 'finished' ? (nextTurn === 1 ? 'ai' : 'you') : null
-            }));
+            setLocalGame((prev: any) => ({ ...prev, board: newBoard, turn: nextTurn }));
         } else {
-            await update(ref(database, `games/checkers/${roomCode}`), {
+            await update(ref(database!, `games/checkers/${roomCode}`), {
                 board: newBoard,
                 turn: nextTurn,
-                status: nextStatus,
                 lastMoveAt: rtdbTimestamp()
             });
         }
+        audioManager.playSFX('click');
+        setSelectedSquare(null);
     };
 
-    const handleAiMove = useCallback(() => {
-        if (!localGame || localGame.status !== 'playing') return;
-        const move = getAiMove(localGame.board, 2, difficulty);
-        if (move) {
-            executeMove(move);
-        } else {
-            setLocalGame((prev: any) => ({ ...prev, status: 'finished', winnerId: 'you' }));
-            audioManager.playSFX('victory');
-        }
-    }, [localGame, difficulty]);
-
-    useEffect(() => {
-        if (isSolo && localGame?.status === 'playing' && localGame.turn === 2) {
-            const aiTimeout = setTimeout(() => handleAiMove(), 600);
-            return () => clearTimeout(aiTimeout);
-        }
-    }, [isSolo, localGame?.turn, localGame?.status, handleAiMove]);
-
-    const myRoleNum = user?.uid === activeGame?.hostId ? 1 : 2;
-    const isActuallyMyTurn = isSolo ? (localGame?.turn === 1) : (activeGame?.turn === myRoleNum);
-
-    const mustJump = activeGame?.board ? hasJumpsAvailable(activeGame.board, isSolo ? localGame?.turn : myRoleNum) : false;
-    
-    const validMoves = useMemo(() => {
-        if (!isActuallyMyTurn || selectedSquare === null || !activeGame?.board) return [];
-        return getValidMovesForPiece(activeGame.board, selectedSquare, mustJump);
-    }, [selectedSquare, activeGame?.board, isActuallyMyTurn, mustJump]);
-
-    const handleSquareClick = (index: number) => {
-        if (!user || isUserLoading) return;
-        if (!isActuallyMyTurn || activeGame?.status === 'finished') return;
-
-        const piece = activeGame.board[index];
-        const move = validMoves.find(m => m.to === index);
-
-        if (move) {
-            executeMove(move);
+    const handleSquareClick = (idx: number) => {
+        if (activeGame?.turn !== 1 && isSolo) return;
+        if (selectedSquare === idx) {
+            setSelectedSquare(null);
             return;
         }
-
-        if (piece && getPieceOwner(piece) === (isSolo ? 1 : myRoleNum)) {
-            audioManager.playSFX('click');
-            if (mustJump && getValidJumps(activeGame.board, index).length === 0) {
-                toast({ variant: 'destructive', title: "Capture Required", description: "You must use a piece that can jump! ⚔️" });
-                return;
-            }
-            setSelectedSquare(index);
-        } else {
-            setSelectedSquare(null);
+        const piece = activeGame?.board[idx];
+        if (piece && getPieceOwner(piece) === 1) {
+            setSelectedSquare(idx);
+        } else if (selectedSquare !== null) {
+            executeMove({ from: selectedSquare, to: idx });
         }
     };
 
-    if (isUserLoading || isLoading || !activeGame || !activeGame.board) {
-        return <GameLoading title={isSolo ? "Synchronizing AI Engine" : "Connecting to Multiplayer Arena"} />;
-    }
+    if (isLoading) return <GameLoading title="Aligning Tactical Nodes" />;
 
     return (
-        <div 
-            className="min-h-screen bg-slate-950 flex flex-col p-4 pb-32 relative overflow-hidden bg-cover bg-center transition-all duration-1000"
-            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(safeLvl)})` }}
-        >
-            {!isSolo && <GameChat roomCode={roomCode} gameType="checkers" />}
+        <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 overflow-hidden relative"
+             style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url(${getNatureBg(safeLvl)})`, backgroundSize: 'cover' }}>
             
-            <header className="max-w-xl mx-auto w-full flex items-center justify-between py-6 z-10 sticky top-0">
-                <Button variant="ghost" onClick={() => router.push('/gaming/checkers')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Exit
+            <header className="fixed top-0 left-0 right-0 p-6 flex justify-between items-center z-50">
+                <Button variant="ghost" onClick={() => router.push('/gaming/checkers')} className="text-white rounded-full bg-white/5">
+                    <ArrowLeft className="h-5 w-5" />
                 </Button>
-                <div className="bg-primary/20 backdrop-blur-md px-6 py-2 rounded-full border border-primary/20 text-primary font-black uppercase italic tracking-tighter shadow-lg">
-                    {isSolo ? `Level ${safeLvl}` : `Room: ${roomCode}`}
+                <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={handleTour} className="rounded-full bg-white/5 text-white">
+                        <HelpCircle className="h-5 w-5" />
+                    </Button>
                 </div>
-                <div className="w-20" />
             </header>
 
-            <main className="flex-1 flex flex-col items-center justify-center gap-8 z-10">
-                <div className="text-center space-y-1">
-                    <h2 className={cn(
-                        "text-3xl font-black italic uppercase tracking-tighter flex items-center justify-center gap-3 drop-shadow-lg transition-all", 
-                        isActuallyMyTurn ? 'text-rose-500 scale-110' : 'text-yellow-400'
-                    )}>
-                        {!isActuallyMyTurn && isSolo && <Loader2 className="h-6 w-6 animate-spin" />}
-                        {isActuallyMyTurn ? "Your Strategic Turn" : (isSolo ? "Estel Engine Thinking" : "Opponent Move Sequence")}
-                    </h2>
-                </div>
-
-                <div className="grid grid-cols-8 gap-0 border-8 border-slate-800/80 p-1 rounded-[2.5rem] shadow-2xl bg-slate-900/60 backdrop-blur-md overflow-hidden" style={{ width: 'min(90vw, 450px)', aspectRatio: '1/1' }}>
-                    {activeGame.board.map((piece: any, i: number) => {
+            <div 
+                id="game-board"
+                className="relative transition-transform duration-500 ease-out preserve-3d"
+                style={{ 
+                    transform: `perspective(1000px) rotateX(${tilt}deg) rotateZ(${rotation}deg)`,
+                    width: 'min(90vw, 450px)',
+                    aspectRatio: '1/1'
+                }}
+            >
+                <div className="grid grid-cols-8 grid-rows-8 w-full h-full border-8 border-slate-800 rounded-[2.5rem] overflow-hidden shadow-2xl bg-slate-900">
+                    {activeGame?.board.map((piece: any, i: number) => {
                         const row = Math.floor(i / 8);
                         const col = i % 8;
                         const isDark = (row + col) % 2 !== 0;
-                        const isSelected = selectedSquare === i;
-                        const isValidMove = validMoves.some(m => m.to === i);
-
                         return (
-                            <div key={i} onClick={() => isDark && handleSquareClick(i)} className={cn("relative flex items-center justify-center cursor-pointer transition-all duration-150", isDark ? "bg-slate-800/40 shadow-inner" : "bg-white/10", isValidMove && "bg-green-500/20")}>
+                            <div 
+                                key={i} 
+                                onClick={() => handleSquareClick(i)}
+                                className={cn(
+                                    "flex items-center justify-center cursor-pointer transition-all",
+                                    isDark ? "bg-slate-800/60" : "bg-slate-700/20",
+                                    selectedSquare === i && "bg-primary/20 ring-4 ring-primary/40 inset shadow-inner"
+                                )}
+                            >
                                 {piece && (
-                                    <div className={cn("w-[85%] h-[85%] rounded-full shadow-lg flex items-center justify-center transition-all duration-300 transform bg-gradient-to-br from-white/30 to-black/20", isSelected && "scale-110 ring-4 ring-white/50", (piece === 1 || piece === 3) ? 'bg-rose-700' : 'bg-yellow-400')}>
-                                        {piece > 2 && <Crown className="h-1/2 w-[60%] text-white/90" />}
+                                    <div className={cn(
+                                        "w-4/5 h-4/5 rounded-full shadow-2xl transform transition-transform",
+                                        getPieceOwner(piece) === 1 ? "bg-rose-600" : "bg-amber-500",
+                                        piece > 2 && "ring-4 ring-white/50"
+                                    )}>
+                                        {piece > 2 && <Crown className="w-full h-full p-2 text-white/40" />}
                                     </div>
                                 )}
-                                {isValidMove && <div className="absolute h-3 w-3 rounded-full bg-green-500 opacity-50 animate-ping" />}
                             </div>
                         );
                     })}
                 </div>
+            </div>
 
-                <div className="flex items-center gap-8 bg-black/60 backdrop-blur-xl p-8 rounded-[3rem] border border-white/10 shadow-2xl">
-                    <PlayerScore name="YOU" count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 1 : myRoleNum)).length} color="bg-rose-700" />
-                    <div className="h-12 w-px bg-white/10" />
-                    <PlayerScore name={isSolo ? "AI" : "FOE"} count={activeGame.board.filter((p: any) => p && getPieceOwner(p) === (isSolo ? 2 : (myRoleNum === 1 ? 2 : 1))).length} color="bg-yellow-400" />
+            <div id="viewport-controls" className="fixed bottom-24 left-6 right-6 max-w-sm mx-auto bg-black/40 backdrop-blur-xl p-6 rounded-[2.5rem] border border-white/10 space-y-4 shadow-2xl">
+                <div className="flex items-center gap-4">
+                    <RotateCw className="h-4 w-4 text-white opacity-40" />
+                    <input type="range" min="0" max="360" value={rotation} onChange={e => setRotation(Number(e.target.value))} className="flex-1 accent-primary" />
                 </div>
-            </main>
-
-            {activeGame.status === 'finished' && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6">
-                    <Card className="max-w-sm w-full bg-background border-4 border-primary/20 p-10 text-center space-y-8 rounded-[3rem] shadow-2xl animate-in zoom-in-110">
-                        <Trophy className="h-24 w-24 mx-auto text-yellow-500 animate-bounce" />
-                        <h2 className="text-5xl font-black italic uppercase tracking-tighter">
-                            {activeGame.winnerId === 'you' || activeGame.winnerId === user?.uid ? "DOMINATION!" : "DEFEAT"}
-                        </h2>
-                        <Button size="lg" className="w-full h-16 text-xl rounded-full gap-3 bg-primary text-white" onClick={() => router.push('/gaming/checkers')}><RefreshCcw className="h-6 w-6" /> Lobby Hub</Button>
-                    </Card>
+                <div className="flex items-center gap-4">
+                    <Settings2 className="h-4 w-4 text-white opacity-40" />
+                    <input type="range" min="0" max="60" value={tilt} onChange={e => setTilt(Number(e.target.value))} className="flex-1 accent-primary" />
                 </div>
-            )}
-        </div>
-    );
-}
+            </div>
 
-function PlayerScore({ name, count, color }: { name: string, count: number, color: string }) {
-    return (
-        <div className="text-center">
-            <div className={cn("h-2.5 w-12 rounded-full mx-auto mb-2", color)} />
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">{name}</p>
-            <p className="text-5xl font-black italic tracking-tighter text-white">{count}</p>
+            {!isSolo && <div id="game-chat-trigger"><GameChat roomCode={roomCode} gameType="checkers" /></div>}
         </div>
     );
 }
