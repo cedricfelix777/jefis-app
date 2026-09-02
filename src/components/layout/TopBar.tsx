@@ -23,11 +23,12 @@ import { useGamificationStore } from '@/lib/gamification-store';
  * 1. REELS/GAMING: Show ONLY Logo (Minimalist Protocol).
  * 2. MESSAGES: Hide Search bar (Signal Protocol).
  * 3. SOCIALIZE: Show Search (Discovery Protocol).
+ * DYNAMIC SCROLL: Hides on downscroll to maximize screen real estate.
  */
 
 export function TopBar() {
   const pathname = usePathname();
-  const isHidden = useScrollDirection(10, 50);
+  const isHidden = useScrollDirection(20, 80);
   const { checkStreak } = useGamificationStore();
   
   const segments = pathname.split('/').filter(Boolean);
@@ -94,8 +95,8 @@ export function TopBar() {
 
   return (
     <header className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
-        isHidden ? "-translate-y-full" : "translate-y-0"
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
+        isHidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
     )}>
       <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
 

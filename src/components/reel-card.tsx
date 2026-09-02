@@ -21,6 +21,8 @@ import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useRouter } from 'next/navigation';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
+import { GuestWriteGuard } from './guards/GuestWriteGuard';
+import { UserActionsMenu } from './user-actions-menu';
 
 interface ReelCardProps {
     reel: any;
@@ -30,14 +32,12 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Optimized for single-video focus and bandwidth efficiency.
- * Zero-read like lookup via UserReactionsContext.
+ * Hardened: Integrated GuestWriteGuard and UserActionsMenu for Spec 16.
  */
 export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
     const router = useRouter();
     
-    // 1. Reactions Node: High-velocity optimistic UI
     const { hasLiked, toggleLike } = useUserReactions();
     const isLiked = hasLiked(reel.id);
     const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
@@ -53,10 +53,8 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
     const hlsRef = useRef<any>(null);
     const hasCountedView = useRef(false);
 
-    // 2. Visibility Node: Batched view counts
     const { recordView } = useBatchedViews({ collectionName: 'reels', flushIntervalMs: 20000 });
 
-    // 3. LIFECYCLE MANAGEMENT: Single-Video Playback & Reset
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
@@ -75,7 +73,6 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
         }
     }, [isActive, isMuted]);
 
-    // 4. WATCH-TIME TRACKING: High-Intent Views (>2s)
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !isActive || !reel.id) return;
@@ -91,7 +88,6 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
         return () => video.removeEventListener('timeupdate', handleTimeUpdate);
     }, [isActive, reel.id, recordView]);
 
-    // 5. HLS INITIALIZATION
     useEffect(() => {
         if (!shouldPreload || !isActive) {
             if (hlsRef.current) {
@@ -157,7 +153,6 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
     };
 
     const handleLike = async () => {
-        if (!user) return router.push('/login');
         audioManager.vibrate(30);
         await toggleLike(reel.id, 'reels');
     };
@@ -207,6 +202,10 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                     )}
                 </AnimatePresence>
 
+                <div className="absolute top-20 right-6 z-50 pointer-events-auto">
+                    <UserActionsMenu reportedUserId={reel.userId} reportedContentId={reel.id} reportedContentType="reel" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
+                </div>
+
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
                         <div className="flex items-center gap-3">
@@ -243,19 +242,23 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                 </div>
 
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
-                    <ActionButton 
-                        icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} 
-                        label={liveLikes.toLocaleString()} 
-                        onClick={handleLike}
-                        active={isLiked}
-                        activeColor="text-red-500"
-                    />
+                    <GuestWriteGuard actionLabel="like this reel">
+                        <ActionButton 
+                            icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} 
+                            label={liveLikes.toLocaleString()} 
+                            onClick={handleLike}
+                            active={isLiked}
+                            activeColor="text-red-500"
+                        />
+                    </GuestWriteGuard>
 
-                    <ActionButton 
-                        icon={<MessageCircle className="h-7 w-7" />} 
-                        label={liveComments.toLocaleString()} 
-                        onClick={() => setIsCommentsOpen(true)} 
-                    />
+                    <GuestWriteGuard actionLabel="comment on this reel">
+                        <ActionButton 
+                            icon={<MessageCircle className="h-7 w-7" />} 
+                            label={liveComments.toLocaleString()} 
+                            onClick={() => setIsCommentsOpen(true)} 
+                        />
+                    </GuestWriteGuard>
 
                     <ActionButton 
                         icon={<Share2 className="h-7 w-7" />} 

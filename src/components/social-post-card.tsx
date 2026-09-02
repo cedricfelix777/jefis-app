@@ -33,6 +33,7 @@ import { useInView } from 'react-intersection-observer';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
 import { m, AnimatePresence } from 'framer-motion';
+import { GuestWriteGuard } from './guards/GuestWriteGuard';
 
 const REACTION_EMOJIS = [
     { emoji: "❤️", label: "heart" },
@@ -44,16 +45,13 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * HARDENED: Refactored to lightweight 'm.div' for Lazy Motion performance.
- * RULES OF HOOKS: All hooks hoisted to top level to prevent render crashes.
+ * Hardened: Integrated GuestWriteGuard for interaction permissions.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
-    // 1. ALL HOOKS MUST BE AT THE TOP
     const { user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    // SAFE ID RESOLUTION: Hooks must run even if post is momentarily undefined during hydration
     const postId = post?.id || '';
     const postUserId = post?.userId || 'system';
     const userName = post?.userName || 'Member';
@@ -105,12 +103,10 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
 
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!user) return router.push('/login');
         audioManager.vibrate(20);
         await toggleLike(postId, 'socialPosts');
     };
 
-    // 2. EARLY RETURNS AFTER HOOKS
     if (!post) return null;
 
     const captionText = post.content || post.caption || '';
@@ -216,22 +212,26 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                 <CardFooter className="flex flex-col items-start p-5 pt-6 gap-4">
                     <div className="flex justify-between items-center w-full">
                         <div className="flex items-center gap-5">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")}>
-                                        <Heart className={cn("h-7 w-7", isLiked && "fill-current")} onClick={handleToggleLike} />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95 z-[500]">
-                                    {REACTION_EMOJIS.map(r => (
-                                        <button key={r.label} onClick={handleToggleLike} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
-                                    ))}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                            <GuestWriteGuard actionLabel="react to this post">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")}>
+                                            <Heart className={cn("h-7 w-7", isLiked && "fill-current")} onClick={handleToggleLike} />
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95 z-[500]">
+                                        {REACTION_EMOJIS.map(r => (
+                                            <button key={r.label} onClick={handleToggleLike} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </GuestWriteGuard>
 
-                            <button className="transition-transform active:scale-90" onClick={() => setIsCommentsOpen(true)}>
-                                <MessageCircle className="h-7 w-7" />
-                            </button>
+                            <GuestWriteGuard actionLabel="comment on this post">
+                                <button className="transition-transform active:scale-90" onClick={() => setIsCommentsOpen(true)}>
+                                    <MessageCircle className="h-7 w-7" />
+                                </button>
+                            </GuestWriteGuard>
                             
                             <button className="transition-transform active:scale-90" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigator.clipboard.writeText(window.location.origin + '/post/' + postId); toast({ title: "Link Cached! 🔗" }); }}>
                                 <Send className="h-7 w-7" />

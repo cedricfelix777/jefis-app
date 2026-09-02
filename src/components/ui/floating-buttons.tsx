@@ -7,11 +7,12 @@ import { useInteractionStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { m, AnimatePresence } from 'framer-motion';
 import { Zap } from 'lucide-react';
+import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Performance Floating Interface Controller.
- * Hardened with high z-index to ensure visibility above sheets and dialogs.
- * Implements strict unmounting for the Reels section to ensure immersive playback.
+ * Implements Spec 16: Dynamic Scroll Visibility.
+ * Estel button fades out on downscroll and during Reels.
  */
 const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
     ssr: false,
@@ -25,26 +26,32 @@ export function FloatingButtons() {
     const scrollY = useInteractionStore(state => state.scrollY);
     const isReelPlaying = useInteractionStore(state => state.isReelPlaying);
     
+    // Spec 16: Detect scroll direction to toggle visibility
+    const isScrollingDown = useScrollDirection(20, 80);
+    
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);
 
     useEffect(() => {
         setMounted(true);
-        // Delay entrance to ensure main thread focuses on layout hydration
         const timer = setTimeout(() => setIsIdleReady(true), 1500);
         return () => clearTimeout(timer);
     }, []);
 
     if (!mounted) return null;
 
+    // Spec 16 Logic: Hide when scrolling down or in Reels
+    const isVisible = showChatbot && !isScrollingDown;
+
     return (
         <div className="fixed inset-0 pointer-events-none z-[130]">
             <AnimatePresence>
-                {showChatbot && isIdleReady && (
+                {isVisible && isIdleReady && (
                     <m.div 
                         key="estel-ai-node"
                         initial={{ opacity: 0, scale: 0.5, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.5, y: 20 }}
+                        transition={{ duration: 0.4, ease: "easeOut" }}
                         className="fixed bottom-24 right-4 pointer-events-auto"
                     >
                         <div className="relative group">

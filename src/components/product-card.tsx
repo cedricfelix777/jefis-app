@@ -29,11 +29,12 @@ import { useRouter } from 'next/navigation';
 import { useInView } from 'react-intersection-observer';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
+import { GuestWriteGuard } from './guards/GuestWriteGuard';
+import { UserActionsMenu } from './user-actions-menu';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
- * Optimized with grid scalability, atomic counters, and centralized reaction pulse.
- * Supports Monetization Nodes (Featured/Sponsored).
+ * Hardened: Wrapped Like and Chat buttons in GuestWriteGuard for Spec 16 permissions.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
   const { toast } = useToast();
@@ -74,7 +75,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!user) return router.push('/login');
     audioManager.vibrate(20);
     await toggleLike(product.id, 'listings');
   };
@@ -95,12 +95,18 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
     return product.sellerName || product.seller?.displayName || "Merchant";
   }, [product.sellerName, product.seller]);
 
+  const sellerId = product.userId || product.seller?.id || '';
+
   return (
     <div ref={inViewRef} className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
         <Card className={cn(
             "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]",
             product.isFeatured ? "border-primary/40 shadow-lg ring-2 ring-primary/5" : "border-muted/20"
         )}>
+            <div className="absolute top-2 right-2 z-30 pointer-events-auto">
+                <UserActionsMenu reportedUserId={sellerId} reportedContentId={product.id} reportedContentType="listing" />
+            </div>
+
             <Link 
               href={`/phones/${product.id}`} 
               prefetch={false}
@@ -117,9 +123,8 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 250px"
                         />
                         
-                        {/* FEATURED MONETIZATION NODE */}
                         {product.isFeatured && (
-                            <div className="absolute top-2 right-2 z-20">
+                            <div className="absolute top-2 left-12 z-20">
                                 <div className="bg-primary text-white px-2 py-0.5 rounded-full text-[7px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1 border border-white/20 animate-in zoom-in duration-500">
                                     <Sparkles className="h-2 w-2" /> Featured
                                 </div>
@@ -156,10 +161,12 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                     <div className="space-y-0.5">
                         <div className="flex justify-between items-center text-[7px] font-black uppercase text-muted-foreground opacity-60">
                             <span className="truncate max-w-[60%]">{product.brand || 'Original'}</span>
-                            <button className="flex items-center gap-0.5 group/like" onClick={handleLike}>
-                                <Heart className={cn("h-2 w-2 transition-colors", isLiked ? "fill-red-500 text-red-500" : "group-hover/like:text-primary")} /> 
-                                <span className={cn(isLiked && "text-red-500")}>{liveLikes}</span>
-                            </button>
+                            <GuestWriteGuard actionLabel="like this product">
+                                <button className="flex items-center gap-0.5 group/like" onClick={handleLike}>
+                                    <Heart className={cn("h-2 w-2 transition-colors", isLiked ? "fill-red-500 text-red-500" : "group-hover/like:text-primary")} /> 
+                                    <span className={cn(isLiked && "text-red-500")}>{liveLikes}</span>
+                                </button>
+                            </GuestWriteGuard>
                         </div>
                         <CardTitle className="text-[11px] sm:text-[14px] font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.4em] group-hover:text-primary transition-colors">
                             {product.title || product.model || "Untitled Listing"}
@@ -171,14 +178,16 @@ export const ProductCard = memo(function ProductCard({ product }: { product: Pro
                             <MapPin className="h-2.5 w-2.5 text-primary shrink-0" />
                             <span className="text-[8px] font-bold text-muted-foreground truncate uppercase">{product.location?.city || "Ecosystem"}</span>
                         </div>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-7 w-7 rounded-full bg-primary/5 text-primary hover:bg-primary hover:text-white"
-                            onClick={handleChat}
-                        >
-                            <MessageSquare className="h-3.5 w-3.5" />
-                        </Button>
+                        <GuestWriteGuard actionLabel="message the seller">
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-7 w-7 rounded-full bg-primary/5 text-primary hover:bg-primary hover:text-white"
+                                onClick={handleChat}
+                            >
+                                <MessageSquare className="h-3.5 w-3.5" />
+                            </Button>
+                        </GuestWriteGuard>
                     </div>
                 </CardContent>
                 <CardFooter className="p-2.5 pt-0 border-t border-dashed mt-auto">
