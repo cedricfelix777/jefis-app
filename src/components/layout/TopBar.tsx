@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { BackButton } from './BackButton';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 import { SearchForm } from '../search-form';
-import { SocializeSearch } from '../socialize-search';
 import { NotificationBell } from '../notification-bell';
 import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
@@ -17,6 +16,14 @@ import { StreakDisplay } from '../gamification/StreakDisplay';
 import { PlusCircle } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useGamificationStore } from '@/lib/gamification-store';
+
+/**
+ * @fileOverview High-Fidelity Contextual TopBar.
+ * Hardened Visibility Logic:
+ * 1. REELS/GAMING: Show ONLY Logo (Minimalist Protocol).
+ * 2. MESSAGES: Hide Search bar (Signal Protocol).
+ * 3. SOCIALIZE: Show Search (Discovery Protocol).
+ */
 
 export function TopBar() {
   const pathname = usePathname();
@@ -35,18 +42,18 @@ export function TopBar() {
     if (typeof window === 'undefined') return;
     const tab = new URLSearchParams(window.location.search).get('tab');
     setActiveTab(tab);
-    checkStreak(); // AUDIT: Update daily login signal on mount
+    checkStreak();
   }, [pathname, checkStreak]);
 
   const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
   const isGaming = cleanPath.startsWith('/gaming');
   const isCall = cleanPath.startsWith('/call');
-  const isSocialize = cleanPath.startsWith('/socialize');
   const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
-  const isConversation = cleanPath.match(/\/messages\/[^/]+/);
+  const isConversation = !!cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
 
-  const shouldHideSearch = isReels || isMessages || isOnboarding;
+  // STRATEGIC UI RULE: Hide global search in Messages, Reels, and Onboarding
+  const shouldHideSearch = isReels || isMessages || isOnboarding || isConversation;
 
   const isBackArrowMode = useMemo(() => {
     const rootHubs = ['/', '/socialize', '/reels', '/messages', '/gaming'];
@@ -57,9 +64,8 @@ export function TopBar() {
     return !rootHubs.includes(normalized);
   }, [cleanPath]);
 
-  if (isConversation || isOnboarding || isCall) return null;
-
-  if (isReels || isGaming) {
+  // IMMERSIVE OVERRIDE: Reels and Gaming only show the logo node
+  if (isReels || isGaming || isCall) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
         <Link 
@@ -82,6 +88,9 @@ export function TopBar() {
       </header>
     );
   }
+
+  // CONVERSATION OVERRIDE: Hide bar entirely to focus on signal
+  if (isConversation || isOnboarding) return null;
 
   return (
     <header className={cn(
@@ -117,7 +126,7 @@ export function TopBar() {
 
         {!shouldHideSearch && (
             <div className="flex-1 max-w-sm sm:max-w-md animate-in fade-in duration-700 mx-1 sm:mx-2">
-                {isSocialize ? <SocializeSearch /> : <SearchForm />}
+                <SearchForm />
             </div>
         )}
 

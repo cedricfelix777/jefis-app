@@ -8,24 +8,18 @@ import {
     Search, 
     PlusCircle,
     MessagesSquare,
-    Briefcase,
-    Phone,
     Loader2,
     ShieldCheck
 } from "lucide-react";
-import { Link, useRouter } from "@/navigation";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CallHistory } from "@/components/call-history";
-import { 
-    Card, 
-    CardContent, 
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { RelativeTime } from "@/components/relative-time";
-import { audioManager } from "@/lib/audio-manager";
+import Link from "next/link";
 import Fuse from 'fuse.js';
 
 type Conversation = {
@@ -42,8 +36,11 @@ type Conversation = {
 
 /**
  * @fileOverview High-Fidelity Signal-Style Messages Hub.
- * Mandatory Nodes: Direct (1v1), Groups, and Calls.
- * REFINED: Search bar positioned shared correctly below the tabs.
+ * Layout Protocol:
+ * 1. Header (Identity & Create)
+ * 2. 3-Tab Switcher (Direct, Groups, Calls)
+ * 3. Local Search Node
+ * 4. Signal List
  */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase() || {};
@@ -104,16 +101,17 @@ export default function MessagesPage() {
 
     return (
         <div 
-            className="container max-w-2xl mx-auto py-8 px-4 pb-32 animate-in fade-in duration-500 flex flex-col h-full"
+            className="container max-w-2xl mx-auto py-8 px-4 pb-32 animate-in fade-in duration-500 flex flex-col h-full bg-background"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
+            {/* Header: Focused strictly on Title and Plus trigger */}
             <header className="flex justify-between items-center mb-8 shrink-0">
                 <div className="space-y-1">
                     <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Communication Protocol</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Signal Hub Node</p>
                 </div>
-                <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full text-primary bg-primary/5" onClick={() => router.push('/publish')}>
+                <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full text-primary bg-primary/5 shadow-sm active:scale-90" onClick={() => router.push('/publish')}>
                     <PlusCircle className="h-6 w-6" />
                 </Button>
             </header>
@@ -125,7 +123,7 @@ export default function MessagesPage() {
                     <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Calls</TabsTrigger>
                 </TabsList>
 
-                {/* SHARED SEARCH NODE: Correctly positioned below header and tabs */}
+                {/* LOCAL SEARCH NODE: Positioned correctly below the tab switcher, not in the global top bar */}
                 <div className="relative group mb-6 shrink-0">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
                     <Input 

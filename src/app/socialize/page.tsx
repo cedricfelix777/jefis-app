@@ -32,7 +32,6 @@ import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { useSocializeStore } from '@/lib/stores/socializeStore';
-import { syncSocialPosts } from '@/lib/firebase/socialSync';
 import { useSocializeSearch, type SearchCategory } from '@/hooks/useSocializeSearch';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -53,7 +52,11 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
 
 /**
  * @fileOverview High-Fidelity Socialize Hub.
- * Features functional search with categories (All, People, Tags, Media) and a dedicated Connect Drawer.
+ * Layout Protocol:
+ * 1. Headlines
+ * 2. Multi-Category Search (All, People, Tags, Media)
+ * 3. Connect Hub Drawer
+ * 4. Stories & Feeds
  */
 export default function SocializePage() {
     return (
@@ -124,7 +127,7 @@ function SocializeView() {
     };
 
     return (
-      <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col bg-background">
+      <div className="container max-w-xl mx-auto py-8 px-4 pb-32 h-full flex flex-col bg-background animate-in fade-in duration-500">
         <header className="flex justify-between items-start mb-6 shrink-0">
             <div className="space-y-1">
                 <h1 className="text-4xl font-headline font-bold text-primary italic uppercase tracking-tighter">Socialize</h1>
@@ -136,11 +139,11 @@ function SocializeView() {
             </div>
         </header>
 
-        {/* TOP SEARCH TAB: Functional Categories (All, People, Tags, Media) */}
+        {/* 1. TOP-TIER CATEGORIZED SEARCH: Features All, People, Tags, Media */}
         <section className="mb-6 space-y-4">
             <SocializeSearch />
             
-            {/* CONNECT HUB DRAWER: Tactical trigger below headlines */}
+            {/* 2. CONNECT HUB DRAWER: Positioned below search categories */}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="w-full rounded-2xl gap-3 border-primary/20 h-12 px-5 shadow-sm active:scale-95 transition-all bg-primary/5 text-primary">
@@ -171,6 +174,7 @@ function SocializeView() {
             </DropdownMenu>
         </section>
 
+        {/* 3. STORIES & FEEDS */}
         {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full flex-1 flex flex-col overflow-hidden">
@@ -233,7 +237,7 @@ function SocializeView() {
 
 function ConnectItem({ icon, label, desc, color, onClick }: any) {
     return (
-        <button onClick={onClick} className="w-full flex items-center gap-5 p-5 rounded-[1.8rem] transition-all hover:bg-muted active:scale-95 group">
+        <button onClick={onClick} className="w-full flex items-center gap-5 p-5 rounded-[1.8rem] transition-all hover:bg-muted active:scale-[0.98] group">
             <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center shadow-inner shrink-0", color.split(' ')[0] + '/10')}>
                 {React.cloneElement(icon as React.ReactElement, { className: cn("h-6 w-6", color.split(' ')[1]) })}
             </div>
