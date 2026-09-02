@@ -1,14 +1,13 @@
 'use client';
 
 /**
- * @fileOverview High-Fidelity Jefis Ecosystem Sample Data Seeder.
- * Deploys a diverse range of testing nodes including Reels, Multi-Category Listings, 
- * Multi-Media Social Posts, and Initial Communication Handshakes.
+ * @fileOverview High-Fidelity Jefis Ecosystem Sandbox Seeder.
+ * Deploys the precise System & Data Blueprint for staging and testing.
+ * Path Mapping: /reels_posts, /marketplace_items, /social_posts, /chats
  */
 
 import { 
   collection, 
-  addDoc, 
   serverTimestamp, 
   query, 
   where, 
@@ -16,235 +15,258 @@ import {
   deleteDoc, 
   doc, 
   setDoc,
-  writeBatch,
+  Timestamp,
   Firestore 
 } from 'firebase/firestore';
 
-const EXPIRY_OFFSET = 24 * 60 * 60 * 1000; // 24 Hours TTL
-
 export async function runSampleSeeder(firestore: Firestore, userId: string) {
-  const now = Date.now();
-  const expiresAt = now + EXPIRY_OFFSET;
-  
-  const commonMetadata = {
-    userId,
-    isSampleData: true,
-    expiresAt: expiresAt,
-    createdAt: serverTimestamp(),
-    status: 'ready' 
-  };
-
   try {
-    console.log("🌿 Jefis Seeder: Initiating High-Fidelity Data Ingestion...");
+    console.log("🌿 Jefis Sandbox: Initiating Blueprint Ingestion...");
 
-    // 1. REELS: 3 Adaptive Video Nodes
-    const reelsRef = collection(firestore, 'reels');
+    // 1. REELS VIDEO FEED (3 Vertical Nodes - /reels_posts)
     const reels = [
       {
-        ...commonMetadata,
-        username: "jefis_tech",
-        userPhoto: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-dancing-23136-large.mp4",
-        caption: "Testing the high-fidelity low-light nodes on the new Jefis Studio. 🚀 #Tech #Neon",
-        likesCount: 1240,
-        commentsCount: 12,
-        likedBy: []
+        reelId: "reel_001",
+        sellerId: "usr_vetted_01",
+        username: "kariakoo_steel_tz",
+        videoUrl: "https://assets.jefis.app/video/steel_beams_demo.mp4",
+        aspectRatio: 0.5625,
+        caption: "Grade 60 Structural H-Beams freshly unloaded in Posta! Batch testing passed. Tap link for bulk B2B RFQs. #JefisBuild #QuantitySurveying #DarEsSalaam",
+        likeCount: 142,
+        commentCount: 18,
+        attachedItemId: "item_steel_001",
+        status: "ready",
+        isSampleData: true,
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T10:00:00Z"))
       },
       {
-        ...commonMetadata,
-        username: "arusha_vibes",
-        userPhoto: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-skater-doing-a-trick-in-the-city-23010-large.mp4",
-        caption: "Sunday morning cruise through the Arusha central hub. 🛹🌿 #SkateLife #Tanzania",
-        likesCount: 890,
-        commentsCount: 34,
-        likedBy: []
+        reelId: "reel_002",
+        sellerId: "usr_vetted_02",
+        username: "msimbazi_gadgets",
+        videoUrl: "https://assets.jefis.app/video/macbook_m3_unboxing.mp4",
+        aspectRatio: 0.5625,
+        caption: "Unboxing the MacBook Pro M3 Max. Original sealed stock available now in Kariakoo shop. Direct message for price! #TechTZ #JefisMarket",
+        likeCount: 389,
+        commentCount: 42,
+        attachedItemId: "item_mac_002",
+        status: "ready",
+        isSampleData: true,
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T11:00:00Z"))
       },
       {
-        ...commonMetadata,
-        username: "style_studio_tz",
-        userPhoto: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-fashion-model-posing-in-a-studio-23134-large.mp4",
-        caption: "Aesthetic Archive: New collection dropping Friday at Mlimani City. 👗✨ #Fashion #Dar",
-        likesCount: 2100,
-        commentsCount: 56,
-        likedBy: []
+        reelId: "reel_003",
+        sellerId: "usr_vetted_03",
+        username: "tz_prime_properties",
+        videoUrl: "https://assets.jefis.app/video/commercial_space_walkthrough.mp4",
+        aspectRatio: 0.5625,
+        caption: "Walkthrough of 350 sqm prime commercial floor space along Samora Avenue. Ready for office partitioning. #DarRealEstate #CommercialSpace",
+        likeCount: 95,
+        commentCount: 7,
+        attachedItemId: "item_office_003",
+        status: "ready",
+        isSampleData: true,
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T12:00:00Z"))
       }
     ];
 
     for (const reel of reels) {
-      await addDoc(reelsRef, reel);
+      await setDoc(doc(firestore, 'reels_posts', reel.reelId), reel);
     }
 
-    // 2. SOCIAL POSTS: Video, Multi-Photo, and Standalone
-    const socialRef = collection(firestore, 'socialPosts');
+    // 2. MARKETPLACE ENGINE (4 Detailed Listings - /marketplace_items)
+    const marketplaceItems = [
+      {
+        itemId: "item_steel_001",
+        title: "High-Tensile Deformed Steel Rebars (12mm, 16mm, 20mm)",
+        price: 2450000.00,
+        currency: "TZS",
+        unit: "Per Ton",
+        category: "Building Materials",
+        mediaUrls: ["https://assets.jefis.app/img/steel_1.webp", "https://assets.jefis.app/img/steel_2.webp"],
+        mediaAspectRatio: "4:3",
+        location: "Posta, Dar es Salaam",
+        isVerified: true,
+        isPromoted: true,
+        rfqEnabled: true,
+        isSampleData: true,
+        userId: "usr_vetted_01",
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T09:00:00Z"))
+      },
+      {
+        itemId: "item_cat_d8",
+        title: "Caterpillar D8T Dozer (2020 Model, Low Engine Hours)",
+        price: 385000000.00,
+        currency: "TZS",
+        category: "Heavy Machinery",
+        mediaUrls: ["https://assets.jefis.app/img/dozer_1.webp", "https://assets.jefis.app/img/dozer_2.webp"],
+        mediaAspectRatio: "4:3",
+        location: "Mikocheni, Dar es Salaam",
+        isVerified: true,
+        isPromoted: false,
+        rfqEnabled: true,
+        isSampleData: true,
+        userId: "usr_vetted_03",
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T09:30:00Z"))
+      },
+      {
+        itemId: "item_mac_002",
+        title: "Apple iPhone 15 Pro Max - 256GB Natural Titanium",
+        price: 3100000.00,
+        currency: "TZS",
+        category: "Electronics",
+        mediaUrls: ["https://assets.jefis.app/img/iphone_1.webp", "https://assets.jefis.app/img/iphone_2.webp"],
+        mediaAspectRatio: "4:3",
+        location: "Kariakoo, Dar es Salaam",
+        isVerified: false,
+        isPromoted: false,
+        rfqEnabled: false,
+        isSampleData: true,
+        userId: "usr_vetted_02",
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T10:00:00Z"))
+      },
+      {
+        itemId: "item_isuzu_tipper",
+        title: "Isuzu FVR 15-Ton Tipper Truck (Excellent Condition)",
+        price: 115000000.00,
+        currency: "TZS",
+        category: "Commercial Vehicles",
+        mediaUrls: ["https://assets.jefis.app/img/tipper_1.webp", "https://assets.jefis.app/img/tipper_2.webp"],
+        mediaAspectRatio: "4:3",
+        location: "Vingunguti, Dar es Salaam",
+        isVerified: true,
+        isPromoted: true,
+        rfqEnabled: true,
+        isSampleData: true,
+        userId: "usr_vetted_01",
+        createdAt: Timestamp.fromDate(new Date("2026-09-02T10:30:00Z"))
+      }
+    ];
+
+    for (const item of marketplaceItems) {
+      await setDoc(doc(firestore, 'marketplace_items', item.itemId), item);
+    }
+
+    // 3. SOCIALIZE MODULE POSTS (5 Posts Total - /social_posts)
     const socialPosts = [
       {
-        ...commonMetadata,
-        userName: "OfficeArch_TZ",
-        userAvatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200",
-        type: 'video',
-        mediaType: 'video',
-        mediaUrl: "https://assets.mixkit.co/videos/preview/mixkit-modern-apartment-living-room-with-large-windows-42416-large.mp4",
-        content: "Establishing the new headquarters node in Masaki. Clean lines, zero lag. 🏢✨ #Architecture #Business",
-        likes: 245,
-        views: 8900
+        postId: "post_social_001",
+        author: { name: "Eng. Sedrick Kavishe", handle: "@sedrick_qs", avatar: "https://assets.jefis.app/avatars/sedrick.webp", isVerified: true },
+        content: "Site inspection underway along Narung'ombe Street in Kariakoo. Verifying compliance parameters, site safety buffers, and material storage efficiency. Quality assurance is key! #QuantitySurveying #SiteSupervision #KariakooBuild",
+        type: "image_gallery",
+        mediaUrls: ["https://assets.jefis.app/img/site_1.webp", "https://assets.jefis.app/img/site_2.webp", "https://assets.jefis.app/img/site_3.webp", "https://assets.jefis.app/img/site_4.webp"],
+        reactionsCount: 84,
+        timestamp: Timestamp.fromDate(new Date("2026-09-02T10:15:00Z")),
+        isSampleData: true,
+        userId: "usr_vetted_01"
       },
       {
-        ...commonMetadata,
-        userName: "Ecosystem_Meet",
-        userAvatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=200",
-        type: 'photo',
-        mediaType: 'image',
-        images: [
-            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800",
-            "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800",
-            "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800",
-            "https://images.unsplash.com/photo-1543269865-cbf427effbad?w=800",
-            "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=800"
-        ],
-        content: "5 High-Fidelity snapshots from the Jefis Community Meet in Mwanza. 🤝🌍 #Networking #GlobalDigitalCommunity",
-        likes: 567,
-        views: 12000
+        postId: "post_social_002",
+        author: { name: "Dar Construction Hub", handle: "@dar_build_hub", avatar: "https://assets.jefis.app/avatars/hub.webp", isVerified: true },
+        content: "Comparing material rate analysis samples for commercial foundation works in Dar es Salaam. Here are four key staging photos from concrete pour to structural curing.",
+        type: "image_gallery",
+        mediaUrls: ["https://assets.jefis.app/img/pour_1.webp", "https://assets.jefis.app/img/pour_2.webp", "https://assets.jefis.app/img/pour_3.webp", "https://assets.jefis.app/img/pour_4.webp"],
+        reactionsCount: 52,
+        timestamp: Timestamp.fromDate(new Date("2026-09-02T11:30:00Z")),
+        isSampleData: true,
+        userId: "usr_vetted_03"
       },
       {
-        ...commonMetadata,
-        userName: "Zanzibar_Pulse",
-        userAvatar: "https://images.unsplash.com/photo-1507525428034-b723a996f329?w=200",
-        type: 'photo',
-        mediaType: 'image',
-        mediaUrl: "https://images.unsplash.com/photo-1471922694854-ff1b63b20054?w=1080",
-        content: "Coordinate Sync: Stone Town Sunset. 🌅⚓ #Travel #Zanzibar",
-        likes: 340,
-        views: 4500
+        postId: "post_social_003",
+        author: { name: "Jefis Tech Desk", handle: "@jefis_official", avatar: "https://assets.jefis.app/avatars/jefis_logo.webp", isVerified: true },
+        content: "Tutorial: How to use the client-side Investment Appraisal Calculator in Jefis to calculate instant NPV and IRR metrics on device without server latency!",
+        type: "video",
+        mediaUrls: ["https://assets.jefis.app/video/appraisal_tutorial.mp4"],
+        reactionsCount: 210,
+        timestamp: Timestamp.fromDate(new Date("2026-09-02T12:00:00Z")),
+        isSampleData: true,
+        userId: "usr_admin"
+      },
+      {
+        postId: "post_social_004",
+        author: { name: "Kariakoo Hardware Association", handle: "@kha_tz", avatar: "https://assets.jefis.app/avatars/kha.webp", isVerified: true },
+        content: "Photos from today's merchant meeting at Kariakoo Market. Discussing new escrow wager safeguards and streamlined delivery networks.",
+        type: "image_gallery",
+        mediaUrls: ["https://assets.jefis.app/img/meeting_1.webp", "https://assets.jefis.app/img/meeting_2.webp", "https://assets.jefis.app/img/meeting_3.webp"],
+        reactionsCount: 67,
+        timestamp: Timestamp.fromDate(new Date("2026-09-02T13:45:00Z")),
+        isSampleData: true,
+        userId: "usr_vetted_01"
+      },
+      {
+        postId: "post_social_005",
+        author: { name: "Estel AI Assistant", handle: "@estel_ai", avatar: "https://assets.jefis.app/avatars/estel.webp", isVerified: true },
+        content: "Here are 3 generated architectural visual drafts created using GenKit API routines for smart city planning.",
+        type: "image_gallery",
+        mediaUrls: ["https://assets.jefis.app/img/ai_render_1.webp", "https://assets.jefis.app/img/ai_render_2.webp", "https://assets.jefis.app/img/ai_render_3.webp"],
+        reactionsCount: 115,
+        timestamp: Timestamp.fromDate(new Date("2026-09-02T14:10:00Z")),
+        isSampleData: true,
+        userId: "usr_estel_system"
       }
     ];
 
     for (const post of socialPosts) {
-      await addDoc(socialRef, post);
+      await setDoc(doc(firestore, 'social_posts', post.postId), post);
     }
 
-    // 3. MARKETPLACE: Multi-Category Strategic Nodes
-    const marketRef = collection(firestore, 'listings');
-    const listings = [
+    // 4. MESSAGES ENGINE (2 Direct & 1 Group - /chats)
+    const chats = [
       {
-        ...commonMetadata,
-        category: 'phone',
-        categorySlug: 'phone',
-        brand: 'Samsung',
-        model: 'Galaxy S24 Ultra',
-        price: 2800000,
-        currency: 'TZS',
-        condition: 'New',
-        isFeatured: true,
-        images: ["https://images.unsplash.com/photo-1610945265064-0415794683bf?w=800"],
-        description: "Premium Featured Listing. AI Integration active. High-fidelity display node.",
-        location: { city: "Dar es Salaam", area: "Masaki" },
-        seller: {
-          displayName: "Premium Tech Node",
-          verifiedStatus: true,
-          location: "Dar es Salaam",
-          avatarUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200"
-        }
+        chatId: "dm_chat_001",
+        chatType: "direct",
+        participants: [userId, "usr_vetted_01"],
+        lastMessage: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?",
+        lastMessageTimestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")),
+        unreadCount: 1,
+        isSampleData: true
       },
       {
-        ...commonMetadata,
-        category: 'pc',
-        categorySlug: 'pc',
-        brand: 'Apple',
-        model: 'MacBook Pro M3',
-        price: 5400000,
-        currency: 'TZS',
-        condition: 'Excellent',
-        images: ["https://images.unsplash.com/photo-1517336712461-481bf771df49?w=800"],
-        description: "Ultimate engineering node for Jefis developers.",
-        location: { city: "Arusha", area: "Njiro" },
-        seller: {
-          displayName: "Elite Digital",
-          verifiedStatus: true,
-          location: "Arusha",
-          avatarUrl: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=200"
-        }
+        chatId: "dm_chat_002",
+        chatType: "direct",
+        participants: [userId, "usr_estel_system"],
+        lastMessage: "Your Investment Appraisal calculation has been saved to your local Vault.",
+        lastMessageTimestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")),
+        unreadCount: 0,
+        isSampleData: true
       },
       {
-        ...commonMetadata,
-        category: 'car',
-        categorySlug: 'car',
-        brand: 'Toyota',
-        model: 'Land Cruiser V8',
-        price: 185000000,
-        currency: 'TZS',
-        condition: 'Used',
-        images: ["https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=800"],
-        description: "High-terrain transport node. 4.5L Diesel. Direct from Japan.",
-        location: { city: "Dar es Salaam", area: "Ilala" },
-        seller: {
-          displayName: "CarHub TZ",
-          verifiedStatus: true,
-          location: "Dar es Salaam",
-          avatarUrl: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200"
-        }
+        chatId: "group_chat_001",
+        chatType: "group",
+        groupName: "Dar Quantity Surveyors & Contractors Hub",
+        groupAvatar: "https://assets.jefis.app/avatars/qs_group.webp",
+        participants: [userId, "usr_vetted_01", "usr_vetted_02", "usr_vetted_03"],
+        lastMessage: "Eng. Sedrick: Please review the updated material cost matrix uploaded in the Command Center drawer.",
+        lastMessageTimestamp: Timestamp.fromDate(new Date("2026-09-02T15:20:00Z")),
+        unreadCount: 3,
+        isSampleData: true
       }
     ];
 
-    for (const listing of listings) {
-      await addDoc(marketRef, listing);
+    for (const chat of chats) {
+      await setDoc(doc(firestore, 'chats', chat.chatId), chat);
+      
+      // Seed initial messages for these threads
+      const msgRef = collection(firestore, 'chats', chat.chatId, 'messages');
+      if (chat.chatId === "dm_chat_001") {
+        await setDoc(doc(msgRef), { senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) });
+        await setDoc(doc(msgRef), { senderId: userId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) });
+      }
+      if (chat.chatId === "group_chat_001") {
+        await setDoc(doc(msgRef), { senderId: "usr_vetted_02", text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")) });
+        await setDoc(doc(msgRef), { senderId: "usr_vetted_03", text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")) });
+      }
     }
 
-    // 4. MESSAGES: 2 Direct + 1 Group Node
-    const chatsRef = collection(firestore, 'chats');
-    const sampleChats = [
-        {
-            id: `chat_direct_1_${userId}`,
-            participants: [userId, 'sample_provider_1'],
-            participantDetails: {
-                [userId]: { displayName: 'You (Tester)', profilePictureUrl: '' },
-                'sample_provider_1': { displayName: 'Tech Support Node', profilePictureUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100' }
-            },
-            lastMessage: "Ecosystem handshake verified. 🌿",
-            lastMessageTimestamp: serverTimestamp(),
-            isGroup: false,
-            isSampleData: true
-        },
-        {
-            id: `chat_group_1_${userId}`,
-            participants: [userId, 'sample_provider_1', 'sample_provider_2'],
-            participantDetails: {
-                [userId]: { displayName: 'You (Tester)' },
-                'sample_provider_1': { displayName: 'Admin Alpha' },
-                'sample_provider_2': { displayName: 'Admin Beta' }
-            },
-            groupName: "Jefis Tech Circle",
-            groupAvatar: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=200",
-            lastMessage: "Deploying next coordinate. 🚀",
-            lastMessageTimestamp: serverTimestamp(),
-            isGroup: true,
-            type: 'public',
-            isSampleData: true
-        }
-    ];
-
-    for (const chat of sampleChats) {
-        await setDoc(doc(chatsRef, chat.id), chat);
-        // Add initial message node
-        const msgRef = collection(firestore, 'chats', chat.id, 'messages');
-        await addDoc(msgRef, {
-            senderId: 'sample_provider_1',
-            text: chat.lastMessage,
-            timestamp: serverTimestamp(),
-            status: 'read'
-        });
-    }
-
+    console.log("✅ Jefis Sandbox: Blueprint Ingestion Complete.");
     return true;
   } catch (error) {
-    console.error("❌ Jefis Seeder failure:", error);
+    console.error("❌ Jefis Sandbox: Blueprint failure:", error);
     return false;
   }
 }
 
 export async function deleteExpiredSampleData(firestore: Firestore) {
-  const collectionsToClean = ['reels', 'socialPosts', 'listings', 'chats'];
+  const collectionsToClean = ['reels_posts', 'social_posts', 'marketplace_items', 'chats'];
   try {
     for (const colName of collectionsToClean) {
       const q = query(collection(firestore, colName), where('isSampleData', '==', true));
