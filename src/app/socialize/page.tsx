@@ -148,7 +148,7 @@ function SocializeView() {
 
         {user && <StoriesBar currentUserId={user.uid} followingIds={[]} />}
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
+        <Tabs value={activeTab} onOpenChange={setActiveTab} className="w-full flex-1 flex flex-col overflow-hidden">
             <TabsList className="grid w-full grid-cols-2 h-14 p-1 bg-muted/50 rounded-[1.8rem] border-none shadow-inner mb-8 shrink-0">
                 <TabsTrigger value="discover" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Discover</TabsTrigger>
                 <TabsTrigger value="community" className="rounded-2xl font-black uppercase text-[10px] tracking-widest gap-2">Community</TabsTrigger>

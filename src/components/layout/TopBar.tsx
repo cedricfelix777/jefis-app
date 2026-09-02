@@ -15,11 +15,12 @@ import { StreakDisplay } from '../gamification/StreakDisplay';
 import { PlusCircle, Search } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useGamificationStore } from '@/lib/gamification-store';
+import { SearchForm } from '../search-form';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * Updated: Search button now navigates to standalone /search route.
- * Minimalist Reels node maintained.
+ * Updated: Restored inline SearchForm for Market. 
+ * Minimalist Reels node featuring only the Jefis logo for navigation.
  */
 
 export function TopBar() {
@@ -46,11 +47,12 @@ export function TopBar() {
   const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
   const isGaming = cleanPath.startsWith('/gaming');
   const isCall = cleanPath.startsWith('/call');
+  const isSocialize = cleanPath.startsWith('/socialize') || activeTab === 'socialize';
   const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
   const isConversation = !!cleanPath.match(/\/messages\/[^/]+/);
   const isOnboarding = cleanPath.startsWith('/onboarding');
 
-  // Minimalist Overrides for Immersive Contexts
+  // IMMERSIVE MINIMALIST OVERRIDE: Reels only shows Jefis logo for navigation
   if (isReels || isGaming || isCall) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
@@ -76,6 +78,9 @@ export function TopBar() {
 
   if (isConversation || isOnboarding) return null;
 
+  // Search Visibility Protocol: Only show header search on Marketplace/Root
+  const showHeaderSearch = !isMessages && !isSocialize;
+
   return (
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
@@ -92,17 +97,9 @@ export function TopBar() {
           </Link>
         </div>
 
-        {/* Global Search Gate: Hides in Messages, else navigates to /search */}
-        {!isMessages && (
+        {showHeaderSearch && (
           <div className="flex-1 max-w-sm">
-            <Button 
-                variant="ghost" 
-                className="w-full justify-start gap-3 rounded-full bg-muted/50 h-11 px-4 text-muted-foreground hover:bg-muted"
-                onClick={() => router.push('/search')}
-            >
-                <Search className="h-4 w-4" />
-                <span className="text-xs font-bold uppercase italic tracking-tighter">Search archives...</span>
-            </Button>
+            <SearchForm />
           </div>
         )}
 
@@ -114,6 +111,7 @@ export function TopBar() {
             <Link href="/publish"><PlusCircle className="h-5 w-5" /></Link>
           </Button>
           <MainNav />
+          <UserNav />
         </div>
       </div>
     </header>
