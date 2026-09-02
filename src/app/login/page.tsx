@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -20,13 +21,13 @@ import { useState, type FormEvent } from "react";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Loader2, Zap, ShieldCheck, Sparkles } from "lucide-react";
+import { Loader2, Zap, ShieldCheck, Sparkles, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { audioManager } from "@/lib/audio-manager";
 
 /**
- * @fileOverview Hardened Jefis Login Node.
- * Restored to high-fidelity entry portal focusing exclusively on authentication protocols.
+ * @fileOverview Jefis Identity Entry Node.
+ * High-fidelity portal for Sign In, Sign Up, and Guest exploration.
  */
 export default function LoginPage() {
   const auth = useAuth();
@@ -49,7 +50,6 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, email, password);
       document.cookie = "session=true; path=/";
       router.push("/");
-      toast({ title: "Welcome back to Jefis! 🌿" });
     } catch (error: any) {
       toast({ variant: 'destructive', title: "Login Failed", description: "Invalid credentials." });
     } finally {
@@ -65,7 +65,6 @@ export default function LoginPage() {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       
-      // Update Identity Node
       const userRef = doc(firestore, 'users', result.user.uid);
       setDocumentNonBlocking(userRef, {
         id: result.user.uid,
@@ -100,6 +99,10 @@ export default function LoginPage() {
     }
   };
 
+  const handleSmsSignIn = () => {
+      toast({ title: "SMS Protocol Triggered", description: "Phone OTP service is initializing..." });
+  };
+
   if (isUserLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
@@ -111,23 +114,33 @@ export default function LoginPage() {
           <div className="relative mx-auto mb-6 h-20 w-20 block">
             <Image src="/logo.png" alt="Jefis" fill sizes="80px" className="rounded-[1.5rem] shadow-xl object-cover border-2 border-primary/20 bg-background" priority unoptimized />
           </div>
-          <CardTitle className="text-4xl font-black italic uppercase tracking-tighter leading-none">Sign In</CardTitle>
-          <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60 mt-1">Ecosystem Access Node</CardDescription>
+          <CardTitle className="text-4xl font-black italic uppercase tracking-tighter leading-none">Identity Portal</CardTitle>
+          <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60 mt-1">Ecosystem Access Gate</CardDescription>
         </CardHeader>
 
         <CardContent className="grid gap-6 p-8">
-            <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2 shadow-sm transition-all active:scale-95" onClick={handleGuestSignIn} disabled={isLoading}>
-                <Zap className="h-4 w-4" /> Explore as Guest
-            </Button>
+            <div className="grid gap-3">
+                <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2 shadow-sm transition-all active:scale-95" onClick={handleGuestSignIn} disabled={isLoading}>
+                    <Zap className="h-4 w-4" /> Explore as Guest
+                </Button>
+                <div className="grid grid-cols-2 gap-3">
+                    <Button variant="outline" className="h-12 rounded-full font-black uppercase text-[10px] border-primary/10 text-muted-foreground gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
+                        <Sparkles className="h-3.5 w-3.5" /> Google
+                    </Button>
+                    <Button variant="outline" className="h-12 rounded-full font-black uppercase text-[10px] border-primary/10 text-muted-foreground gap-2" onClick={handleSmsSignIn} disabled={isLoading}>
+                        <Smartphone className="h-3.5 w-3.5" /> SMS OTP
+                    </Button>
+                </div>
+            </div>
 
             <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center"><Separator /></div>
-                <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.5em]"><span className="bg-card px-3 text-muted-foreground/40">OR OFFICIAL</span></div>
+                <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.5em]"><span className="bg-card px-3 text-muted-foreground/40">OR EMAIL</span></div>
             </div>
 
             <form onSubmit={handleLogin} className="grid gap-5">
                 <div className="space-y-2">
-                    <Label htmlFor="login-email" className="text-[10px] font-black uppercase ml-1 opacity-40">Email Coordinates</Label>
+                    <Label htmlFor="login-email" className="text-[10px] font-black uppercase ml-1 opacity-40">Email Coordinate</Label>
                     <Input id="login-email" type="email" placeholder="name@jefis.app" required value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-full h-12 bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <div className="space-y-2">
@@ -135,23 +148,14 @@ export default function LoginPage() {
                     <Input id="login-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-full h-12 bg-muted/30 border-none shadow-inner font-bold" />
                 </div>
                 <Button className="w-full h-14 rounded-full font-black uppercase italic tracking-widest bg-primary text-white shadow-xl shadow-primary/20 transition-all active:scale-95" type="submit" disabled={isLoading}>
-                    {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Verify Identity"}
+                    {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Verify & Sign In"}
                 </Button>
             </form>
-            
-            <div className="relative my-2">
-                <div className="absolute inset-0 flex items-center"><Separator /></div>
-                <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.5em]"><span className="bg-card px-3 text-muted-foreground/40">Connect via Pulse</span></div>
-            </div>
-
-            <Button variant="outline" className="w-full h-12 rounded-full font-black uppercase text-[10px] border-primary/20 text-primary gap-2 transition-all active:scale-95 shadow-sm" onClick={handleGoogleSignIn} disabled={isLoading}>
-                <Sparkles className="h-3.5 w-3.5" /> Google Account
-            </Button>
         </CardContent>
 
         <CardFooter className="bg-muted/10 p-6 border-t border-dashed">
             <p className="text-center text-xs font-medium w-full">
-              New to the ecosystem? <Link href="/signup" className="font-black text-primary italic uppercase tracking-tighter hover:underline">Register Node</Link>
+              New identity? <Link href="/signup" className="font-black text-primary italic uppercase tracking-tighter hover:underline">Establish Account</Link>
             </p>
         </CardFooter>
       </Card>

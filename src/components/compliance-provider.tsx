@@ -5,13 +5,15 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 import { TermsModal } from './terms-modal';
+import { usePathname } from 'next/navigation';
 
 /**
  * @fileOverview Global gatekeeper for Jefis compliance.
- * Checks if the authenticated user has a recorded agreement.
+ * Checks if the identity node (including Guests) has a verified agreement on record.
  */
 export function ComplianceProvider({ children }: { children: React.ReactNode }) {
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, isUserLoading } = useFirebase() || {};
+  const pathname = usePathname();
   const [showModal, setShowTerms] = useState(false);
 
   // Memoize the reference to the user's agreement document
@@ -24,13 +26,19 @@ export function ComplianceProvider({ children }: { children: React.ReactNode }) 
   const { data: agreement, isLoading: isAgreementLoading } = useDoc(agreementRef);
 
   useEffect(() => {
-    // Only intercept if Auth and Agreement checks are finished, and no agreement exists.
+    // 1. Skip check on auth pages
+    if (pathname.includes('/login') || pathname.includes('/signup')) {
+        setShowTerms(false);
+        return;
+    }
+
+    // 2. Intercept if Auth is resolved and agreement node is missing
     if (!isUserLoading && user && !isAgreementLoading && !agreement) {
       setShowTerms(true);
     } else {
       setShowTerms(false);
     }
-  }, [user, isUserLoading, agreement, isAgreementLoading]);
+  }, [user, isUserLoading, agreement, isAgreementLoading, pathname]);
 
   const handleAccept = () => {
     setShowTerms(false);
@@ -43,7 +51,7 @@ export function ComplianceProvider({ children }: { children: React.ReactNode }) 
         <TermsModal 
           isOpen={showModal} 
           onAccept={handleAccept} 
-          userEmail={user.email || ''} 
+          userEmail={user.email || 'guest@jefis.app'} 
         />
       )}
     </>

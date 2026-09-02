@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Loader2, Sparkles, ShieldCheck, Zap } from "lucide-react";
+import { Loader2, Sparkles, ShieldCheck, Zap, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { audioManager } from "@/lib/audio-manager";
 
@@ -30,7 +31,6 @@ import { audioManager } from "@/lib/audio-manager";
  * Strictly enforces 48px radii and 999px button pills.
  * Optimized for rapid identity establishment.
  */
-
 export default function SignupPage() {
   const auth = useAuth();
   const firestore = useFirestore();
@@ -55,7 +55,6 @@ export default function SignupPage() {
 
       await updateProfile(user, { displayName: name });
 
-      // Establish Primary Identity Node
       const userDocRef = doc(firestore, 'users', user.uid);
       setDocumentNonBlocking(userDocRef, {
         id: user.uid,
@@ -67,8 +66,8 @@ export default function SignupPage() {
       }, {});
 
       document.cookie = "session=true; path=/";
-      toast({ title: "Identity Established! 🌿", description: "Let's personalize your vibe." });
-      router.push("/onboarding");
+      toast({ title: "Identity Established! 🌿" });
+      router.push("/");
     } catch (error: any) {
       toast({ variant: "destructive", title: "Signup Failed", description: error.message });
     } finally {
@@ -86,21 +85,19 @@ export default function SignupPage() {
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
-      const user = result.user;
       
-      await setDocumentNonBlocking(doc(firestore, 'users', user.uid), {
-        id: user.uid,
-        displayName: user.displayName,
-        email: user.email,
-        profilePictureUrl: user.photoURL,
+      await setDocumentNonBlocking(doc(firestore, 'users', result.user.uid), {
+        id: result.user.uid,
+        displayName: result.user.displayName,
+        email: result.user.email,
+        profilePictureUrl: result.user.photoURL,
         createdAt: serverTimestamp(),
         role: 'user',
         status: 'active'
       }, { merge: true });
 
       document.cookie = "session=true; path=/";
-      toast({ title: "Account Synced! ✨" });
-      router.push("/onboarding");
+      router.push("/");
     } catch (error) {
        toast({ variant: "destructive", title: "Handshake Failed" });
     } finally {
@@ -109,13 +106,16 @@ export default function SignupPage() {
   };
 
   const handleGuestSignIn = async () => {
-    if (!auth) return;
+    if (!auth || !agreedToTerms) {
+        if (!agreedToTerms) toast({ variant: "destructive", title: "Compliance Required" });
+        return;
+    }
     setIsLoading(true);
     audioManager.vibrate(20);
     try {
       await signInAnonymously(auth);
       document.cookie = "session=true; path=/";
-      toast({ title: "Guest Mode Active 🌿", description: "Limited access node established." });
+      toast({ title: "Guest Mode Active 🌿" });
       router.push("/");
     } catch (error) {
       toast({ variant: 'destructive', title: "Handshake Failed" });
@@ -133,14 +133,24 @@ export default function SignupPage() {
             <div className="relative mx-auto mb-6 h-20 w-20 block">
               <Image src="/logo.png" alt="Jefis" fill sizes="80px" className="rounded-[1.5rem] shadow-xl object-cover border-2 border-primary/20 bg-background" priority unoptimized />
             </div>
-            <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Join Jefis</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60">Register New Ecosystem Node</CardDescription>
+            <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">Sign Up</CardTitle>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-60">Establish New Identity</CardDescription>
         </CardHeader>
         
         <CardContent className="grid gap-6 p-8">
-            <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2" onClick={handleGuestSignIn} disabled={isLoading}>
-                <Zap className="h-4 w-4" /> Explore as Guest
-            </Button>
+            <div className="grid gap-3">
+                <Button variant="secondary" className="w-full h-12 rounded-full font-black uppercase italic tracking-widest gap-2 shadow-sm transition-all active:scale-95" onClick={handleGuestSignIn} disabled={isLoading}>
+                    <Zap className="h-4 w-4" /> Guest Mode
+                </Button>
+                <div className="grid grid-cols-2 gap-3">
+                    <Button variant="outline" className="h-12 rounded-full font-black uppercase text-[10px] border-primary/10 text-muted-foreground gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
+                        <Sparkles className="h-3.5 w-3.5" /> Google
+                    </Button>
+                    <Button variant="outline" className="h-12 rounded-full font-black uppercase text-[10px] border-primary/10 text-muted-foreground gap-2" disabled={isLoading}>
+                        <Smartphone className="h-3.5 w-3.5" /> SMS OTP
+                    </Button>
+                </div>
+            </div>
 
             <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center"><Separator /></div>
@@ -172,15 +182,6 @@ export default function SignupPage() {
                     {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : "Deploy Identity"}
                 </Button>
             </form>
-
-            <div className="relative my-2">
-                <div className="absolute inset-0 flex items-center"><Separator /></div>
-                <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.5em]"><span className="bg-card px-3 text-muted-foreground/40">OR SYNC</span></div>
-            </div>
-
-            <Button variant="outline" className="w-full h-12 rounded-full font-black uppercase text-[10px] border-primary/20 text-primary gap-2" onClick={handleGoogleSignIn} disabled={isLoading}>
-                <Sparkles className="h-3.5 w-3.5" /> Google Account
-            </Button>
         </CardContent>
         
         <CardFooter className="bg-muted/10 p-6 border-t border-dashed">
@@ -189,11 +190,6 @@ export default function SignupPage() {
             </p>
         </CardFooter>
       </Card>
-      
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 opacity-20">
-          <ShieldCheck className="h-4 w-4 text-primary" />
-          <span className="text-[8px] font-black uppercase tracking-[0.4em]">Authenticated Node v2.5</span>
-      </div>
     </div>
   );
 }
