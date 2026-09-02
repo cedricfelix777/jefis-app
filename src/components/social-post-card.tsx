@@ -45,23 +45,24 @@ const REACTION_EMOJIS = [
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * Hardened: Integrated GuestWriteGuard for interaction permissions.
+ * ALIGNED: Optimized for /social_posts blueprint schema.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { user } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     
-    const postId = post?.id || '';
-    const postUserId = post?.userId || 'system';
-    const userName = post?.userName || 'Member';
-    const userAvatar = post?.userAvatar || '';
+    const id = post.id || post.postId;
+    const author = post.author || {};
+    const userName = author.name || post.userName || 'Member';
+    const userAvatar = author.avatar || post.userAvatar || '';
+    const userId = post.userId || 'system';
     
     const { hasLiked, toggleLike } = useUserReactions();
-    const isLiked = hasLiked(postId);
+    const isLiked = hasLiked(id);
     
-    const liveLikes = useRTDBCounter(postId, 'likesCount', post?.likes || 0);
-    const liveCommentsCount = useRTDBCounter(postId, 'commentsCount', post?.commentsCount || 0);
+    const liveLikes = useRTDBCounter(id, 'likesCount', post.reactionsCount || post.likes || 0);
+    const liveCommentsCount = useRTDBCounter(id, 'commentsCount', post.commentsCount || 0);
 
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
@@ -70,27 +71,20 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     
     const scrollRef = useRef<HTMLDivElement>(null);
     
-    const { ref: inViewRef, inView } = useInView({ 
-        threshold: 0.5, 
-        triggerOnce: true 
-    });
-
-    const { recordView } = useBatchedViews({ 
-        collectionName: 'socialPosts' 
-    });
+    const { ref: inViewRef, inView } = useInView({ threshold: 0.5, triggerOnce: true });
+    const { recordView } = useBatchedViews({ collectionName: 'social_posts' });
 
     useEffect(() => {
-        if (inView && postId) {
-            recordView(postId);
+        if (inView && id) {
+            recordView(id);
         }
-    }, [inView, postId, recordView]);
+    }, [inView, id, recordView]);
 
     const slides = useMemo(() => {
-        if (!post) return [];
         const s = [];
-        if (post.mediaType === 'video' && post.mediaUrl) s.push({ type: 'video', url: post.mediaUrl });
-        if (Array.isArray(post.images)) post.images.slice(0, 6).forEach(url => s.push({ type: 'image', url }));
-        else if (post.mediaType === 'image' && post.mediaUrl) s.push({ type: 'image', url: post.mediaUrl });
+        const mediaUrls = post.mediaUrls || [];
+        if (post.type === 'video' && mediaUrls[0]) s.push({ type: 'video', url: mediaUrls[0] });
+        else if (Array.isArray(mediaUrls)) mediaUrls.forEach(url => s.push({ type: 'image', url }));
         return s;
     }, [post]);
 
@@ -104,28 +98,19 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const handleToggleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();
         audioManager.vibrate(20);
-        await toggleLike(postId, 'socialPosts');
+        await toggleLike(id, 'social_posts');
     };
 
     if (!post) return null;
 
-    const captionText = post.content || post.caption || '';
-    const isFramez = post.type === 'framez' || (slides.length === 0 && captionText.length < 150);
+    const contentText = post.content || '';
+    const isFramez = post.type === 'framez' || (slides.length === 0 && contentText.length < 150);
 
     return (
-        <m.div 
-            ref={inViewRef}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className="contain-content w-full mb-6"
-        >
-            <Card className={cn(
-                "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]",
-                "border-muted/20"
-            )}>
+        <m.div ref={inViewRef} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="contain-content w-full mb-6">
+            <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem] border-muted/20">
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
-                    <Link href={`/profile/${postUserId}`}>
+                    <Link href={`/profile/${userId}`}>
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
                             <AvatarImage src={userAvatar} className="object-cover" />
                             <AvatarFallback className="bg-muted font-black italic">{userName?.charAt(0)}</AvatarFallback>
@@ -133,77 +118,47 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     </Link>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <Link href={`/profile/${postUserId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
+                            <Link href={`/profile/${userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
                                 {userName}
                             </Link>
-                            <VerificationBadge status={post.userVerificationStatus === 'verified'} />
+                            <VerificationBadge status={!!author.isVerified} />
                             <span className="text-[10px] text-muted-foreground opacity-40 ml-1">•</span>
-                            <span className="text-[10px] font-black uppercase text-primary/60 tracking-widest ml-1">
-                                {post.topic || 'Global'}
-                            </span>
+                            <span className="text-[9px] font-bold text-muted-foreground uppercase">{author.handle}</span>
                         </div>
                         <p className="text-[9px] font-black uppercase tracking-widest opacity-30 mt-0.5">
-                            <RelativeTime date={post.createdAt} />
+                            <RelativeTime date={post.timestamp || post.createdAt} />
                         </p>
                     </div>
-                    <UserActionsMenu reportedUserId={postUserId} reportedContentId={postId} reportedContentType="post" />
+                    <UserActionsMenu reportedUserId={userId} reportedContentId={id} reportedContentType="post" />
                 </CardHeader>
 
                 <CardContent className="p-0 relative">
                     {slides.length > 0 ? (
                         <div className="relative w-full overflow-hidden">
-                            <div 
-                                ref={scrollRef}
-                                onScroll={handleScroll}
-                                className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 aspect-[4/5]"
-                            >
+                            <div ref={scrollRef} onScroll={handleScroll} className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 aspect-[4/5]">
                                 {slides.map((slide, idx) => (
                                     <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
                                         {slide.type === 'video' ? (
-                                            <LazyVideo 
-                                                src={slide.url} 
-                                                className="h-full w-full object-cover jefis-camera-preview" 
-                                                autoPlayInView 
-                                                loop 
-                                                muted 
-                                                playsInline 
-                                            />
+                                            <LazyVideo src={slide.url} className="h-full w-full object-cover jefis-camera-preview" autoPlayInView loop muted playsInline />
                                         ) : (
-                                            <SafeImage 
-                                                src={slide.url} 
-                                                alt="Social node" 
-                                                fill 
-                                                unoptimized 
-                                                className="object-cover" 
-                                                sizes="(max-width: 640px) 100vw, 600px" 
-                                            />
+                                            <SafeImage src={slide.url} alt="Social node" fill unoptimized className="object-cover" />
                                         )}
                                     </div>
                                 ))}
                             </div>
-                            
                             {slides.length > 1 && (
                                 <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-1.5 z-20">
                                     {slides.map((_, i) => (
-                                        <div key={i} className={cn(
-                                            "h-1 rounded-full transition-all duration-300", 
-                                            activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-white/40"
-                                        )} />
+                                        <div key={i} className={cn("h-1 rounded-full transition-all duration-300", activeIndex === i ? "w-4 bg-primary shadow-lg" : "w-1 bg-white/40")} />
                                     ))}
                                 </div>
                             )}
                         </div>
                     ) : isFramez && (
-                        <div className={cn(
-                            "p-10 aspect-[4/5] flex items-center justify-center text-center relative overflow-hidden",
-                            post.contentBackgroundImageUrl ? "bg-cover bg-center text-white" : "bg-gradient-to-br from-primary/10 via-background to-muted/20"
-                        )} style={post.contentBackgroundImageUrl ? { backgroundImage: `url(${post.contentBackgroundImageUrl})` } : {}}>
-                            {post.contentBackgroundImageUrl && <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />}
+                        <div className="p-10 aspect-[4/5] flex items-center justify-center text-center bg-gradient-to-br from-primary/10 via-background to-muted/20">
                             <div className="relative z-10 space-y-4">
                                 <Sparkles className="h-6 w-6 text-primary/40 mx-auto animate-pulse" />
-                                <p className="text-2xl font-black italic uppercase tracking-tighter leading-tight drop-shadow-sm">
-                                    "{captionText}"
-                                </p>
+                                <p className="text-2xl font-black italic uppercase tracking-tighter leading-tight drop-shadow-sm">"{contentText}"</p>
                             </div>
                         </div>
                     )}
@@ -213,70 +168,40 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     <div className="flex justify-between items-center w-full">
                         <div className="flex items-center gap-5">
                             <GuestWriteGuard actionLabel="react to this post">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")}>
-                                            <Heart className={cn("h-7 w-7", isLiked && "fill-current")} onClick={handleToggleLike} />
-                                        </button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent side="top" className="flex gap-2 p-2 rounded-full bg-background/95 backdrop-blur-xl shadow-2xl border-none animate-in zoom-in-95 z-[500]">
-                                        {REACTION_EMOJIS.map(r => (
-                                            <button key={r.label} onClick={handleToggleLike} className="text-2xl p-1 transition-transform hover:scale-125 active:scale-90">{r.emoji}</button>
-                                        ))}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
+                                <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")}>
+                                    <Heart className={cn("h-7 w-7", isLiked && "fill-current")} onClick={handleToggleLike} />
+                                </button>
                             </GuestWriteGuard>
-
                             <GuestWriteGuard actionLabel="comment on this post">
                                 <button className="transition-transform active:scale-90" onClick={() => setIsCommentsOpen(true)}>
                                     <MessageCircle className="h-7 w-7" />
                                 </button>
                             </GuestWriteGuard>
-                            
-                            <button className="transition-transform active:scale-90" onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigator.clipboard.writeText(window.location.origin + '/post/' + postId); toast({ title: "Link Cached! 🔗" }); }}>
-                                <Send className="h-7 w-7" />
-                            </button>
                         </div>
-                        
-                        <div className="flex items-center gap-3">
-                            <button className="transition-transform active:scale-90" onClick={() => { setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" }); }}>
-                                <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-400")} />
-                            </button>
-                        </div>
+                        <button className="transition-transform active:scale-90" onClick={() => { setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" }); }}>
+                            <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-400")} />
+                        </button>
                     </div>
 
-                    <div className="space-y-4 w-full">
-                        <div className="space-y-1">
-                            <p className="text-sm font-black italic tracking-tighter">
-                                {liveLikes.toLocaleString()} Signal endorsements
-                            </p>
-                            
-                            {!isFramez && (
-                                <div className="text-sm leading-snug">
-                                    <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
-                                    <span className="font-medium text-foreground/90 italic">
-                                        {isExpanded ? captionText : captionText.slice(0, 90)}
-                                    </span>
-                                    {captionText.length > 90 && !isExpanded && (
-                                        <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest hover:text-primary transition-colors">...more</button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-[10px] font-black uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-2">
+                    <div className="space-y-1 w-full">
+                        <p className="text-sm font-black italic tracking-tighter">{liveLikes.toLocaleString()} Signal endorsements</p>
+                        {!isFramez && (
+                            <div className="text-sm leading-snug">
+                                <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
+                                <span className="font-medium text-foreground/90 italic">{isExpanded ? contentText : contentText.slice(0, 90)}</span>
+                                {contentText.length > 90 && !isExpanded && (
+                                    <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest">...more</button>
+                                )}
+                            </div>
+                        )}
+                        <button onClick={() => setIsCommentsOpen(true)} className="text-muted-foreground text-[10px] font-black uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-2 pt-2">
                             Open discussion node ({liveCommentsCount})
                         </button>
                     </div>
                 </CardFooter>
             </Card>
 
-            <CommentPopupDrawer 
-                postId={postId} 
-                isOpen={isCommentsOpen} 
-                onClose={() => setIsCommentsOpen(false)}
-                ownerId={postUserId}
-            />
+            <CommentPopupDrawer postId={id} isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} ownerId={userId} />
         </m.div>
     );
 });

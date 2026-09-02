@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
@@ -20,11 +19,8 @@ import { SearchForm } from '../search-form';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * IMPLEMENTATION:
- * 1. Market: Inline Search with Filters.
- * 2. Messages: "Messages" Title + Global Search Icon (routes to /search).
- * 3. Socialize: Clean Header + Global Search Icon (routes to /search).
- * 4. Reels: Strictly Minimalist (Logo Only).
+ * REALIGNED: Sign In button / Avatar moved beside Jefis Logo.
+ * BRANDING: Added "Jefis Ecosystem" text beside logo.
  */
 
 export function TopBar() {
@@ -92,11 +88,20 @@ export function TopBar() {
         <div className="flex items-center gap-3 shrink-0">
           {!cleanPath.startsWith('/') || cleanPath !== '/' ? <BackButton /> : null}
           
-          <Link href="/" className="group flex items-center gap-2">
-            <div className="relative h-10 w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background">
-              <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
-            </div>
-          </Link>
+          <div className="flex items-center gap-3">
+              {/* SHIFTED: UserNav (Sign In) beside Logo */}
+              <UserNav />
+
+              <Link href="/" className="group flex items-center gap-3">
+                <div className="relative h-10 w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background">
+                  <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
+                </div>
+                <div className="flex flex-col">
+                    <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-lg">Jefis</span>
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60 leading-none mt-1">Ecosystem</span>
+                </div>
+              </Link>
+          </div>
         </div>
 
         {/* Contextual Center Node */}
@@ -109,7 +114,7 @@ export function TopBar() {
                 <SearchForm />
             ) : (
                 <div className="flex items-center gap-2 opacity-20">
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em]">Ecosystem</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em]">Signal Node</span>
                 </div>
             )}
         </div>
@@ -129,7 +134,6 @@ export function TopBar() {
             <Link href="/publish"><PlusCircle className="h-5 w-5" /></Link>
           </Button>
           <MainNav />
-          <UserNav />
         </div>
       </div>
     </header>

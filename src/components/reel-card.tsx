@@ -32,16 +32,17 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * Hardened: Integrated GuestWriteGuard and UserActionsMenu for Spec 16.
+ * ALIGNED: Optimized for /reels_posts blueprint schema.
  */
 export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
     const router = useRouter();
     
+    const id = reel.id || reel.reelId;
     const { hasLiked, toggleLike } = useUserReactions();
-    const isLiked = hasLiked(reel.id);
-    const liveLikes = useRTDBCounter(reel.id, 'likesCount', reel.likesCount || 0);
-    const liveComments = useRTDBCounter(reel.id, 'commentsCount', reel.commentsCount || 0);
+    const isLiked = hasLiked(id);
+    const liveLikes = useRTDBCounter(id, 'likesCount', reel.likeCount || reel.likesCount || 0);
+    const liveComments = useRTDBCounter(id, 'commentsCount', reel.commentCount || reel.commentsCount || 0);
     
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [isReady, setIsReady] = useState(false);
@@ -53,7 +54,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
     const hlsRef = useRef<any>(null);
     const hasCountedView = useRef(false);
 
-    const { recordView } = useBatchedViews({ collectionName: 'reels', flushIntervalMs: 20000 });
+    const { recordView } = useBatchedViews({ collectionName: 'reels_posts', flushIntervalMs: 20000 });
 
     useEffect(() => {
         const video = videoRef.current;
@@ -63,7 +64,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
             video.muted = isMuted;
             video.play().catch(() => {
                 video.muted = true;
-                video.play().catch(e => console.warn("Playback node busy", e));
+                video.play().catch(() => {});
             });
         } else {
             video.pause();
@@ -75,64 +76,16 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
 
     useEffect(() => {
         const video = videoRef.current;
-        if (!video || !isActive || !reel.id) return;
-
+        if (!video || !isActive || !id) return;
         const handleTimeUpdate = () => {
             if (video.currentTime >= 2 && !hasCountedView.current) {
-                recordView(reel.id);
+                recordView(id);
                 hasCountedView.current = true;
             }
         };
-
         video.addEventListener('timeupdate', handleTimeUpdate);
         return () => video.removeEventListener('timeupdate', handleTimeUpdate);
-    }, [isActive, reel.id, recordView]);
-
-    useEffect(() => {
-        if (!shouldPreload || !isActive) {
-            if (hlsRef.current) {
-                hlsRef.current.destroy();
-                hlsRef.current = null;
-            }
-            return;
-        }
-
-        const video = videoRef.current;
-        if (!video) return;
-
-        const src = reel.hlsUrl || reel.videoUrl;
-        if (!src) return;
-
-        const initHls = async () => {
-            const Hls = (await import('hls.js')).default;
-
-            if (src.includes('.m3u8')) {
-                if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                    video.src = src;
-                } else if (Hls.isSupported()) {
-                    const hls = new Hls({
-                        capLevelToPlayerSize: true,
-                        autoStartLoad: true,
-                        startLevel: 0,
-                    });
-                    hls.loadSource(src);
-                    hls.attachMedia(video);
-                    hlsRef.current = hls;
-                }
-            } else {
-                video.src = src;
-            }
-        };
-
-        initHls();
-
-        return () => {
-            if (hlsRef.current) {
-                hlsRef.current.destroy();
-                hlsRef.current = null;
-            }
-        };
-    }, [isActive, shouldPreload, reel.hlsUrl, reel.videoUrl]);
+    }, [isActive, id, recordView]);
 
     const handleInteraction = (e: React.MouseEvent) => {
         const now = Date.now();
@@ -140,10 +93,8 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
             const rect = e.currentTarget.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
-            
             setShowHeart({ x, y, id: now });
-            if (!isLiked) handleLike();
-            
+            if (!isLiked) toggleLike(id, 'reels_posts');
             setTimeout(() => setShowHeart(null), 1000);
         } else {
             setIsMuted(!isMuted);
@@ -152,146 +103,67 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
         lastTap.current = now;
     };
 
-    const handleLike = async () => {
-        audioManager.vibrate(30);
-        await toggleLike(reel.id, 'reels');
-    };
+    const username = reel.username || 'Member';
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
-            <div 
-                className="relative h-full w-full aspect-[9/16] bg-zinc-950 cursor-pointer"
-                onClick={handleInteraction}
-            >
+            <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 cursor-pointer" onClick={handleInteraction}>
                 <video 
                     ref={videoRef} 
+                    src={reel.videoUrl}
                     loop 
                     muted={isMuted}
                     playsInline 
                     preload={shouldPreload ? "auto" : "none"} 
-                    className={cn(
-                        "h-full w-full object-cover z-10 transition-opacity duration-500 jefis-camera-preview", 
-                        isReady ? "opacity-100" : "opacity-0"
-                    )} 
+                    className={cn("h-full w-full object-cover z-10 transition-opacity duration-500 jefis-camera-preview", isReady ? "opacity-100" : "opacity-0")} 
                     onLoadedData={() => setIsReady(true)} 
                 />
 
                 <AnimatePresence>
                     {!isReady && (
-                        <m.div 
-                            initial={{ opacity: 0 }} 
-                            animate={{ opacity: 1 }} 
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 z-20 flex items-center justify-center bg-black"
-                        >
+                        <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 flex items-center justify-center bg-black">
                             <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
                         </m.div>
                     )}
-                    
                     {showHeart && (
-                        <m.div
-                            key={showHeart.id}
-                            initial={{ scale: 0, opacity: 0 }}
-                            animate={{ scale: 1.5, opacity: 1 }}
-                            exit={{ scale: 2, opacity: 0, y: -100 }}
-                            className="absolute z-[60] pointer-events-none text-red-500"
-                            style={{ left: showHeart.x - 40, top: showHeart.y - 40 }}
-                        >
+                        <m.div key={showHeart.id} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1.5, opacity: 1 }} exit={{ scale: 2, opacity: 0, y: -100 }} className="absolute z-[60] pointer-events-none text-red-500" style={{ left: showHeart.x - 40, top: showHeart.y - 40 }}>
                             <Heart className="h-20 w-20 fill-current drop-shadow-2xl" />
                         </m.div>
                     )}
                 </AnimatePresence>
 
                 <div className="absolute top-20 right-6 z-50 pointer-events-auto">
-                    <UserActionsMenu reportedUserId={reel.userId} reportedContentId={reel.id} reportedContentType="reel" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
+                    <UserActionsMenu reportedUserId={reel.userId || reel.sellerId} reportedContentId={id} reportedContentType="reel" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
                 </div>
 
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
                         <div className="flex items-center gap-3">
-                            <div className="relative">
-                                <Avatar className="h-11 w-11 border-2 border-white/20 shadow-xl">
-                                    <AvatarImage src={reel.userPhoto} className="object-cover" />
-                                    <AvatarFallback className="bg-zinc-800 text-white font-black italic">{reel.username?.[0]}</AvatarFallback>
-                                </Avatar>
-                                <div className="absolute -bottom-1 -right-1 bg-primary text-white rounded-full p-0.5 border-2 border-black">
-                                    <Plus className="h-2.5 w-2.5" />
-                                </div>
-                            </div>
+                            <Avatar className="h-11 w-11 border-2 border-white/20 shadow-xl">
+                                <AvatarImage src={reel.userPhoto || reel.posterAvatar} className="object-cover" />
+                                <AvatarFallback className="bg-zinc-800 text-white font-black italic">{username[0]}</AvatarFallback>
+                            </Avatar>
                             <div className="space-y-0.5">
-                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">
-                                    @{reel.username}
-                                </p>
-                            </div>
-                            <Button variant="ghost" size="sm" className="h-7 rounded-full bg-white/10 text-white text-[9px] font-black uppercase px-3 backdrop-blur-md">Follow</Button>
-                        </div>
-                        
-                        <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">
-                            "{reel.caption}"
-                        </p>
-
-                        <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md self-start px-3 py-1 rounded-full border border-white/5">
-                            <Music2 className="h-3 w-3 text-white/60" />
-                            <div className="overflow-hidden w-32">
-                                <p className="text-[10px] font-bold text-white/80 uppercase tracking-widest whitespace-nowrap animate-marquee">
-                                    {reel.audioTitle || "Original Audio Node • Jefis Studios"}
-                                </p>
+                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">@{username}</p>
                             </div>
                         </div>
+                        <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">"{reel.caption}"</p>
+                        {reel.attachedItemId && (
+                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4" onClick={() => router.push(`/phones/${reel.attachedItemId}`)}>
+                                <Zap className="h-3 w-3 mr-1.5 fill-current" /> View Specs
+                            </Button>
+                        )}
                     </div>
                 </div>
 
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
-                    <GuestWriteGuard actionLabel="like this reel">
-                        <ActionButton 
-                            icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} 
-                            label={liveLikes.toLocaleString()} 
-                            onClick={handleLike}
-                            active={isLiked}
-                            activeColor="text-red-500"
-                        />
-                    </GuestWriteGuard>
-
-                    <GuestWriteGuard actionLabel="comment on this reel">
-                        <ActionButton 
-                            icon={<MessageCircle className="h-7 w-7" />} 
-                            label={liveComments.toLocaleString()} 
-                            onClick={() => setIsCommentsOpen(true)} 
-                        />
-                    </GuestWriteGuard>
-
-                    <ActionButton 
-                        icon={<Share2 className="h-7 w-7" />} 
-                        label="Share" 
-                        onClick={() => {}} 
-                    />
-
-                    <ActionButton 
-                        icon={<Sparkles className="h-7 w-7" />} 
-                        label="Assist" 
-                        onClick={() => router.push('/chatbot')}
-                        className="bg-indigo-600/40 text-indigo-400"
-                    />
+                    <ActionButton icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} label={liveLikes.toLocaleString()} onClick={() => toggleLike(id, 'reels_posts')} active={isLiked} activeColor="text-red-500" />
+                    <ActionButton icon={<MessageCircle className="h-7 w-7" />} label={liveComments.toLocaleString()} onClick={() => setIsCommentsOpen(true)} />
+                    <ActionButton icon={<Share2 className="h-7 w-7" />} label="Share" onClick={() => {}} />
                 </div>
             </div>
 
-            <CommentsPanel 
-                postId={reel.id} 
-                contentType="reel" 
-                isOpen={isCommentsOpen} 
-                onClose={() => setIsCommentsOpen(false)} 
-                ownerId={reel.userId}
-            />
-            
-            <style jsx global>{`
-                @keyframes marquee {
-                    0% { transform: translateX(100%); }
-                    100% { transform: translateX(-100%); }
-                }
-                .animate-marquee {
-                    animation: marquee 10s linear infinite;
-                }
-            `}</style>
+            <CommentsPanel postId={id} contentType="reel" isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} ownerId={reel.userId || reel.sellerId} />
         </div>
     );
 }
@@ -299,19 +171,10 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
 function ActionButton({ icon, label, onClick, active = false, activeColor = "text-primary", className }: any) {
     return (
         <div className="flex flex-col items-center gap-1.5">
-            <button 
-                className={cn(
-                    "h-14 w-14 rounded-full bg-black/40 text-white backdrop-blur-xl border border-white/10 shadow-2xl flex items-center justify-center transition-all active:scale-90",
-                    active && cn(activeColor, "bg-white/10 border-current"),
-                    className
-                )} 
-                onClick={onClick}
-            >
+            <button className={cn("h-14 w-14 rounded-full bg-black/40 text-white backdrop-blur-xl border border-white/10 shadow-2xl flex items-center justify-center transition-all active:scale-90", active && cn(activeColor, "bg-white/10 border-current"), className)} onClick={onClick}>
                 {icon}
             </button>
-            <span className="text-[10px] font-black text-white drop-shadow-lg uppercase tracking-tighter">
-                {label}
-            </span>
+            <span className="text-[10px] font-black text-white drop-shadow-lg uppercase tracking-tighter">{label}</span>
         </div>
     );
 }

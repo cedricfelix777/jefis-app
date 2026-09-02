@@ -17,8 +17,7 @@ const PAGE_SIZE = 48;
 
 /**
  * @fileOverview High-Performance High-Density Marketplace Feed.
- * Optimized for grid presentation to fit up to 5 horizontal items on desktop.
- * Breakpoints: Mobile (2 cols), Tablet (3 cols), Laptop (4 cols), Desktop (5 cols).
+ * ALIGNED: Now querying /marketplace_items from the 2026 Staging Blueprint.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -32,7 +31,9 @@ export function MarketplaceFeed() {
 
   const fetcher = async () => {
     if (!firestore) return [];
-    const listingsRef = collection(firestore, 'listings');
+    
+    // BLUEPRINT PATH: /marketplace_items
+    const listingsRef = collection(firestore, 'marketplace_items');
     let baseQuery = query(listingsRef);
 
     if (category) {
@@ -120,7 +121,6 @@ export function MarketplaceFeed() {
             </div>
         </div>
 
-        {/* HIGH-DENSITY GRID NODE: 2 cols on mobile, up to 5 on desktop */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-4 pb-12">
             {displayListings.length > 0 ? (
                 displayListings.map(item => (

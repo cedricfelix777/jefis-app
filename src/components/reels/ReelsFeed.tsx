@@ -20,6 +20,10 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
   )
 });
 
+/**
+ * @fileOverview High-Fidelity Reels Discovery Feed.
+ * ALIGNED: Now querying /reels_posts from the 2026 Staging Blueprint.
+ */
 export function ReelsFeed() {
     const { firestore } = useFirebase() || {};
     const router = useRouter();
@@ -35,7 +39,8 @@ export function ReelsFeed() {
             return ['reels-infinite-stream', index];
         },
         async ([_, index]) => {
-            const reelsRef = collection(firestore!, 'reels');
+            // BLUEPRINT PATH: /reels_posts
+            const reelsRef = collection(firestore!, 'reels_posts');
             let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
