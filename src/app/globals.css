@@ -52,9 +52,21 @@
 @layer base {
   * {
     @apply border-border;
+    /* TOUCH OPTIMIZATION: Disable native highlight and improve tap response */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
+  
   body {
     @apply bg-background text-foreground;
+    /* SAFE AREAS: Ensure content respects mobile status and home bars */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* HYBRID UI PROTOCOL: Disable text selection and callouts on interactive nodes */
+  button, a, [role="button"] {
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 }
 
@@ -67,20 +79,11 @@
         scrollbar-width: none;
     }
 
-    /**
-     * High-Fidelity Layout Isolation Protocol.
-     * content-visibility: auto skips rendering for off-screen nodes.
-     * contain-intrinsic-size prevents layout shift during scroll.
-     */
     .layout-isolate {
       content-visibility: auto;
       contain-intrinsic-size: 1px 400px;
     }
 
-    /**
-     * GPU Node Isolation.
-     * contain: content optimizes scroll performance by limiting browser re-paint scope.
-     */
     .contain-content {
       contain: content;
     }
