@@ -43,7 +43,7 @@ export function BottomNav() {
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
-  // UNMOUNTING PROTOCOL: Hide entirely on Reels page or immersive states
+  // UNMOUNTING PROTOCOL: Absolute hide on Reels route or active media
   const isImmersive = pathname.includes('/reels') || activeTab === 'reels';
   if (isImmersive || isMenuOpen || isLifestyleOpen) return null;
 

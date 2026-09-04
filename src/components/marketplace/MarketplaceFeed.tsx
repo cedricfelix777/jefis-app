@@ -16,8 +16,8 @@ import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 const PAGE_SIZE = 48;
 
 /**
- * @fileOverview High-Performance High-Density Marketplace Feed.
- * ALIGNED: Now querying /marketplace_items from the 2026 Staging Blueprint.
+ * @fileOverview High-Performance Marketplace Feed.
+ * ALIGNED: Optimized for /marketplace_items blueprint schema.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -25,14 +25,14 @@ export function MarketplaceFeed() {
   const [cachedFeed, setCachedFeed] = useLocalStorage<any[]>('jefis-v1-market-cache', []);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const category = searchParams.get('category') || '';
+  const category = searchParams.get('subCategory') || '';
   const cityQuery = searchParams.get('city') || '';
   const searchTerm = searchParams.get('query')?.toLowerCase() || '';
 
   const fetcher = async () => {
     if (!firestore) return [];
     
-    // BLUEPRINT PATH: /marketplace_items
+    // BLUEPRINT ALIGNMENT: Query /marketplace_items collection
     const listingsRef = collection(firestore, 'marketplace_items');
     let baseQuery = query(listingsRef);
 
@@ -100,7 +100,7 @@ export function MarketplaceFeed() {
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700 min-h-[600px] h-full flex flex-col bg-background">
+    <div className="space-y-4 animate-in fade-in duration-700 min-h-[600px] flex flex-col bg-background">
         <div className="flex items-center justify-between px-4 shrink-0">
             <div className="flex items-center gap-3">
                 <div className={cn(
@@ -116,7 +116,7 @@ export function MarketplaceFeed() {
             <div className="flex items-center gap-1.5">
                 <Zap className={cn("h-3 w-3", isSyncing && "animate-pulse text-primary")} />
                 <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                    {isSyncing ? 'Syncing' : 'Live'}
+                    {isSyncing ? 'Syncing Node' : 'Signal Live'}
                 </span>
             </div>
         </div>
@@ -124,7 +124,7 @@ export function MarketplaceFeed() {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-4 pb-12">
             {displayListings.length > 0 ? (
                 displayListings.map(item => (
-                    <div key={item.id} className="h-full layout-isolate">
+                    <div key={item.id} className="h-full">
                         {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
                     </div>
                 ))

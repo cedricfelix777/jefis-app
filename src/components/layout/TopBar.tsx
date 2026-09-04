@@ -14,10 +14,10 @@ import { Search, PlusCircle } from 'lucide-react';
 import { Button } from '../ui/button';
 
 /**
- * @fileOverview High-Fidelity Contextual TopBar.
+ * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
  * REELS: Minimalist floating logo node only.
- * MESSAGES: Title-focused with specific spacing.
- * MARKET/SOCIAL: Full utility stack.
+ * MESSAGES: Identity-focused with "Messages" title and spacer rules.
+ * MARKET/SOCIAL: Full utility stack with Logo, "Jefis Ecosystem" text, and User Avatar.
  */
 
 export function TopBar() {
@@ -25,10 +25,12 @@ export function TopBar() {
   const router = useRouter();
   const isHidden = useScrollDirection(20, 80);
   
+  // Normalize path for contextual checks (handle locales)
   const segments = pathname.split('/').filter(Boolean);
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
   const cleanPath = useMemo(() => {
-    return hasLocale ? '/' + segments.slice(1).join('/') : pathname;
+    const path = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
+    return path.endsWith('/') ? path : `${path}/`;
   }, [hasLocale, segments, pathname]);
 
   const [activeTab, setActiveTab] = useState<string | null>(null);
@@ -39,12 +41,12 @@ export function TopBar() {
     setActiveTab(tab);
   }, [pathname]);
 
-  const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
-  const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
-  const isSocialize = cleanPath.startsWith('/socialize') || activeTab === 'socialize';
+  const isReels = cleanPath.startsWith('/reels/') || activeTab === 'reels';
+  const isMessages = cleanPath.startsWith('/messages/') || activeTab === 'messages';
+  const isSocialize = cleanPath.startsWith('/socialize/') || activeTab === 'socialize';
   const isMarket = cleanPath === '/' || activeTab === 'market';
 
-  // 1. REELS IMMERSIVE HEADER: Strictly minimalist floating logo node
+  // 1. REELS IMMERSIVE HEADER: Minimalist floating Jefis Logo node
   if (isReels) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -73,9 +75,9 @@ export function TopBar() {
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
     )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="container h-full flex items-center justify-between px-4 gap-4">
+      <div className="container h-full flex items-center justify-between px-4">
         
-        {/* LEFT SECTION: Logo + Text + Avatar (Common for non-reel hubs) */}
+        {/* LEFT SECTION: Logo -> Brand Text -> Avatar */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
@@ -85,35 +87,30 @@ export function TopBar() {
               Jefis Ecosystem
             </span>
           </Link>
-          <div className="ml-1 mr-3">
+          <div className="ml-1">
              <UserNav />
           </div>
         </div>
 
-        {/* CENTER SECTION: Contextual Title or Search */}
+        {/* CENTER SECTION: Messages Title or Spacers */}
         <div className="flex-1 flex justify-center min-w-0">
             {isMessages ? (
                 <h2 className="text-xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2">
                     Messages
                 </h2>
-            ) : isMarket ? (
-                <div className="w-full max-w-md hidden sm:block">
-                    {/* Search bar removed from header here if you want it only in content, 
-                        but keep it if you want it visible on top of marketplace results */}
-                </div>
             ) : null}
         </div>
 
-        {/* RIGHT SECTION: Contextual actions */}
-        <div className="flex items-center gap-1 shrink-0">
-          {/* Global Search Glass: Only on Market and Socialize */}
-          {(isMarket || isSocialize) && (
-            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
-                <Search className="h-5 w-5" />
-            </Button>
-          )}
-
-          <div className={cn("flex items-center gap-1", isMessages && "gap-3")}>
+        {/* RIGHT SECTION: Standard Actions or Messages-Specific Spacing */}
+        <div className="flex items-center shrink-0">
+          <div className={cn("flex items-center", isMessages ? "gap-4" : "gap-1")}>
+              {/* Search Glass: Explicitly hidden on Messages */}
+              {(!isMessages) && (
+                <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
+                    <Search className="h-5 w-5" />
+                </Button>
+              )}
+              
               <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/publish')}>
                   <PlusCircle className="h-5 w-5" />
               </Button>

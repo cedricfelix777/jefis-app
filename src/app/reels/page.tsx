@@ -8,7 +8,6 @@ import { collection, query, orderBy, limit, where, getDocs, startAfter } from "f
 import { Loader2, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from 'next/link';
 
 const REELS_PER_PAGE = 10;
 
@@ -23,8 +22,8 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview High-Fidelity Reels Discovery Feed.
- * OPERATIONAL PROTOCOL: Full-page display (100dvh) according to device.
- * Implements a 4-item Sliding Window for RAM stability.
+ * OPERATIONAL PROTOCOL: Full-page edge-to-edge rendering (100dvh).
+ * ALIGNED: Mapping to /reels_posts blueprint schema.
  */
 export default function ReelsPage() {
     const { firestore } = useFirebase() || {};
@@ -42,6 +41,7 @@ export default function ReelsPage() {
             return ['reels-infinite-stream', index, targetReelId];
         },
         async ([_, index]) => {
+            // BLUEPRINT ALIGNMENT: Query /reels_posts collection
             const reelsRef = collection(firestore!, 'reels_posts');
             let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
@@ -57,7 +57,6 @@ export default function ReelsPage() {
         },
         { 
             revalidateFirstPage: false,
-            persistSize: true,
             dedupingInterval: 30000 
         }
     );
@@ -74,10 +73,7 @@ export default function ReelsPage() {
                     if (indexAttr !== null) {
                         const idx = parseInt(indexAttr);
                         setActiveIndex(idx);
-                        
-                        if (idx >= reels.length - 3 && !isValidating) {
-                            setSize(size + 1);
-                        }
+                        if (idx >= reels.length - 3 && !isValidating) setSize(size + 1);
                     }
                 }
             });
@@ -91,11 +87,11 @@ export default function ReelsPage() {
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden h-[100dvh]">
-            {/* 
-                THE IMMERSIVE STACK:
-                The minimal Logo is handled by the TopBar component returning a floating node 
-                specifically for the /reels route.
-            */}
+            {/* Contextual Floating Alert for Discovery */}
+            <div className="absolute top-[calc(env(safe-area-inset-top)+20px)] left-20 z-[110] flex items-center gap-2 pointer-events-none drop-shadow-lg">
+                <Radio className="h-3 w-3 text-red-600 animate-pulse" />
+                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">Discovery Node</span>
+            </div>
 
             <div 
                 ref={containerRef} 
@@ -127,7 +123,6 @@ export default function ReelsPage() {
                                 ) : (
                                     <div className="h-full w-full bg-zinc-950 flex flex-col items-center justify-center gap-4">
                                         <div className="h-20 w-20 rounded-[2.5rem] bg-white/5 animate-pulse" />
-                                        <span className="text-[8px] font-black uppercase text-white/10 tracking-widest">Virtualized Node</span>
                                     </div>
                                 )}
                             </div>

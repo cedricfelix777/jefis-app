@@ -87,7 +87,7 @@ export default function MessagesPage() {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
-            {/* IN-PAGE SUB-HEADER SEARCH BAR */}
+            {/* IN-PAGE SUB-HEADER SEARCH BAR (MESSAGES EXCLUSIVE) */}
             <div className="relative group mb-6 shrink-0 mt-2">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
                 <Input 
