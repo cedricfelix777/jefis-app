@@ -1,4 +1,4 @@
-import { doc, collection, writeBatch, Timestamp, Firestore } from "firebase/firestore";
+import { doc, writeBatch, Timestamp, Firestore } from "firebase/firestore";
 
 /**
  * @fileOverview Jefis High-Fidelity Sandbox Seeder.
