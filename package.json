@@ -13,6 +13,7 @@
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "postinstall": "patch-package",
+    "firebase:login": "firebase login --no-localhost",
     "dev:firebase": "firebase emulators:start",
     "deploy:preview": "firebase hosting:channel:deploy preview-jefis-test",
     "deploy:temp": "firebase hosting:channel:deploy temporary-preview",

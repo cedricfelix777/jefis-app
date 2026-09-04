@@ -21,6 +21,7 @@ import { SearchForm } from '../search-form';
  * @fileOverview High-Fidelity Contextual TopBar.
  * REALIGNED: Sign In button / Avatar moved beside Jefis Logo.
  * BRANDING: Added "Jefis Ecosystem" text beside logo.
+ * CONTEXTUAL: Center node shows "Messages" title specifically for Signal Hub.
  */
 
 export function TopBar() {
@@ -104,7 +105,7 @@ export function TopBar() {
           </div>
         </div>
 
-        {/* Contextual Center Node */}
+        {/* Contextual Center Node: Search for Market, Title for Messages */}
         <div className="flex-1 max-w-sm flex justify-center items-center">
             {isMessages ? (
                 <h1 className="text-2xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -120,7 +121,6 @@ export function TopBar() {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {/* Global Search Scope Trigger for non-market pages */}
           {!isMarket && (
              <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
                 <Search className="h-5 w-5" />
