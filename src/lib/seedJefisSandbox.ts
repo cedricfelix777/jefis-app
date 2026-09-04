@@ -10,9 +10,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   console.log("🌱 Starting Jefis High-Fidelity Sandbox Data Seeding...");
   const batch = writeBatch(db);
 
-  // ---------------------------------------------------------------------------
   // 1. REELS VIDEO FEED (/reels_posts)
-  // ---------------------------------------------------------------------------
   const reels = [
     {
       reelId: "reel_001",
@@ -59,13 +57,10 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   ];
 
   for (const reel of reels) {
-    const ref = doc(db, "reels_posts", reel.reelId);
-    batch.set(ref, reel);
+    batch.set(doc(db, "reels_posts", reel.reelId), reel);
   }
 
-  // ---------------------------------------------------------------------------
   // 2. MARKETPLACE ENGINE (/marketplace_items)
-  // ---------------------------------------------------------------------------
   const marketplaceItems = [
     {
       itemId: "item_steel_001",
@@ -85,7 +80,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: true,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T09:00:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_01"
     },
     {
       itemId: "item_cat_d8",
@@ -105,7 +99,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: true,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T09:30:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_03"
     },
     {
       itemId: "item_mac_002",
@@ -125,7 +118,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: false,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T10:15:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_02"
     },
     {
       itemId: "item_isuzu_tipper",
@@ -145,18 +137,14 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: true,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T11:00:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_01"
     },
   ];
 
   for (const item of marketplaceItems) {
-    const ref = doc(db, "marketplace_items", item.itemId);
-    batch.set(ref, item);
+    batch.set(doc(db, "marketplace_items", item.itemId), item);
   }
 
-  // ---------------------------------------------------------------------------
   // 3. SOCIALIZE MODULE (/social_posts)
-  // ---------------------------------------------------------------------------
   const socialPosts = [
     {
       postId: "post_social_001",
@@ -177,7 +165,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 84,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T10:15:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_01"
     },
     {
       postId: "post_social_002",
@@ -198,7 +185,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 52,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T11:30:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_03"
     },
     {
       postId: "post_social_003",
@@ -214,7 +200,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 210,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T12:00:00Z")),
       isSampleData: true,
-      userId: "usr_admin"
     },
     {
       postId: "post_social_004",
@@ -234,7 +219,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 67,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T13:45:00Z")),
       isSampleData: true,
-      userId: "usr_vetted_01"
     },
     {
       postId: "post_social_005",
@@ -254,18 +238,14 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 115,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T14:10:00Z")),
       isSampleData: true,
-      userId: "usr_estel_system"
     },
   ];
 
   for (const post of socialPosts) {
-    const ref = doc(db, "social_posts", post.postId);
-    batch.set(ref, post);
+    batch.set(doc(db, "social_posts", post.postId), post);
   }
 
-  // ---------------------------------------------------------------------------
   // 4. MESSAGES & CHATS ENGINE (/chats)
-  // ---------------------------------------------------------------------------
   const chats = [
     {
       chatId: "dm_chat_001",
@@ -314,66 +294,20 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   ];
 
   for (const chat of chats) {
-    const ref = doc(db, "chats", chat.chatId);
-    batch.set(ref, chat);
+    batch.set(doc(db, "chats", chat.chatId), chat);
   }
 
-  // Commit all primary sets
   await batch.commit();
 
-  // ---------------------------------------------------------------------------
-  // 5. SEED MESSAGES SUB-COLLECTIONS
-  // ---------------------------------------------------------------------------
+  // SEED MESSAGES SUB-COLLECTIONS
   const chatMessages = [
-    {
-      chatId: "dm_chat_001",
-      msgId: "m1",
-      senderId: "usr_vetted_01",
-      text: "Habari! We have received your RFQ document.",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")),
-    },
-    {
-      chatId: "dm_chat_001",
-      msgId: "m2",
-      senderId: currentUserId,
-      text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")),
-    },
-    {
-      chatId: "dm_chat_002",
-      msgId: "m1",
-      senderId: "usr_estel_system",
-      text: "Welcome to Jefis! I am Estel, your intelligent platform guide. How can I assist your workflow today?",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T14:29:00Z")),
-    },
-    {
-      chatId: "dm_chat_002",
-      msgId: "m2",
-      senderId: "usr_estel_system",
-      text: "Your Investment Appraisal calculation has been saved to your local Vault.",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")),
-    },
-    {
-      chatId: "group_chat_001",
-      msgId: "m1",
-      senderId: "usr_vetted_02",
-      text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")),
-    },
-    {
-      chatId: "group_chat_001",
-      msgId: "m2",
-      senderId: "usr_vetted_03",
-      text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")),
-    },
-    {
-      chatId: "group_chat_001",
-      msgId: "m3",
-      senderId: currentUserId,
-      text: "Please review the updated material cost matrix uploaded in the Command Center drawer.",
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T15:20:00Z")),
-    },
+    { chatId: "dm_chat_001", msgId: "m1", senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) },
+    { chatId: "dm_chat_001", msgId: "m2", senderId: currentUserId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) },
+    { chatId: "dm_chat_002", msgId: "m1", senderId: "usr_estel_system", text: "Welcome to Jefis! I am Estel, your intelligent platform guide. How can I assist your workflow today?", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:29:00Z")) },
+    { chatId: "dm_chat_002", msgId: "m2", senderId: "usr_estel_system", text: "Your Investment Appraisal calculation has been saved to your local Vault.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")) },
+    { chatId: "group_chat_001", msgId: "m1", senderId: "usr_vetted_02", text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")) },
+    { chatId: "group_chat_001", msgId: "m2", senderId: "usr_vetted_03", text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")) },
+    { chatId: "group_chat_001", msgId: "m3", senderId: currentUserId, text: "Please review the updated material cost matrix uploaded in the Command Center drawer.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:20:00Z")) },
   ];
 
   const subBatch = writeBatch(db);

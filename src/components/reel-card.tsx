@@ -8,9 +8,7 @@ import {
     MessageCircle, 
     Loader2, 
     Share2, 
-    Music2, 
-    Sparkles, 
-    Plus
+    Zap
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CommentsPanel } from "./CommentsPanel";
@@ -21,7 +19,6 @@ import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useRouter } from 'next/navigation';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
-import { GuestWriteGuard } from './guards/GuestWriteGuard';
 import { UserActionsMenu } from './user-actions-menu';
 
 interface ReelCardProps {
@@ -32,7 +29,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * ALIGNED: Optimized for /reels_posts blueprint schema.
+ * RECOVERY: Optimized to fill viewport for device-native immersion.
  */
 export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
@@ -51,7 +48,6 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
     
     const lastTap = useRef(0);
     const videoRef = useRef<HTMLVideoElement>(null);
-    const hlsRef = useRef<any>(null);
     const hasCountedView = useRef(false);
 
     const { recordView } = useBatchedViews({ collectionName: 'reels_posts', flushIntervalMs: 20000 });
@@ -103,11 +99,11 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
         lastTap.current = now;
     };
 
-    const username = reel.username || 'Member';
+    const username = reel.sellerHandle || reel.username || 'Member';
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
-            <div className="relative h-full w-full aspect-[9/16] bg-zinc-950 cursor-pointer" onClick={handleInteraction}>
+            <div className="relative h-full w-full bg-zinc-950 cursor-pointer" onClick={handleInteraction}>
                 <video 
                     ref={videoRef} 
                     src={reel.videoUrl}
@@ -144,7 +140,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                                 <AvatarFallback className="bg-zinc-800 text-white font-black italic">{username[0]}</AvatarFallback>
                             </Avatar>
                             <div className="space-y-0.5">
-                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">@{username}</p>
+                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">{username}</p>
                             </div>
                         </div>
                         <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">"{reel.caption}"</p>

@@ -15,9 +15,8 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
+ * BRANDING: Logo -> Identity Node -> Brand Text.
  * REELS: Minimalist floating logo node only.
- * MESSAGES: Identity-focused with "Messages" title and spacer rules.
- * MARKET/SOCIAL: Full utility stack with Logo, "Jefis Ecosystem" text, and User Avatar.
  */
 
 export function TopBar() {
@@ -43,8 +42,6 @@ export function TopBar() {
 
   const isReels = cleanPath.startsWith('/reels/') || activeTab === 'reels';
   const isMessages = cleanPath.startsWith('/messages/') || activeTab === 'messages';
-  const isSocialize = cleanPath.startsWith('/socialize/') || activeTab === 'socialize';
-  const isMarket = cleanPath === '/' || activeTab === 'market';
 
   // 1. REELS IMMERSIVE HEADER: Minimalist floating Jefis Logo node
   if (isReels) {
@@ -77,19 +74,17 @@ export function TopBar() {
     )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="container h-full flex items-center justify-between px-4">
         
-        {/* LEFT SECTION: Logo -> Brand Text -> Avatar */}
+        {/* LEFT SECTION: Logo -> User Avatar -> Brand Text */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
               <Image src="/logo.png" alt="Jefis" width={36} height={36} priority unoptimized className="object-cover" />
             </div>
-            <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-base hidden xs:block">
-              Jefis Ecosystem
-            </span>
           </Link>
-          <div className="ml-1">
-             <UserNav />
-          </div>
+          <UserNav />
+          <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-base hidden xs:block ml-1">
+            Jefis Ecosystem
+          </span>
         </div>
 
         {/* CENTER SECTION: Messages Title or Spacers */}
@@ -101,23 +96,19 @@ export function TopBar() {
             ) : null}
         </div>
 
-        {/* RIGHT SECTION: Standard Actions or Messages-Specific Spacing */}
-        <div className="flex items-center shrink-0">
-          <div className={cn("flex items-center", isMessages ? "gap-4" : "gap-1")}>
-              {/* Search Glass: Explicitly hidden on Messages */}
-              {(!isMessages) && (
+        {/* RIGHT SECTION: Standard Actions */}
+        <div className="flex items-center shrink-0 gap-1">
+            {!isMessages && (
                 <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
                     <Search className="h-5 w-5" />
                 </Button>
-              )}
-              
-              <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/publish')}>
-                  <PlusCircle className="h-5 w-5" />
-              </Button>
-              <NotificationBell />
-              <LifestyleWidget />
-              <MainNav />
-          </div>
+            )}
+            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/publish')}>
+                <PlusCircle className="h-5 w-5" />
+            </Button>
+            <NotificationBell />
+            <LifestyleWidget />
+            <MainNav />
         </div>
       </div>
     </header>
