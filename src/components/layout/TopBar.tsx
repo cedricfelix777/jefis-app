@@ -19,9 +19,9 @@ import { SearchForm } from '../search-form';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * REALIGNED: Sign In button / Avatar moved beside Jefis Logo.
- * BRANDING: Added "Jefis Ecosystem" text beside logo.
- * CONTEXTUAL: Center node shows "Messages" title specifically for Signal Hub.
+ * REELS PROTOCOL: Only Jefis logo visible.
+ * MESSAGES PROTOCOL: "Messages" title replacement.
+ * MARKETPLACE PROTOCOL: Full search + regional filters.
  */
 
 export function TopBar() {
@@ -54,7 +54,7 @@ export function TopBar() {
   const isOnboarding = cleanPath.startsWith('/onboarding');
   const isMarket = cleanPath === '/' || activeTab === 'market';
 
-  // IMMERSIVE MINIMALIST OVERRIDE: Reels only shows Jefis logo
+  // IMMERSIVE MINIMALIST OVERRIDE: Reels only shows Jefis logo for navigation
   if (isReels || isGaming || isCall) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
@@ -87,25 +87,23 @@ export function TopBar() {
     )}>
       <div className="container h-full flex items-center justify-between px-4 py-2 gap-4">
         <div className="flex items-center gap-3 shrink-0">
-          {!cleanPath.startsWith('/') || cleanPath !== '/' ? <BackButton /> : null}
+          {(!cleanPath.startsWith('/') || cleanPath !== '/') && <BackButton />}
           
           <div className="flex items-center gap-3">
-              {/* SHIFTED: UserNav (Sign In) beside Logo */}
               <UserNav />
-
               <Link href="/" className="group flex items-center gap-3">
                 <div className="relative h-10 w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background">
                   <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
                 </div>
                 <div className="flex flex-col">
                     <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-lg">Jefis</span>
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60 leading-none mt-1">Ecosystem</span>
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60 leading-none mt-1 whitespace-nowrap">Ecosystem</span>
                 </div>
               </Link>
           </div>
         </div>
 
-        {/* Contextual Center Node: Search for Market, Title for Messages */}
+        {/* Center Node Logic: "Messages" title for Signal hub, Search for Market */}
         <div className="flex-1 max-w-sm flex justify-center items-center">
             {isMessages ? (
                 <h1 className="text-2xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -121,7 +119,12 @@ export function TopBar() {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {!isMarket && (
+          {!isMarket && !isMessages && (
+             <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
+                <Search className="h-5 w-5" />
+             </Button>
+          )}
+          {isMessages && (
              <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
                 <Search className="h-5 w-5" />
              </Button>
@@ -130,9 +133,6 @@ export function TopBar() {
           <StreakDisplay />
           <NotificationBell />
           <LifestyleWidget />
-          <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" asChild>
-            <Link href="/publish"><PlusCircle className="h-5 w-5" /></Link>
-          </Button>
           <MainNav />
         </div>
       </div>

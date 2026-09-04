@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -6,9 +5,10 @@ import dynamic from 'next/dynamic';
 import useSWRInfinite from 'swr/infinite';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
-import { Loader2, Plus, Radio } from "lucide-react";
+import { Loader2, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from 'next/link';
 
 const REELS_PER_PAGE = 10;
 
@@ -42,7 +42,7 @@ export default function ReelsPage() {
             return ['reels-infinite-stream', index, targetReelId];
         },
         async ([_, index]) => {
-            const reelsRef = collection(firestore!, 'reels');
+            const reelsRef = collection(firestore!, 'reels_posts');
             let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
@@ -111,7 +111,7 @@ export default function ReelsPage() {
                 {!reels.length && isValidating ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-white gap-6">
                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-40">Syncing Stream Node</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Syncing Stream Node</p>
                     </div>
                 ) : (
                     reels.map((reel, idx) => {

@@ -4,66 +4,65 @@
 
 @layer base {
   :root {
-    --background: 25 100% 95%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 25 100% 99%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 25 100% 99%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 15 80% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 210 40% 9%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 355 85% 65%;
-    --accent-foreground: 0 0% 100%;
+    /* JEFIS DNA: Primary #D9480F (Deep Orange) */
+    --background: 25 100% 97%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 17 81% 45%; /* #D9480F */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 17 81% 45%;
+    --accent-foreground: 0 0% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 15 80% 50%;
-    --radius: 0.5rem;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 17 81% 45%;
+    --radius: 3rem; /* 48px standard */
   }
 
   .dark {
-    --background: 240 10% 3.9%;
+    --background: 240 10% 3.9%; /* Zinc Dark #09090B */
     --foreground: 0 0% 98%;
     --card: 240 10% 3.9%;
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 15 80% 60%;
-    --primary-foreground: 0 0% 10%;
-    --secondary: 217.2 32.6% 17.5%;
+    --primary: 17 81% 45%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 355 85% 55%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 17 81% 45%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 15 80% 60%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 17 81% 45%;
+    /* Elevation #18181B would be handled by specific card backgrounds or translucent states */
   }
 }
 
 @layer base {
   * {
     @apply border-border;
-    /* TOUCH OPTIMIZATION: Disable native highlight and improve tap response */
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
   
   body {
     @apply bg-background text-foreground;
-    /* SAFE AREAS: Ensure content respects mobile status and home bars */
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
-  /* HYBRID UI PROTOCOL: Disable text selection and callouts on interactive nodes */
   button, a, [role="button"] {
     -webkit-touch-callout: none;
     user-select: none;
