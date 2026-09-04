@@ -1,10 +1,10 @@
+import { doc, collection, writeBatch, Timestamp, Firestore } from "firebase/firestore";
 
 /**
  * @fileOverview Jefis High-Fidelity Sandbox Seeder.
  * Deploys the exact 2026 Staging Blueprint data for testing.
+ * Automatically maps the current session UID to participant slots.
  */
-
-import { doc, collection, writeBatch, Timestamp, Firestore } from "firebase/firestore";
 
 export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: string) {
   console.log("🌱 Starting Jefis High-Fidelity Sandbox Data Seeding...");
