@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -15,12 +16,13 @@ import {
   Clock,
   Zap,
   Database,
-  Loader2
+  Loader2,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { RelativeTime } from '@/components/relative-time';
 import { Button } from '@/components/ui/button';
-import { runSampleSeeder } from '@/lib/seedSampleData';
+import { seedJefisSandboxDatabase } from '@/lib/seedJefisSandbox';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 
@@ -28,15 +30,15 @@ import { audioManager } from '@/lib/audio-manager';
  * @fileOverview Admin Overview Stats & Developer Utilities.
  */
 export default function AdminOverview() {
-  const { firestore, user } = useFirebase();
+  const { firestore, user } = useFirebase() || {};
   const { toast } = useToast();
   const [isSeeding, setIsSeeding] = useState(false);
 
   // Basic counters for the dashboard
-  const { data: users } = useCollection(collection(firestore!, 'users'));
-  const { data: listings } = useCollection(collection(firestore!, 'listings'));
-  const { data: reports } = useCollection(collection(firestore!, 'reports'));
-  const { data: chatrooms } = useCollection(collection(firestore!, 'chatrooms'));
+  const { data: users } = useCollection(firestore ? collection(firestore, 'users') : null);
+  const { data: listings } = useCollection(firestore ? collection(firestore, 'listings') : null);
+  const { data: reports } = useCollection(firestore ? collection(firestore, 'reports') : null);
+  const { data: chatrooms } = useCollection(firestore ? collection(firestore, 'chatrooms') : null);
 
   const stats = useMemo(() => [
     { label: 'Total Members', value: users?.length || 0, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -45,20 +47,17 @@ export default function AdminOverview() {
     { label: 'Pending Reports', value: reports?.filter(r => r.status === 'pending').length || 0, icon: ShieldAlert, color: 'text-red-600', bg: 'bg-red-50' },
   ], [users, listings, chatrooms, reports]);
 
-  const handleSeedData = async () => {
+  const handleSeedSandbox = async () => {
     if (!firestore || !user) return;
     setIsSeeding(true);
     audioManager.vibrate(50);
     
     try {
-        const success = await runSampleSeeder(firestore, user.uid);
-        if (success) {
-            toast({ title: "Seeding Complete ✨", description: "10 sample nodes deployed to the ecosystem." });
-        } else {
-            throw new Error();
-        }
+        await seedJefisSandboxDatabase(firestore, user.uid);
+        toast({ title: "Sandbox Blueprint Deployed! 🌿✨", description: "14 nodes established across feeds and signals." });
     } catch (e) {
-        toast({ variant: 'destructive', title: "Seeding Failed" });
+        console.error(e);
+        toast({ variant: 'destructive', title: "Deployment Failure" });
     } finally {
         setIsSeeding(false);
     }
@@ -66,23 +65,23 @@ export default function AdminOverview() {
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
-      <header className="flex justify-between items-center">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
         <div>
           <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Overview</h1>
           <p className="text-muted-foreground font-medium">Ecosystem pulse and unified health metrics.</p>
         </div>
-        <Card className="bg-primary/5 border-dashed border-2 border-primary/20 p-4 rounded-3xl flex items-center gap-6">
+        
+        <Card className="bg-primary/5 border-dashed border-2 border-primary/20 p-4 rounded-3xl flex items-center gap-6 shadow-sm">
             <div className="text-right">
-                <p className="text-[10px] font-black uppercase text-primary tracking-widest">Test Node Control</p>
-                <p className="text-[9px] text-muted-foreground font-medium italic mt-0.5">Deploy 10 verified sample nodes.</p>
+                <p className="text-[10px] font-black uppercase text-primary tracking-widest leading-none">Sandbox Node</p>
+                <p className="text-[9px] text-muted-foreground font-medium italic mt-1">Deploy 2026 Data Blueprint</p>
             </div>
             <Button 
-                onClick={handleSeedData} 
+                onClick={handleSeedSandbox} 
                 disabled={isSeeding}
-                className="rounded-xl h-11 px-6 font-black uppercase italic tracking-widest shadow-xl transition-all active:scale-95"
+                className="rounded-xl h-11 px-6 font-black uppercase italic tracking-widest shadow-xl bg-primary text-white hover:bg-primary/90 transition-all active:scale-95 gap-2"
             >
-                {isSeeding ? <Loader2 className="animate-spin mr-2" /> : <Zap className="mr-2 h-4 w-4" />}
-                Seed Test Data
+                {isSeeding ? <Loader2 className="animate-spin h-4 w-4" /> : <><Sparkles className="h-4 w-4" /> Sync Blueprint</>}
             </Button>
         </Card>
       </header>
@@ -123,13 +122,13 @@ export default function AdminOverview() {
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm">New {report.reason.replace('_', ' ')} reported</p>
+                      <p className="font-bold text-sm">New {report.reason?.replace('_', ' ')} reported</p>
                       <p className="text-[10px] uppercase font-black opacity-30 tracking-widest">Type: {report.reportedContentType}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-black uppercase text-muted-foreground">
-                      <RelativeTime date={report.timestamp?.toDate ? report.timestamp.toDate() : new Date()} />
+                      <RelativeTime date={report.timestamp} />
                     </p>
                     <ArrowUpRight className="h-4 w-4 ml-auto mt-1 opacity-20" />
                   </div>
@@ -149,21 +148,21 @@ export default function AdminOverview() {
              <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Unified Data Stream: 100%</p>
            </div>
            <div className="grid gap-2">
-             <HealthMetric label="Listings Registry" status="Unified" color="text-green-400" />
-             <HealthMetric label="RTDB Socket" status="Active" color="text-green-400" />
-             <HealthMetric label="Media Engine" status="Optimized" color="text-green-400" />
+             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
+                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Listings Registry</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Unified</span>
+             </div>
+             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
+                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">RTDB Socket</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Active</span>
+             </div>
+             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
+                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Media Engine</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Optimized</span>
+             </div>
            </div>
         </Card>
       </div>
     </div>
   );
-}
-
-function HealthMetric({ label, status, color }: any) {
-  return (
-    <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-      <span className="text-[9px] font-black uppercase tracking-widest opacity-60">{label}</span>
-      <span className={cn("text-[9px] font-black uppercase tracking-widest", color)}>{status}</span>
-    </div>
-  )
 }
