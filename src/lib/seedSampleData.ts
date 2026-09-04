@@ -16,7 +16,8 @@ import {
   doc, 
   setDoc,
   Timestamp,
-  Firestore 
+  Firestore,
+  writeBatch
 } from 'firebase/firestore';
 
 export async function runSampleSeeder(firestore: Firestore, userId: string) {
@@ -213,8 +214,12 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
     const chats = [
       {
         chatId: "dm_chat_001",
-        chatType: "direct",
+        type: "private",
         participants: [userId, "usr_vetted_01"],
+        participantDetails: {
+          [userId]: { displayName: "You", profilePictureUrl: "" },
+          "usr_vetted_01": { displayName: "Eng. Sedrick", profilePictureUrl: "https://assets.jefis.app/avatars/sedrick.webp" }
+        },
         lastMessage: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?",
         lastMessageTimestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")),
         unreadCount: 1,
@@ -222,8 +227,12 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
       },
       {
         chatId: "dm_chat_002",
-        chatType: "direct",
+        type: "private",
         participants: [userId, "usr_estel_system"],
+        participantDetails: {
+          [userId]: { displayName: "You", profilePictureUrl: "" },
+          "usr_estel_system": { displayName: "Estel AI", profilePictureUrl: "https://assets.jefis.app/avatars/estel.webp" }
+        },
         lastMessage: "Your Investment Appraisal calculation has been saved to your local Vault.",
         lastMessageTimestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")),
         unreadCount: 0,
@@ -231,10 +240,17 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
       },
       {
         chatId: "group_chat_001",
-        chatType: "group",
+        isGroup: true,
+        type: "public",
         groupName: "Dar Quantity Surveyors & Contractors Hub",
         groupAvatar: "https://assets.jefis.app/avatars/qs_group.webp",
         participants: [userId, "usr_vetted_01", "usr_vetted_02", "usr_vetted_03"],
+        participantDetails: {
+          [userId]: { displayName: "You", profilePictureUrl: "" },
+          "usr_vetted_01": { displayName: "Eng. Sedrick", profilePictureUrl: "https://assets.jefis.app/avatars/sedrick.webp" },
+          "usr_vetted_02": { displayName: "Msimbazi Gadgets", profilePictureUrl: "" },
+          "usr_vetted_03": { displayName: "Prime Props", profilePictureUrl: "" }
+        },
         lastMessage: "Eng. Sedrick: Please review the updated material cost matrix uploaded in the Command Center drawer.",
         lastMessageTimestamp: Timestamp.fromDate(new Date("2026-09-02T15:20:00Z")),
         unreadCount: 3,
@@ -245,15 +261,19 @@ export async function runSampleSeeder(firestore: Firestore, userId: string) {
     for (const chat of chats) {
       await setDoc(doc(firestore, 'chats', chat.chatId), chat);
       
-      // Seed initial messages for these threads
       const msgRef = collection(firestore, 'chats', chat.chatId, 'messages');
       if (chat.chatId === "dm_chat_001") {
-        await setDoc(doc(msgRef), { senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) });
-        await setDoc(doc(msgRef), { senderId: userId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) });
+        await setDoc(doc(msgRef, "m1"), { senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) });
+        await setDoc(doc(msgRef, "m2"), { senderId: userId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) });
+      }
+      if (chat.chatId === "dm_chat_002") {
+        await setDoc(doc(msgRef, "m1"), { senderId: "usr_estel_system", text: "Welcome to Jefis! I am Estel, your intelligent platform guide. How can I assist your workflow today?", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:29:00Z")) });
+        await setDoc(doc(msgRef, "m2"), { senderId: "usr_estel_system", text: "Your Investment Appraisal calculation has been saved to your local Vault.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")) });
       }
       if (chat.chatId === "group_chat_001") {
-        await setDoc(doc(msgRef), { senderId: "usr_vetted_02", text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")) });
-        await setDoc(doc(msgRef), { senderId: "usr_vetted_03", text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")) });
+        await setDoc(doc(msgRef, "m1"), { senderId: "usr_vetted_02", text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")) });
+        await setDoc(doc(msgRef, "m2"), { senderId: "usr_vetted_03", text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")) });
+        await setDoc(doc(msgRef, "m3"), { senderId: userId, text: "Please review the updated material cost matrix uploaded in the Command Center drawer.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:20:00Z")) });
       }
     }
 
