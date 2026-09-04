@@ -91,18 +91,11 @@ export default function ReelsPage() {
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden h-[100dvh]">
-            {/* Minimalist Navigation Logo Overlay */}
-            <div className="absolute top-8 left-6 z-[100] flex items-center gap-3 pointer-events-auto">
-                <Link href="/?tab=market" className="group">
-                    <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/20 bg-black/20 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90">
-                        <img src="/logo.png" alt="Jefis" className="h-full w-full object-cover" />
-                    </div>
-                </Link>
-                <div className="flex items-center gap-2 drop-shadow-lg opacity-40">
-                    <Radio className="h-3 w-3 text-red-600 animate-pulse" />
-                    <span className="text-[8px] font-black uppercase tracking-[0.4em] text-white">Live</span>
-                </div>
-            </div>
+            {/* 
+                THE IMMERSIVE STACK:
+                The minimal Logo is handled by the TopBar component returning a floating node 
+                specifically for the /reels route.
+            */}
 
             <div 
                 ref={containerRef} 

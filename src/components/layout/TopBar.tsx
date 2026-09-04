@@ -15,9 +15,9 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * REELS: Minimalist floating logo.
- * MESSAGES: No search, specific right-stack spacing.
- * MARKET/SOCIAL: Full utility stack with Logo + Text + Avatar on Left.
+ * REELS: Minimalist floating logo node only.
+ * MESSAGES: Title-focused with specific spacing.
+ * MARKET/SOCIAL: Full utility stack.
  */
 
 export function TopBar() {
@@ -44,7 +44,7 @@ export function TopBar() {
   const isSocialize = cleanPath.startsWith('/socialize') || activeTab === 'socialize';
   const isMarket = cleanPath === '/' || activeTab === 'market';
 
-  // 1. REELS IMMERSIVE HEADER: Pure navigation logo, unmount all other component nodes
+  // 1. REELS IMMERSIVE HEADER: Strictly minimalist floating logo node
   if (isReels) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -75,7 +75,7 @@ export function TopBar() {
     )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="container h-full flex items-center justify-between px-4 gap-4">
         
-        {/* LEFT SECTION: Logo + Text + Avatar (Common for all non-reel hubs) */}
+        {/* LEFT SECTION: Logo + Text + Avatar (Common for non-reel hubs) */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
@@ -90,27 +90,37 @@ export function TopBar() {
           </div>
         </div>
 
+        {/* CENTER SECTION: Contextual Title or Search */}
+        <div className="flex-1 flex justify-center min-w-0">
+            {isMessages ? (
+                <h2 className="text-xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2">
+                    Messages
+                </h2>
+            ) : isMarket ? (
+                <div className="w-full max-w-md hidden sm:block">
+                    {/* Search bar removed from header here if you want it only in content, 
+                        but keep it if you want it visible on top of marketplace results */}
+                </div>
+            ) : null}
+        </div>
+
         {/* RIGHT SECTION: Contextual actions */}
         <div className="flex items-center gap-1 shrink-0">
           {/* Global Search Glass: Only on Market and Socialize */}
-          {!isMessages && (
+          {(isMarket || isSocialize) && (
             <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
                 <Search className="h-5 w-5" />
             </Button>
           )}
 
-          {/* Spacing Spacers for Messages specifically */}
-          {isMessages && <div className="w-2" />}
-
-          <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/publish')}>
-              <PlusCircle className="h-5 w-5" />
-          </Button>
-
-          {isMessages && <div className="w-2" />}
-
-          <NotificationBell />
-          <LifestyleWidget />
-          <MainNav />
+          <div className={cn("flex items-center gap-1", isMessages && "gap-3")}>
+              <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/publish')}>
+                  <PlusCircle className="h-5 w-5" />
+              </Button>
+              <NotificationBell />
+              <LifestyleWidget />
+              <MainNav />
+          </div>
         </div>
       </div>
     </header>
