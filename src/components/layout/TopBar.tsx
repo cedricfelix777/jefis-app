@@ -5,30 +5,25 @@ import { Link } from '@/navigation';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { BackButton } from './BackButton';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 import { NotificationBell } from '../notification-bell';
 import { LifestyleWidget } from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
 import { UserNav } from '../user-nav';
-import { StreakDisplay } from '../gamification/StreakDisplay';
 import { Search, PlusCircle } from 'lucide-react';
 import { Button } from '../ui/button';
-import { useGamificationStore } from '@/lib/gamification-store';
-import { SearchForm } from '../search-form';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar.
- * REELS PROTOCOL: Only Jefis logo visible.
- * MESSAGES PROTOCOL: "Messages" title replacement.
- * MARKETPLACE PROTOCOL: Full search + regional filters.
+ * REELS: Minimalist floating logo.
+ * MESSAGES: No search, specific right-stack spacing.
+ * MARKET/SOCIAL: Full utility stack with Logo + Text + Avatar on Left.
  */
 
 export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
   const isHidden = useScrollDirection(20, 80);
-  const { checkStreak } = useGamificationStore();
   
   const segments = pathname.split('/').filter(Boolean);
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
@@ -42,32 +37,27 @@ export function TopBar() {
     if (typeof window === 'undefined') return;
     const tab = new URLSearchParams(window.location.search).get('tab');
     setActiveTab(tab);
-    checkStreak();
-  }, [pathname, checkStreak]);
+  }, [pathname]);
 
   const isReels = cleanPath.startsWith('/reels') || activeTab === 'reels';
-  const isGaming = cleanPath.startsWith('/gaming');
-  const isCall = cleanPath.startsWith('/call');
-  const isSocialize = cleanPath.startsWith('/socialize') || activeTab === 'socialize';
   const isMessages = cleanPath.startsWith('/messages') || activeTab === 'messages';
-  const isConversation = !!cleanPath.match(/\/messages\/[^/]+/);
-  const isOnboarding = cleanPath.startsWith('/onboarding');
+  const isSocialize = cleanPath.startsWith('/socialize') || activeTab === 'socialize';
   const isMarket = cleanPath === '/' || activeTab === 'market';
 
-  // IMMERSIVE MINIMALIST OVERRIDE: Reels only shows Jefis logo for navigation
-  if (isReels || isGaming || isCall) {
+  // 1. REELS IMMERSIVE HEADER: Pure navigation logo, unmount all other component nodes
+  if (isReels) {
     return (
-      <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700">
+      <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <Link 
           href="/?tab=market" 
           className="pointer-events-auto inline-block group"
         >
-          <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/40 bg-black/20 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90">
+          <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/20 bg-black/40 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90 flex items-center justify-center">
             <Image 
               src="/logo.png" 
               alt="Jefis" 
-              width={44} 
-              height={44} 
+              width={32} 
+              height={32} 
               priority 
               unoptimized 
               className="object-cover" 
@@ -78,59 +68,46 @@ export function TopBar() {
     );
   }
 
-  if (isConversation || isOnboarding) return null;
-
   return (
     <header className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
-    )}>
-      <div className="container h-full flex items-center justify-between px-4 py-2 gap-4">
+    )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="container h-full flex items-center justify-between px-4 gap-4">
+        
+        {/* LEFT SECTION: Logo + Text + Avatar (Common for all non-reel hubs) */}
         <div className="flex items-center gap-3 shrink-0">
-          {(!cleanPath.startsWith('/') || cleanPath !== '/') && <BackButton />}
-          
-          <div className="flex items-center gap-3">
-              <UserNav />
-              <Link href="/" className="group flex items-center gap-3">
-                <div className="relative h-10 w-10 rounded-[12px] overflow-hidden shadow-lg border-2 border-primary/20 bg-background">
-                  <Image src="/logo.png" alt="Jefis" width={40} height={40} priority unoptimized className="object-cover" />
-                </div>
-                <div className="flex flex-col">
-                    <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-lg">Jefis</span>
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60 leading-none mt-1 whitespace-nowrap">Ecosystem</span>
-                </div>
-              </Link>
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
+              <Image src="/logo.png" alt="Jefis" width={36} height={36} priority unoptimized className="object-cover" />
+            </div>
+            <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-base hidden xs:block">
+              Jefis Ecosystem
+            </span>
+          </Link>
+          <div className="ml-1 mr-3">
+             <UserNav />
           </div>
         </div>
 
-        {/* Center Node Logic: "Messages" title for Signal hub, Search for Market */}
-        <div className="flex-1 max-w-sm flex justify-center items-center">
-            {isMessages ? (
-                <h1 className="text-2xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    Messages
-                </h1>
-            ) : isMarket ? (
-                <SearchForm />
-            ) : (
-                <div className="flex items-center gap-2 opacity-20">
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em]">Signal Node</span>
-                </div>
-            )}
-        </div>
-
+        {/* RIGHT SECTION: Contextual actions */}
         <div className="flex items-center gap-1 shrink-0">
-          {!isMarket && !isMessages && (
-             <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
+          {/* Global Search Glass: Only on Market and Socialize */}
+          {!isMessages && (
+            <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
                 <Search className="h-5 w-5" />
-             </Button>
+            </Button>
           )}
-          {isMessages && (
-             <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
-                <Search className="h-5 w-5" />
-             </Button>
-          )}
-          
-          <StreakDisplay />
+
+          {/* Spacing Spacers for Messages specifically */}
+          {isMessages && <div className="w-2" />}
+
+          <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/publish')}>
+              <PlusCircle className="h-5 w-5" />
+          </Button>
+
+          {isMessages && <div className="w-2" />}
+
           <NotificationBell />
           <LifestyleWidget />
           <MainNav />

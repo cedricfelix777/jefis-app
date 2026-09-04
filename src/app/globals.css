@@ -4,14 +4,13 @@
 
 @layer base {
   :root {
-    /* JEFIS DNA: Primary #D9480F (Deep Orange) */
-    --background: 25 100% 97%;
+    --background: 25 100% 97%; /* #FDF2F0 Off-White */
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-    --primary: 17 81% 45%; /* #D9480F */
+    --primary: 17 81% 45%; /* #D9480F Deep Orange */
     --primary-foreground: 0 0% 98%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
@@ -24,11 +23,11 @@
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
     --ring: 17 81% 45%;
-    --radius: 3rem; /* 48px standard */
+    --radius: 3rem;
   }
 
   .dark {
-    --background: 240 10% 3.9%; /* Zinc Dark #09090B */
+    --background: 240 10% 3.9%; /* #09090B Zinc Dark */
     --foreground: 0 0% 98%;
     --card: 240 10% 3.9%;
     --card-foreground: 0 0% 98%;
@@ -47,7 +46,6 @@
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
     --ring: 17 81% 45%;
-    /* Elevation #18181B would be handled by specific card backgrounds or translucent states */
   }
 }
 
@@ -60,6 +58,7 @@
   
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
@@ -76,18 +75,5 @@
     .scrollbar-hide {
         -ms-overflow-style: none;
         scrollbar-width: none;
-    }
-
-    .layout-isolate {
-      content-visibility: auto;
-      contain-intrinsic-size: 1px 400px;
-    }
-
-    .contain-content {
-      contain: content;
-    }
-
-    .jefis-camera-preview {
-      filter: contrast(1.05) brightness(1.02) saturate(1.02);
     }
 }

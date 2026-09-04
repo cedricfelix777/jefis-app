@@ -12,8 +12,7 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Velocity Intent-Based Bottom Navigation.
- * HARDENED: All hooks are hoisted to top-level to satisfy Next.js 15 / React 19 standards.
- * UNMOUNTING PROTOCOL: Strictly unmounts during /reels, /gaming, and /call viewports.
+ * UNMOUNTING PROTOCOL: Strictly unmounts during /reels and immersive viewports.
  */
 
 const navItems = [
@@ -29,7 +28,6 @@ export function BottomNav() {
   const searchParams = useSearchParams();
   const { user, firestore } = useFirebase() || {};
 
-  // 1. HOOK HOISTING: Always execute hooks regardless of early returns
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
       return query(
@@ -45,13 +43,8 @@ export function BottomNav() {
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
-  // Path Check for Unmounting Protocol
-  const isImmersive = pathname.includes('/reels') || 
-                      pathname.includes('/gaming') || 
-                      pathname.includes('/call') || 
-                      activeTab === 'reels';
-
-  // 2. UNMOUNTING GATE: Early return for immersive states
+  // UNMOUNTING PROTOCOL: Hide entirely on Reels page or immersive states
+  const isImmersive = pathname.includes('/reels') || activeTab === 'reels';
   if (isImmersive || isMenuOpen || isLifestyleOpen) return null;
 
   const handleTabTap = (id: string) => {

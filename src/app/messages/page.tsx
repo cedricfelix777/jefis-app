@@ -1,15 +1,12 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { collection, query, where, orderBy, limit } from "firebase/firestore";
 import { 
-    User as UserIcon, 
     Search, 
     PlusCircle,
     MessagesSquare,
-    Loader2,
     ShieldCheck
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -25,9 +22,7 @@ import Fuse from 'fuse.js';
 
 /**
  * @fileOverview High-Fidelity Signal-Style Messages Hub.
- * SEARCH BEHAVIOR: 
- * 1. In-App Thread Filter: Typing in the local bar filters active threads/groups/contacts.
- * 2. Standalone People Search: Tapping header routes to /search for new merchant handles.
+ * IN-PAGE SUB-HEADER: Dedicated inline search bar input below the top bar.
  */
 export default function MessagesPage() {
     const { firestore, user } = useFirebase() || {};
@@ -61,9 +56,8 @@ export default function MessagesPage() {
         );
     }, [firestore, user]);
 
-    const { data: conversations, isLoading } = useCollection<Conversation>(conversationsQuery);
+    const { data: conversations, isLoading } = useCollection<any>(conversationsQuery);
 
-    // THREAD FILTER: In-app real-time filtering of active conversations
     const filteredChats = useMemo(() => {
         if (!conversations) return [];
         
@@ -89,19 +83,20 @@ export default function MessagesPage() {
 
     return (
         <div 
-            className="container max-w-2xl mx-auto py-8 px-4 pb-32 animate-in fade-in duration-500 flex flex-col h-full bg-background"
+            className="container max-w-2xl mx-auto py-4 px-4 pb-32 animate-in fade-in duration-500 flex flex-col h-full bg-background"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
-            <header className="flex justify-between items-center mb-8 shrink-0">
-                <div className="space-y-1">
-                    <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Signal Hub Node</p>
-                </div>
-                <Button size="icon" variant="ghost" className="h-10 w-10 rounded-full text-primary bg-primary/5 shadow-sm active:scale-90" onClick={() => router.push('/publish')}>
-                    <PlusCircle className="h-6 w-6" />
-                </Button>
-            </header>
+            {/* IN-PAGE SUB-HEADER SEARCH BAR */}
+            <div className="relative group mb-6 shrink-0 mt-2">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
+                <Input 
+                    placeholder={activeTab === 'calls' ? "Search call history..." : `Filter active ${activeTab}...`}
+                    value={searchQuery} 
+                    onChange={e => setSearchQuery(e.target.value)} 
+                    className="pl-12 h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold placeholder:italic"
+                />
+            </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
                 <TabsList className="grid w-full grid-cols-3 h-14 p-1 bg-muted/50 rounded-[1.5rem] border-none shadow-inner mb-6 shrink-0">
@@ -109,17 +104,6 @@ export default function MessagesPage() {
                     <TabsTrigger value="groups" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Groups</TabsTrigger>
                     <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Calls</TabsTrigger>
                 </TabsList>
-
-                {/* IN-APP THREAD FILTER NODE */}
-                <div className="relative group mb-6 shrink-0">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
-                    <Input 
-                        placeholder={activeTab === 'calls' ? "Search call history..." : `Filter active ${activeTab}...`}
-                        value={searchQuery} 
-                        onChange={e => setSearchQuery(e.target.value)} 
-                        className="pl-12 h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold placeholder:italic"
-                    />
-                </div>
 
                 <div className="flex-1 overflow-y-auto scrollbar-hide">
                     <TabsContent value="messages" className="m-0 focus-visible:ring-0">
