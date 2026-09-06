@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
@@ -108,9 +109,13 @@ export function TopBar() {
             </Button>
             <NotificationBell />
             <LifestyleWidget />
-            <MainNav />
+            <MainNavItem />
         </div>
       </div>
     </header>
   );
+}
+
+function MainNavItem() {
+    return <MainNav />;
 }

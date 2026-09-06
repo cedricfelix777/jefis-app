@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -14,7 +15,6 @@ import {
   ArrowUpRight,
   Clock,
   Zap,
-  Database,
   Loader2,
   Sparkles
 } from 'lucide-react';
@@ -26,7 +26,8 @@ import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 
 /**
- * @fileOverview Admin Overview Stats & Developer Utilities.
+ * @fileOverview Admin Overview Dashboard.
+ * Integrated with High-Fidelity Sandbox Seeder.
  */
 export default function AdminOverview() {
   const { firestore, user } = useFirebase() || {};
@@ -41,19 +42,22 @@ export default function AdminOverview() {
 
   const stats = useMemo(() => [
     { label: 'Total Members', value: users?.length || 0, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { label: 'Unified Listings', value: listings?.length || 0, icon: ShoppingBag, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Active Topics', value: chatrooms?.length || 0, icon: MessageSquare, color: 'text-primary', bg: 'bg-primary/5' },
-    { label: 'Pending Reports', value: reports?.filter(r => r.status === 'pending').length || 0, icon: ShieldAlert, color: 'text-red-600', bg: 'bg-red-50' },
+    { label: 'Market Nodes', value: listings?.length || 0, icon: ShoppingBag, color: 'text-green-600', bg: 'bg-green-50' },
+    { label: 'Signal Hubs', value: chatrooms?.length || 0, icon: MessageSquare, color: 'text-primary', bg: 'bg-primary/5' },
+    { label: 'Pending Audit', value: reports?.filter(r => r.status === 'pending').length || 0, icon: ShieldAlert, color: 'text-red-600', bg: 'bg-red-50' },
   ], [users, listings, chatrooms, reports]);
 
-  const handleSeedSandbox = async () => {
+  const handleSyncBlueprint = async () => {
     if (!firestore || !user) return;
     setIsSeeding(true);
     audioManager.vibrate(50);
     
     try {
         await seedJefisSandboxDatabase(firestore, user.uid);
-        toast({ title: "Sandbox Blueprint Deployed! 🌿✨", description: "14 records established across feeds and signals." });
+        toast({ 
+            title: "Blueprint Synchronized! 🌿✨", 
+            description: "14 professional records established across the ecosystem." 
+        });
     } catch (e) {
         console.error(e);
         toast({ variant: 'destructive', title: "Deployment Failure" });
@@ -66,17 +70,17 @@ export default function AdminOverview() {
     <div className="space-y-10 animate-in fade-in duration-500">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
         <div>
-          <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Overview</h1>
-          <p className="text-muted-foreground font-medium">Ecosystem pulse and unified health metrics.</p>
+          <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Command Center</h1>
+          <p className="text-muted-foreground font-medium">Ecosystem pulse and administrative control node.</p>
         </div>
         
         <Card className="bg-primary/5 border-dashed border-2 border-primary/20 p-4 rounded-3xl flex items-center gap-6 shadow-sm">
             <div className="text-right">
                 <p className="text-[10px] font-black uppercase text-primary tracking-widest leading-none">Sandbox Node</p>
-                <p className="text-[9px] text-muted-foreground font-medium italic mt-1">Deploy 2026 Data Blueprint</p>
+                <p className="text-[9px] text-muted-foreground font-medium italic mt-1">Deploy 2026 Staging Blueprint</p>
             </div>
             <Button 
-                onClick={handleSeedSandbox} 
+                onClick={handleSyncBlueprint} 
                 disabled={isSeeding}
                 className="rounded-xl h-11 px-6 font-black uppercase italic tracking-widest shadow-xl bg-primary text-white hover:bg-primary/90 transition-all active:scale-95 gap-2"
             >
@@ -97,7 +101,7 @@ export default function AdminOverview() {
                   <TrendingUp className="h-3 w-3" /> Live
                 </div>
               </div>
-              <p className="text-4xl font-black italic tracking-tighter mb-1">{stat.value.toLocaleString()}</p>
+              <p className="text-4xl font-black italic tracking-tighter mb-1 leading-none">{stat.value.toLocaleString()}</p>
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">{stat.label}</p>
             </CardContent>
           </Card>
@@ -121,8 +125,8 @@ export default function AdminOverview() {
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm">New {report.reason?.replace('_', ' ')} reported</p>
-                      <p className="text-[10px] uppercase font-black opacity-30 tracking-widest">Type: {report.reportedContentType}</p>
+                      <p className="font-bold text-sm">Violation Reported: {report.reason?.replace('_', ' ')}</p>
+                      <p className="text-[10px] uppercase font-black opacity-30 tracking-widest">Target: {report.reportedContentType}</p>
                     </div>
                   </div>
                   <div className="text-right">
@@ -134,7 +138,7 @@ export default function AdminOverview() {
                 </div>
               ))}
               {(!reports || reports.length === 0) && (
-                <div className="py-20 text-center opacity-30 italic text-sm">No recent activity detected.</div>
+                <div className="py-20 text-center opacity-30 italic text-sm">No recent signals detected.</div>
               )}
             </div>
           </CardContent>
@@ -144,20 +148,20 @@ export default function AdminOverview() {
            <Clock className="h-12 w-12 mx-auto text-primary animate-pulse" />
            <div>
              <h3 className="text-2xl font-black italic uppercase tracking-tighter">System Health</h3>
-             <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Unified Data Stream: 100%</p>
+             <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Ecosystem Nodes: Synchronized</p>
            </div>
            <div className="grid gap-2">
              <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Listings Registry</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Unified</span>
+                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Listing Index</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Stable</span>
              </div>
              <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
                 <span className="text-[9px] font-black uppercase tracking-widest opacity-60">RTDB Socket</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Active</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Pulse Active</span>
              </div>
              <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Media Engine</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Optimized</span>
+                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Transcoder</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Ready</span>
              </div>
            </div>
         </Card>
