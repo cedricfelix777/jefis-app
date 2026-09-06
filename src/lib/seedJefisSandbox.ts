@@ -1,10 +1,9 @@
-
 import { doc, writeBatch, Timestamp, Firestore, collection } from "firebase/firestore";
 
 /**
- * @fileOverview Jefis High-Fidelity Sandbox Seeder.
- * Deploys the exact 2026 Staging Blueprint data for testing.
- * Automatically maps the current session UID to participant slots.
+ * @fileOverview Jefis High-Fidelity Sandbox Data Seeder.
+ * Deploys the exact 2026 Staging Blueprint.
+ * Maps 'usr_current_user' to the actual user.uid for inbox population.
  */
 
 export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: string) {
@@ -16,7 +15,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_001",
       sellerId: "usr_vetted_01",
-      sellerHandle: "@kariakoo_steel_tz",
+      username: "kariakoo_steel_tz",
       videoUrl: "https://assets.jefis.app/video/steel_beams_demo.mp4",
       aspectRatio: 0.5625,
       caption: "Grade 60 Structural H-Beams freshly unloaded in Posta! Batch testing passed. Tap link for bulk B2B RFQs. #JefisBuild #QuantitySurveying #DarEsSalaam",
@@ -30,7 +29,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_002",
       sellerId: "usr_vetted_02",
-      sellerHandle: "@msimbazi_gadgets",
+      username: "msimbazi_gadgets",
       videoUrl: "https://assets.jefis.app/video/macbook_m3_unboxing.mp4",
       aspectRatio: 0.5625,
       caption: "Unboxing the MacBook Pro M3 Max. Original sealed stock available now in Kariakoo shop. Direct message for price! #TechTZ #JefisMarket",
@@ -44,7 +43,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_003",
       sellerId: "usr_vetted_03",
-      sellerHandle: "@tz_prime_properties",
+      username: "tz_prime_properties",
       videoUrl: "https://assets.jefis.app/video/commercial_space_walkthrough.mp4",
       aspectRatio: 0.5625,
       caption: "Walkthrough of 350 sqm prime commercial floor space along Samora Avenue. Ready for office partitioning. #DarRealEstate #CommercialSpace",
@@ -81,6 +80,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: true,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T09:00:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_01"
     },
     {
       itemId: "item_cat_d8",
@@ -100,6 +100,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: true,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T09:30:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_03"
     },
     {
       itemId: "item_mac_002",
@@ -119,6 +120,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: false,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T10:15:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_02"
     },
     {
       itemId: "item_isuzu_tipper",
@@ -138,6 +140,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       rfqEnabled: true,
       createdAt: Timestamp.fromDate(new Date("2026-09-02T11:00:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_01"
     },
   ];
 
@@ -166,6 +169,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 84,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T10:15:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_01"
     },
     {
       postId: "post_social_002",
@@ -186,6 +190,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 52,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T11:30:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_03"
     },
     {
       postId: "post_social_003",
@@ -201,6 +206,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 210,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T12:00:00Z")),
       isSampleData: true,
+      userId: "usr_admin"
     },
     {
       postId: "post_social_004",
@@ -220,6 +226,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 67,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T13:45:00Z")),
       isSampleData: true,
+      userId: "usr_vetted_01"
     },
     {
       postId: "post_social_005",
@@ -239,6 +246,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reactionsCount: 115,
       timestamp: Timestamp.fromDate(new Date("2026-09-02T14:10:00Z")),
       isSampleData: true,
+      userId: "usr_estel_system"
     },
   ];
 
@@ -249,7 +257,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   // 4. MESSAGES & CHATS ENGINE (/chats)
   const chats = [
     {
-      id: "dm_chat_001",
+      chatId: "dm_chat_001",
       chatType: "direct",
       participants: [currentUserId, "usr_vetted_01"],
       participantDetails: {
@@ -262,7 +270,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
     },
     {
-      id: "dm_chat_002",
+      chatId: "dm_chat_002",
       chatType: "direct",
       participants: [currentUserId, "usr_estel_system"],
       participantDetails: {
@@ -275,9 +283,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
     },
     {
-      id: "group_chat_001",
+      chatId: "group_chat_001",
       chatType: "group",
-      isGroup: true,
       groupName: "Dar Quantity Surveyors & Contractors Hub",
       groupAvatar: "https://assets.jefis.app/avatars/qs_group.webp",
       participants: [currentUserId, "usr_vetted_01", "usr_vetted_02", "usr_vetted_03"],
@@ -295,7 +302,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   ];
 
   for (const chat of chats) {
-    batch.set(doc(db, "chats", chat.id), chat);
+    batch.set(doc(db, "chats", chat.chatId), chat);
   }
 
   await batch.commit();

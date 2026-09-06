@@ -1,13 +1,18 @@
 import React, { Suspense } from 'react';
 import { PhoneDetailClient } from './PhoneDetailClient';
+import { products } from '@/lib/data';
+import { events } from '@/lib/events-data';
 
 /**
  * @fileOverview High-Fidelity Phone Detail Entry Node.
- * Hardened: Strictly awaiting params Promise for Next.js 15 App Router.
+ * Hardened: Defining all static parameters to prevent build errors during 'output: export'.
  */
 
 export function generateStaticParams() {
-  return [{ id: 'p1' }];
+  // Static Export Protocol: Map all known IDs from the ecosystem data libraries
+  const productIds = products.map(p => ({ id: p.id }));
+  const eventIds = events.map(e => ({ id: e.id }));
+  return [...productIds, ...eventIds];
 }
 
 interface PageProps {
@@ -15,7 +20,6 @@ interface PageProps {
 }
 
 export default async function PhoneDetailPage({ params }: PageProps) {
-  // Next.js 15: params is a Promise in Server Components
   const { id } = await params;
   
   return (

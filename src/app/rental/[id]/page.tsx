@@ -3,7 +3,7 @@ import { RentalDetailClient } from './RentalDetailClient';
 
 /**
  * @fileOverview High-Fidelity Rental Detail Entry Node.
- * Strictly compliant with Next.js 15 asynchronous routing architecture.
+ * Hardened: Defined fallback static params for build-time safety.
  */
 
 export function generateStaticParams() {
@@ -15,7 +15,6 @@ interface PageProps {
 }
 
 export default async function RentalDetailPage({ params }: PageProps) {
-  // Next.js 15 Enforced: Explicitly await params before passing to client hydration.
   const { id } = await params;
   
   return (

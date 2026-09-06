@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
@@ -16,7 +15,7 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
- * BRANDING: Logo -> Identity Node -> Brand Text.
+ * BRANDING: Logo -> User Avatar -> Jefis Ecosystem Text.
  * REELS: Minimalist floating logo node only.
  */
 
@@ -25,12 +24,12 @@ export function TopBar() {
   const router = useRouter();
   const isHidden = useScrollDirection(20, 80);
   
-  // Normalize path for contextual checks (handle locales)
   const segments = pathname.split('/').filter(Boolean);
   const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
   const cleanPath = useMemo(() => {
     const path = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
-    return path.endsWith('/') ? path : `${path}/`;
+    const final = path.endsWith('/') ? path : `${path}/`;
+    return final;
   }, [hasLocale, segments, pathname]);
 
   const [activeTab, setActiveTab] = useState<string | null>(null);
@@ -75,20 +74,22 @@ export function TopBar() {
     )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="container h-full flex items-center justify-between px-4">
         
-        {/* LEFT SECTION: Logo -> User Avatar -> Brand Text */}
+        {/* LEFT SECTION: [Logo] [Identity Avatar] [Brand Text] */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
               <Image src="/logo.png" alt="Jefis" width={36} height={36} priority unoptimized className="object-cover" />
             </div>
           </Link>
+          
           <UserNav />
-          <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-base hidden xs:block ml-1">
+          
+          <span className="font-black italic uppercase tracking-tighter text-primary leading-none text-base hidden sm:block">
             Jefis Ecosystem
           </span>
         </div>
 
-        {/* CENTER SECTION: Messages Title or Spacers */}
+        {/* CENTER SECTION: Messages Hub Context */}
         <div className="flex-1 flex justify-center min-w-0">
             {isMessages ? (
                 <h2 className="text-xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2">
@@ -109,13 +110,9 @@ export function TopBar() {
             </Button>
             <NotificationBell />
             <LifestyleWidget />
-            <MainNavItem />
+            <MainNav />
         </div>
       </div>
     </header>
   );
-}
-
-function MainNavItem() {
-    return <MainNav />;
 }

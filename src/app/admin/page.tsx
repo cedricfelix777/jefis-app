@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -38,14 +37,13 @@ export default function AdminOverview() {
   const { data: users } = useCollection(firestore ? collection(firestore, 'users') : null);
   const { data: listings } = useCollection(firestore ? collection(firestore, 'marketplace_items') : null);
   const { data: reports } = useCollection(firestore ? collection(firestore, 'reports') : null);
-  const { data: chatrooms } = useCollection(firestore ? collection(firestore, 'chatrooms') : null);
-
+  
   const stats = useMemo(() => [
     { label: 'Total Members', value: users?.length || 0, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
     { label: 'Market Nodes', value: listings?.length || 0, icon: ShoppingBag, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Signal Hubs', value: chatrooms?.length || 0, icon: MessageSquare, color: 'text-primary', bg: 'bg-primary/5' },
+    { label: 'Signal Hubs', value: 0, icon: MessageSquare, color: 'text-primary', bg: 'bg-primary/5' },
     { label: 'Pending Audit', value: reports?.filter(r => r.status === 'pending').length || 0, icon: ShieldAlert, color: 'text-red-600', bg: 'bg-red-50' },
-  ], [users, listings, chatrooms, reports]);
+  ], [users, listings, reports]);
 
   const handleSyncBlueprint = async () => {
     if (!firestore || !user) return;
