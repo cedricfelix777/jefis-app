@@ -2,8 +2,8 @@ import { doc, writeBatch, Timestamp, Firestore, collection } from "firebase/fire
 
 /**
  * @fileOverview Jefis High-Fidelity Sandbox Data Seeder.
- * Deploys the exact 2026 Staging Blueprint.
- * Maps 'usr_current_user' to the actual user.uid for inbox population.
+ * Deploys the exact 2026 Staging Blueprint records.
+ * Maps 'usr_current_user' to the actual active User ID for inbox population.
  */
 
 export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: string) {
@@ -64,6 +64,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   const marketplaceItems = [
     {
       itemId: "item_steel_001",
+      id: "item_steel_001",
       title: "High-Tensile Deformed Steel Rebars (12mm, 16mm, 20mm)",
       price: 2450000.0,
       currency: "TZS",
@@ -84,6 +85,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     },
     {
       itemId: "item_cat_d8",
+      id: "item_cat_d8",
       title: "Caterpillar D8T Dozer (2020 Model, Low Engine Hours)",
       price: 385000000.0,
       currency: "TZS",
@@ -104,6 +106,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     },
     {
       itemId: "item_mac_002",
+      id: "item_mac_002",
       title: "Apple iPhone 15 Pro Max - 256GB Natural Titanium",
       price: 3100000.0,
       currency: "TZS",
@@ -124,6 +127,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     },
     {
       itemId: "item_isuzu_tipper",
+      id: "item_isuzu_tipper",
       title: "Isuzu FVR 15-Ton Tipper Truck (Excellent Condition)",
       price: 115000000.0,
       currency: "TZS",
@@ -208,46 +212,6 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
       userId: "usr_admin"
     },
-    {
-      postId: "post_social_004",
-      author: {
-        name: "Kariakoo Hardware Association",
-        handle: "@kha_tz",
-        avatar: "https://assets.jefis.app/avatars/kha.webp",
-        isVerified: true,
-      },
-      content: "Photos from today's merchant meeting at Kariakoo Market. Discussing new escrow wager safeguards and streamlined delivery networks.",
-      type: "image_gallery",
-      mediaUrls: [
-        "https://assets.jefis.app/img/meeting_1.webp",
-        "https://assets.jefis.app/img/meeting_2.webp",
-        "https://assets.jefis.app/img/meeting_3.webp",
-      ],
-      reactionsCount: 67,
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T13:45:00Z")),
-      isSampleData: true,
-      userId: "usr_vetted_01"
-    },
-    {
-      postId: "post_social_005",
-      author: {
-        name: "Estel AI Assistant",
-        handle: "@estel_ai",
-        avatar: "https://assets.jefis.app/avatars/estel.webp",
-        isVerified: true,
-      },
-      content: "Here are 3 generated architectural visual drafts created using GenKit API routines for smart city planning.",
-      type: "image_gallery",
-      mediaUrls: [
-        "https://assets.jefis.app/img/ai_render_1.webp",
-        "https://assets.jefis.app/img/ai_render_2.webp",
-        "https://assets.jefis.app/img/ai_render_3.webp",
-      ],
-      reactionsCount: 115,
-      timestamp: Timestamp.fromDate(new Date("2026-09-02T14:10:00Z")),
-      isSampleData: true,
-      userId: "usr_estel_system"
-    },
   ];
 
   for (const post of socialPosts) {
@@ -303,32 +267,14 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
 
   for (const chat of chats) {
     batch.set(doc(db, "chats", chat.chatId), chat);
+    
+    // Seed Messages sub-collection
+    if (chat.chatId === "dm_chat_001") {
+        batch.set(doc(db, "chats", chat.chatId, "messages", "m1"), { senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")), isSampleData: true });
+        batch.set(doc(db, "chats", chat.chatId, "messages", "m2"), { senderId: currentUserId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")), isSampleData: true });
+    }
   }
 
   await batch.commit();
-
-  // 5. SEED MESSAGES SUB-COLLECTIONS
-  const chatMessages = [
-    { chatId: "dm_chat_001", msgId: "m1", senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) },
-    { chatId: "dm_chat_001", msgId: "m2", senderId: currentUserId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) },
-    { chatId: "dm_chat_002", msgId: "m1", senderId: "usr_estel_system", text: "Welcome to Jefis! I am Estel, your intelligent platform guide. How can I assist your workflow today?", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:29:00Z")) },
-    { chatId: "dm_chat_002", msgId: "m2", senderId: "usr_estel_system", text: "Your Investment Appraisal calculation has been saved to your local Vault.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")) },
-    { chatId: "group_chat_001", msgId: "m1", senderId: "usr_vetted_02", text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")) },
-    { chatId: "group_chat_001", msgId: "m2", senderId: "usr_vetted_03", text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")) },
-    { chatId: "group_chat_001", msgId: "m3", senderId: currentUserId, text: "Please review the updated material cost matrix uploaded in the Command Center drawer.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:20:00Z")) },
-  ];
-
-  const subBatch = writeBatch(db);
-  for (const msg of chatMessages) {
-    const msgRef = doc(db, "chats", msg.chatId, "messages", msg.msgId);
-    subBatch.set(msgRef, {
-      senderId: msg.senderId,
-      text: msg.text,
-      timestamp: msg.timestamp,
-      isSampleData: true,
-    });
-  }
-
-  await subBatch.commit();
   console.log("✅ Jefis Sandbox Data Seeding Complete!");
 }

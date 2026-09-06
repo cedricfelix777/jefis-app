@@ -56,7 +56,7 @@ export default function AdminOverview() {
         await seedJefisSandboxDatabase(firestore, user.uid);
         toast({ 
             title: "Blueprint Synchronized! 🌿✨", 
-            description: "14 professional records established across the ecosystem." 
+            description: "15 professional records established across the ecosystem." 
         });
     } catch (e) {
         console.error(e);

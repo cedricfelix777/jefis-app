@@ -17,7 +17,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 
-// Dynamic Import for heavy reel nodes to eliminate initial Hydraulic Lag
 const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
     ssr: false,
     loading: () => <div className="aspect-[9/16] w-full rounded-[3rem] bg-muted animate-pulse" />
@@ -25,7 +24,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview Personalized Ecosystem Feeds.
- * Optimized with pagination nodes and sub-second archival retrieval.
+ * Updated to query /social_posts collection.
  */
 export default function FeedsPage() {
   const { user, firestore } = useFirebase();
@@ -38,7 +37,6 @@ export default function FeedsPage() {
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
-  // 1. Fetch Following List
   const followingCollectionRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return collection(firestore, 'users', user.uid, 'following');
@@ -58,8 +56,8 @@ export default function FeedsPage() {
         if (isInitial) setIsLoading(true);
         else setIsFetchingMore(true);
 
-        const postsRef = collection(firestore, 'socialPosts');
-        let q = query(postsRef, orderBy('createdAt', 'desc'), limit(15));
+        const postsRef = collection(firestore, 'social_posts');
+        let q = query(postsRef, orderBy('timestamp', 'desc'), limit(15));
 
         if (!isInitial && lastVisible) {
             q = query(q, startAfter(lastVisible));

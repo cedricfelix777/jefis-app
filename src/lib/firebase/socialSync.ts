@@ -13,24 +13,21 @@ import { useSocializeStore, SocialPost } from '../stores/socializeStore';
 
 /**
  * @fileOverview Incremental Firestore Synchronization Node.
- * Only fetches documents that have been updated since the last local cache pulse.
+ * Updated to query /social_posts blueprint collection.
  */
 export async function syncSocialPosts(firestore: Firestore) {
   const store = useSocializeStore.getState();
   const lastSync = store.lastSyncedTimestamp;
   
-  // Convert ms to Firestore Timestamp
   const lastSyncTs = Timestamp.fromMillis(lastSync);
 
   try {
-    const postsRef = collection(firestore, 'socialPosts');
+    const postsRef = collection(firestore, 'social_posts');
     
-    // We query based on createdAt for new posts
-    // In a high-fidelity system, 'updatedAt' would be preferred
     const q = query(
       postsRef,
-      where('createdAt', '>', lastSyncTs),
-      orderBy('createdAt', 'desc')
+      where('timestamp', '>', lastSyncTs),
+      orderBy('timestamp', 'desc')
     );
 
     const snapshot = await getDocs(q);
@@ -41,12 +38,10 @@ export async function syncSocialPosts(firestore: Firestore) {
         ...doc.data()
       } as SocialPost));
 
-      // Update Local Cache
       store.upsertPosts(newPosts);
       
-      // Update Sync Mark
       const newestPost = newPosts[0];
-      const newestTs = newestPost.createdAt?.toMillis?.() || new Date(newestPost.createdAt).getTime();
+      const newestTs = newestPost.timestamp?.toMillis?.() || new Date(newestPost.timestamp).getTime();
       store.setSyncTimestamp(newestTs);
       
       return newPosts.length;
