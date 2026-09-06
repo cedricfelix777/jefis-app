@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,7 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview High-Velocity Intent-Based Bottom Navigation.
- * UNMOUNTING PROTOCOL: Strictly unmounts during /reels and immersive viewports.
+ * HARDENED: Awaiting mount to prevent hydration mismatches.
  */
 
 const navItems = [
@@ -27,6 +27,11 @@ export function BottomNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { user, firestore } = useFirebase() || {};
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
@@ -43,9 +48,10 @@ export function BottomNav() {
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
 
-  // UNMOUNTING PROTOCOL: Absolute hide on Reels route or active media
   const isImmersive = pathname.includes('/reels') || activeTab === 'reels';
-  if (isImmersive || isMenuOpen || isLifestyleOpen) return null;
+  
+  // Hydration Guard: Prevent render until client is ready
+  if (!mounted || isImmersive || isMenuOpen || isLifestyleOpen) return null;
 
   const handleTabTap = (id: string) => {
     audioManager.vibrate(15);
