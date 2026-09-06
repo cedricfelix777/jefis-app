@@ -5,7 +5,7 @@ import { doc, writeBatch, Timestamp, Firestore, collection } from "firebase/fire
 /**
  * @fileOverview Jefis High-Fidelity Sandbox Data Seeder.
  * Deploys the exact 14 professional records specified in the 2026 Staging Blueprint.
- * Atomically writes to: /reels_posts, /marketplace_items, /social_posts, /chats.
+ * Collection Targets: /reels_posts, /marketplace_items, /social_posts, /chats.
  */
 
 export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: string) {
@@ -71,7 +71,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       currency: "TZS",
       unit: "Per Ton",
       category: "Building Materials",
-      images: ["https://picsum.photos/seed/steel1/800/600"],
+      mediaUrls: ["https://picsum.photos/seed/steel1/800/600"],
+      mediaAspectRatio: "4:3",
       location: "Posta, Dar es Salaam",
       isVerified: true,
       isPromoted: true,
@@ -87,7 +88,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       currency: "TZS",
       unit: "Unit",
       category: "Heavy Machinery",
-      images: ["https://picsum.photos/seed/dozer1/800/600"],
+      mediaUrls: ["https://picsum.photos/seed/dozer1/800/600"],
+      mediaAspectRatio: "4:3",
       location: "Mikocheni, Dar es Salaam",
       isVerified: true,
       isPromoted: false,
@@ -103,7 +105,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       currency: "TZS",
       unit: "Unit",
       category: "Electronics",
-      images: ["https://picsum.photos/seed/mac1/800/600"],
+      mediaUrls: ["https://picsum.photos/seed/mac1/800/600"],
+      mediaAspectRatio: "4:3",
       location: "Kariakoo, Dar es Salaam",
       isVerified: false,
       isPromoted: false,
@@ -119,7 +122,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       currency: "TZS",
       unit: "Month",
       category: "Commercial Property",
-      images: ["https://picsum.photos/seed/office1/800/600"],
+      mediaUrls: ["https://picsum.photos/seed/office1/800/600"],
+      mediaAspectRatio: "4:3",
       location: "Posta, Dar es Salaam",
       isVerified: true,
       isPromoted: true,
@@ -134,7 +138,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     batch.set(doc(db, "marketplace_items", item.itemId), item);
   }
 
-  // 3. SOCIALIZE MODULE (4 Nodes - /social_posts)
+  // 3. SOCIALIZE MODULE (3 Nodes - /social_posts)
   const socialPosts = [
     {
       postId: "post_social_001",
