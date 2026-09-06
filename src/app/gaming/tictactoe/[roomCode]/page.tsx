@@ -1,24 +1,15 @@
-'use client';
-
-import { use } from 'react';
-import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { TicTacToeClient } from './TicTacToeClient';
 
 /**
- * @fileOverview TicTacToe Game Room Page.
- * Refactored to Client Component to support Next.js 15 dynamic imports with ssr: false.
+ * @fileOverview TicTacToe Server Entry.
+ * Handles static room coordinate generation.
  */
 
-const TicTacToeGame = dynamic(() => import('./TicTacToeGame'), {
-    ssr: false,
-    loading: () => <GameLoading title="Establishing Neural Duel" />
-});
-
-interface PageProps {
-    params: Promise<{ roomCode: string }>;
+export async function generateStaticParams() {
+  return [{ roomCode: 'lobby' }];
 }
 
-export default function Page({ params }: PageProps) {
-    const resolvedParams = use(params);
-    return <TicTacToeGame params={resolvedParams} />;
+export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
+  const params = await props.params;
+  return <TicTacToeClient params={params} />;
 }

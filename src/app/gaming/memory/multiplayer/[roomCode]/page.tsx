@@ -1,24 +1,16 @@
-import React from 'react';
 import MemoryRoomClient from './MemoryRoomClient';
 
 /**
- * @fileOverview High-Fidelity Memory Multiplayer Entry Node.
- * Strictly configured for Server-Side static coordinate generation.
- * Optimized for Next.js 15 Async Params Protocol.
+ * @fileOverview Memory Multiplayer Server Entry.
+ * Handles static room coordinate generation.
+ * Next.js 15: Removed "use client" to resolve build conflict.
  */
 
 export async function generateStaticParams() {
-  // Static Build Coordinate for the lobby shell
   return [{ roomCode: 'lobby' }];
 }
 
-interface PageProps {
-  params: Promise<{ roomCode: string }>;
-}
-
-export default async function Page({ params }: PageProps) {
-  // Await async parameters to satisfy Next.js 15 requirements
+export default async function Page({ params }: { params: Promise<{ roomCode: string }> }) {
   const { roomCode } = await params;
-  
   return <MemoryRoomClient roomCode={roomCode} />;
 }

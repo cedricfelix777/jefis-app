@@ -1,24 +1,22 @@
-'use client';
-
-import { use } from 'react';
-import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { SwapPuzzleClient } from './SwapPuzzleClient';
 
 /**
- * @fileOverview Swap Puzzle Game Room Page.
- * Refactored to Client Component to support Next.js 15 dynamic imports with ssr: false.
+ * @fileOverview Swap Puzzle Server Entry.
+ * Handles static level coordinate generation.
  */
 
-const SwapPuzzleGame = dynamic(() => import('./SwapPuzzleGame'), {
-    ssr: false,
-    loading: () => <GameLoading title="Tuning Pattern Grid" />
-});
-
-interface PageProps {
-    params: Promise<{ levelId: string }>;
+export async function generateStaticParams() {
+  // Pre-render the first 5 levels for the static bundle
+  return [
+    { levelId: '1' },
+    { levelId: '2' },
+    { levelId: '3' },
+    { levelId: '4' },
+    { levelId: '5' }
+  ];
 }
 
-export default function Page({ params }: PageProps) {
-    const resolvedParams = use(params);
-    return <SwapPuzzleGame params={resolvedParams} />;
+export default async function Page(props: { params: Promise<{ levelId: string }> }) {
+  const params = await props.params;
+  return <SwapPuzzleClient params={params} />;
 }

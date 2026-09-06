@@ -1,26 +1,20 @@
-'use client';
-
-import { use } from 'react';
-import dynamic from 'next/dynamic';
-import { GameLoading } from '@/components/game-loading';
+import { CheckersClient } from './CheckersClient';
 
 /**
- * @fileOverview Checkers Game Room Page.
- * HARDENED: Implements Next.js 15 Async Params Protocol using React.use().
- * Prevents "Internal Node Failure" during dynamic chunk resolution.
+ * @fileOverview Checkers Server Entry.
+ * Handles static parameter generation for the gaming arena.
+ * Next.js 15: Removed "use client" to allow generateStaticParams with static export.
  */
 
-const CheckersGame = dynamic(() => import('./CheckersGame'), {
-    ssr: false,
-    loading: () => <GameLoading title="Synchronizing Arena" />
-});
-
-interface PageProps {
-    params: Promise<{ roomCode: string }>;
+export async function generateStaticParams() {
+  // Define build-time coordinates for static export
+  return [
+    { roomCode: 'solo' },
+    { roomCode: 'lobby' }
+  ];
 }
 
-export default function Page({ params }: PageProps) {
-    // Next.js 15 Protocol: Await params Promise before render in client component
-    const resolvedParams = use(params);
-    return <CheckersGame params={resolvedParams} />;
+export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
+  const params = await props.params;
+  return <CheckersClient params={params} />;
 }
