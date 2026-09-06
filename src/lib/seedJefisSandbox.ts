@@ -272,7 +272,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   const chatMessages = [
     { chatId: "dm_chat_001", msgId: "m1", senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) },
     { chatId: "dm_chat_001", msgId: "m2", senderId: currentUserId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) },
-    { chatId: "dm_chat_002", msgId: "m1", senderId: "usr_estel_system", text: "Welcome to Jefis! I am Estel, your intelligent platform guide.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:29:00Z")) },
+    { chatId: "dm_chat_002", msgId: "m1", senderId: "usr_estel_system", text: "Welcome to Jefis! I am Estel, your intelligent platform guide. How can I assist your workflow today?", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:29:00Z")) },
     { chatId: "dm_chat_002", msgId: "m2", senderId: "usr_estel_system", text: "Your Investment Appraisal calculation has been saved to your local Vault.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:30:00Z")) },
     { chatId: "group_chat_001", msgId: "m1", senderId: "usr_vetted_02", text: "Does anyone have current price estimates for 32.5 Grade Cement per bag in Kariakoo?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:10:00Z")) },
     { chatId: "group_chat_001", msgId: "m2", senderId: "usr_vetted_03", text: "Current rate is around TZS 17,500 to TZS 18,000 depending on batch size.", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:14:00Z")) },
