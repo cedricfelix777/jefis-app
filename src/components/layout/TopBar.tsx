@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
@@ -15,7 +16,7 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
- * BRANDING: [Logo] -> [User Identity Avatar] -> [Jefis Ecosystem Text].
+ * BRANDING SEQUENCE: [Logo] -> [User Identity Avatar] -> [Jefis Ecosystem Text].
  * REELS: Minimalist floating logo node only.
  */
 
@@ -89,7 +90,7 @@ export function TopBar() {
           </span>
         </div>
 
-        {/* CENTER SECTION: Messages Hub Context */}
+        {/* CENTER SECTION: Contextual Heading */}
         <div className="flex-1 flex justify-center min-w-0">
             {isMessages ? (
                 <h2 className="text-xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2">
