@@ -35,7 +35,7 @@ export default function AdminOverview() {
 
   // Basic counters for the dashboard
   const { data: users } = useCollection(firestore ? collection(firestore, 'users') : null);
-  const { data: listings } = useCollection(firestore ? collection(firestore, 'listings') : null);
+  const { data: listings } = useCollection(firestore ? collection(firestore, 'marketplace_items') : null);
   const { data: reports } = useCollection(firestore ? collection(firestore, 'reports') : null);
   const { data: chatrooms } = useCollection(firestore ? collection(firestore, 'chatrooms') : null);
 
@@ -53,7 +53,7 @@ export default function AdminOverview() {
     
     try {
         await seedJefisSandboxDatabase(firestore, user.uid);
-        toast({ title: "Sandbox Blueprint Deployed! 🌿✨", description: "14 nodes established across feeds and signals." });
+        toast({ title: "Sandbox Blueprint Deployed! 🌿✨", description: "14 records established across feeds and signals." });
     } catch (e) {
         console.error(e);
         toast({ variant: 'destructive', title: "Deployment Failure" });

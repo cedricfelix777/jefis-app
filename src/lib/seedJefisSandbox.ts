@@ -248,8 +248,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   // 4. MESSAGES & CHATS ENGINE (/chats)
   const chats = [
     {
-      chatId: "dm_chat_001",
-      type: "private",
+      id: "dm_chat_001",
+      chatType: "direct",
       participants: [currentUserId, "usr_vetted_01"],
       participantDetails: {
         [currentUserId]: { displayName: "You", profilePictureUrl: "" },
@@ -261,8 +261,8 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
     },
     {
-      chatId: "dm_chat_002",
-      type: "private",
+      id: "dm_chat_002",
+      chatType: "direct",
       participants: [currentUserId, "usr_estel_system"],
       participantDetails: {
         [currentUserId]: { displayName: "You", profilePictureUrl: "" },
@@ -274,9 +274,9 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
     },
     {
-      chatId: "group_chat_001",
+      id: "group_chat_001",
+      chatType: "group",
       isGroup: true,
-      type: "public",
       groupName: "Dar Quantity Surveyors & Contractors Hub",
       groupAvatar: "https://assets.jefis.app/avatars/qs_group.webp",
       participants: [currentUserId, "usr_vetted_01", "usr_vetted_02", "usr_vetted_03"],
@@ -294,12 +294,12 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   ];
 
   for (const chat of chats) {
-    batch.set(doc(db, "chats", chat.chatId), chat);
+    batch.set(doc(db, "chats", chat.id), chat);
   }
 
   await batch.commit();
 
-  // SEED MESSAGES SUB-COLLECTIONS
+  // 5. SEED MESSAGES SUB-COLLECTIONS
   const chatMessages = [
     { chatId: "dm_chat_001", msgId: "m1", senderId: "usr_vetted_01", text: "Habari! We have received your RFQ document.", timestamp: Timestamp.fromDate(new Date("2026-09-02T14:58:00Z")) },
     { chatId: "dm_chat_001", msgId: "m2", senderId: currentUserId, text: "Hello, I submitted an RFQ for 15 tons of 16mm rebars. Can you confirm delivery to Posta?", timestamp: Timestamp.fromDate(new Date("2026-09-02T15:00:00Z")) },

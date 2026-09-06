@@ -165,65 +165,6 @@ export function MessagesFeed() {
             onTouchStart={handleTouchStart} 
             onTouchEnd={handleTouchEnd}
         >
-            <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-md px-4 py-6 border-b flex justify-between items-center shadow-sm shrink-0">
-                <div className="space-y-1">
-                    <h1 className="text-3xl font-black italic uppercase tracking-tighter text-primary">Archives</h1>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-60">Communication Node</p>
-                </div>
-
-                <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                    <DialogTrigger asChild>
-                        <Button className="rounded-full h-10 px-5 font-black uppercase italic tracking-tighter gap-2 shadow-lg bg-primary text-white transition-transform active:scale-95">
-                            <PlusCircle className="h-4 w-4" /> Create
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-card max-w-md">
-                        <form onSubmit={handleCreateGroup}>
-                            <DialogHeader className="bg-primary p-8 text-white text-center space-y-2">
-                                <div className="h-12 w-12 rounded-2xl bg-white/20 flex items-center justify-center mx-auto backdrop-blur-md">
-                                    <Users className="h-6 w-6" />
-                                </div>
-                                <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Establish Group</DialogTitle>
-                                <DialogDescription className="text-white/80 font-medium italic">Define a new community or business node.</DialogDescription>
-                            </DialogHeader>
-                            <div className="p-8 space-y-6">
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Group Name</Label>
-                                    <Input name="name" placeholder="e.g. Sales Team Alpha" required className="h-12 rounded-xl border-none bg-muted/40 shadow-inner font-bold" />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Node Type</Label>
-                                        <Select name="type" defaultValue="socializing">
-                                            <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold"><SelectValue placeholder="Select" /></SelectTrigger>
-                                            <SelectContent className="rounded-2xl">
-                                                <SelectItem value="socializing">Social Hub</SelectItem>
-                                                <SelectItem value="professional">Professional</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Audience</Label>
-                                        <Select name="visibility" defaultValue="private">
-                                            <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold"><SelectValue /></SelectTrigger>
-                                            <SelectContent className="rounded-2xl">
-                                                <SelectItem value="private">Private</SelectItem>
-                                                <SelectItem value="public">Public</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-                            </div>
-                            <DialogFooter className="p-8 pt-0">
-                                <Button type="submit" disabled={isCreating} className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest bg-primary shadow-xl">
-                                    {isCreating ? <Loader2 className="animate-spin" /> : "Initialize Node"}
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
-            </header>
-
             <div className="p-4 flex-1">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full h-full flex flex-col">
                     <TabsList className="grid w-full grid-cols-3 h-14 p-1 bg-muted/50 rounded-2xl mb-8 shrink-0">
@@ -232,17 +173,8 @@ export function MessagesFeed() {
                         <TabsTrigger value="calls" className="rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">Calls</TabsTrigger>
                     </TabsList>
 
-                    <div className="flex-1">
+                    <div className="flex-1 overflow-y-auto scrollbar-hide">
                         <TabsContent value="messages" className="m-0 space-y-4">
-                            <div className="relative group mb-6">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
-                                <Input 
-                                    placeholder="Search Direct..." 
-                                    value={searchQuery} 
-                                    onChange={e => setSearchQuery(e.target.value)} 
-                                    className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
-                                />
-                            </div>
                             {isLoading ? (
                                 <div className="h-20 w-full bg-muted/20 animate-pulse rounded-3xl" />
                             ) : filteredChats.length > 0 ? (
@@ -253,15 +185,6 @@ export function MessagesFeed() {
                         </TabsContent>
 
                         <TabsContent value="groups" className="m-0 space-y-4">
-                            <div className="relative group mb-6">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
-                                <Input 
-                                    placeholder="Search Groups..." 
-                                    value={searchQuery} 
-                                    onChange={e => setSearchQuery(e.target.value)} 
-                                    className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
-                                />
-                            </div>
                             {filteredChats.length > 0 ? (
                                 filteredChats.map(c => <ChatLink key={c.id} convo={c} userId={user?.uid || ''}/>)
                             ) : (
@@ -270,15 +193,6 @@ export function MessagesFeed() {
                         </TabsContent>
 
                         <TabsContent value="calls" className="m-0 pb-20">
-                            <div className="relative group mb-6">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors"/>
-                                <Input 
-                                    placeholder="Search Call Logs..." 
-                                    value={searchQuery} 
-                                    onChange={e => setSearchQuery(e.target.value)} 
-                                    className="pl-12 h-14 rounded-2xl bg-muted/30 border-none shadow-inner font-bold"
-                                />
-                            </div>
                             <CallHistory searchQuery={searchQuery} />
                         </TabsContent>
                     </div>

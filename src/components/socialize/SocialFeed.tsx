@@ -92,9 +92,6 @@ export function SocialFeed() {
     const followingRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'following') : null, [firestore, user]);
     const { data: followingList } = useCollection(followingRef);
 
-    const followersRef = useMemoFirebase(() => (user && firestore) ? collection(firestore, 'users', user.uid, 'followers') : null, [firestore, user]);
-    const { data: followersList } = useCollection(followersRef);
-
     const discoveryUsersQuery = useMemoFirebase(() => (firestore) ? query(collection(firestore, 'users'), limit(20)) : null, [firestore]);
     const { data: discoveryUsers, isLoading: isUsersLoading } = useCollection<any>(discoveryUsersQuery);
 

@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import useSWRInfinite from 'swr/infinite';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
-import { Loader2, Plus, Radio } from "lucide-react";
+import { Loader2, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -22,12 +22,14 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 
 /**
  * @fileOverview High-Fidelity Reels Discovery Feed.
- * ALIGNED: Now querying /reels_posts from the 2026 Staging Blueprint.
+ * OPERATIONAL PROTOCOL: Full-page edge-to-edge rendering (100dvh).
+ * ALIGNED: Mapping to /reels_posts blueprint schema.
  */
 export function ReelsFeed() {
     const { firestore } = useFirebase() || {};
     const router = useRouter();
     const searchParams = useSearchParams();
+    const targetReelId = searchParams.get('id');
     
     const containerRef = useRef<HTMLDivElement>(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -36,15 +38,15 @@ export function ReelsFeed() {
         (index, previousPageData) => {
             if (!firestore) return null;
             if (previousPageData && !previousPageData.length) return null;
-            return ['reels-infinite-stream', index];
+            return ['reels-infinite-stream', index, targetReelId];
         },
         async ([_, index]) => {
-            // BLUEPRINT PATH: /reels_posts
+            // BLUEPRINT ALIGNMENT: Query /reels_posts collection
             const reelsRef = collection(firestore!, 'reels_posts');
-            let q = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
+            let q = query(reelsRef, orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
             if (index > 0) {
-                const prevQ = query(reelsRef, where('status', '==', 'ready'), orderBy('createdAt', 'desc'), limit(index * REELS_PER_PAGE));
+                const prevQ = query(reelsRef, orderBy('createdAt', 'desc'), limit(index * REELS_PER_PAGE));
                 const prevSnap = await getDocs(prevQ);
                 const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
                 if (lastDoc) q = query(q, startAfter(lastDoc));
@@ -52,6 +54,10 @@ export function ReelsFeed() {
 
             const snap = await getDocs(q);
             return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        },
+        { 
+            revalidateFirstPage: false,
+            dedupingInterval: 30000 
         }
     );
 
@@ -75,23 +81,26 @@ export function ReelsFeed() {
 
         const items = containerRef.current.querySelectorAll('[data-reel-node]');
         items.forEach(item => observer.observe(item));
+
         return () => observer.disconnect();
     }, [reels, isValidating, size, setSize]);
 
     return (
-        <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden">
-            <div className="absolute top-20 left-6 z-[100] flex items-center gap-3 pointer-events-none drop-shadow-lg">
-                <Radio className="h-4 w-4 text-red-600 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white">Discovery Stream</span>
+        <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden h-[100dvh]">
+            {/* Contextual Floating Alert for Discovery */}
+            <div className="absolute top-[calc(env(safe-area-inset-top)+20px)] left-20 z-[110] flex items-center gap-2 pointer-events-none drop-shadow-lg">
+                <Radio className="h-3 w-3 text-red-600 animate-pulse" />
+                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">Discovery Node</span>
             </div>
 
             <div 
                 ref={containerRef} 
-                className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black h-[100dvh]"
+                className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black h-full"
             >
                 {!reels.length && isValidating ? (
                     <div className="h-full w-full flex flex-col items-center justify-center text-white gap-6">
                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Syncing Stream Node</p>
                     </div>
                 ) : (
                     reels.map((reel, idx) => {
@@ -99,9 +108,18 @@ export function ReelsFeed() {
                         const shouldPreload = (idx >= activeIndex) && (idx <= activeIndex + 2);
 
                         return (
-                            <div key={reel.id} data-reel-node data-index={idx} className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black relative">
+                            <div 
+                                key={reel.id} 
+                                data-reel-node 
+                                data-index={idx}
+                                className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black relative"
+                            >
                                 {isNodeHydrated ? (
-                                    <ReelCard reel={reel} isActive={activeIndex === idx} shouldPreload={shouldPreload} />
+                                    <ReelCard 
+                                        reel={reel} 
+                                        isActive={activeIndex === idx} 
+                                        shouldPreload={shouldPreload} 
+                                    />
                                 ) : (
                                     <div className="h-full w-full bg-zinc-950 flex flex-col items-center justify-center gap-4">
                                         <div className="h-20 w-20 rounded-[2.5rem] bg-white/5 animate-pulse" />
