@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
@@ -12,6 +11,10 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { getGridSize, getFlashSpeed, generateNextTile, GRID_COLORS } from '@/lib/memory-game-logic';
 
+/**
+ * @fileOverview High-Fidelity Memory Multiplayer Gaming Node.
+ * Handles real-time state synchronization via RTDB Pulse.
+ */
 export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
     const { database, user } = useFirebase() || {};
     const router = useRouter();
@@ -141,17 +144,17 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
         }
     }, [game, me, opponent, database, roomCode]);
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary" /></div>;
+    if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
     if (!game) return null;
 
     return (
         <div className="min-h-screen p-4 pb-24 relative overflow-hidden bg-background">
             <div className="max-w-xl mx-auto space-y-6 relative z-10">
                 <div className="flex items-center justify-between">
-                    <Button variant="ghost" onClick={() => router.push('/gaming/memory/multiplayer')} className="hover:bg-muted">
+                    <Button variant="ghost" onClick={() => router.push('/gaming/memory/multiplayer')} className="hover:bg-muted rounded-full px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                     </Button>
-                    <div className="bg-pink-500/10 px-4 py-2 rounded-full font-mono font-bold text-pink-500 border border-pink-500/20">
+                    <div className="bg-primary/10 px-4 py-2 rounded-full font-mono font-bold text-primary border border-primary/20">
                         DUEL: {roomCode}
                     </div>
                 </div>
@@ -162,12 +165,12 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
                 </div>
 
                 {game.status === 'waiting' ? (
-                    <Card className="bg-muted/30 border-dashed border-2 border-pink-500/30 p-12 text-center space-y-6 rounded-3xl">
-                        <Loader2 className="h-12 w-12 animate-spin text-pink-500 mx-auto" />
+                    <Card className="bg-muted/30 border-dashed border-2 border-primary/30 p-12 text-center space-y-6 rounded-3xl">
+                        <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
                         <h2 className="text-2xl font-bold">Challenger Approaching</h2>
                         <p className="text-muted-foreground">Share code {roomCode} to begin the Memory Duel.</p>
                         {opponent && (
-                            <Button size="lg" className="w-full h-16 rounded-full text-xl bg-pink-500 hover:bg-pink-600" onClick={handleStartMatch}>
+                            <Button size="lg" className="w-full h-16 rounded-full text-xl bg-primary hover:bg-primary/90" onClick={handleStartMatch}>
                                 <Zap className="mr-2 fill-current" /> Begin Match
                             </Button>
                         )}
@@ -175,7 +178,7 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
                 ) : (
                     <div className="flex flex-col items-center gap-8">
                         <div className="text-center">
-                            <h3 className="text-pink-500 font-black italic uppercase tracking-widest text-sm mb-1">
+                            <h3 className="text-primary font-black italic uppercase tracking-widest text-sm mb-1">
                                 {status === 'showing' ? "Watch Closely" : (status === 'gameOver' ? "Failed" : "Your Turn")}
                             </h3>
                             <p className="text-4xl font-black">Round {round}</p>
@@ -184,7 +187,7 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
                         <div 
                             className={cn(
                                 "grid gap-3 p-4 rounded-3xl border-4 transition-all duration-300 shadow-2xl",
-                                status === 'showing' ? "bg-muted/50 border-muted" : "bg-card border-pink-500/20",
+                                status === 'showing' ? "bg-muted/50 border-muted" : "bg-card border-primary/20",
                                 status === 'gameOver' && "opacity-50 blur-[2px]"
                             )}
                             style={{ 
@@ -213,13 +216,13 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
 
             {game.status === 'finished' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6">
-                    <Card className="max-w-sm w-full p-12 text-center space-y-8 rounded-3xl border-2 border-pink-500/20 animate-in zoom-in-110 bg-background">
+                    <Card className="max-w-sm w-full p-12 text-center space-y-8 rounded-3xl border-2 border-primary/20 animate-in zoom-in-110 bg-background shadow-2xl">
                         <div className="relative inline-block">
                              <Trophy className={cn(
                                 "h-24 w-24 mx-auto",
                                 game.winner === user?.uid ? "text-yellow-400 animate-bounce" : "text-slate-600 grayscale"
                             )} />
-                            {game.winner === user?.uid && <Sparkles className="absolute -top-2 -right-2 h-10 w-10 text-pink-500 animate-pulse" />}
+                            {game.winner === user?.uid && <Sparkles className="absolute -top-2 -right-2 h-10 w-10 text-primary animate-pulse" />}
                         </div>
                         <h2 className="text-5xl font-black italic uppercase tracking-tighter">
                             {game.winner === user?.uid ? "VICTORY!" : (game.winner === 'draw' ? "STALEMATE" : "DEFEAT")}
@@ -227,8 +230,8 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
                         <p className="text-muted-foreground font-medium">
                             {game.winner === user?.uid ? "Your memory is superior!" : "The opponent had a stronger recall."}
                         </p>
-                        <Button size="lg" className="w-full h-16 text-xl rounded-full bg-pink-500 hover:bg-pink-600" onClick={() => router.push('/gaming/memory')}>
-                            Back to Lobby
+                        <Button size="lg" className="w-full h-16 text-xl rounded-full bg-primary" onClick={() => router.push('/gaming/memory')}>
+                            Back to Hub
                         </Button>
                     </Card>
                 </div>
@@ -239,14 +242,14 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
 
 function DuelStat({ name, round, isAlive, isMe = false }: any) {
     return (
-        <Card className={cn("p-4 bg-muted/20 backdrop-blur-sm border-2 rounded-2xl", isMe ? "border-pink-500/50" : "border-border")}>
+        <Card className={cn("p-4 bg-muted/20 backdrop-blur-sm border-2 rounded-2xl", isMe ? "border-primary/50" : "border-border")}>
             <div className="flex items-center justify-between mb-2">
                 <p className="text-[10px] font-black uppercase tracking-widest opacity-60">{name}</p>
                 {!isAlive && <XCircle className="h-3 w-3 text-red-500" />}
             </div>
             <div className="flex items-center justify-between">
                 <span className="text-lg font-black">RD {round}</span>
-                <span className={cn("text-[8px] px-2 py-0.5 rounded-full font-bold uppercase", isAlive ? "bg-green-50 text-white" : "bg-red-500 text-white")}>
+                <span className={cn("text-[8px] px-2 py-0.5 rounded-full font-bold uppercase", isAlive ? "bg-green-100 text-green-700" : "bg-red-500 text-white")}>
                     {isAlive ? 'Alive' : 'Out'}
                 </span>
             </div>

@@ -5,16 +5,23 @@ import { events } from '@/lib/events-data';
 
 /**
  * @fileOverview High-Fidelity Phone Detail Entry Node.
- * Hardened: Defining all static parameters to prevent build errors during 'output: export'.
+ * Hardened: Defines all static parameters to ensure pre-rendering of all staging nodes.
  */
 
 export async function generateStaticParams() {
-  // Static Export Protocol: Map all known IDs from the ecosystem data libraries
+  // Static Export Protocol: Explicitly map all coordinate IDs
   const productIds = products.map(p => ({ id: p.id }));
   const eventIds = events.map(e => ({ id: e.id }));
   
-  // Combine all coordinates for pre-rendering
-  return [...productIds, ...eventIds];
+  // Combine all coordinates for pre-rendering (Satisfies evt-1 build error)
+  return [
+    ...productIds, 
+    ...eventIds,
+    { id: 'item_steel_001' },
+    { id: 'item_cat_d8' },
+    { id: 'item_mac_002' },
+    { id: 'item_isuzu_tipper' }
+  ];
 }
 
 interface PageProps {

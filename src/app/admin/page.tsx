@@ -48,7 +48,10 @@ export default function AdminOverview() {
   ], [users, listings, reports]);
 
   const handleSyncBlueprint = async () => {
-    if (!firestore || !user) return;
+    if (!firestore || !user) {
+        toast({ variant: 'destructive', title: "Identity Required", description: "Sign in to deploy sandbox data." });
+        return;
+    }
     setIsSeeding(true);
     audioManager.vibrate(50);
     
