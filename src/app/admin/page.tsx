@@ -15,7 +15,9 @@ import {
   Clock,
   Zap,
   Loader2,
-  Sparkles
+  Sparkles,
+  Database,
+  Smartphone
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { RelativeTime } from '@/components/relative-time';
@@ -26,7 +28,7 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview Admin Overview Dashboard.
- * Integrated with High-Fidelity Sandbox Seeder.
+ * Integrated with High-Fidelity Sandbox Seeder and Mobilization Nodes.
  */
 export default function AdminOverview() {
   const { firestore, user } = useFirebase() || {};
@@ -69,22 +71,24 @@ export default function AdminOverview() {
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
         <div>
           <h1 className="text-5xl font-black italic uppercase tracking-tighter text-primary">Command Center</h1>
-          <p className="text-muted-foreground font-medium">Ecosystem pulse and administrative control node.</p>
+          <p className="text-muted-foreground font-medium italic">Ecosystem pulse and administrative control node.</p>
         </div>
         
-        <Card className="bg-primary/5 border-dashed border-2 border-primary/20 p-4 rounded-3xl flex items-center gap-6 shadow-sm">
-            <div className="text-right">
-                <p className="text-[10px] font-black uppercase text-primary tracking-widest leading-none">Sandbox Node</p>
-                <p className="text-[9px] text-muted-foreground font-medium italic mt-1">Deploy 2026 Staging Blueprint</p>
-            </div>
-            <Button 
-                onClick={handleSyncBlueprint} 
-                disabled={isSeeding}
-                className="rounded-xl h-11 px-6 font-black uppercase italic tracking-widest shadow-xl bg-primary text-white hover:bg-primary/90 transition-all active:scale-95 gap-2"
-            >
-                {isSeeding ? <Loader2 className="animate-spin h-4 w-4" /> : <><Sparkles className="h-4 w-4" /> Sync Blueprint</>}
-            </Button>
-        </Card>
+        <div className="flex gap-4">
+            <Card className="bg-indigo-600 text-white p-4 rounded-3xl flex items-center gap-6 shadow-xl border-none">
+                <div className="text-right">
+                    <p className="text-[10px] font-black uppercase text-indigo-200 tracking-widest leading-none">Sandbox Node</p>
+                    <p className="text-[9px] font-medium italic mt-1">Deploy 2026 Staging Blueprint</p>
+                </div>
+                <Button 
+                    onClick={handleSyncBlueprint} 
+                    disabled={isSeeding}
+                    className="rounded-xl h-11 px-6 font-black uppercase italic tracking-widest shadow-lg bg-white text-indigo-600 hover:bg-white/90 transition-all active:scale-95 gap-2"
+                >
+                    {isSeeding ? <Loader2 className="animate-spin h-4 w-4" /> : <><Sparkles className="h-4 w-4" /> Sync Blueprint</>}
+                </Button>
+            </Card>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -142,28 +146,42 @@ export default function AdminOverview() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-[2.5rem] border-none shadow-2xl bg-slate-900 text-white overflow-hidden flex flex-col justify-center text-center p-8 space-y-6">
-           <Clock className="h-12 w-12 mx-auto text-primary animate-pulse" />
-           <div>
-             <h3 className="text-2xl font-black italic uppercase tracking-tighter">System Health</h3>
-             <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Ecosystem Nodes: Synchronized</p>
-           </div>
-           <div className="grid gap-2">
-             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Listing Index</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Stable</span>
-             </div>
-             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">RTDB Socket</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Pulse Active</span>
-             </div>
-             <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Transcoder</span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-green-400">Ready</span>
-             </div>
-           </div>
-        </Card>
+        <div className="space-y-6">
+            <Card className="rounded-[2.5rem] border-none shadow-2xl bg-slate-900 text-white overflow-hidden flex flex-col justify-center text-center p-8 space-y-6">
+               <Clock className="h-12 w-12 mx-auto text-primary animate-pulse" />
+               <div>
+                 <h3 className="text-2xl font-black italic uppercase tracking-tighter">System Health</h3>
+                 <p className="text-xs text-white/40 font-bold uppercase tracking-widest mt-1">Ecosystem Nodes: Synchronized</p>
+               </div>
+               <div className="grid gap-2">
+                 <HealthItem label="Listing Index" status="Stable" />
+                 <HealthItem label="RTDB Socket" status="Pulse Active" />
+                 <HealthItem label="Mobilization" status="Capacitor Ready" />
+               </div>
+            </Card>
+
+            <Card className="rounded-[2.5rem] border-2 border-dashed border-primary/20 p-8 flex flex-col gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                        <Smartphone className="h-5 w-5" />
+                    </div>
+                    <p className="text-xs font-black italic uppercase tracking-tighter">Native Build Node</p>
+                </div>
+                <p className="text-[10px] font-medium italic text-muted-foreground leading-relaxed">
+                    "Android hardware permissions are configured in the manifest for Camera, Audio, and Location synchronization."
+                </p>
+            </Card>
+        </div>
       </div>
     </div>
   );
+}
+
+function HealthItem({ label, status }: { label: string, status: string }) {
+    return (
+        <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
+            <span className="text-[9px] font-black uppercase tracking-widest opacity-60">{label}</span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-green-400">{status}</span>
+        </div>
+    );
 }
