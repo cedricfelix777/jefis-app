@@ -15,7 +15,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_001",
       sellerId: "usr_vetted_01",
-      username: "kariakoo_steel_tz",
+      sellerHandle: "@kariakoo_steel_tz",
       videoUrl: "https://assets.jefis.app/video/steel_beams_demo.mp4",
       aspectRatio: 0.5625,
       caption: "Grade 60 Structural H-Beams freshly unloaded in Posta! Batch testing passed. Tap link for bulk B2B RFQs. #JefisBuild #QuantitySurveying #DarEsSalaam",
@@ -29,7 +29,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_002",
       sellerId: "usr_vetted_02",
-      username: "msimbazi_gadgets",
+      sellerHandle: "@msimbazi_gadgets",
       videoUrl: "https://assets.jefis.app/video/macbook_m3_unboxing.mp4",
       aspectRatio: 0.5625,
       caption: "Unboxing the MacBook Pro M3 Max. Original sealed stock available now in Kariakoo shop. Direct message for price! #TechTZ #JefisMarket",
@@ -43,7 +43,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_003",
       sellerId: "usr_vetted_03",
-      username: "tz_prime_properties",
+      sellerHandle: "@tz_prime_properties",
       videoUrl: "https://assets.jefis.app/video/commercial_space_walkthrough.mp4",
       aspectRatio: 0.5625,
       caption: "Walkthrough of 350 sqm prime commercial floor space along Samora Avenue. Ready for office partitioning. #DarRealEstate #CommercialSpace",

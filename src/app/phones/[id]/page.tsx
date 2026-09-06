@@ -8,10 +8,12 @@ import { events } from '@/lib/events-data';
  * Hardened: Defining all static parameters to prevent build errors during 'output: export'.
  */
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
   // Static Export Protocol: Map all known IDs from the ecosystem data libraries
   const productIds = products.map(p => ({ id: p.id }));
   const eventIds = events.map(e => ({ id: e.id }));
+  
+  // Combine all coordinates for pre-rendering
   return [...productIds, ...eventIds];
 }
 

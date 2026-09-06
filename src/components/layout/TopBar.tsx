@@ -15,7 +15,7 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
- * BRANDING: Logo -> User Avatar -> Jefis Ecosystem Text.
+ * BRANDING: [Logo] -> [User Identity Avatar] -> [Jefis Ecosystem Text].
  * REELS: Minimalist floating logo node only.
  */
 
@@ -74,7 +74,7 @@ export function TopBar() {
     )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="container h-full flex items-center justify-between px-4">
         
-        {/* LEFT SECTION: [Logo] [Identity Avatar] [Brand Text] */}
+        {/* LEFT SECTION: [Logo] [User Identity Avatar] [Jefis Ecosystem Text] */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
