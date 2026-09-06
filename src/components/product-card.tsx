@@ -155,7 +155,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
                             <span className="text-[8px] font-bold text-muted-foreground truncate uppercase">{product.location || "Ecosystem"}</span>
                         </div>
                         <GuestWriteGuard actionLabel="message the seller">
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full bg-primary/5 text-primary hover:bg-primary hover:text-white" onClick={handleChat}>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full bg-primary/5 text-primary hover:bg-primary/10" onClick={handleChat}>
                                 <MessageSquare className="h-3.5 w-3.5" />
                             </Button>
                         </GuestWriteGuard>

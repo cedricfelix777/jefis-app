@@ -9,7 +9,6 @@ import { resolveSafeImageUrl } from '@/lib/placeholder-images';
  * @fileOverview Universal Safe Image Node with Hardware Recovery.
  * Implements strict hardware recovery: UNMOUNTS the image when 600px off-screen.
  * Frees up GPU and RAM resources on mobile devices to prevent hydraulic lag.
- * Added decoding="async" for non-blocking main-thread hydration.
  */
 
 const DEFAULT_BLUR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
