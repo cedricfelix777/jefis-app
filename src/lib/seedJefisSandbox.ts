@@ -17,7 +17,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_001",
       sellerId: "usr_vetted_01",
-      sellerHandle: "@kariakoo_steel_tz",
+      username: "kariakoo_steel_tz",
       videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-welder-working-with-sparks-in-a-dark-workshop-43093-large.mp4",
       aspectRatio: 0.5625,
       caption: "Grade 60 Structural H-Beams freshly unloaded in Posta! Batch testing passed. Tap link for bulk B2B RFQs. #JefisBuild #QuantitySurveying #DarEsSalaam",
@@ -31,7 +31,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_002",
       sellerId: "usr_vetted_02",
-      sellerHandle: "@msimbazi_gadgets",
+      username: "msimbazi_gadgets",
       videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-unboxing-a-new-gadget-42867-large.mp4",
       aspectRatio: 0.5625,
       caption: "Unboxing the MacBook Pro M3 Max. Original sealed stock available now in Kariakoo shop. Direct message for price! #TechTZ #JefisMarket",
@@ -45,7 +45,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     {
       reelId: "reel_003",
       sellerId: "usr_vetted_03",
-      sellerHandle: "@tz_prime_properties",
+      username: "tz_prime_properties",
       videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-walking-through-a-modern-office-space-42866-large.mp4",
       aspectRatio: 0.5625,
       caption: "Walkthrough of 350 sqm prime commercial floor space along Samora Avenue. Ready for office partitioning. #DarRealEstate #CommercialSpace",
@@ -212,7 +212,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   // 4. MESSAGES & CHATS ENGINE (3 Nodes - /chats)
   const chats = [
     {
-      chatId: "dm_chat_001",
+      id: "dm_chat_001",
       type: "direct",
       participants: [currentUserId, "usr_vetted_01"],
       participantDetails: {
@@ -225,7 +225,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
     },
     {
-      chatId: "dm_chat_002",
+      id: "dm_chat_002",
       type: "direct",
       participants: [currentUserId, "usr_estel_system"],
       participantDetails: {
@@ -238,7 +238,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       isSampleData: true,
     },
     {
-      chatId: "group_chat_001",
+      id: "group_chat_001",
       type: "group",
       isGroup: true,
       groupName: "Dar Quantity Surveyors Hub",
@@ -258,7 +258,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
   ];
 
   for (const chat of chats) {
-    batch.set(doc(db, "chats", chat.chatId), chat);
+    batch.set(doc(db, "chats", chat.id), chat);
   }
 
   // Commit the 14 Primary Documents
