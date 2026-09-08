@@ -18,7 +18,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reelId: "reel_001",
       sellerId: "usr_vetted_01",
       sellerHandle: "@kariakoo_steel_tz",
-      videoUrl: "https://assets.mixkit.co/videos/preview/kit-welder-working-with-sparks-43093-large.mp4",
+      videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-welder-working-with-sparks-in-a-dark-workshop-43093-large.mp4",
       aspectRatio: 0.5625,
       caption: "Grade 60 Structural H-Beams freshly unloaded in Posta! Batch testing passed. Tap link for bulk B2B RFQs. #JefisBuild #QuantitySurveying #DarEsSalaam",
       likeCount: 142,
@@ -32,7 +32,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reelId: "reel_002",
       sellerId: "usr_vetted_02",
       sellerHandle: "@msimbazi_gadgets",
-      videoUrl: "https://assets.mixkit.co/videos/preview/kit-hands-unboxing-gadget-42867-large.mp4",
+      videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-man-unboxing-a-new-gadget-42867-large.mp4",
       aspectRatio: 0.5625,
       caption: "Unboxing the MacBook Pro M3 Max. Original sealed stock available now in Kariakoo shop. Direct message for price! #TechTZ #JefisMarket",
       likeCount: 389,
@@ -46,7 +46,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       reelId: "reel_003",
       sellerId: "usr_vetted_03",
       sellerHandle: "@tz_prime_properties",
-      videoUrl: "https://assets.mixkit.co/videos/preview/kit-walking-through-office-42866-large.mp4",
+      videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-walking-through-a-modern-office-space-42866-large.mp4",
       aspectRatio: 0.5625,
       caption: "Walkthrough of 350 sqm prime commercial floor space along Samora Avenue. Ready for office partitioning. #DarRealEstate #CommercialSpace",
       likeCount: 95,
@@ -138,7 +138,7 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
     batch.set(doc(db, "marketplace_items", item.itemId), item);
   }
 
-  // 3. SOCIALIZE MODULE (3 Nodes - /social_posts)
+  // 3. SOCIALIZE MODULE (4 Nodes - /social_posts)
   const socialPosts = [
     {
       postId: "post_social_001",
@@ -186,6 +186,22 @@ export async function seedJefisSandboxDatabase(db: Firestore, currentUserId: str
       timestamp: Timestamp.fromDate(new Date("2026-09-02T12:00:00Z")),
       isSampleData: true,
       userId: "usr_admin"
+    },
+    {
+        postId: "post_social_004",
+        author: {
+          name: "Msimbazi Gadgets",
+          handle: "@msimbazi_tech",
+          avatar: "https://picsum.photos/seed/msimbazi/200",
+          isVerified: false,
+        },
+        content: "New M3 Max MacBooks just landed. 💻 Pure performance node established in Kariakoo. Come test them out! #M3Max #TanzaniaTech",
+        type: "image",
+        mediaUrls: ["https://picsum.photos/seed/mac3/800/800"],
+        reactionsCount: 45,
+        timestamp: Timestamp.fromDate(new Date("2026-09-02T13:00:00Z")),
+        isSampleData: true,
+        userId: "usr_vetted_02"
     }
   ];
 
