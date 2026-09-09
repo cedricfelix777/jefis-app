@@ -12,12 +12,15 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 /**
  * @fileOverview High-Performance Floating Interface Controller.
  * Implements Spec 16: Dynamic Scroll Visibility.
- * Estel button fades out on downscroll and during Reels.
+ * Hardened with resilient dynamic import to prevent hydration crashes.
  */
-const ChatbotWidget = dynamic(() => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget), {
-    ssr: false,
-    loading: () => <div className="h-16 w-16 rounded-full bg-muted/20 animate-pulse border-4 border-background shadow-xl" />
-});
+const ChatbotWidget = dynamic(
+    () => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget || mod),
+    {
+        ssr: false,
+        loading: () => <div className="h-16 w-16 rounded-full bg-muted/20 animate-pulse border-4 border-background shadow-xl" />
+    }
+);
 
 export function FloatingButtons() {
     const [mounted, setMounted] = useState(false);
@@ -33,6 +36,7 @@ export function FloatingButtons() {
 
     useEffect(() => {
         setMounted(true);
+        // Defer entry to ensure main UI thread has finished hydration
         const timer = setTimeout(() => setIsIdleReady(true), 1500);
         return () => clearTimeout(timer);
     }, []);
