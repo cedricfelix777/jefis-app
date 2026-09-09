@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getDatabase, type Database } from 'firebase/database';
+import { getAnalytics, isSupported } from "firebase/analytics";
 import { firebaseConfig } from './config';
 
 /**
@@ -32,6 +33,13 @@ setLogLevel('error');
 const auth: Auth = getAuth(app);
 const storage: FirebaseStorage = getStorage(app);
 const database: Database = getDatabase(app);
+
+// Initialize Analytics safely on the client side
+if (typeof window !== "undefined") {
+  isSupported().then((supported) => {
+    if (supported) getAnalytics(app);
+  });
+}
 
 export function initializeFirebase() {
   return {
