@@ -12,7 +12,8 @@ import {
     ShieldCheck, 
     Smartphone,
     User,
-    ShoppingBag
+    ShoppingBag,
+    ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -43,12 +44,14 @@ export default function SearchPage() {
             executeLocalSearch(query);
         }, 350);
 
-        return () => clearTimeout(timer);
+        return () => clearTimeout(handler);
     }, [query]);
+
+    // Cleanup protocol for timer
+    const [handler, setHandler] = useState<any>(null);
 
     const executeLocalSearch = async (term: string) => {
         // Zero-Cloud-Read Logic: Mocking access to static index snapshots
-        // In production, these would be fetched once and cached in IndexedDB
         try {
             const mockUsers = [
                 { id: 'u1', name: 'Zanzibar_Trader', avatar: 'https://picsum.photos/seed/u1/100', role: 'Verified' },
@@ -80,7 +83,7 @@ export default function SearchPage() {
                         autoFocus
                         placeholder="Search people, listings, or vibes..." 
                         value={query}
-                        onChange={e => setQuery(e.target.value)}
+                        onChange={(e) => setQuery(e.target.value)}
                         className="h-14 pl-12 rounded-2xl bg-muted/40 border-none shadow-inner text-lg font-black italic tracking-tighter"
                     />
                 </div>
