@@ -3,18 +3,13 @@ import { RentalDetailClient } from './RentalDetailClient';
 
 /**
  * @fileOverview High-Fidelity Rental Detail Entry Node.
- * Hardened: Defined fallback static params for build-time safety.
  */
 
 export function generateStaticParams() {
   return [{ id: 'r1' }];
 }
 
-interface PageProps {
-    params: Promise<{ id: string }>;
-}
-
-export default async function RentalDetailPage({ params }: PageProps) {
+export default async function RentalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   
   return (

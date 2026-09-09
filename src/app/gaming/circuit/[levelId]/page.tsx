@@ -2,12 +2,10 @@ import { CircuitClient } from './CircuitClient';
 
 /**
  * @fileOverview Circuit Server Entry.
- * Handles static level coordinate generation.
- * Optimized for Next.js 15 Static Export.
+ * Handles static level coordinate generation for static export.
  */
 
 export async function generateStaticParams() {
-  // Pre-render the first 5 levels for the static export bundle
   return [
     { levelId: '1' },
     { levelId: '2' },
@@ -17,7 +15,7 @@ export async function generateStaticParams() {
   ];
 }
 
-export default async function Page(props: { params: Promise<{ levelId: string }> }) {
-  const params = await props.params;
-  return <CircuitClient params={params} />;
+export default async function Page({ params }: { params: Promise<{ levelId: string }> }) {
+  const resolvedParams = await params;
+  return <CircuitClient params={resolvedParams} />;
 }

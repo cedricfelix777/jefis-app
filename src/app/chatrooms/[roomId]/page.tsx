@@ -3,19 +3,14 @@ import { ChatroomClient } from './ChatroomClient';
 
 /**
  * @fileOverview High-Fidelity Chatroom Entry Node.
- * Strictly compliant with Next.js 15 asynchronous routing architecture.
+ * Fixed: Removed "use client" and awaited params for Next.js 15 compliance.
  */
 
 export function generateStaticParams() {
   return [{ roomId: 'lobby' }];
 }
 
-interface PageProps {
-    params: Promise<{ roomId: string }>;
-}
-
-export default async function ChatroomPage({ params }: PageProps) {
-  // Next.js 15 Enforced: Explicitly await the params Promise to ensure stable coordinate resolution.
+export default async function ChatroomPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = await params;
   
   return (

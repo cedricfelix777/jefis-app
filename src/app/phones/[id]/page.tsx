@@ -9,11 +9,9 @@ import { events } from '@/lib/events-data';
  */
 
 export async function generateStaticParams() {
-  // Static Export Protocol: Explicitly map all possible coordinate IDs
   const productIds = products.map(p => ({ id: p.id }));
   const eventIds = events.map(e => ({ id: e.id }));
   
-  // High-Fidelity Sandbox IDs from 2026 Blueprint
   const sandboxIds = [
     { id: 'item_steel_001' },
     { id: 'item_cat_d8' },
@@ -33,11 +31,7 @@ export async function generateStaticParams() {
   ];
 }
 
-interface PageProps {
-    params: Promise<{ id: string }>;
-}
-
-export default async function PhoneDetailPage({ params }: PageProps) {
+export default async function PhoneDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   
   return (
