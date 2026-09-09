@@ -16,6 +16,7 @@ import { Button } from '../ui/button';
 /**
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
  * Synchronized with path-based routing to ensure correct layout inheritance.
+ * LOGO: Widened to 1.5x original size (Standard: 54px | Immersive: 66px).
  */
 
 export function TopBar() {
@@ -33,7 +34,7 @@ export function TopBar() {
   const isGaming = activePath.startsWith('/gaming');
   const isCall = activePath.startsWith('/call');
 
-  // 1. IMMERSIVE VIEWPORT OVERRIDE: Floating logo only for media/canvas hubs
+  // 1. IMMERSIVE VIEWPORT OVERRIDE: Floating widened logo only for media/canvas hubs
   if (isReels || isGaming || isCall) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -41,12 +42,12 @@ export function TopBar() {
           href="/" 
           className="pointer-events-auto inline-block group"
         >
-          <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/20 bg-black/40 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90 flex items-center justify-center">
+          <div className="relative h-[66px] w-[66px] rounded-[21px] overflow-hidden shadow-2xl border-2 border-white/20 bg-black/40 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90 flex items-center justify-center">
             <Image 
               src="/logo.png" 
               alt="Jefis" 
-              width={32} 
-              height={32} 
+              width={48} 
+              height={48} 
               priority 
               unoptimized 
               className="object-cover" 
@@ -67,8 +68,8 @@ export function TopBar() {
         {/* LEFT SECTION: [Logo] [User Identity Avatar] [Jefis Ecosystem Text] */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="relative h-9 w-9 rounded-xl overflow-hidden border-2 border-primary/20 bg-background shadow-md">
-              <Image src="/logo.png" alt="Jefis" width={36} height={36} priority unoptimized className="object-cover" />
+            <div className="relative h-[54px] w-[54px] rounded-[18px] overflow-hidden border-2 border-primary/20 bg-background shadow-md">
+              <Image src="/logo.png" alt="Jefis" width={54} height={54} priority unoptimized className="object-cover" />
             </div>
           </Link>
           
