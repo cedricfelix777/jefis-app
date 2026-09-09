@@ -14,13 +14,14 @@ import { RentalCard } from '@/components/rental-card';
 import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 const PAGE_SIZE = 100;
 
 /**
  * @fileOverview Refactored High-Density Marketplace Feed.
- * ALIGNED: Optimized for maximum simultaneously visible listings (4-6+ on mobile).
- * Implement categorized horizontal rails with compact 4:3 cards.
+ * ALIGNED: Optimized for maximum simultaneously visible listings.
+ * Features categorized horizontal rails with compact 4:3 cards.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -77,7 +78,6 @@ export function MarketplaceFeed() {
     return () => clearTimeout(timeout);
   }, [isValidating]);
 
-  // SMART GROUPING ENGINE (Max 6 per rail for density)
   const groupings = useMemo(() => {
     const rawList = (listings && listings.length > 0) ? listings : cachedFeed;
     const finalTerm = searchTerm;
@@ -165,9 +165,13 @@ function HorizontalRail({ title, icon, items, isPrimary = false }: { title: stri
                     </div>
                     <h3 className="text-base font-black italic uppercase tracking-tighter leading-none">{title}</h3>
                 </div>
-                <button className="text-[9px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 hover:text-primary transition-all flex items-center gap-1">
+                <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-[9px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 hover:text-primary transition-all h-8 px-3 rounded-full flex items-center gap-1"
+                >
                     See All <ChevronRight className="h-2.5 w-2.5" />
-                </button>
+                </Button>
             </div>
 
             <ScrollArea className="w-full whitespace-nowrap scrollbar-none">
