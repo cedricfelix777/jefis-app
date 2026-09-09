@@ -16,13 +16,14 @@ import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened: Enabled High-Performance Persistent Local Cache (IndexedDB).
+ * Hardened: Enabled High-Performance Persistent Local Cache (IndexedDB) and Long Polling.
  * cost: Reduces Firestore read charges by serving cached data nodes for 0ms latency.
  */
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 const db: Firestore = initializeFirestore(app, {
+  experimentalForceLongPolling: true, // Hardened for local dev and static export
   localCache: persistentLocalCache({ 
       tabManager: persistentMultipleTabManager() 
   }),

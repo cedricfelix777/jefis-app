@@ -1,9 +1,9 @@
 "use client";
 
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAnalytics, isSupported } from "firebase/analytics";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
+import { getAnalytics, isSupported } from "firebase/analytics";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCiGVJtTTryaMer3jjZy5c4tDR8wW4Dwwc",
@@ -12,14 +12,19 @@ const firebaseConfig = {
   projectId: "studio-8835912465-6ce44",
   storageBucket: "studio-8835912465-6ce44.firebasestorage.app",
   messagingSenderId: "799496719866",
-  appId: "1:799496719866:web:64946f299ecf9e32bc2843",
-  measurementId: "G-2RYQKF5DTZ"
+  appId: "1:799496719866:web:64946f299ecf9e32bc2843"
 };
 
 // Prevent initializing duplicate apps during hot-reloading
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-export const db = getFirestore(app);
+export const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager()
+  })
+});
+
 export const auth = getAuth(app);
 
 // Initialize Analytics safely on the client side only
