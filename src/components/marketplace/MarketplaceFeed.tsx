@@ -7,18 +7,20 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAt, endAt } from "firebase/firestore";
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { MapPin, Zap, Loader2, LayoutGrid, ChevronRight, Sparkles, TrendingUp, Briefcase } from "lucide-react";
+import { MapPin, Zap, Loader2, LayoutGrid, ChevronRight, Sparkles, TrendingUp, Briefcase, Clock } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { RentalCard } from '@/components/rental-card';
 import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
 
 const PAGE_SIZE = 100;
 
 /**
- * @fileOverview Refactored Marketplace Feed with Horizontal Grouping.
- * ALIGNED: Optimized for /marketplace_items blueprint schema with categorized rails.
+ * @fileOverview Refactored High-Density Marketplace Feed.
+ * ALIGNED: Optimized for maximum simultaneously visible listings (4-6+ on mobile).
+ * Implement categorized horizontal rails with compact 4:3 cards.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -58,7 +60,7 @@ export function MarketplaceFeed() {
   };
 
   const { data: listings, isValidating } = useSWR(
-    firestore ? ['grouped-market-feed', category, cityQuery] : null,
+    firestore ? ['grouped-market-feed-dense', category, cityQuery] : null,
     fetcher,
     {
         fallbackData: cachedFeed,
@@ -75,7 +77,7 @@ export function MarketplaceFeed() {
     return () => clearTimeout(timeout);
   }, [isValidating]);
 
-  // SMART GROUPING ENGINE
+  // SMART GROUPING ENGINE (Max 6 per rail for density)
   const groupings = useMemo(() => {
     const rawList = (listings && listings.length > 0) ? listings : cachedFeed;
     const finalTerm = searchTerm;
@@ -85,11 +87,11 @@ export function MarketplaceFeed() {
     ) : rawList;
 
     return {
-        newlyListed: items.slice(0, 12),
+        nearYou: items.filter((i: any) => i.location?.city === 'Dar es Salaam' || i.location?.city === 'Mwanza').slice(0, 8),
+        freshToday: items.slice(0, 10),
         featured: items.filter((i: any) => i.isPromoted || i.isFeatured).slice(0, 8),
-        buildingMaterials: items.filter((i: any) => i.category?.toLowerCase().includes('building') || i.category?.toLowerCase().includes('construction')).slice(0, 8),
-        electronics: items.filter((i: any) => i.category?.toLowerCase() === 'electronics' || i.category?.toLowerCase() === 'phone').slice(0, 8),
-        regional: items.filter((i: any) => i.location?.city === 'Dar es Salaam').slice(0, 8),
+        buildingMaterials: items.filter((i: any) => i.category?.toLowerCase().includes('building') || i.category?.toLowerCase().includes('construction') || i.category?.toLowerCase() === 'hardware').slice(0, 8),
+        electronics: items.filter((i: any) => i.category?.toLowerCase() === 'electronics' || i.category?.toLowerCase() === 'phone' || i.category?.toLowerCase() === 'pc').slice(0, 8),
     };
   }, [listings, cachedFeed, searchTerm]);
 
@@ -97,10 +99,10 @@ export function MarketplaceFeed() {
       return (
         <div className="space-y-12">
             {[1, 2, 3].map(i => (
-                <div key={i} className="space-y-6">
-                    <div className="h-6 w-48 bg-muted/20 animate-pulse rounded-full ml-4" />
-                    <div className="flex gap-4 px-4 overflow-hidden">
-                        {[1, 2, 3, 4].map(j => <div key={j} className="w-[260px] h-64 bg-muted/10 animate-pulse rounded-[2rem] shrink-0" />)}
+                <div key={i} className="space-y-4">
+                    <div className="h-5 w-32 bg-muted/20 animate-pulse rounded-full ml-4" />
+                    <div className="flex gap-3 px-4 overflow-hidden">
+                        {[1, 2, 3, 4].map(j => <div key={j} className="w-[155px] aspect-[4/5] bg-muted/10 animate-pulse rounded-[1.2rem] shrink-0" />)}
                     </div>
                 </div>
             ))}
@@ -109,36 +111,42 @@ export function MarketplaceFeed() {
   }
 
   return (
-    <div className="space-y-16 animate-in fade-in duration-700 pb-20">
+    <div className="space-y-12 animate-in fade-in duration-700 pb-20">
         <HorizontalRail 
             title="Strategic Featured Nodes" 
-            icon={<Sparkles className="text-primary h-5 w-5" />} 
+            icon={<Sparkles className="text-primary h-4 w-4" />} 
             items={groupings.featured} 
             isPrimary 
         />
 
         <HorizontalRail 
-            title="Newly Listed in Dar es Salaam" 
-            icon={<MapPin className="text-indigo-600 h-5 w-5" />} 
-            items={groupings.newlyListed} 
+            title="Near You in Dar" 
+            icon={<MapPin className="text-indigo-600 h-4 w-4" />} 
+            items={groupings.nearYou} 
         />
 
         <HorizontalRail 
-            title="Building Materials & B2B Bulk" 
-            icon={<Briefcase className="text-emerald-600 h-5 w-5" />} 
+            title="Fresh Today" 
+            icon={<Clock className="text-emerald-600 h-4 w-4" />} 
+            items={groupings.freshToday} 
+        />
+
+        <HorizontalRail 
+            title="Building Materials & B2B" 
+            icon={<Briefcase className="text-amber-600 h-4 w-4" />} 
             items={groupings.buildingMaterials} 
         />
 
         <HorizontalRail 
-            title="Electronics & High-Tech Nodes" 
-            icon={<Zap className="text-blue-600 h-5 w-5" />} 
+            title="Electronics & Tech" 
+            icon={<Zap className="text-blue-600 h-4 w-4" />} 
             items={groupings.electronics} 
         />
 
-        {groupings.newlyListed.length === 0 && (
+        {groupings.freshToday.length === 0 && (
             <div className="py-40 text-center space-y-4 opacity-20">
-                <LayoutGrid className="h-16 w-16 mx-auto" />
-                <p className="font-black uppercase tracking-widest text-sm">Coordinate Silent</p>
+                <LayoutGrid className="h-12 w-12 mx-auto" />
+                <p className="font-black uppercase tracking-widest text-[10px]">Coordinate Silent</p>
             </div>
         )}
     </div>
@@ -149,21 +157,21 @@ function HorizontalRail({ title, icon, items, isPrimary = false }: { title: stri
     if (items.length === 0) return null;
 
     return (
-        <section className={cn("space-y-6", isPrimary && "py-4")}>
-            <div className="flex items-center justify-between px-6">
-                <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-muted/50 flex items-center justify-center shadow-inner">
+        <section className={cn("space-y-4", isPrimary && "py-2")}>
+            <div className="flex items-center justify-between px-4">
+                <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 rounded-xl bg-muted/50 flex items-center justify-center shadow-inner">
                         {icon}
                     </div>
-                    <h3 className="text-xl font-black italic uppercase tracking-tighter leading-none">{title}</h3>
+                    <h3 className="text-base font-black italic uppercase tracking-tighter leading-none">{title}</h3>
                 </div>
-                <Button variant="ghost" size="sm" className="rounded-full text-[9px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 gap-1.5 transition-all">
-                    See All <ChevronRight className="h-3 w-3" />
-                </Button>
+                <button className="text-[9px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 hover:text-primary transition-all flex items-center gap-1">
+                    See All <ChevronRight className="h-2.5 w-2.5" />
+                </button>
             </div>
 
             <ScrollArea className="w-full whitespace-nowrap scrollbar-none">
-                <div className="flex gap-4 px-6 pb-6 pt-2">
+                <div className="flex gap-3 px-4 pb-4">
                     {items.map(item => (
                         <div key={item.id} className="snap-start snap-always">
                             {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
