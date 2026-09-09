@@ -1,13 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { useStoriesEngine } from '@/hooks/useStoriesEngine';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { Sparkles, Loader2, Plus } from 'lucide-react';
+import { Sparkles, Plus } from 'lucide-react';
 import Image from 'next/image';
 
 interface StoriesBarProps {
@@ -17,13 +17,22 @@ interface StoriesBarProps {
 
 /**
  * @fileOverview Horizontal Stories Bar for the Socialize tab.
- * Uses the hardened Stories Engine for peak performance and ephemeral accuracy.
+ * HARDENED: Defers story pulse until client hydration to prevent coordinate mismatch.
  */
 export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
     const { user } = useFirebase() || {};
     const router = useRouter();
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
 
     const { storyGroups, isLoading } = useStoriesEngine();
+
+    if (!mounted) return (
+        <div className="h-24 w-full bg-muted/5 animate-pulse rounded-2xl mb-8" />
+    );
 
     return (
         <div className="space-y-3 mb-8">
@@ -50,7 +59,7 @@ export function StoriesBar({ currentUserId, followingIds }: StoriesBarProps) {
                                 <div className="absolute inset-0 bg-black/10" />
                             </div>
                             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-primary text-white rounded-full p-0.5 border-2 border-background shadow-lg group-hover:scale-110 transition-transform">
-                                <Plus className="h-3 w-3" />
+                                <Plus className="h-3.5 w-3.5" />
                             </div>
                         </button>
                         <span className="text-[8px] font-black uppercase tracking-tighter opacity-60">My Moment</span>
