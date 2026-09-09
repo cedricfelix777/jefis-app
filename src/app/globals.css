@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --background: 25 100% 97%; /* #FDF2F0 Off-White */
+    --background: 25 100% 97.5%; /* #FDF2F0 Off-White */
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
@@ -60,6 +60,7 @@
     @apply bg-background text-foreground;
     font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x: hidden;
   }
 
   button, a, [role="button"] {
