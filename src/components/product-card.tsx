@@ -1,9 +1,8 @@
 'use client';
 
-import React, { memo, useMemo, useEffect } from 'react';
+import React, { memo, useMemo, useEffect, useState } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
-import type { Product } from "@/lib/data";
 import {
   Card,
   CardContent,
@@ -12,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, MapPin, Heart, MessageSquare, Zap, Sparkles } from "lucide-react";
+import { Bookmark, MapPin, Heart, MessageSquare, Zap, Sparkles, ShieldCheck, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -30,10 +29,12 @@ import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
 import { GuestWriteGuard } from './guards/GuestWriteGuard';
 import { UserActionsMenu } from './user-actions-menu';
+import { RFQRequestModal } from './rfq/request-modal';
 
 /**
- * @fileOverview High-Density Product Card (4:3 Ratio).
- * ALIGNED: Optimized for /marketplace_items blueprint schema.
+ * @fileOverview High-Fidelity Product Card (4:3 Ratio).
+ * ALIGNED: Optimized for /marketplace_items horizontal rails.
+ * FEATURES: Emerald Verification Shield, Orange Promoted Border, and B2B RFQ node.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: any }) {
   const { toast } = useToast();
@@ -42,8 +43,8 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
   const { hasLiked, toggleLike } = useUserReactions();
-  const isLiked = hasLiked(product.id || product.itemId);
   const id = product.id || product.itemId;
+  const isLiked = hasLiked(id);
   
   const liveLikes = useRTDBCounter(id, 'likesCount', product.likes || 0);
 
@@ -71,7 +72,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
         setSavedItems([...(Array.isArray(savedItems) ? savedItems : []), id]);
         toast({ title: "Product Saved! 🔖" });
     }
-  }
+  };
 
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -96,81 +97,108 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
   const sellerId = product.userId || product.sellerId || product.seller?.id || '';
 
   return (
-    <div ref={inViewRef} className="h-full animate-in fade-in duration-500 fill-mode-both contain-content">
+    <div ref={inViewRef} className="h-full w-[260px] sm:w-[280px] flex-shrink-0 snap-start animate-in fade-in duration-500 fill-mode-both contain-content">
         <Card className={cn(
-            "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem]",
-            product.isPromoted || product.isFeatured ? "border-primary/40 shadow-lg ring-2 ring-primary/5" : "border-muted/20"
+            "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl border relative bg-card active:scale-[0.98] rounded-[2rem] border-muted/20",
+            (product.isPromoted || product.isFeatured) && "border-primary/60 ring-2 ring-primary/10"
         )}>
-            <div className="absolute top-2 right-2 z-30 pointer-events-auto">
-                <UserActionsMenu reportedUserId={sellerId} reportedContentId={id} reportedContentType="listing" />
+            {/* Contextual Actions Menu */}
+            <div className="absolute top-3 right-3 z-30 pointer-events-auto">
+                <UserActionsMenu reportedUserId={sellerId} reportedContentId={id} reportedContentType="listing" className="bg-background/40 backdrop-blur-md" />
             </div>
 
             <Link href={`/phones/${id}`} prefetch={false} className="flex-1 flex flex-col">
                 <CardHeader className="p-0 relative">
-                    <div className="relative aspect-[4/3] w-full bg-muted">
-                        <Image src={imageToDisplay} alt={product.title} fill unoptimized className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                    {/* MEDIA CONTAINER: Strict 4:3 Aspect Ratio */}
+                    <div className="relative aspect-[4/3] w-full bg-muted overflow-hidden">
+                        <Image src={imageToDisplay} alt={product.title} fill unoptimized className="object-cover transition-transform duration-1000 group-hover:scale-110" />
                         
+                        {/* FEATURED NODE INDICATOR */}
                         {(product.isPromoted || product.isFeatured) && (
-                            <div className="absolute top-2 left-12 z-20">
-                                <div className="bg-primary text-white px-2 py-0.5 rounded-full text-[7px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1 border border-white/20 animate-in zoom-in duration-500">
-                                    <Sparkles className="h-2 w-2" /> Featured
+                            <div className="absolute top-3 left-3 z-20">
+                                <div className="bg-primary text-white px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest shadow-xl flex items-center gap-1.5 border border-white/20 animate-pulse">
+                                    <Sparkles className="h-2.5 w-2.5 fill-current" /> Promoted
                                 </div>
                             </div>
                         )}
 
-                        <div className="absolute top-2 left-2 z-10">
-                            <div className="bg-black/80 backdrop-blur-md px-2 py-1 rounded-lg shadow-lg border border-white/10">
-                                <p className="text-[10px] sm:text-xs font-black text-primary tracking-tighter leading-none">
+                        {/* PRICE TAG OVERLAY */}
+                        <div className="absolute bottom-3 left-3 z-10">
+                            <div className="bg-[#09090B]/80 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-xl border border-white/10">
+                                <p className="text-xs sm:text-sm font-black text-primary tracking-tighter leading-none font-mono">
                                     {product.currency || 'TZS'} {product.price?.toLocaleString() || '0'}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="absolute bottom-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="secondary" size="icon" className="h-7 w-7 rounded-full bg-black/40 text-white backdrop-blur-md border-none" onClick={handleSaveToggle}>
-                                <Bookmark className={cn("h-3.5 w-3.5", isSaved && "fill-current text-yellow-400")} />
-                            </Button>
-                        </div>
+                        {/* EMERALD VERIFICATION SHIELD */}
+                        {product.isVerified && (
+                             <div className="absolute bottom-3 right-3 z-20">
+                                <div className="bg-green-600 text-white p-1.5 rounded-full shadow-lg border-2 border-white/20">
+                                    <ShieldCheck className="h-4 w-4" />
+                                </div>
+                             </div>
+                        )}
                     </div>
                 </CardHeader>
-                <CardContent className="flex-grow p-2.5 space-y-2">
-                    <div className="space-y-0.5">
-                        <div className="flex justify-between items-center text-[7px] font-black uppercase text-muted-foreground opacity-60">
+
+                <CardContent className="flex-grow p-5 space-y-4">
+                    <div className="space-y-1">
+                        <div className="flex justify-between items-center text-[8px] font-black uppercase text-muted-foreground opacity-60">
                             <span className="truncate max-w-[60%]">{product.category || 'General'}</span>
                             <GuestWriteGuard actionLabel="like this product">
-                                <button className="flex items-center gap-0.5 group/like" onClick={handleLike}>
-                                    <Heart className={cn("h-2 w-2 transition-colors", isLiked ? "fill-red-500 text-red-500" : "group-hover/like:text-primary")} /> 
-                                    <span className={cn(isLiked && "text-red-500")}>{liveLikes}</span>
+                                <button className="flex items-center gap-1 group/like" onClick={handleLike}>
+                                    <Heart className={cn("h-3 w-3 transition-colors", isLiked ? "fill-red-500 text-red-500" : "group-hover/like:text-primary")} /> 
+                                    <span className={cn("font-mono", isLiked && "text-red-500")}>{liveLikes}</span>
                                 </button>
                             </GuestWriteGuard>
                         </div>
-                        <CardTitle className="text-[11px] sm:text-[14px] font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.4em] group-hover:text-primary transition-colors">
+                        <CardTitle className="text-base font-black italic uppercase tracking-tighter leading-tight line-clamp-2 min-h-[2.6em] group-hover:text-primary transition-colors">
                             {product.title || "Untitled Listing"}
                         </CardTitle>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1 min-w-0 flex-1">
-                            <MapPin className="h-2.5 w-2.5 text-primary shrink-0" />
-                            <span className="text-[8px] font-bold text-muted-foreground truncate uppercase">{product.location || "Ecosystem"}</span>
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                            <MapPin className="h-3 w-3 text-primary shrink-0" />
+                            <span className="text-[10px] font-bold text-muted-foreground truncate uppercase">{product.location?.city || product.location || "Ecosystem"}</span>
                         </div>
-                        <GuestWriteGuard actionLabel="message the seller">
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full bg-primary/5 text-primary hover:bg-primary/10" onClick={handleChat}>
-                                <MessageSquare className="h-3.5 w-3.5" />
+                        <div className="flex gap-2">
+                            <Button variant="secondary" size="icon" className={cn("h-8 w-8 rounded-full border-none transition-all active:scale-90", isSaved ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground")} onClick={handleSaveToggle}>
+                                <Bookmark className={cn("h-4 w-4", isSaved && "fill-current")} />
                             </Button>
-                        </GuestWriteGuard>
-                    </div>
-                </CardContent>
-                <CardFooter className="p-2.5 pt-0 border-t border-dashed mt-auto">
-                    <div className="flex items-center justify-between w-full">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                            <Avatar className="h-5 w-5 border shadow-xs shrink-0">
-                                <AvatarImage src={product.posterAvatar || product.seller?.avatarUrl} />
-                                <AvatarFallback className="bg-muted text-[6px] font-black italic">{sellerName[0]}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-[8px] font-black tracking-tight truncate">{sellerName}</span>
+                            <GuestWriteGuard actionLabel="message the seller">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-primary/5 text-primary hover:bg-primary/10 active:scale-90" onClick={handleChat}>
+                                    <MessageSquare className="h-4 w-4" />
+                                </Button>
+                            </GuestWriteGuard>
                         </div>
-                        <VerificationBadge status={!!product.isVerified} className="scale-75 origin-right" />
+                    </div>
+                    
+                    {/* B2B RFQ NODE TRIGGER */}
+                    {product.rfqEnabled && (
+                        <div className="pt-2 border-t border-dashed border-muted/50">
+                            <RFQRequestModal product={product}>
+                                <Button variant="outline" className="w-full h-10 rounded-xl font-black uppercase italic tracking-tighter text-[9px] gap-2 border-primary/20 text-primary hover:bg-primary hover:text-white transition-all">
+                                    <FileText className="h-3.5 w-3.5" /> Request B2B Quote
+                                </Button>
+                            </RFQRequestModal>
+                        </div>
+                    )}
+                </CardContent>
+
+                <CardFooter className="p-5 pt-0 mt-auto">
+                    <div className="flex items-center justify-between w-full border-t border-dashed pt-4">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <Avatar className="h-6 w-6 border-2 border-primary/5 shadow-xs shrink-0">
+                                <AvatarImage src={product.posterAvatar || product.seller?.avatarUrl} />
+                                <AvatarFallback className="bg-muted text-[8px] font-black italic">{sellerName[0]}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-[9px] font-black tracking-tight truncate opacity-60 italic">{sellerName}</span>
+                        </div>
+                        <span className="text-[8px] font-black uppercase opacity-30 tracking-widest">
+                            <RelativeTime date={product.createdAt || product.postedAt} />
+                        </span>
                     </div>
                 </CardFooter>
             </Link>
@@ -178,3 +206,4 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
     </div>
   );
 });
+

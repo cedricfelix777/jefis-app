@@ -7,17 +7,18 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAt, endAt } from "firebase/firestore";
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { MapPin, Zap, Loader2, LayoutGrid } from "lucide-react";
+import { MapPin, Zap, Loader2, LayoutGrid, ChevronRight, Sparkles, TrendingUp, Briefcase } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { RentalCard } from '@/components/rental-card';
 import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
-const PAGE_SIZE = 48;
+const PAGE_SIZE = 100;
 
 /**
- * @fileOverview High-Performance Marketplace Feed.
- * ALIGNED: Optimized for /marketplace_items blueprint schema.
+ * @fileOverview Refactored Marketplace Feed with Horizontal Grouping.
+ * ALIGNED: Optimized for /marketplace_items blueprint schema with categorized rails.
  */
 export function MarketplaceFeed() {
   const { firestore } = useFirebase() || {};
@@ -31,8 +32,6 @@ export function MarketplaceFeed() {
 
   const fetcher = async () => {
     if (!firestore) return [];
-    
-    // BLUEPRINT ALIGNMENT: Query /marketplace_items collection
     const listingsRef = collection(firestore, 'marketplace_items');
     let baseQuery = query(listingsRef);
 
@@ -46,7 +45,6 @@ export function MarketplaceFeed() {
             const q = query(baseQuery, orderBy('geohash'), startAt(b[0]), endAt(b[1]), limit(PAGE_SIZE));
             return getDocs(q);
         });
-
         const snapshots = await Promise.all(promises);
         const results = snapshots.flatMap(snap => snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         return results.sort((a: any, b: any) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
@@ -55,13 +53,12 @@ export function MarketplaceFeed() {
     const q = query(baseQuery, orderBy('createdAt', 'desc'), limit(PAGE_SIZE));
     const snap = await getDocs(q);
     const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    
     setCachedFeed(data);
     return data;
   };
 
   const { data: listings, isValidating } = useSWR(
-    firestore ? ['marketplace-feed', category, cityQuery] : null,
+    firestore ? ['grouped-market-feed', category, cityQuery] : null,
     fetcher,
     {
         fallbackData: cachedFeed,
@@ -73,68 +70,108 @@ export function MarketplaceFeed() {
 
   useEffect(() => {
     let timeout: NodeJS.Timeout;
-    if (isValidating) {
-        timeout = setTimeout(() => setIsSyncing(true), 400);
-    } else {
-        setIsSyncing(false);
-    }
+    if (isValidating) timeout = setTimeout(() => setIsSyncing(true), 400);
+    else setIsSyncing(false);
     return () => clearTimeout(timeout);
   }, [isValidating]);
 
-  const displayListings = useMemo(() => {
+  // SMART GROUPING ENGINE
+  const groupings = useMemo(() => {
     const rawList = (listings && listings.length > 0) ? listings : cachedFeed;
-    if (!searchTerm) return rawList;
+    const finalTerm = searchTerm;
+    const items = finalTerm ? rawList.filter((item: any) => 
+        (item.title || item.model || '').toLowerCase().includes(finalTerm) ||
+        (item.brand || '').toLowerCase().includes(finalTerm)
+    ) : rawList;
 
-    return rawList.filter((item: any) => 
-        (item.title || item.model || '').toLowerCase().includes(searchTerm) ||
-        (item.brand || '').toLowerCase().includes(searchTerm)
-    );
+    return {
+        newlyListed: items.slice(0, 12),
+        featured: items.filter((i: any) => i.isPromoted || i.isFeatured).slice(0, 8),
+        buildingMaterials: items.filter((i: any) => i.category?.toLowerCase().includes('building') || i.category?.toLowerCase().includes('construction')).slice(0, 8),
+        electronics: items.filter((i: any) => i.category?.toLowerCase() === 'electronics' || i.category?.toLowerCase() === 'phone').slice(0, 8),
+        regional: items.filter((i: any) => i.location?.city === 'Dar es Salaam').slice(0, 8),
+    };
   }, [listings, cachedFeed, searchTerm]);
 
-  if (!displayListings.length && isValidating) {
+  if (!listings?.length && isValidating) {
       return (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 md:gap-4 px-2 sm:px-4">
-            <SkeletonLoader count={15} variant="card" className="p-0" />
+        <div className="space-y-12">
+            {[1, 2, 3].map(i => (
+                <div key={i} className="space-y-6">
+                    <div className="h-6 w-48 bg-muted/20 animate-pulse rounded-full ml-4" />
+                    <div className="flex gap-4 px-4 overflow-hidden">
+                        {[1, 2, 3, 4].map(j => <div key={j} className="w-[260px] h-64 bg-muted/10 animate-pulse rounded-[2rem] shrink-0" />)}
+                    </div>
+                </div>
+            ))}
         </div>
       );
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700 min-h-[600px] flex flex-col bg-background">
-        <div className="flex items-center justify-between px-4 shrink-0">
-            <div className="flex items-center gap-3">
-                <div className={cn(
-                    "bg-primary/5 px-3 py-1.5 rounded-full flex items-center gap-2 border border-primary/10",
-                    !!cityQuery ? "opacity-100" : "opacity-40"
-                )}>
-                    <MapPin className="h-3 w-3 text-primary" />
-                    <span className="text-[9px] font-black uppercase tracking-tighter text-primary">
-                        {cityQuery ? cityQuery.replace(/-/g, ' ') : 'Global Discovery'}
-                    </span>
-                </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-                <Zap className={cn("h-3 w-3", isSyncing && "animate-pulse text-primary")} />
-                <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                    {isSyncing ? 'Syncing Node' : 'Signal Live'}
-                </span>
-            </div>
-        </div>
+    <div className="space-y-16 animate-in fade-in duration-700 pb-20">
+        <HorizontalRail 
+            title="Strategic Featured Nodes" 
+            icon={<Sparkles className="text-primary h-5 w-5" />} 
+            items={groupings.featured} 
+            isPrimary 
+        />
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-4 pb-12">
-            {displayListings.length > 0 ? (
-                displayListings.map(item => (
-                    <div key={item.id} className="h-full">
-                        {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
-                    </div>
-                ))
-            ) : (
-                <div className="col-span-full py-40 text-center space-y-4 opacity-20">
-                    <LayoutGrid className="h-16 w-16 mx-auto" />
-                    <p className="font-black uppercase tracking-widest text-sm">Coordinate Silent</p>
-                </div>
-            )}
-        </div>
+        <HorizontalRail 
+            title="Newly Listed in Dar es Salaam" 
+            icon={<MapPin className="text-indigo-600 h-5 w-5" />} 
+            items={groupings.newlyListed} 
+        />
+
+        <HorizontalRail 
+            title="Building Materials & B2B Bulk" 
+            icon={<Briefcase className="text-emerald-600 h-5 w-5" />} 
+            items={groupings.buildingMaterials} 
+        />
+
+        <HorizontalRail 
+            title="Electronics & High-Tech Nodes" 
+            icon={<Zap className="text-blue-600 h-5 w-5" />} 
+            items={groupings.electronics} 
+        />
+
+        {groupings.newlyListed.length === 0 && (
+            <div className="py-40 text-center space-y-4 opacity-20">
+                <LayoutGrid className="h-16 w-16 mx-auto" />
+                <p className="font-black uppercase tracking-widest text-sm">Coordinate Silent</p>
+            </div>
+        )}
     </div>
   );
+}
+
+function HorizontalRail({ title, icon, items, isPrimary = false }: { title: string, icon: React.ReactNode, items: any[], isPrimary?: boolean }) {
+    if (items.length === 0) return null;
+
+    return (
+        <section className={cn("space-y-6", isPrimary && "py-4")}>
+            <div className="flex items-center justify-between px-6">
+                <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-muted/50 flex items-center justify-center shadow-inner">
+                        {icon}
+                    </div>
+                    <h3 className="text-xl font-black italic uppercase tracking-tighter leading-none">{title}</h3>
+                </div>
+                <Button variant="ghost" size="sm" className="rounded-full text-[9px] font-black uppercase tracking-widest opacity-40 hover:opacity-100 gap-1.5 transition-all">
+                    See All <ChevronRight className="h-3 w-3" />
+                </Button>
+            </div>
+
+            <ScrollArea className="w-full whitespace-nowrap scrollbar-none">
+                <div className="flex gap-4 px-6 pb-6 pt-2">
+                    {items.map(item => (
+                        <div key={item.id} className="snap-start snap-always">
+                            {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
+                        </div>
+                    ))}
+                </div>
+                <ScrollBar orientation="horizontal" className="hidden" />
+            </ScrollArea>
+        </section>
+    );
 }
