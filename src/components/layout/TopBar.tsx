@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useEffect, useState } from 'react';
@@ -16,8 +15,7 @@ import { Button } from '../ui/button';
 
 /**
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
- * BRANDING SEQUENCE: [Logo] -> [User Identity Avatar] -> [Jefis Ecosystem Text].
- * REELS: Minimalist floating logo node only.
+ * Synchronized with path-based routing to ensure correct layout inheritance.
  */
 
 export function TopBar() {
@@ -25,31 +23,22 @@ export function TopBar() {
   const router = useRouter();
   const isHidden = useScrollDirection(20, 80);
   
+  // Normalize pathname to strip locale
   const segments = pathname.split('/').filter(Boolean);
-  const hasLocale = ['en', 'sw', 'fr'].includes(segments[0]);
-  const cleanPath = useMemo(() => {
-    const path = hasLocale ? '/' + segments.slice(1).join('/') : pathname;
-    const final = path.endsWith('/') ? path : `${path}/`;
-    return final;
-  }, [hasLocale, segments, pathname]);
+  const isLocalePrefixed = ['en', 'sw', 'fr'].includes(segments[0]);
+  const activePath = isLocalePrefixed ? `/${segments.slice(1).join('/')}` : pathname;
 
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const isReels = activePath.startsWith('/reels');
+  const isMessages = activePath.startsWith('/messages');
+  const isGaming = activePath.startsWith('/gaming');
+  const isCall = activePath.startsWith('/call');
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const tab = new URLSearchParams(window.location.search).get('tab');
-    setActiveTab(tab);
-  }, [pathname]);
-
-  const isReels = cleanPath.startsWith('/reels/') || activeTab === 'reels';
-  const isMessages = cleanPath.startsWith('/messages/') || activeTab === 'messages';
-
-  // 1. REELS IMMERSIVE HEADER: Minimalist floating Jefis Logo node
-  if (isReels) {
+  // 1. IMMERSIVE VIEWPORT OVERRIDE: Floating logo only for media/canvas hubs
+  if (isReels || isGaming || isCall) {
     return (
       <header className="fixed top-0 left-0 right-0 z-[120] p-6 pointer-events-none animate-in fade-in duration-700" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <Link 
-          href="/?tab=market" 
+          href="/" 
           className="pointer-events-auto inline-block group"
         >
           <div className="relative h-11 w-11 rounded-[14px] overflow-hidden shadow-2xl border-2 border-white/20 bg-black/40 backdrop-blur-md transition-all group-hover:scale-110 active:scale-90 flex items-center justify-center">
@@ -90,7 +79,7 @@ export function TopBar() {
           </span>
         </div>
 
-        {/* CENTER SECTION: Contextual Heading */}
+        {/* CENTER SECTION: Contextual Heading for Hub isolation */}
         <div className="flex-1 flex justify-center min-w-0">
             {isMessages ? (
                 <h2 className="text-xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2">

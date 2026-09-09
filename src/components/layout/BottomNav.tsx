@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -11,8 +11,8 @@ import { useInteractionStore } from '@/lib/store';
 import { audioManager } from '@/lib/audio-manager';
 
 /**
- * @fileOverview High-Velocity Intent-Based Bottom Navigation.
- * HARDENED: Awaiting mount to prevent hydration mismatches.
+ * @fileOverview High-Velocity Path-Based Bottom Navigation.
+ * Standardized with usePathname() for Next.js 15 route isolation.
  */
 
 const navItems = [
@@ -25,7 +25,6 @@ const navItems = [
 export function BottomNav() {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { user, firestore } = useFirebase() || {};
   const [mounted, setMounted] = useState(false);
 
@@ -44,20 +43,20 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  const activeTab = searchParams.get('tab') || 'market';
+  // Normalize pathname to determine active state
+  const segments = pathname.split('/').filter(Boolean);
+  const isLocalePrefixed = ['en', 'sw', 'fr'].includes(segments[0]);
+  const activePath = isLocalePrefixed ? `/${segments.slice(1).join('/')}` : pathname;
+
   const isMenuOpen = useInteractionStore(state => state.isMenuOpen);
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
-
-  const isImmersive = pathname.includes('/reels') || activeTab === 'reels';
+  const isImmersive = activePath === '/reels' || activePath.startsWith('/gaming') || activePath.startsWith('/call');
   
-  // Hydration Guard: Prevent render until client is ready
   if (!mounted || isImmersive || isMenuOpen || isLifestyleOpen) return null;
 
-  const handleTabTap = (id: string) => {
+  const handleNavTap = (href: string) => {
     audioManager.vibrate(15);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', id);
-    router.replace(`?${params.toString()}`, { scroll: false });
+    router.push(href);
   };
 
   return (
@@ -67,12 +66,14 @@ export function BottomNav() {
     >
       <div className="container flex h-16 items-center justify-around px-1 relative">
         {navItems.map((item) => {
-          const isActive = activeTab === item.id;
+          // Robust active check: handle exact match or sub-paths
+          const isActive = (item.href === '/' && activePath === '/') || 
+                           (item.href !== '/' && activePath.startsWith(item.href));
           
           return (
             <button 
                 key={item.id}
-                onClick={() => handleTabTap(item.id)}
+                onClick={() => handleNavTap(item.href)}
                 className="relative flex-1 flex flex-col items-center justify-center group h-full transition-all active:scale-90"
             >
                 <AnimatePresence>
