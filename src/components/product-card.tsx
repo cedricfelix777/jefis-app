@@ -29,12 +29,12 @@ import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
 import { GuestWriteGuard } from './guards/GuestWriteGuard';
 import { UserActionsMenu } from './user-actions-menu';
-import { RFQRequestModal } from './rfq/request-modal';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
  * ALIGNED: Optimized for high-density mobile grids (w-[155px]).
  * Displays 4-6+ items in view simultaneously on standard mobile hardware.
+ * HARDENED: Explicit Lucide and UI component imports verified.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: any }) {
   const { toast } = useToast();
@@ -127,7 +127,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
                         {/* EMERALD VERIFICATION SHIELD (Compact) */}
                         {product.isVerified && (
                              <div className="absolute bottom-2 right-2 z-20">
-                                <div className="bg-green-600 text-white p-1 rounded-full shadow-lg border-2 border-white/20">
+                                <div className="bg-green-600 text-white p-0.5 rounded-full shadow-lg border-2 border-white/20">
                                     <ShieldCheck className="h-2.5 w-2.5" />
                                 </div>
                              </div>

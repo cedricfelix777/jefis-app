@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { MarketFeed } from '@/components/marketplace/MarketFeed';
 import { useInteractionStore } from '@/lib/store';
 import { Loader2 } from 'lucide-react';
@@ -8,6 +8,7 @@ import { Loader2 } from 'lucide-react';
 /**
  * @fileOverview High-Fidelity Ecosystem Market Hub.
  * Isolated to render strictly the Marketplace content to prevent route layout leakage.
+ * ALIGNED: Locked in as the primary commerce node for the localized root.
  */
 export default function LocalePageView() {
     const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
@@ -15,7 +16,7 @@ export default function LocalePageView() {
 
     useEffect(() => {
         setIsMounted(true);
-        // Ensure media recovery state is reset when at the market node
+        // Reset immersive media recovery state when returning to the marketplace node
         setIsReelPlaying(false);
     }, [setIsReelPlaying]);
 
@@ -23,10 +24,11 @@ export default function LocalePageView() {
 
     return (
         <div className="relative h-full w-full bg-background overflow-hidden">
-            <div className="h-full overflow-y-auto">
+            <div className="h-full overflow-y-auto scrollbar-hide">
                 <Suspense fallback={
-                    <div className="h-full w-full flex items-center justify-center">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+                    <div className="h-full w-full flex flex-col items-center justify-center gap-4 py-32 opacity-20">
+                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        <p className="text-[10px] font-black uppercase tracking-[0.4em]">Establishing Market Node</p>
                     </div>
                 }>
                     <MarketFeed />

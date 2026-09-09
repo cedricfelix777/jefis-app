@@ -10,7 +10,6 @@ import { useLocalStorage } from '@/hooks/use-local-storage';
 import { MapPin, Zap, Loader2, LayoutGrid, ChevronRight, Sparkles, TrendingUp, Briefcase, Clock } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
-import { RentalCard } from '@/components/rental-card';
 import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
@@ -20,7 +19,7 @@ const PAGE_SIZE = 100;
 
 /**
  * @fileOverview Refactored High-Density Marketplace Feed.
- * ALIGNED: Optimized for maximum simultaneously visible listings.
+ * ALIGNED: Optimized for maximum simultaneously visible listings (4-6+ on mobile).
  * Features categorized horizontal rails with compact 4:3 cards.
  */
 export function MarketplaceFeed() {
@@ -87,31 +86,20 @@ export function MarketplaceFeed() {
     ) : rawList;
 
     return {
-        nearYou: items.filter((i: any) => i.location?.city === 'Dar es Salaam' || i.location?.city === 'Mwanza').slice(0, 8),
-        freshToday: items.slice(0, 10),
-        featured: items.filter((i: any) => i.isPromoted || i.isFeatured).slice(0, 8),
-        buildingMaterials: items.filter((i: any) => i.category?.toLowerCase().includes('building') || i.category?.toLowerCase().includes('construction') || i.category?.toLowerCase() === 'hardware').slice(0, 8),
-        electronics: items.filter((i: any) => i.category?.toLowerCase() === 'electronics' || i.category?.toLowerCase() === 'phone' || i.category?.toLowerCase() === 'pc').slice(0, 8),
+        nearYou: items.filter((i: any) => i.location?.city === 'Dar es Salaam' || i.location?.city === 'Mwanza').slice(0, 10),
+        freshToday: items.slice(0, 12),
+        featured: items.filter((i: any) => i.isPromoted || i.isFeatured).slice(0, 10),
+        buildingMaterials: items.filter((i: any) => i.category?.toLowerCase().includes('building') || i.category?.toLowerCase().includes('construction') || i.category?.toLowerCase() === 'hardware').slice(0, 10),
+        electronics: items.filter((i: any) => i.category?.toLowerCase() === 'electronics' || i.category?.toLowerCase() === 'phone' || i.category?.toLowerCase() === 'pc').slice(0, 10),
     };
   }, [listings, cachedFeed, searchTerm]);
 
   if (!listings?.length && isValidating) {
-      return (
-        <div className="space-y-12">
-            {[1, 2, 3].map(i => (
-                <div key={i} className="space-y-4">
-                    <div className="h-5 w-32 bg-muted/20 animate-pulse rounded-full ml-4" />
-                    <div className="flex gap-3 px-4 overflow-hidden">
-                        {[1, 2, 3, 4].map(j => <div key={j} className="w-[155px] aspect-[4/5] bg-muted/10 animate-pulse rounded-[1.2rem] shrink-0" />)}
-                    </div>
-                </div>
-            ))}
-        </div>
-      );
+      return <SkeletonLoader count={6} variant="card" className="p-4" />;
   }
 
   return (
-    <div className="space-y-12 animate-in fade-in duration-700 pb-20">
+    <div className="space-y-12 animate-in fade-in duration-700 pb-20 overflow-x-hidden">
         <HorizontalRail 
             title="Strategic Featured Nodes" 
             icon={<Sparkles className="text-primary h-4 w-4" />} 
@@ -178,7 +166,7 @@ function HorizontalRail({ title, icon, items, isPrimary = false }: { title: stri
                 <div className="flex gap-3 px-4 pb-4">
                     {items.map(item => (
                         <div key={item.id} className="snap-start snap-always">
-                            {item.category === 'rental' ? <RentalCard rental={item} /> : <ProductCard product={item} />}
+                            <ProductCard product={item} />
                         </div>
                     ))}
                 </div>

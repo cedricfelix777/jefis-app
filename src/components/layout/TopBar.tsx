@@ -17,6 +17,7 @@ import { Button } from '../ui/button';
  * @fileOverview High-Fidelity Contextual TopBar for Jefis Ecosystem.
  * Synchronized with path-based routing to ensure correct layout inheritance.
  * LOGO: Widened to 1.5x original size (Standard: 54px | Immersive: 66px).
+ * HARDENED: Locked in safe-area top padding and path matching.
  */
 
 export function TopBar() {
@@ -24,13 +25,13 @@ export function TopBar() {
   const router = useRouter();
   const isHidden = useScrollDirection(20, 80);
   
-  // Normalize pathname to strip locale
+  // Normalize pathname to strip locale (e.g. /en/socialize -> /socialize)
   const segments = pathname.split('/').filter(Boolean);
   const isLocalePrefixed = ['en', 'sw', 'fr'].includes(segments[0]);
   const activePath = isLocalePrefixed ? `/${segments.slice(1).join('/')}` : pathname;
 
-  const isReels = activePath.startsWith('/reels');
-  const isMessages = activePath.startsWith('/messages');
+  const isReels = activePath === '/reels' || activePath.startsWith('/reels/');
+  const isMessages = activePath === '/messages' || activePath.startsWith('/messages/');
   const isGaming = activePath.startsWith('/gaming');
   const isCall = activePath.startsWith('/call');
 
@@ -59,13 +60,16 @@ export function TopBar() {
   }
 
   return (
-    <header className={cn(
+    <header 
+      className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500 h-20 bg-background/80 backdrop-blur-xl shadow-sm border-b",
         isHidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
-    )} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      )} 
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
       <div className="container h-full flex items-center justify-between px-4">
         
-        {/* LEFT SECTION: [Logo] [User Identity Avatar] [Jefis Ecosystem Text] */}
+        {/* LEFT SECTION: [Logo 1.5x] [User Identity Avatar] [Jefis Ecosystem Text] */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative h-[54px] w-[54px] rounded-[18px] overflow-hidden border-2 border-primary/20 bg-background shadow-md">
@@ -80,16 +84,24 @@ export function TopBar() {
           </span>
         </div>
 
-        {/* CENTER SECTION: Contextual Heading for Hub isolation */}
+        {/* CENTER SECTION: Contextual Heading */}
         <div className="flex-1 flex justify-center min-w-0">
-            {isMessages ? (
-                <h2 className="text-xl font-black italic uppercase tracking-tighter text-primary animate-in fade-in slide-in-from-bottom-2">
-                    Messages
-                </h2>
-            ) : null}
+            <AnimatePresence mode="wait">
+                {isMessages && (
+                    <m.h2 
+                        key="msg-head"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="text-xl font-black italic uppercase tracking-tighter text-primary truncate px-4"
+                    >
+                        Signals
+                    </m.h2>
+                )}
+            </AnimatePresence>
         </div>
 
-        {/* RIGHT SECTION: Standard Actions */}
+        {/* RIGHT SECTION: Global Utilities */}
         <div className="flex items-center shrink-0 gap-1">
             {!isMessages && (
                 <Button variant="ghost" size="icon" className="rounded-full h-10 w-10 text-primary" onClick={() => router.push('/search')}>
@@ -107,3 +119,5 @@ export function TopBar() {
     </header>
   );
 }
+
+import { AnimatePresence, m } from 'framer-motion';

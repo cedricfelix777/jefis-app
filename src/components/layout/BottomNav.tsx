@@ -9,10 +9,12 @@ import { collection, query, where } from 'firebase/firestore';
 import { m, AnimatePresence } from 'framer-motion';
 import { useInteractionStore } from '@/lib/store';
 import { audioManager } from '@/lib/audio-manager';
+import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Velocity Path-Based Bottom Navigation.
  * Standardized with usePathname() for Next.js 15 route isolation.
+ * Optimized with Scroll Transition Logic (Directive #2): Hides on scroll down.
  */
 
 const navItems = [
@@ -31,6 +33,9 @@ export function BottomNav() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // ARCHITECTURAL DIRECTIVE #2: Hide on scroll down
+  const isScrollingDown = useScrollDirection(20, 80);
 
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;
@@ -62,12 +67,14 @@ export function BottomNav() {
   return (
     <footer 
       id="bottom-nav-bar" 
-      className="fixed bottom-0 left-0 right-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe shadow-[0_-10px_40px_rgba(0,0,0,0.05)]"
+      className={cn(
+        "fixed bottom-0 left-0 right-0 z-[100] w-full border-t bg-background/95 backdrop-blur-md pb-safe shadow-[0_-10px_40px_rgba(0,0,0,0.05)] transition-transform duration-500",
+        isScrollingDown ? "translate-y-full" : "translate-y-0"
+      )}
     >
       <div className="container flex h-16 items-center justify-around px-1 relative">
         {navItems.map((item) => {
-          // Robust active check: handle exact match or sub-paths
-          const isActive = (item.href === '/' && activePath === '/') || 
+          const isActive = (item.href === '/' && (activePath === '/' || activePath === '')) || 
                            (item.href !== '/' && activePath.startsWith(item.href));
           
           return (

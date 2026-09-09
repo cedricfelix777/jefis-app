@@ -62,18 +62,21 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="preconnect" href="https://images.unsplash.com" />
         <link rel="preconnect" href="https://firebasestorage.googleapis.com" />
         
-        {/* INSTANT-RENDER SPLASH: Uses a neutral variable-safe background */}
+        {/* INSTANT-RENDER SPLASH */}
         <style dangerouslySetInnerHTML={{ __html: `
           #jefis-initial-splash {
             position: fixed;
             inset: 0;
-            background: #09090b; /* Initial pre-hydration color match */
+            background: #fdf2f0; /* Default light surface */
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 99999;
             transition: opacity 0.4s ease-out;
+          }
+          .dark #jefis-initial-splash {
+            background: #09090b;
           }
           .splash-logo {
             width: 70px;
