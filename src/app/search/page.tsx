@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -40,18 +41,14 @@ export default function SearchPage() {
         }
 
         setIsLoading(true);
-        const timer = setTimeout(() => {
+        const handler = setTimeout(() => {
             executeLocalSearch(query);
         }, 350);
 
         return () => clearTimeout(handler);
     }, [query]);
 
-    // Cleanup protocol for timer
-    const [handler, setHandler] = useState<any>(null);
-
     const executeLocalSearch = async (term: string) => {
-        // Zero-Cloud-Read Logic: Mocking access to static index snapshots
         try {
             const mockUsers = [
                 { id: 'u1', name: 'Zanzibar_Trader', avatar: 'https://picsum.photos/seed/u1/100', role: 'Verified' },

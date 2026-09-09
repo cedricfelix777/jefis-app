@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -7,13 +8,12 @@ import { ProductCard } from "@/components/product-card";
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAt, endAt } from "firebase/firestore";
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { MapPin, Zap, Loader2, LayoutGrid, ChevronRight, Sparkles, TrendingUp, Briefcase, Clock } from "lucide-react";
+import { MapPin, Zap, Loader2, LayoutGrid, ChevronRight, Clock, Sparkles } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 const PAGE_SIZE = 100;
 
@@ -174,4 +174,24 @@ function HorizontalRail({ title, icon, items, isPrimary = false }: { title: stri
             </ScrollArea>
         </section>
     );
+}
+
+function Briefcase(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+    </svg>
+  );
 }

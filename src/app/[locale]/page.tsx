@@ -1,3 +1,4 @@
+
 import { unstable_setRequestLocale } from 'next-intl/server';
 import LocalePageView from './LocalePageView';
 import { Suspense } from 'react';
