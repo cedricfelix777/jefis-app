@@ -7,11 +7,19 @@ import MemoryRoomClient from './MemoryRoomClient';
  */
 
 export function generateStaticParams() {
-  // Define fallback coordinate for static pre-rendering
-  return [{ roomCode: 'default' }];
+  // Define build-time coordinates for the static export bundle
+  return [
+    { roomCode: 'default' },
+    { roomCode: 'lobby' }
+  ];
 }
 
-export default async function Page(props: { params: Promise<{ roomCode: string }> }) {
+interface PageProps {
+    params: Promise<{ roomCode: string }>;
+}
+
+export default async function Page(props: PageProps) {
+  // Next.js 15 Protocol: Await the params Promise to ensure stable coordinate resolution
   const { roomCode } = await props.params;
   
   return <MemoryRoomClient roomCode={roomCode} />;
