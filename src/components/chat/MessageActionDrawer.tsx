@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
-import { safeCopyToClipboard } from '@/lib/clipboard';
+import { safeCopyToClipboard } from '@/lib/utils/clipboard';
 import { useToast } from '@/hooks/use-toast';
 
 interface MessageActionDrawerProps {

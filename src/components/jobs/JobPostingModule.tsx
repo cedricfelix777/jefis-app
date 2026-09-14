@@ -73,7 +73,7 @@ import { RelativeTime } from '@/components/relative-time';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { triggerNotification } from '@/lib/notifications';
-import { safeCopyToClipboard } from '@/lib/clipboard';
+import { safeCopyToClipboard } from '@/lib/utils/clipboard';
 
 /**
  * @fileOverview High-Fidelity Job Board Node.

@@ -49,7 +49,7 @@ import { audioManager } from '@/lib/audio-manager';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Link } from '@/navigation';
-import { safeCopyToClipboard } from '@/lib/clipboard';
+import { safeCopyToClipboard } from '@/lib/utils/clipboard';
 
 export function PhoneDetailClient({ params }: { params: { id: string } }) {
   const { id } = params;

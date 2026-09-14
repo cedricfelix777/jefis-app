@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -13,6 +12,7 @@ import { BusinessGroup, TeamMember, UserRole } from '@/lib/types/business-progre
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { safeCopyToClipboard } from '@/lib/utils/clipboard';
 
 export function CollaborationManager({ group }: { group: BusinessGroup }) {
   const { firestore, user } = useFirebase();
@@ -26,10 +26,14 @@ export function CollaborationManager({ group }: { group: BusinessGroup }) {
     setIsCopied(false);
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(newInvite);
-    setIsCopied(true);
-    toast({ title: "Code Copied" });
+  const handleCopy = async () => {
+    const success = await safeCopyToClipboard(newInvite);
+    if (success) {
+      setIsCopied(true);
+      toast({ title: "Code Copied ✨" });
+    } else {
+      toast({ variant: 'destructive', title: "Copy Failed" });
+    }
   };
 
   const removeMember = async (member: TeamMember) => {
