@@ -29,6 +29,7 @@ import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-s
 import { LifestyleWidget } from '@/components/lifestyle-widget';
 import { MessageBubble } from '@/components/chat/MessageBubble';
 import { MessageActionDrawer } from '@/components/chat/MessageActionDrawer';
+import Link from 'next/link';
 
 type Message = {
     id: string;
@@ -48,7 +49,6 @@ interface ConversationPageProps {
 }
 
 export default function ConversationPage({ params }: ConversationPageProps) {
-    // Next.js 15 Protocol: Unwrap params Promise
     const { conversationId } = use(params);
     const router = useRouter();
     const { toast } = useToast();
@@ -63,7 +63,6 @@ export default function ConversationPage({ params }: ConversationPageProps) {
     const [isToolboxOpen, setIsToolboxOpen] = useState(false);
     const [realtimeMessages, setRealtimeMessages] = useState<Message[]>([]);
     
-    // Tactical Interaction States
     const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
     const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [isActionDrawerOpen, setIsActionDrawerOpen] = useState(false);
@@ -118,30 +117,17 @@ export default function ConversationPage({ params }: ConversationPageProps) {
 
     const handleAction = async (type: string, emoji?: string) => {
         if (!selectedMessage || !firestore || !conversationId) return;
-
         const msgRef = doc(firestore, 'chats', conversationId, 'messages', selectedMessage.id);
-
         switch (type) {
             case 'react':
-                if (emoji) {
-                    await updateDoc(msgRef, {
-                        [`reactions.${emoji}`]: arrayUnion(myId)
-                    });
-                }
+                if (emoji) await updateDoc(msgRef, { [`reactions.${emoji}`]: arrayUnion(myId) });
                 break;
             case 'reply':
                 setReplyToMessage(selectedMessage);
                 break;
-            case 'reply_private':
-                toast({ title: "Redirecting...", description: "Establishing private signal node." });
-                router.push(`/messages/${selectedMessage.senderId}?replyContext=${encodeURIComponent(selectedMessage.text || '')}`);
-                break;
             case 'copy':
                 navigator.clipboard.writeText(selectedMessage.text || '');
                 toast({ title: "Copied to Clipboard" });
-                break;
-            case 'delete':
-                toast({ title: "Request Sent", description: "Purge protocol initiated." });
                 break;
         }
         setIsActionDrawerOpen(false);
@@ -166,7 +152,6 @@ export default function ConversationPage({ params }: ConversationPageProps) {
     if (isConvoLoading) return (
         <div className="fixed inset-0 z-[1000] bg-background flex flex-col items-center justify-center">
             <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
-            <p className="text-[10px] font-black uppercase tracking-widest mt-4 opacity-40">Syncing Signal Node</p>
         </div>
     );
 
@@ -177,22 +162,25 @@ export default function ConversationPage({ params }: ConversationPageProps) {
                     <ArrowLeft className={currentTheme.textMain}/>
                 </Button>
                 
-                <div 
-                    className="flex-1 min-w-0 flex items-center gap-3 cursor-pointer" 
-                    onClick={() => router.push(`/messages/${conversationId}/info`)}
-                >
-                    <Avatar className="h-10 w-10 border-2 border-primary/10">
-                        <AvatarImage src={convo?.isGroup ? undefined : otherParticipant?.profilePictureUrl} />
-                        <AvatarFallback className="bg-muted font-black italic">{convo?.isGroup ? 'G' : otherParticipant?.displayName?.[0]}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                        <h2 className={cn("font-black italic uppercase tracking-tighter text-lg truncate leading-none", currentTheme.textMain)}>
-                            {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
-                        </h2>
-                        <p className={cn("text-[9px] font-black uppercase tracking-widest mt-1", currentTheme.textMuted)}>
-                            {convo?.isGroup ? `${convo.participants?.length || 0} Members` : 'Identity Verified'}
-                        </p>
-                    </div>
+                <div className="flex-1 min-w-0 flex items-center gap-3">
+                    {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
+                    <Link 
+                        href={`/profile/${otherParticipantId || 'guest'}`} 
+                        className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+                    >
+                        <Avatar className="h-10 w-10 border-2 border-primary/10">
+                            <AvatarImage src={convo?.isGroup ? undefined : otherParticipant?.profilePictureUrl} />
+                            <AvatarFallback className="bg-muted font-black italic">{convo?.isGroup ? 'G' : otherParticipant?.displayName?.[0]}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                            <h2 className={cn("font-black italic uppercase tracking-tighter text-lg truncate leading-none", currentTheme.textMain)}>
+                                {convo?.isGroup ? convo.groupName : otherParticipant?.displayName}
+                            </h2>
+                            <p className={cn("text-[9px] font-black uppercase tracking-widest mt-1", currentTheme.textMuted)}>
+                                {convo?.isGroup ? `${convo.participants?.length || 0} Members` : 'Identity Verified'}
+                            </p>
+                        </div>
+                    </Link>
                 </div>
 
                 <div className="flex items-center gap-1">

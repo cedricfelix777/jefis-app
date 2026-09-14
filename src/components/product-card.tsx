@@ -10,8 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Bookmark, MapPin, Heart, MessageSquare, Zap, Sparkles, ShieldCheck, FileText } from "lucide-react";
+import { Bookmark, MapPin, Heart, ShieldCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -23,7 +22,6 @@ import { audioManager } from '@/lib/audio-manager';
 import { resolveSafeImageUrl } from "@/lib/placeholder-images";
 import { useRTDBCounter } from "@/hooks/use-rtdb-counter";
 import { useFirebase } from "@/firebase";
-import { useRouter } from 'next/navigation';
 import { useInView } from 'react-intersection-observer';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
@@ -32,13 +30,10 @@ import { UserActionsMenu } from './user-actions-menu';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
- * ALIGNED: Optimized for high-density mobile grids (w-[155px]).
- * Displays 4-6+ items in view simultaneously on standard mobile hardware.
- * HARDENED: Explicit Lucide and UI component imports verified.
+ * ALIGNED: Mapping interactions directly to user profiles.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: any }) {
   const { toast } = useToast();
-  const router = useRouter();
   const { user } = useFirebase() || {};
   const [savedItems, setSavedItems] = useLocalStorage<string[]>('saved-products', []);
   
@@ -87,7 +82,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
   }, [product.mediaUrls, product.images, product.imageUrls]);
 
   const sellerName = product.posterName || product.sellerName || product.seller?.displayName || "Merchant";
-  const sellerId = product.userId || product.sellerId || product.seller?.id || '';
+  const sellerId = product.userId || product.sellerId || product.seller?.id || 'guest';
 
   return (
     <div ref={inViewRef} className="h-full w-[155px] sm:w-[200px] flex-shrink-0 snap-start animate-in fade-in duration-500 fill-mode-both contain-content">
@@ -164,13 +159,18 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
 
                 <CardFooter className="p-2.5 pt-0 mt-auto">
                     <div className="flex items-center justify-between w-full border-t border-dashed pt-2">
-                        <div className="flex items-center gap-1 min-w-0">
+                        {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
+                        <Link 
+                            href={`/profile/${sellerId}`} 
+                            onClick={(e) => e.stopPropagation()} 
+                            className="flex items-center gap-1 min-w-0 hover:opacity-80 transition-opacity"
+                        >
                             <Avatar className="h-4 w-4 border shadow-xs shrink-0">
                                 <AvatarImage src={product.posterAvatar || product.seller?.avatarUrl} />
                                 <AvatarFallback className="bg-muted text-[6px] font-black italic">{sellerName[0]}</AvatarFallback>
                             </Avatar>
                             <span className="text-[7px] font-black tracking-tight truncate opacity-40 italic">{sellerName}</span>
-                        </div>
+                        </Link>
                         <span className="text-[7px] font-black uppercase opacity-20 tracking-widest">
                             <RelativeTime date={product.createdAt || product.postedAt} />
                         </span>

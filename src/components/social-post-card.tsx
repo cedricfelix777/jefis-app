@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { 
     MessageCircle, 
     Heart, 
-    Send, 
     Bookmark, 
     Sparkles
 } from 'lucide-react';
@@ -22,30 +21,17 @@ import { RelativeTime } from './relative-time';
 import { LazyVideo } from './lazy-video';
 import { SafeImage } from './SafeImage';
 import { CommentPopupDrawer } from './socialize/CommentPopupDrawer';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { audioManager } from '@/lib/audio-manager';
 import { useRTDBCounter } from '@/hooks/use-rtdb-counter';
 import { useInView } from 'react-intersection-observer';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
-import { m, AnimatePresence } from 'framer-motion';
+import { m } from 'framer-motion';
 import { GuestWriteGuard } from './guards/GuestWriteGuard';
-
-const REACTION_EMOJIS = [
-    { emoji: "❤️", label: "heart" },
-    { emoji: "😂", label: "haha" },
-    { emoji: "😮", label: "wow" },
-    { emoji: "😢", label: "sad" },
-    { emoji: "🔥", label: "fire" }
-];
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * ALIGNED: Optimized for /social_posts blueprint schema.
+ * ALIGNED: Optimized for /social_posts blueprint schema and profile navigation.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { user } = useFirebase() || {};
@@ -56,7 +42,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const author = post.author || {};
     const userName = author.name || post.userName || 'Member';
     const userAvatar = author.avatar || post.userAvatar || '';
-    const userId = post.userId || 'system';
+    const userId = post.userId || post.authorId || author.id || 'guest';
     
     const { hasLiked, toggleLike } = useUserReactions();
     const isLiked = hasLiked(id);
@@ -110,7 +96,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         <m.div ref={inViewRef} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="contain-content w-full mb-6">
             <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem] border-muted/20">
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
-                    <Link href={`/profile/${userId}`}>
+                    {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
+                    <Link href={`/profile/${userId}`} onClick={(e) => e.stopPropagation()} className="hover:opacity-80 transition-opacity">
                         <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
                             <AvatarImage src={userAvatar} className="object-cover" />
                             <AvatarFallback className="bg-muted font-black italic">{userName?.charAt(0)}</AvatarFallback>
@@ -118,7 +105,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     </Link>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <Link href={`/profile/${userId}`} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
+                            <Link href={`/profile/${userId}`} onClick={(e) => e.stopPropagation()} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
                                 {userName}
                             </Link>
                             <VerificationBadge status={!!author.isVerified} />
@@ -168,8 +155,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                     <div className="flex justify-between items-center w-full">
                         <div className="flex items-center gap-5">
                             <GuestWriteGuard actionLabel="react to this post">
-                                <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")}>
-                                    <Heart className={cn("h-7 w-7", isLiked && "fill-current")} onClick={handleToggleLike} />
+                                <button className={cn("transition-transform active:scale-90", isLiked && "text-red-500")} onClick={handleToggleLike}>
+                                    <Heart className={cn("h-7 w-7", isLiked && "fill-current")} />
                                 </button>
                             </GuestWriteGuard>
                             <GuestWriteGuard actionLabel="comment on this post">
@@ -187,7 +174,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                         <p className="text-sm font-black italic tracking-tighter">{liveLikes.toLocaleString()} Signal endorsements</p>
                         {!isFramez && (
                             <div className="text-sm leading-snug">
-                                <span className="font-black italic uppercase tracking-tighter mr-2">{userName}</span>
+                                <Link href={`/profile/${userId}`} onClick={(e) => e.stopPropagation()} className="font-black italic uppercase tracking-tighter mr-2 hover:text-primary transition-colors">{userName}</Link>
                                 <span className="font-medium text-foreground/90 italic">{isExpanded ? contentText : contentText.slice(0, 90)}</span>
                                 {contentText.length > 90 && !isExpanded && (
                                     <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest">...more</button>

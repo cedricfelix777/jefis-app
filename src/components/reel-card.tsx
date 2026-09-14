@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation';
 import { useBatchedViews } from '@/hooks/use-batched-views';
 import { useUserReactions } from '@/context/UserReactionsContext';
 import { UserActionsMenu } from './user-actions-menu';
+import Link from 'next/link';
 
 interface ReelCardProps {
     reel: any;
@@ -29,7 +30,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * RECOVERY: Optimized to fill viewport for device-native immersion.
+ * ALIGNED: Integrated global profile navigation triggers.
  */
 export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
@@ -100,6 +101,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
     };
 
     const username = reel.sellerHandle || reel.username || 'Member';
+    const sellerId = reel.userId || reel.sellerId || 'guest';
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
@@ -129,12 +131,17 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                 </AnimatePresence>
 
                 <div className="absolute top-20 right-6 z-50 pointer-events-auto">
-                    <UserActionsMenu reportedUserId={reel.userId || reel.sellerId} reportedContentId={id} reportedContentType="reel" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
+                    <UserActionsMenu reportedUserId={sellerId} reportedContentId={id} reportedContentType="reel" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
                 </div>
 
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
-                        <div className="flex items-center gap-3">
+                        {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
+                        <Link 
+                            href={`/profile/${sellerId}`} 
+                            onClick={(e) => e.stopPropagation()} 
+                            className="flex items-center gap-3 pointer-events-auto hover:opacity-80 transition-opacity"
+                        >
                             <Avatar className="h-11 w-11 border-2 border-white/20 shadow-xl">
                                 <AvatarImage src={reel.userPhoto || reel.posterAvatar} className="object-cover" />
                                 <AvatarFallback className="bg-zinc-800 text-white font-black italic">{username[0]}</AvatarFallback>
@@ -142,24 +149,24 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                             <div className="space-y-0.5">
                                 <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">{username}</p>
                             </div>
-                        </div>
+                        </Link>
                         <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">"{reel.caption}"</p>
                         {reel.attachedItemId && (
-                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4" onClick={() => router.push(`/phones/${reel.attachedItemId}`)}>
+                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4 pointer-events-auto" onClick={() => router.push(`/phones/${reel.attachedItemId}`)}>
                                 <Zap className="h-3 w-3 mr-1.5 fill-current" /> View Specs
                             </Button>
                         )}
                     </div>
                 </div>
 
-                <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50">
+                <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50 pointer-events-auto">
                     <ActionButton icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} label={liveLikes.toLocaleString()} onClick={() => toggleLike(id, 'reels_posts')} active={isLiked} activeColor="text-red-500" />
                     <ActionButton icon={<MessageCircle className="h-7 w-7" />} label={liveComments.toLocaleString()} onClick={() => setIsCommentsOpen(true)} />
                     <ActionButton icon={<Share2 className="h-7 w-7" />} label="Share" onClick={() => {}} />
                 </div>
             </div>
 
-            <CommentsPanel postId={id} contentType="reel" isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} ownerId={reel.userId || reel.sellerId} />
+            <CommentsPanel postId={id} contentType="reel" isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} ownerId={sellerId} />
         </div>
     );
 }
