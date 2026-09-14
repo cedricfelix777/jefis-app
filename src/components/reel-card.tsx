@@ -30,7 +30,7 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * ALIGNED: Integrated global profile navigation triggers.
+ * ALIGNED: Integrated global profile navigation triggers with propagation guards.
  */
 export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
@@ -101,7 +101,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
     };
 
     const username = reel.sellerHandle || reel.username || 'Member';
-    const sellerId = reel.userId || reel.sellerId || 'guest';
+    const sellerId = reel.userId || reel.sellerId || reel.authorId || 'guest';
 
     return (
         <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
@@ -136,23 +136,23 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
 
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
-                        {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
+                        {/* GLOBAL PROFILE NAVIGATION TRIGGER (Wrapped with stopPropagation) */}
                         <Link 
                             href={`/profile/${sellerId}`} 
                             onClick={(e) => e.stopPropagation()} 
-                            className="flex items-center gap-3 pointer-events-auto hover:opacity-80 transition-opacity"
+                            className="flex items-center gap-3 pointer-events-auto hover:opacity-80 transition-opacity z-40 focus:outline-none"
                         >
-                            <Avatar className="h-11 w-11 border-2 border-white/20 shadow-xl">
+                            <Avatar className="h-11 w-11 border-2 border-white/20 shadow-xl ring-2 ring-primary/20">
                                 <AvatarImage src={reel.userPhoto || reel.posterAvatar} className="object-cover" />
                                 <AvatarFallback className="bg-zinc-800 text-white font-black italic">{username[0]}</AvatarFallback>
                             </Avatar>
                             <div className="space-y-0.5">
-                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md">{username}</p>
+                                <p className="text-white text-sm font-black italic uppercase tracking-tighter shadow-black drop-shadow-md group-hover:text-primary transition-colors">{username}</p>
                             </div>
                         </Link>
                         <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">"{reel.caption}"</p>
                         {reel.attachedItemId && (
-                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4 pointer-events-auto" onClick={() => router.push(`/phones/${reel.attachedItemId}`)}>
+                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4 pointer-events-auto" onClick={(e) => { e.stopPropagation(); router.push(`/phones/${reel.attachedItemId}`); }}>
                                 <Zap className="h-3 w-3 mr-1.5 fill-current" /> View Specs
                             </Button>
                         )}
@@ -160,9 +160,9 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                 </div>
 
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50 pointer-events-auto">
-                    <ActionButton icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} label={liveLikes.toLocaleString()} onClick={() => toggleLike(id, 'reels_posts')} active={isLiked} activeColor="text-red-500" />
-                    <ActionButton icon={<MessageCircle className="h-7 w-7" />} label={liveComments.toLocaleString()} onClick={() => setIsCommentsOpen(true)} />
-                    <ActionButton icon={<Share2 className="h-7 w-7" />} label="Share" onClick={() => {}} />
+                    <ActionButton icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} label={liveLikes.toLocaleString()} onClick={(e: any) => { e.stopPropagation(); toggleLike(id, 'reels_posts'); }} active={isLiked} activeColor="text-red-500" />
+                    <ActionButton icon={<MessageCircle className="h-7 w-7" />} label={liveComments.toLocaleString()} onClick={(e: any) => { e.stopPropagation(); setIsCommentsOpen(true); }} />
+                    <ActionButton icon={<Share2 className="h-7 w-7" />} label="Share" onClick={(e: any) => { e.stopPropagation(); }} />
                 </div>
             </div>
 

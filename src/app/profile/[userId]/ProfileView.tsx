@@ -76,16 +76,20 @@ export function ProfileView({ userId }: ProfileViewProps) {
 
     // REAL-TIME SYNC ENGINE (onSnapshot)
     useEffect(() => {
-        if (!firestore || !userId || activeTab === 'all' || activeTab === 'others') return;
+        if (!firestore || !userId) return;
+
+        // Skip subscription for placeholder or non-content tabs
+        if (activeTab === 'all' || activeTab === 'others') return;
 
         setIsTabLoading(true);
         let q;
         const limitVal = 12;
 
+        // Resolve query based on Blueprint collection schema
         if (activeTab === 'reels') {
             q = query(
                 collection(firestore, 'reels_posts'), 
-                where('userId', '==', userId), 
+                where('sellerId', '==', userId), 
                 orderBy('createdAt', 'desc'),
                 limit(limitVal)
             );
@@ -105,7 +109,10 @@ export function ProfileView({ userId }: ProfileViewProps) {
             );
         }
 
-        if (!q) return;
+        if (!q) {
+            setIsTabLoading(false);
+            return;
+        }
 
         // Establish Real-time Pulse
         const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -147,7 +154,7 @@ export function ProfileView({ userId }: ProfileViewProps) {
                         <div className="h-1 w-1 rounded-full bg-primary/20" />
                         <div className="flex items-center gap-1.5">
                             <div className="h-1.5 w-1.5 rounded-full bg-red-600 animate-pulse" />
-                            <span className="text-[9px] font-black uppercase text-red-600">Live: Tech Talk</span>
+                            <span className="text-[9px] font-black uppercase text-red-600">Live Pulse</span>
                         </div>
                     </div>
                 </div>
@@ -208,7 +215,7 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 {/* Bio Node */}
                                 <div className="max-w-xs mx-auto space-y-2">
                                     <p className="text-sm font-medium leading-relaxed italic text-muted-foreground">
-                                        {profile?.bio_snippet || "Game dev + UGC Creator | Exploring the Jefis Ecosystem from Dar es Salaam."}
+                                        {profile?.bio_snippet || "Game dev + UGC Creator | Exploring the Jefis Ecosystem."}
                                     </p>
                                     <button 
                                         onClick={() => setShowBioDetails(!showBioDetails)}
@@ -291,25 +298,14 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                         </div>
                                     </div>
                                 </section>
-
-                                <section className="space-y-4">
-                                    <h3 className="text-xs font-black uppercase tracking-[0.4em] text-muted-foreground px-2">Featured Transmissions</h3>
-                                    <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                                        {[1, 2, 3].map(i => (
-                                            <div key={i} className="min-w-[150px] aspect-[9/16] rounded-[2rem] bg-muted animate-pulse relative overflow-hidden">
-                                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
                             </TabsContent>
 
                             {/* Tab 2: REELS */}
                             <TabsContent value="reels" className="m-0 animate-in fade-in zoom-in-95">
                                 <div className="grid grid-cols-3 gap-2">
-                                    {tabData.reels.map((reel, idx) => (
-                                        <div key={reel.id || idx} className="aspect-[9/16] rounded-2xl bg-zinc-900 overflow-hidden relative group cursor-pointer shadow-lg active:scale-95 transition-all">
-                                            <img src={reel.thumbnailUrl || reel.mediaUrl} className="w-full h-full object-cover opacity-80 group-hover:opacity-100" alt="Reel Node" />
+                                    {tabData.reels.map((reel) => (
+                                        <div key={reel.id} className="aspect-[9/16] rounded-2xl bg-zinc-900 overflow-hidden relative group cursor-pointer shadow-lg active:scale-95 transition-all">
+                                            <img src={reel.thumbnailUrl || reel.videoUrl} className="w-full h-full object-cover opacity-80 group-hover:opacity-100" alt="Reel Node" />
                                             <div className="absolute bottom-2 left-2 flex items-center gap-1.5 text-white drop-shadow-md">
                                                 <Eye className="h-3 w-3" />
                                                 <span className="text-[10px] font-black font-mono">{reel.viewsCount || 0}</span>
@@ -324,8 +320,8 @@ export function ProfileView({ userId }: ProfileViewProps) {
 
                             {/* Tab 3: SOCIALIZE */}
                             <TabsContent value="socialize" className="m-0 space-y-6 animate-in fade-in slide-in-from-right-4">
-                                {tabData.socialize.map((post, idx) => (
-                                    <SocialPostCard key={post.id || idx} post={post} />
+                                {tabData.socialize.map((post) => (
+                                    <SocialPostCard key={post.id} post={post} />
                                 ))}
                                 {tabData.socialize.length === 0 && !isTabLoading && (
                                     <div className="col-span-full py-32 text-center opacity-20 italic font-medium uppercase text-xs tracking-widest">No social nodes established.</div>
@@ -335,8 +331,8 @@ export function ProfileView({ userId }: ProfileViewProps) {
                             {/* Tab 4: MARKETPLACE */}
                             <TabsContent value="marketplace" className="m-0 animate-in fade-in duration-500">
                                 <div className="grid grid-cols-2 gap-4">
-                                    {tabData.marketplace.map((item, idx) => (
-                                        <ProductCard key={item.id || idx} product={item} />
+                                    {tabData.marketplace.map((item) => (
+                                        <ProductCard key={item.id} product={item} />
                                     ))}
                                     {tabData.marketplace.length === 0 && !isTabLoading && (
                                         <div className="col-span-full py-32 text-center opacity-20 flex flex-col items-center gap-4">
@@ -349,15 +345,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
 
                             {/* Tab 5: OTHERS */}
                             <TabsContent value="others" className="m-0 space-y-10 animate-in fade-in slide-in-from-left-4">
-                                <section className="space-y-6">
-                                    <h3 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2">
-                                        <Mic className="h-4 w-4" /> Podcast Sessions
-                                    </h3>
-                                    <div className="space-y-3">
-                                        <PodcastRow title="Building Jefis v2" length="42:10" date="2 days ago" />
-                                    </div>
-                                </section>
-
                                 <Card className="rounded-[3rem] border-none shadow-xl bg-slate-900 text-white p-10 text-center space-y-6 relative overflow-hidden">
                                     <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Trophy className="h-32 w-32" /></div>
                                     <div className="space-y-1">
@@ -411,23 +398,6 @@ function AchievementItem({ icon, label }: { icon: string, label: string }) {
         <div className="flex items-center gap-3 p-3 bg-muted/30 rounded-2xl border border-primary/5 hover:bg-muted/50 transition-all cursor-pointer group">
             <span className="text-xl group-hover:scale-110 transition-transform">{icon}</span>
             <span className="text-[9px] font-black uppercase tracking-widest opacity-60 group-hover:opacity-100">{label}</span>
-        </div>
-    );
-}
-
-function PodcastRow({ title, length, date }: { title: string, length: string, date: string }) {
-    return (
-        <div className="flex items-center justify-between p-4 bg-muted/10 rounded-2xl border border-transparent hover:border-primary/20 transition-all active:scale-[0.98] group">
-            <div className="flex items-center gap-4">
-                <div className="h-10 w-10 rounded-xl bg-background flex items-center justify-center shadow-sm group-hover:text-primary transition-colors">
-                    <Mic className="h-5 w-5" />
-                </div>
-                <div>
-                    <p className="font-bold text-sm truncate max-w-[150px]">{title}</p>
-                    <p className="text-[8px] font-black uppercase opacity-40">{date} • {length}</p>
-                </div>
-            </div>
-            <ChevronRight className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100" />
         </div>
     );
 }

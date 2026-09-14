@@ -96,26 +96,30 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         <m.div ref={inViewRef} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="contain-content w-full mb-6">
             <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem] border-muted/20">
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
-                    {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
-                    <Link href={`/profile/${userId}`} onClick={(e) => e.stopPropagation()} className="hover:opacity-80 transition-opacity">
-                        <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm">
+                    {/* GLOBAL PROFILE NAVIGATION TRIGGER (Wrapped with stopPropagation) */}
+                    <Link 
+                        href={`/profile/${userId}`} 
+                        onClick={(e) => e.stopPropagation()} 
+                        className="flex items-center gap-3 hover:opacity-80 transition-opacity focus:outline-none"
+                    >
+                        <Avatar className="h-10 w-10 border-2 border-primary/10 shadow-sm group-hover:border-primary transition-all">
                             <AvatarImage src={userAvatar} className="object-cover" />
                             <AvatarFallback className="bg-muted font-black italic">{userName?.charAt(0)}</AvatarFallback>
                         </Avatar>
-                    </Link>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                            <Link href={`/profile/${userId}`} onClick={(e) => e.stopPropagation()} className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
-                                {userName}
-                            </Link>
-                            <VerificationBadge status={!!author.isVerified} />
-                            <span className="text-[10px] text-muted-foreground opacity-40 ml-1">•</span>
-                            <span className="text-[9px] font-bold text-muted-foreground uppercase">{author.handle}</span>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                                <span className="font-black italic uppercase tracking-tighter text-sm hover:text-primary transition-colors truncate">
+                                    {userName}
+                                </span>
+                                <VerificationBadge status={!!author.isVerified} />
+                                <span className="text-[10px] text-muted-foreground opacity-40 ml-1">•</span>
+                                <span className="text-[9px] font-bold text-muted-foreground uppercase">{author.handle || 'Member'}</span>
+                            </div>
+                            <p className="text-[9px] font-black uppercase tracking-widest opacity-30 mt-0.5">
+                                <RelativeTime date={post.timestamp || post.createdAt} />
+                            </p>
                         </div>
-                        <p className="text-[9px] font-black uppercase tracking-widest opacity-30 mt-0.5">
-                            <RelativeTime date={post.timestamp || post.createdAt} />
-                        </p>
-                    </div>
+                    </Link>
                     <UserActionsMenu reportedUserId={userId} reportedContentId={id} reportedContentType="post" />
                 </CardHeader>
 
