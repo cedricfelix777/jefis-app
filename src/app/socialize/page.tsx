@@ -7,6 +7,13 @@ import SocializeClientView from './SocializeClientView';
  * search-params bailout and improve compilation velocity.
  */
 
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  return [{}];
+}
+
 export default function SocializePage() {
     return (
         <Suspense fallback={
