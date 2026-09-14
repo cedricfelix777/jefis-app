@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { useToast } from '@/hooks/use-toast';
 
 interface MessageActionDrawerProps {
     isOpen: boolean;
@@ -37,6 +39,8 @@ const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
  * Features mobile-native reaction bar and tactical message utilities.
  */
 export function MessageActionDrawer({ isOpen, onClose, message, isMe, isGroup, onAction }: MessageActionDrawerProps) {
+    const { toast } = useToast();
+
     if (!message) return null;
 
     const handleReaction = (emoji: string) => {
@@ -45,9 +49,18 @@ export function MessageActionDrawer({ isOpen, onClose, message, isMe, isGroup, o
         onClose();
     };
 
-    const handleAction = (type: string) => {
+    const handleAction = async (type: string) => {
         audioManager.vibrate(20);
-        onAction(type);
+        if (type === 'copy') {
+            const success = await safeCopyToClipboard(message.text || '');
+            if (success) {
+                toast({ title: "Copied to Clipboard ✨" });
+            } else {
+                toast({ variant: 'destructive', title: "Copy Failed" });
+            }
+        } else {
+            onAction(type);
+        }
         onClose();
     };
 

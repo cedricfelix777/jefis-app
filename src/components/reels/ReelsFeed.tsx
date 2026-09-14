@@ -6,19 +6,22 @@ import useSWRInfinite from 'swr/infinite';
 import { useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
 import { Loader2, Radio } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
+import { createResilientLoader } from '@/lib/safe-dynamic';
 
 const REELS_PER_PAGE = 10;
 
-const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
-  ssr: false,
-  loading: () => (
-    <div className="h-full w-full flex flex-col items-center justify-center bg-black">
-        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
-    </div>
-  )
-});
+const ReelCard = dynamic(
+  createResilientLoader(() => import('@/components/reel-card').then(mod => mod.ReelCard)), 
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full flex flex-col items-center justify-center bg-black">
+          <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+      </div>
+    )
+  }
+);
 
 /**
  * @fileOverview High-Fidelity Reels Discovery Feed.
@@ -27,7 +30,6 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
  */
 export function ReelsFeed() {
     const { firestore } = useFirebase() || {};
-    const router = useRouter();
     const searchParams = useSearchParams();
     const targetReelId = searchParams.get('id');
     
@@ -45,13 +47,6 @@ export function ReelsFeed() {
             const reelsRef = collection(firestore!, 'reels_posts');
             let q = query(reelsRef, orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
             
-            if (index > 0) {
-                const prevQ = query(reelsRef, orderBy('createdAt', 'desc'), limit(index * REELS_PER_PAGE));
-                const prevSnap = await getDocs(prevQ);
-                const lastDoc = prevSnap.docs[prevSnap.docs.length - 1];
-                if (lastDoc) q = query(q, startAfter(lastDoc));
-            }
-
             const snap = await getDocs(q);
             return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         },
@@ -87,7 +82,6 @@ export function ReelsFeed() {
 
     return (
         <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden h-[100dvh]">
-            {/* Contextual Floating Alert for Discovery */}
             <div className="absolute top-[calc(env(safe-area-inset-top)+20px)] left-20 z-[110] flex items-center gap-2 pointer-events-none drop-shadow-lg">
                 <Radio className="h-3 w-3 text-red-600 animate-pulse" />
                 <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">Discovery Node</span>
@@ -109,7 +103,7 @@ export function ReelsFeed() {
 
                         return (
                             <div 
-                                key={reel.id} 
+                                key={reel.id || idx} 
                                 data-reel-node 
                                 data-index={idx}
                                 className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black relative"

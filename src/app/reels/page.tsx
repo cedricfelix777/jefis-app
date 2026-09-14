@@ -1,126 +1,29 @@
-'use client';
-
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import dynamic from 'next/dynamic';
-import useSWRInfinite from 'swr/infinite';
-import { useFirebase } from "@/firebase";
-import { collection, query, orderBy, limit, where, getDocs, startAfter } from "firebase/firestore";
-import { Loader2, Radio } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-
-const REELS_PER_PAGE = 10;
-
-const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.ReelCard), {
-  ssr: false,
-  loading: () => (
-    <div className="h-full w-full flex flex-col items-center justify-center bg-black">
-        <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
-    </div>
-  )
-});
+import React, { Suspense } from 'react';
+import { ReelsFeed } from '@/components/reels/ReelsFeed';
+import { Loader2 } from 'lucide-react';
 
 /**
- * @fileOverview High-Fidelity Reels Discovery Feed.
- * OPERATIONAL PROTOCOL: Full-page edge-to-edge rendering (100dvh).
- * ALIGNED: Mapping to /reels_posts blueprint schema.
+ * @fileOverview High-Fidelity Reels Hub Entry Node.
+ * NEXT.JS 15 PROTOCOL: Refactored to a Server Component with static params.
+ * This ensures the immersive media feed is pre-compiled for mobile deployment.
  */
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  return [{}];
+}
+
 export default function ReelsPage() {
-    const { firestore } = useFirebase() || {};
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const targetReelId = searchParams.get('id');
-    
-    const containerRef = useRef<HTMLDivElement>(null);
-    const [activeIndex, setActiveIndex] = useState(0);
-
-    const { data, size, setSize, isValidating } = useSWRInfinite(
-        (index, previousPageData) => {
-            if (!firestore) return null;
-            if (previousPageData && !previousPageData.length) return null;
-            return ['reels-infinite-stream', index, targetReelId];
-        },
-        async ([_, index]) => {
-            // BLUEPRINT ALIGNMENT: Query /reels_posts collection
-            const reelsRef = collection(firestore!, 'reels_posts');
-            let q = query(reelsRef, orderBy('createdAt', 'desc'), limit(REELS_PER_PAGE));
-            
-            const snap = await getDocs(q);
-            return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        },
-        { 
-            revalidateFirstPage: false,
-            dedupingInterval: 30000 
-        }
-    );
-
-    const reels = useMemo(() => data ? data.flat() : [], [data]);
-
-    useEffect(() => {
-        if (!reels.length || !containerRef.current) return;
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting && entry.intersectionRatio >= 0.75) {
-                    const indexAttr = entry.target.getAttribute('data-index');
-                    if (indexAttr !== null) {
-                        const idx = parseInt(indexAttr);
-                        setActiveIndex(idx);
-                        if (idx >= reels.length - 3 && !isValidating) setSize(size + 1);
-                    }
-                }
-            });
-        }, { threshold: 0.75 });
-
-        const items = containerRef.current.querySelectorAll('[data-reel-node]');
-        items.forEach(item => observer.observe(item));
-
-        return () => observer.disconnect();
-    }, [reels, isValidating, size, setSize]);
-
     return (
-        <div className="fixed inset-0 bg-black z-0 flex flex-col items-center justify-center overflow-hidden h-[100dvh]">
-            <div className="absolute top-[calc(env(safe-area-inset-top)+20px)] left-20 z-[110] flex items-center gap-2 pointer-events-none drop-shadow-lg">
-                <Radio className="h-3 w-3 text-red-600 animate-pulse" />
-                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">Discovery Node</span>
+        <Suspense fallback={
+            <div className="fixed inset-0 bg-black flex flex-col items-center justify-center gap-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/20">Syncing Media Node</p>
             </div>
-
-            <div 
-                ref={containerRef} 
-                className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide w-full bg-black h-full"
-            >
-                {!reels.length && isValidating ? (
-                    <div className="h-full w-full flex flex-col items-center justify-center text-white gap-6">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Syncing Stream Node</p>
-                    </div>
-                ) : (
-                    reels.map((reel, idx) => {
-                        const isNodeHydrated = (idx >= activeIndex - 1) && (idx <= activeIndex + 2);
-                        const shouldPreload = (idx >= activeIndex) && (idx <= activeIndex + 2);
-
-                        return (
-                            <div 
-                                key={reel.id || idx} 
-                                data-reel-node 
-                                data-index={idx}
-                                className="h-full w-full snap-start snap-always flex-shrink-0 flex items-center justify-center bg-black relative"
-                            >
-                                {isNodeHydrated ? (
-                                    <ReelCard 
-                                        reel={reel} 
-                                        isActive={activeIndex === idx} 
-                                        shouldPreload={shouldPreload} 
-                                    />
-                                ) : (
-                                    <div className="h-full w-full bg-zinc-950 flex flex-col items-center justify-center gap-4">
-                                        <div className="h-20 w-20 rounded-[2.5rem] bg-white/5 animate-pulse" />
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })
-                )}
-            </div>
-        </div>
+        }>
+            <ReelsFeed />
+        </Suspense>
     );
 }

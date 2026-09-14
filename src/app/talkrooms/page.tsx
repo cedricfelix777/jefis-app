@@ -4,7 +4,15 @@ import TalkRoomsClientView from './TalkRoomsClientView';
 /**
  * @fileOverview Talk Rooms Entry point.
  * NEXT.JS 15 PROTOCOL: Converted to Server Component to optimize boot time.
+ * HARDENED: Static Export Safeguard enabled to ensure the lobby is inlined during build.
  */
+
+export const dynamic = 'force-static';
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  return [{}];
+}
 
 export default function TalkRoomsPage() {
     return (

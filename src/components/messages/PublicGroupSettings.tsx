@@ -24,6 +24,7 @@ import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 import { cn } from '@/lib/utils';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 
 interface PublicGroupSettingsProps {
     convo: any;
@@ -73,12 +74,16 @@ export function PublicGroupSettings({ convo }: PublicGroupSettingsProps) {
         }
     };
 
-    const handleCopyLink = () => {
-        navigator.clipboard.writeText(groupLink);
-        setCopied(true);
-        audioManager.playSFX('pop');
-        setTimeout(() => setCopied(false), 2000);
-        toast({ title: "Link Cached! 🔗" });
+    const handleCopyLink = async () => {
+        const success = await safeCopyToClipboard(groupLink);
+        if (success) {
+            setCopied(true);
+            audioManager.playSFX('pop');
+            setTimeout(() => setCopied(false), 2000);
+            toast({ title: "Link Cached! 🔗" });
+        } else {
+            toast({ variant: 'destructive', title: "Copy Failed" });
+        }
     };
 
     return (

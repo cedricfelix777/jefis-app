@@ -49,6 +49,7 @@ import { audioManager } from '@/lib/audio-manager';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Link } from '@/navigation';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 
 export function PhoneDetailClient({ params }: { params: { id: string } }) {
   const { id } = params;
@@ -142,10 +143,15 @@ export function PhoneDetailClient({ params }: { params: { id: string } }) {
     }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     const url = window.location.href;
-    navigator.clipboard.writeText(url);
-    toast({ title: "Link Copied! 🔗" });
+    const success = await safeCopyToClipboard(url);
+    if (success) {
+      toast({ title: "Link Copied! 🔗" });
+      audioManager.playSFX('pop');
+    } else {
+      toast({ variant: 'destructive', title: "Copy Failed", description: "Please copy the URL from your browser bar." });
+    }
   };
 
   const handlePostComment = async (e: React.FormEvent) => {

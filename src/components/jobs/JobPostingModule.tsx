@@ -73,6 +73,7 @@ import { RelativeTime } from '@/components/relative-time';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { triggerNotification } from '@/lib/notifications';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 
 /**
  * @fileOverview High-Fidelity Job Board Node.
@@ -239,6 +240,7 @@ export function JobPostingModule({ isOpen, onClose }: { isOpen: boolean, onClose
 function JobCard({ job }: { job: JobPosting }) {
     const [isAppliedOpen, setIsAppliedOpen] = useState(false);
     const { user, firestore } = useFirebase();
+    const { toast } = useToast();
 
     // ELIGIBILITY NODE: Automated Verification Pulse
     const eligibilityStatus = useMemo(() => {
@@ -246,12 +248,18 @@ function JobCard({ job }: { job: JobPosting }) {
         return { isEligible: true, reason: 'Coordinates Aligned' };
     }, [user]);
 
-    const handleShare = () => {
+    const handleShare = async () => {
         const url = `${window.location.origin}/market?jobId=${job.id}`;
         if (navigator.share) {
-            navigator.share({ title: job.title, url });
+            try {
+                await navigator.share({ title: job.title, url });
+            } catch (e) {
+                const success = await safeCopyToClipboard(url);
+                if (success) toast({ title: "Link Copied! ✨" });
+            }
         } else {
-            navigator.clipboard.writeText(url);
+            const success = await safeCopyToClipboard(url);
+            if (success) toast({ title: "Link Copied! ✨" });
         }
     };
 

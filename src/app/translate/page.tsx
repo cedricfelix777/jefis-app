@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import CleanTranslator from '@/components/Translator';
+import React, { useState } from 'react';
+import ResilientTranslator from '@/components/Translator';
 import { 
     Languages, 
     Zap, 
@@ -10,18 +10,37 @@ import {
     ArrowLeft,
     Smartphone,
     Globe,
-    CheckCircle2
+    CheckCircle2,
+    Copy,
+    Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { useToast } from '@/hooks/use-toast';
+import { audioManager } from '@/lib/audio-manager';
 
 /**
- * @fileOverview Jefis Translation Hub (Instant Cloud Pulse).
+ * @fileOverview Jefis Translation Hub (Resilient Cloud Pulse).
  * Utilizes the debounced translator node for zero-latency language synchronization.
  */
 export default function TranslatePage() {
     const router = useRouter();
+    const { toast } = useToast();
+    const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+    const handleCopy = async (val: string, key: string) => {
+        const success = await safeCopyToClipboard(val);
+        if (success) {
+            setCopiedKey(key);
+            audioManager.vibrate(10);
+            toast({ title: "Signal Copied ✨" });
+            setTimeout(() => setCopiedKey(null), 2000);
+        } else {
+            toast({ variant: 'destructive', title: "Copy Failed" });
+        }
+    };
 
     return (
         <div className="container max-w-4xl mx-auto py-12 px-4 pb-32 space-y-12 animate-in fade-in duration-700">
@@ -44,7 +63,7 @@ export default function TranslatePage() {
             <div className="grid lg:grid-cols-5 gap-12">
                 {/* Left Side: Interaction Interface */}
                 <div className="lg:col-span-3">
-                    <CleanTranslator />
+                    <ResilientTranslator />
                 </div>
 
                 {/* Right Side: Educational Nodes */}
