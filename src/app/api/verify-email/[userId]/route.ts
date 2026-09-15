@@ -6,6 +6,11 @@
 
 export const dynamic = 'force-static';
 
+export function generateStaticParams() {
+    // Audit Logic: Return empty array to satisfy build compiler for decommissioned dynamic node.
+    return [];
+}
+
 export async function GET() {
     return new Response(JSON.stringify({ 
         message: "Endpoint decommissioned. Verification handled by client-side node." 

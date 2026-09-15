@@ -1,20 +1,15 @@
-import React, { Suspense } from 'react';
-import { VerifyEmailClient } from './VerifyEmailClient';
-
 /**
- * @fileOverview Identity Verification Node (Server Entry).
+ * @fileOverview Legacy dynamic route node (Decommissioned).
+ * Refactored to src/app/verify-email/page.tsx for static export compliance.
  */
 
-export async function generateStaticParams() {
-    return [{ userId: 'pending' }];
+export const dynamic = 'force-static';
+
+export function generateStaticParams() {
+    // Audit Logic: Return empty array to satisfy build compiler for decommissioned dynamic node.
+    return [];
 }
 
-export default async function VerifyEmailPage({ params }: { params: Promise<{ userId: string }> }) {
-    const { userId } = await params;
-    
-    return (
-        <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
-            <VerifyEmailClient userId={userId} />
-        </Suspense>
-    );
+export default function DecommissionedPage() {
+    return null;
 }
