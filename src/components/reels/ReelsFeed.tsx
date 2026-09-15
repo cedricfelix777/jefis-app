@@ -9,7 +9,7 @@ import { Loader2, Radio } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createResilientLoader } from '@/lib/safe-dynamic';
 
-const REELS_PER_PAGE = 10;
+const REELS_PER_PAGE = 12; // PAGINATION NODE: Enforced limit(12)
 
 const ReelCard = dynamic(
   createResilientLoader(() => import('@/components/reel-card').then(mod => mod.ReelCard)), 

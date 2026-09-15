@@ -50,7 +50,7 @@ export default function TalkRoomsClientView() {
             collection(firestore, 'talkRooms'),
             where('status', '==', 'active'),
             orderBy('listenerCount', 'desc'),
-            limit(20)
+            limit(12) // PAGINATION NODE: InitialCap limit(12)
         );
     }, [firestore]);
 

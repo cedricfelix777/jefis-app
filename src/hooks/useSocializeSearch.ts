@@ -7,6 +7,7 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 /**
  * @fileOverview High-Fidelity Social Search Hook.
  * ALIGNED: Now querying /social_posts collection from Blueprint.
+ * PAGINATION: Initial read capped at 12 nodes.
  */
 
 export type SearchCategory = 'All' | 'People' | 'Hashtags' | 'Media';
@@ -19,7 +20,7 @@ export function useSocializeSearch(searchQuery: string, category: SearchCategory
     return query(
         collection(firestore, 'social_posts'), 
         orderBy('timestamp', 'desc'),
-        limit(30)
+        limit(12) // PAGINATION NODE: Enforced initial read limit
     );
   }, [firestore]);
 

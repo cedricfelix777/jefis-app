@@ -25,6 +25,7 @@ const ReelCard = dynamic(() => import('@/components/reel-card').then(mod => mod.
 /**
  * @fileOverview Personalized Ecosystem Feeds.
  * Updated to query /social_posts collection.
+ * PAGINATION: Initial read capped at 12 nodes.
  */
 export default function FeedsPage() {
   const { user, firestore } = useFirebase();
@@ -57,7 +58,7 @@ export default function FeedsPage() {
         else setIsFetchingMore(true);
 
         const postsRef = collection(firestore, 'social_posts');
-        let q = query(postsRef, orderBy('timestamp', 'desc'), limit(15));
+        let q = query(postsRef, orderBy('timestamp', 'desc'), limit(12));
 
         if (!isInitial && lastVisible) {
             q = query(q, startAfter(lastVisible));
@@ -79,7 +80,7 @@ export default function FeedsPage() {
             else setFeedItems(prev => [...prev, ...newItems]);
 
             setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
-            setHasMore(snapshot.docs.length === 15);
+            setHasMore(snapshot.docs.length === 12);
         }
     } catch (e) {
         console.error("Feed Node Error:", e);

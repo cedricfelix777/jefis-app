@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
-import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, onSnapshot, arrayUnion } from 'firebase/firestore';
+import { collection, doc, orderBy, query, serverTimestamp, updateDoc, increment, onSnapshot, arrayUnion, limit } from 'firebase/firestore';
 import { 
     ArrowLeft, 
     Send, 
@@ -52,7 +52,7 @@ export default function ConversationPage({ params }: ConversationPageProps) {
     const { conversationId } = use(params);
     const router = useRouter();
     const { toast } = useToast();
-    const { firestore, user: currentUser } = useFirebase();
+    const { firestore, user: currentUser } = useFirebase() || {};
 
     const activeThemeId = useChatThemeStore(state => state.activeThemeId);
     const currentTheme = CHAT_THEMES[activeThemeId] || CHAT_THEMES.default;
@@ -76,18 +76,30 @@ export default function ConversationPage({ params }: ConversationPageProps) {
     const otherParticipantId = useMemo(() => convo?.participants?.find((p: any) => p !== myId), [convo, myId]);
     const otherParticipant = useMemo(() => convo?.participantDetails?.[otherParticipantId || ''], [convo, otherParticipantId]);
 
+    // PAGINATION NODE: Fetch 12 most recent signals
+    const messagesQuery = useMemoFirebase(() => {
+        if (!firestore || !conversationId) return null;
+        return query(
+            collection(firestore, 'chats', conversationId, 'messages'), 
+            orderBy('timestamp', 'desc'), 
+            limit(12)
+        );
+    }, [firestore, conversationId]);
+
     useEffect(() => {
-        if (!firestore || !conversationId) return;
-        const q = query(collection(firestore, 'chats', conversationId, 'messages'), orderBy('timestamp', 'asc'));
-        const unsubscribe = onSnapshot(q, (snap) => {
-            const msgs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Message));
+        if (!messagesQuery) return;
+        
+        // UNUBSCRIBE PROTOCOL: Explicitly coupled with lifecycle
+        const unsubscribe = onSnapshot(messagesQuery, (snap) => {
+            const msgs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Message)).reverse();
             setRealtimeMessages(msgs);
             if (listRef.current && msgs.length > 0) {
                 listRef.current.scrollToItem(msgs.length - 1, 'end');
             }
         });
+        
         return () => unsubscribe();
-    }, [firestore, conversationId]);
+    }, [messagesQuery]);
 
     const handleSend = async (payload: Partial<Message>) => {
         if (!firestore || !currentUser || !conversationId) return;
@@ -163,7 +175,6 @@ export default function ConversationPage({ params }: ConversationPageProps) {
                 </Button>
                 
                 <div className="flex-1 min-w-0 flex items-center gap-3">
-                    {/* GLOBAL PROFILE NAVIGATION TRIGGER */}
                     <Link 
                         href={`/profile/${otherParticipantId || 'guest'}`} 
                         className="flex items-center gap-3 hover:opacity-80 transition-opacity"

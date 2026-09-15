@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -15,7 +14,7 @@ import { CITY_COORDINATES, getBroadSpatialBounds } from '@/lib/spatial-logic';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 12; // PAGINATION NODE: Enforced limit(12)
 
 /**
  * @fileOverview Refactored High-Density Marketplace Feed.

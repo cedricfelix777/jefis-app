@@ -8,7 +8,7 @@ import { useFirebase } from '@/firebase';
 /**
  * @fileOverview High-Fidelity Jefis Stories Lifecycle Engine.
  * Optimized with a Two-Tier Time Firewall (Firestore + Client-side Filter).
- * Hardened with Graceful Permission Handling and absolute unmount cleanup.
+ * Hardened with limit(12) pagination and absolute unmount cleanup.
  */
 
 export interface StoryNode {
@@ -49,7 +49,7 @@ export function useStoriesEngine(followingIds?: string[]) {
                     where('status', '==', 'active'),
                     where('expiresAt', '>', Timestamp.fromDate(now)),
                     orderBy('expiresAt', 'asc'),
-                    limit(50)
+                    limit(12) // PAGINATION NODE: Capped at 12 for initial pulse
                 );
 
                 // ESTABLISH SIGNAL LISTENER

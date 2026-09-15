@@ -39,7 +39,7 @@ export type CommentNode = {
 
 /**
  * @fileOverview High-Fidelity Comment Synchronization Hook.
- * Optimized with Cursor-Based Pagination (limit 15) and Preview Denormalization.
+ * Optimized with Cursor-Based Pagination (limit 12) and Preview Denormalization.
  */
 export function useCommentEngine(postId: string, collectionName: string = 'socialPosts') {
   const { firestore, user } = useFirebase() || {};
@@ -52,7 +52,7 @@ export function useCommentEngine(postId: string, collectionName: string = 'socia
   const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMore, setHasMore] = useState(true);
 
-  // 1. Initial Root Pulse (Batch 1: 15 nodes)
+  // 1. Initial Root Pulse (Batch 1: 12 nodes)
   useEffect(() => {
     if (!firestore || !postId) return;
 
@@ -61,7 +61,7 @@ export function useCommentEngine(postId: string, collectionName: string = 'socia
       commentsRef, 
       where('parentId', '==', null), 
       orderBy('createdAt', 'desc'), 
-      limit(15)
+      limit(12)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -79,7 +79,7 @@ export function useCommentEngine(postId: string, collectionName: string = 'socia
 
       setRootComments(docs);
       setLastVisible(snapshot.docs[snapshot.docs.length - 1]);
-      setHasMore(snapshot.docs.length === 15);
+      setHasMore(snapshot.docs.length === 12);
       setIsLoading(false);
     }, (error) => {
       console.error("Comment Hub Error:", error);
@@ -100,7 +100,7 @@ export function useCommentEngine(postId: string, collectionName: string = 'socia
       where('parentId', '==', null),
       orderBy('createdAt', 'desc'),
       startAfter(lastVisible),
-      limit(15)
+      limit(12)
     );
 
     try {
@@ -113,7 +113,7 @@ export function useCommentEngine(postId: string, collectionName: string = 'socia
 
       setRootComments(prev => [...prev, ...newDocs]);
       setLastVisible(snapshot.docs[snapshot.docs.length - 1] || null);
-      setHasMore(snapshot.docs.length === 15);
+      setHasMore(snapshot.docs.length === 12);
     } catch (e) {
       toast({ variant: 'destructive', title: "Sync Failed", description: "Could not retrieve older nodes." });
     } finally {
