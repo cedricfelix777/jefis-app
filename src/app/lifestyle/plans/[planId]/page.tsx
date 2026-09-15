@@ -1,12 +1,10 @@
-'use client';
-
-import React, { use } from 'react';
+import React, { Suspense } from 'react';
 import { PlanView } from './PlanView';
-import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview High-Fidelity Strategic Plan Node (Server Entry).
+ * COMPLIANCE: Next.js 15 requires generateStaticParams for dynamic routes in static export.
  */
 
 export async function generateStaticParams() {
@@ -17,8 +15,8 @@ interface PlanDetailPageProps {
     params: Promise<{ planId: string }>;
 }
 
-export default function Page({ params }: PlanDetailPageProps) {
-    const { planId } = use(params);
+export default async function Page({ params }: PlanDetailPageProps) {
+    const { planId } = await params;
 
     return (
         <Suspense fallback={

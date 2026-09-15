@@ -1,11 +1,9 @@
 /**
- * @fileOverview Decommissioned API Node.
- * Logic refactored to client-side page at /verify-email to support output: 'export'.
+ * @fileOverview Decommissioned Dynamic API Node.
+ * NOTE: Please manually delete this directory (src/app/api/verify-email/[userId]).
+ * Dynamic API routes are not supported in static exports (output: 'export').
  */
 
 export async function GET() {
-  return new Response("This server node has been decommissioned. Use the client-side verify-email page.", { 
-    status: 410,
-    headers: { 'Content-Type': 'text/plain' }
-  });
+  return new Response("Decommissioned Node", { status: 410 });
 }

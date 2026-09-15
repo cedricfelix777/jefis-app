@@ -1,13 +1,11 @@
-'use client';
-
-import React, { use } from 'react';
+import React, { Suspense } from 'react';
 import { ConversationView } from './ConversationView';
-import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview High-Fidelity Signal Page (Server Node for Static Export).
  * COMPLIANCE: Next.js 15 requires generateStaticParams for output: 'export'.
+ * Refactored to Server Component to handle static parameter generation.
  */
 
 export async function generateStaticParams() {
@@ -15,8 +13,8 @@ export async function generateStaticParams() {
   return [{ conversationId: 'lobby' }];
 }
 
-export default function Page({ params }: { params: Promise<{ conversationId: string }> }) {
-    const { conversationId } = use(params);
+export default async function Page({ params }: { params: Promise<{ conversationId: string }> }) {
+    const { conversationId } = await params;
 
     return (
         <Suspense fallback={
