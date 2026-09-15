@@ -9,8 +9,7 @@ import { Sparkles, Smartphone, Home, Briefcase, Star, LayoutGrid } from "lucide-
 
 /**
  * @fileOverview Refined High-Level Category Navigation.
- * Organizes the marketplace into 4 strategic groups.
- * Optimized with Intent-based prefetching.
+ * Optimized with prefetch suppression for 60FPS fluid discovery.
  */
 
 export const mainGroups = [
@@ -45,7 +44,6 @@ export const mainGroups = [
 export function CategoryNav() {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
 
   useEffect(() => {
     setMounted(true);
@@ -53,7 +51,6 @@ export function CategoryNav() {
 
   if (!mounted) return null;
 
-  // Only show on marketplace-related paths
   if (pathname !== '/' && !pathname.startsWith('/category')) {
     return null;
   }
@@ -64,14 +61,13 @@ export function CategoryNav() {
         <div className="flex items-center h-14 space-x-4 px-4 text-[10px] font-black uppercase tracking-widest">
           {mainGroups.map((group) => {
             const isActive = (pathname === `/category/${group.query}`) || (pathname === '/' && group.query === '');
-            const href = group.query === 'for-you' ? '/feeds' : (group.query ? `/category/${group.query}` : '/');
+            const href = group.query === 'for-you' ? '/feeds/' : (group.query ? `/category/${group.query}/` : '/');
             
             return (
               <Link
                 key={group.name}
                 href={href}
                 prefetch={false}
-                onMouseEnter={() => router.prefetch(href)}
                 className={cn(
                   "px-5 py-2.5 rounded-full transition-all whitespace-nowrap flex items-center gap-2 border-2",
                   isActive 

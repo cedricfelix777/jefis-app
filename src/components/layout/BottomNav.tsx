@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Home, Video, Users, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,15 +13,14 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Velocity Path-Based Bottom Navigation.
- * Standardized with usePathname() for Next.js 15 route isolation.
- * Optimized with Scroll Transition Logic (Directive #2): Hides on scroll down.
+ * Optimized with prefetch suppression and scroll direction awareness.
  */
 
 const navItems = [
   { id: 'market', icon: Home, label: 'Market', href: '/' },
-  { id: 'reels', icon: Video, label: 'Reels', href: '/reels' },
-  { id: 'socialize', icon: Users, label: 'Socialize', href: '/socialize' },
-  { id: 'messages', icon: MessagesSquare, label: 'Messages', href: '/messages', badge: true },
+  { id: 'reels', icon: Video, label: 'Reels', href: '/reels/' },
+  { id: 'socialize', icon: Users, label: 'Socialize', href: '/socialize/' },
+  { id: 'messages', icon: MessagesSquare, label: 'Messages', href: '/messages/', badge: true },
 ];
 
 export function BottomNav() {
@@ -34,7 +33,6 @@ export function BottomNav() {
     setMounted(true);
   }, []);
 
-  // ARCHITECTURAL DIRECTIVE #2: Hide on scroll down
   const isScrollingDown = useScrollDirection(20, 80);
 
   const unreadQuery = useMemoFirebase(() => {
@@ -48,7 +46,6 @@ export function BottomNav() {
 
   const { data: unreadChats } = useCollection(unreadQuery);
 
-  // Normalize pathname to determine active state
   const segments = pathname.split('/').filter(Boolean);
   const isLocalePrefixed = ['en', 'sw', 'fr'].includes(segments[0]);
   const activePath = isLocalePrefixed ? `/${segments.slice(1).join('/')}` : pathname;
@@ -57,12 +54,12 @@ export function BottomNav() {
   const isLifestyleOpen = useInteractionStore(state => state.isLifestyleOpen);
   const isImmersive = activePath === '/reels' || activePath.startsWith('/gaming') || activePath.startsWith('/call');
   
-  if (!mounted || isImmersive || isMenuOpen || isLifestyleOpen) return null;
-
-  const handleNavTap = (href: string) => {
+  const handleNavTap = useCallback((href: string) => {
     audioManager.vibrate(15);
     router.push(href);
-  };
+  }, [router]);
+
+  if (!mounted || isImmersive || isMenuOpen || isLifestyleOpen) return null;
 
   return (
     <footer 

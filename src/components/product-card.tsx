@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo, useEffect } from 'react';
+import React, { memo, useMemo, useEffect, useCallback } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
 import { Link } from '@/navigation';
 import {
@@ -30,7 +30,7 @@ import { UserActionsMenu } from './user-actions-menu';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
- * HARDENED: Parent div is strictly relative to support Image fill.
+ * Optimized with React.memo and prefetch suppression.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: any }) {
   const { toast } = useToast();
@@ -57,7 +57,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
     return savedItems.includes(id);
   }, [savedItems, id]);
 
-  const handleSaveToggle = (e: React.MouseEvent) => {
+  const handleSaveToggle = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     audioManager.vibrate(30);
@@ -67,14 +67,14 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
         setSavedItems([...(Array.isArray(savedItems) ? savedItems : []), id]);
         toast({ title: "Saved! 🔖" });
     }
-  };
+  }, [isSaved, id, savedItems, setSavedItems, toast]);
 
-  const handleLike = async (e: React.MouseEvent) => {
+  const handleLike = useCallback(async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     audioManager.vibrate(20);
     await toggleLike(id, 'marketplace_items');
-  };
+  }, [id, toggleLike]);
 
   const imageToDisplay = useMemo(() => {
     const primary = product.mediaUrls?.[0] || product.images?.[0] || product.imageUrls?.[0];
@@ -95,7 +95,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
             </div>
 
             <div className="flex-1 flex flex-col">
-                <Link href={`/phones/${id}`} prefetch={false} className="flex-1 flex flex-col">
+                <Link href={`/phones/${id}/`} prefetch={false} className="flex-1 flex flex-col">
                     <CardHeader className="p-0 relative">
                         <div className="relative aspect-[4/3] w-full bg-muted overflow-hidden">
                             <Image src={imageToDisplay} alt={product.title} fill unoptimized className="object-cover transition-transform duration-1000 group-hover:scale-110" />
@@ -157,7 +157,8 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
                 <CardFooter className="p-2.5 pt-0 mt-auto pointer-events-auto">
                     <div className="flex items-center justify-between w-full border-t border-dashed pt-2">
                         <Link 
-                            href={`/profile/${sellerId}`} 
+                            href={`/profile/${sellerId}/`} 
+                            prefetch={false}
                             onClick={(e) => e.stopPropagation()} 
                             className="flex items-center gap-1 min-w-0 hover:opacity-80 transition-opacity z-10"
                         >
@@ -176,4 +177,4 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
         </Card>
     </div>
   );
-});
+}, (prev, next) => (prev.product.id || prev.product.itemId) === (next.product.id || next.product.itemId));

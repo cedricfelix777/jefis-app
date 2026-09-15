@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef, memo } from 'react';
+import React, { useState, useMemo, useEffect, useRef, memo, useCallback } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ import { GuestWriteGuard } from './guards/GuestWriteGuard';
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * HARDENED: Media slides are strictly relative to support fill images.
+ * Optimized with React.memo and prefetch suppression.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { user } = useFirebase() || {};
@@ -74,18 +74,24 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
         return s;
     }, [post]);
 
-    const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
         const width = e.currentTarget.offsetWidth;
         const left = e.currentTarget.scrollLeft;
         const index = Math.round(left / width);
         if (index !== activeIndex) setActiveIndex(index);
-    };
+    }, [activeIndex]);
 
-    const handleToggleLike = async (e: React.MouseEvent) => {
+    const handleToggleLike = useCallback(async (e: React.MouseEvent) => {
         e.stopPropagation();
         audioManager.vibrate(20);
         await toggleLike(id, 'social_posts');
-    };
+    }, [id, toggleLike]);
+
+    const handleToggleSave = useCallback((e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsSaved(!isSaved); 
+        toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" });
+    }, [isSaved, toast]);
 
     if (!post) return null;
 
@@ -97,7 +103,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
             <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem] border-muted/20">
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
                     <Link 
-                        href={`/profile/${userId}`} 
+                        href={`/profile/${userId}/`} 
+                        prefetch={false}
                         onClick={(e) => e.stopPropagation()} 
                         className="flex items-center gap-3 hover:opacity-80 transition-opacity focus:outline-none"
                     >
@@ -124,8 +131,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
 
                 <CardContent className="p-0 relative">
                     {slides.length > 0 ? (
-                        <div className="relative w-full overflow-hidden">
-                            <div ref={scrollRef} onScroll={handleScroll} className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 aspect-[4/5] relative">
+                        <div className="relative w-full overflow-hidden aspect-[4/5]">
+                            <div ref={scrollRef} onScroll={handleScroll} className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 relative">
                                 {slides.map((slide, idx) => (
                                     <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
                                         {slide.type === 'video' ? (
@@ -168,7 +175,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                                 </button>
                             </GuestWriteGuard>
                         </div>
-                        <button className="transition-transform active:scale-90" onClick={() => { setIsSaved(!isSaved); toast({ title: isSaved ? "Removed" : "Saved to Vault! ✨" }); }}>
+                        <button className="transition-transform active:scale-90" onClick={handleToggleSave}>
                             <Bookmark className={cn("h-7 w-7", isSaved && "fill-current text-yellow-400")} />
                         </button>
                     </div>
@@ -177,7 +184,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                         <p className="text-sm font-black italic tracking-tighter">{liveLikes.toLocaleString()} Signal endorsements</p>
                         {!isFramez && (
                             <div className="text-sm leading-snug">
-                                <Link href={`/profile/${userId}`} onClick={(e) => e.stopPropagation()} className="font-black italic uppercase tracking-tighter mr-2 hover:text-primary transition-colors">{userName}</Link>
+                                <Link href={`/profile/${userId}/`} prefetch={false} onClick={(e) => e.stopPropagation()} className="font-black italic uppercase tracking-tighter mr-2 hover:text-primary transition-colors">{userName}</Link>
                                 <span className="font-medium text-foreground/90 italic">{isExpanded ? contentText : contentText.slice(0, 90)}</span>
                                 {contentText.length > 90 && !isExpanded && (
                                     <button onClick={() => setIsExpanded(true)} className="ml-1 text-muted-foreground font-black uppercase text-[10px] tracking-widest">...more</button>
@@ -194,4 +201,4 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
             <CommentPopupDrawer postId={id} isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} ownerId={userId} />
         </m.div>
     );
-});
+}, (prev, next) => (prev.post.id || prev.post.postId) === (next.post.id || next.post.postId));

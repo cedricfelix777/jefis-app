@@ -21,8 +21,11 @@ import {
     DropdownMenuTrigger,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { LiveVideoAuction } from './LiveVideoAuction';
-import { JobPostingModule } from '../jobs/JobPostingModule';
+
+/**
+ * @fileOverview High-Fidelity Ecosystem Market Hub.
+ * Optimized with Dynamic Deferral and Prefetch Suppression.
+ */
 
 const LiveMapPulse = dynamic(
   createResilientLoader(() => import('@/components/live-map-pulse').then(mod => mod.LiveMapPulse)),
@@ -57,6 +60,21 @@ const ReelsRow = dynamic(
         <span className="text-[9px] font-black uppercase tracking-widest opacity-20">Syncing Media Row</span>
       </div>
     )
+  }
+);
+
+const LiveVideoAuction = dynamic(
+  () => import('./LiveVideoAuction').then(mod => mod.LiveVideoAuction),
+  {
+    ssr: false,
+    loading: () => <div className="fixed inset-0 z-[5000] bg-black/80 backdrop-blur-md flex items-center justify-center text-white font-black italic">ESTABLISHING BROADCAST...</div>
+  }
+);
+
+const JobPostingModule = dynamic(
+  () => import('../jobs/JobPostingModule').then(mod => mod.JobPostingModule),
+  {
+    ssr: false
   }
 );
 
@@ -181,7 +199,7 @@ export function MarketFeed() {
                         <h3 className="text-3xl font-black italic uppercase tracking-tighter leading-none">Trading Protocol</h3>
                         <p className="text-white/60 font-medium italic">Every listing undergo an automated audit.</p>
                         <Button className="rounded-full h-12 px-8 font-black uppercase italic tracking-widest" variant="secondary" asChild>
-                            <Link href="/security">Security Node</Link>
+                            <Link href="/security" prefetch={false}>Security Node</Link>
                         </Button>
                     </div>
                 </Card>

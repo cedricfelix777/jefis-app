@@ -11,11 +11,10 @@ import { useScrollDirection } from '@/hooks/use-scroll-direction';
 
 /**
  * @fileOverview High-Performance Floating Interface Controller.
- * Implements Spec 16: Dynamic Scroll Visibility.
- * Hardened with resilient dynamic import to prevent hydration crashes.
+ * Optimized with dynamic imports and hardware-accelerated visibility toggles.
  */
 const ChatbotWidget = dynamic(
-    () => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget || mod),
+    () => import('@/components/chatbot-widget').then(mod => mod.ChatbotWidget),
     {
         ssr: false,
         loading: () => <div className="h-16 w-16 rounded-full bg-muted/20 animate-pulse border-4 border-background shadow-xl" />
@@ -28,22 +27,18 @@ export function FloatingButtons() {
 
     const scrollY = useInteractionStore(state => state.scrollY);
     const isReelPlaying = useInteractionStore(state => state.isReelPlaying);
-    
-    // Spec 16: Detect scroll direction to toggle visibility
     const isScrollingDown = useScrollDirection(20, 80);
     
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);
 
     useEffect(() => {
         setMounted(true);
-        // Defer entry to ensure main UI thread has finished hydration
         const timer = setTimeout(() => setIsIdleReady(true), 1500);
         return () => clearTimeout(timer);
     }, []);
 
     if (!mounted) return null;
 
-    // Spec 16 Logic: Hide when scrolling down or in Reels
     const isVisible = showChatbot && !isScrollingDown;
 
     return (

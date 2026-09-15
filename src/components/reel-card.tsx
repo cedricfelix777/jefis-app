@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { 
@@ -30,9 +30,9 @@ interface ReelCardProps {
 
 /**
  * @fileOverview High-Fidelity 9:16 Adaptive Reel Node.
- * ALIGNED: Integrated global profile navigation triggers with propagation guards.
+ * Optimized with React.memo and prefetch suppression.
  */
-export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
+export const ReelCard = memo(function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProps) {
     const { user } = useFirebase() || {};
     const router = useRouter();
     
@@ -84,7 +84,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
         return () => video.removeEventListener('timeupdate', handleTimeUpdate);
     }, [isActive, id, recordView]);
 
-    const handleInteraction = (e: React.MouseEvent) => {
+    const handleInteraction = useCallback((e: React.MouseEvent) => {
         const now = Date.now();
         if (now - lastTap.current < 300) {
             const rect = e.currentTarget.getBoundingClientRect();
@@ -98,7 +98,17 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
             audioManager.vibrate(10);
         }
         lastTap.current = now;
-    };
+    }, [id, isLiked, isMuted, toggleLike]);
+
+    const handleCommentToggle = useCallback((e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsCommentsOpen(true);
+    }, []);
+
+    const handleLikeToggle = useCallback((e: React.MouseEvent) => {
+        e.stopPropagation();
+        toggleLike(id, 'reels_posts');
+    }, [id, toggleLike]);
 
     const username = reel.sellerHandle || reel.username || 'Member';
     const sellerId = reel.userId || reel.sellerId || reel.authorId || 'guest';
@@ -136,9 +146,9 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
 
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                     <div className="flex flex-col gap-4 max-w-[85%]">
-                        {/* GLOBAL PROFILE NAVIGATION TRIGGER (Wrapped with stopPropagation) */}
                         <Link 
-                            href={`/profile/${sellerId}`} 
+                            href={`/profile/${sellerId}/`} 
+                            prefetch={false}
                             onClick={(e) => e.stopPropagation()} 
                             className="flex items-center gap-3 pointer-events-auto hover:opacity-80 transition-opacity z-40 focus:outline-none"
                         >
@@ -152,7 +162,7 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                         </Link>
                         <p className="text-white text-sm font-medium line-clamp-2 leading-relaxed opacity-90 italic">"{reel.caption}"</p>
                         {reel.attachedItemId && (
-                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4 pointer-events-auto" onClick={(e) => { e.stopPropagation(); router.push(`/phones/${reel.attachedItemId}`); }}>
+                            <Button variant="secondary" size="sm" className="h-8 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 text-primary text-[9px] font-black uppercase self-start px-4 pointer-events-auto" onClick={(e) => { e.stopPropagation(); router.push(`/phones/${reel.attachedItemId}/`); }}>
                                 <Zap className="h-3 w-3 mr-1.5 fill-current" /> View Specs
                             </Button>
                         )}
@@ -160,16 +170,16 @@ export function ReelCard({ reel, isActive, shouldPreload = false }: ReelCardProp
                 </div>
 
                 <div className="absolute right-4 bottom-24 flex flex-col items-center gap-6 z-50 pointer-events-auto">
-                    <ActionButton icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} label={liveLikes.toLocaleString()} onClick={(e: any) => { e.stopPropagation(); toggleLike(id, 'reels_posts'); }} active={isLiked} activeColor="text-red-500" />
-                    <ActionButton icon={<MessageCircle className="h-7 w-7" />} label={liveComments.toLocaleString()} onClick={(e: any) => { e.stopPropagation(); setIsCommentsOpen(true); }} />
-                    <ActionButton icon={<Share2 className="h-7 w-7" />} label="Share" onClick={(e: any) => { e.stopPropagation(); }} />
+                    <ActionButton icon={<Heart className={cn("h-7 w-7", isLiked && "fill-current")} />} label={liveLikes.toLocaleString()} onClick={handleLikeToggle} active={isLiked} activeColor="text-red-500" />
+                    <ActionButton icon={<MessageCircle className="h-7 w-7" />} label={liveComments.toLocaleString()} onClick={handleCommentToggle} />
+                    <ActionButton icon={<Share2 className="h-7 w-7" />} label="Share" onClick={(e: any) => e.stopPropagation()} />
                 </div>
             </div>
 
             <CommentsPanel postId={id} contentType="reel" isOpen={isCommentsOpen} onClose={() => setIsCommentsOpen(false)} ownerId={sellerId} />
         </div>
     );
-}
+}, (prev, next) => (prev.reel.id || prev.reel.reelId) === (next.reel.id || next.reel.reelId));
 
 function ActionButton({ icon, label, onClick, active = false, activeColor = "text-primary", className }: any) {
     return (

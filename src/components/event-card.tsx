@@ -20,22 +20,23 @@ interface EventCardProps {
 
 /**
  * @fileOverview Refined Event Card.
- * HARDENED: Image parent is strictly relative.
+ * Optimized with prefetch suppression and fixed aspect ratios.
  */
 export function EventCard({ event }: EventCardProps) {
   return (
     <Link 
-      href={`/phones/${event.id}`} 
+      href={`/phones/${event.id}/`} 
       prefetch={false} 
       className="group"
     >
       <Card className="h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1">
         <CardHeader className="p-0">
-          <div className="relative h-40 w-full bg-muted">
+          <div className="relative aspect-video w-full bg-muted">
             <Image
               src={event.imageUrl}
               alt={event.title}
               fill
+              unoptimized
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
             />
