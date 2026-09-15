@@ -6,31 +6,50 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShieldCheck, XCircle, Loader2, Home } from 'lucide-react';
 import Link from 'next/link';
+import { useFirebase } from '@/firebase';
+import { doc, updateDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
+/**
+ * @fileOverview Client-side Identity Verification Node.
+ * Hardened for static export by executing updates directly via the Firestore SDK.
+ */
 export function VerifyEmailClient({ userId }: { userId: string }) {
     const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+    const { firestore } = useFirebase() || {};
     const router = useRouter();
 
     useEffect(() => {
-        const verify = async () => {
-            if (userId === 'pending') {
-                setStatus('loading');
+        const verifyNode = async () => {
+            if (!firestore || !userId || userId === 'pending') {
                 return;
             }
+
             try {
-                const response = await fetch(`/api/verify-email/${userId}`);
-                const data = await response.json();
-                if (data.success) {
-                    setStatus('success');
-                } else {
+                // 1. Establish path to identity node
+                const userRef = doc(firestore, 'users', userId);
+                const userSnap = await getDoc(userRef);
+
+                if (!userSnap.exists()) {
                     setStatus('error');
+                    return;
                 }
+
+                // 2. Atomically update verification signal
+                await updateDoc(userRef, {
+                    emailVerified: true,
+                    identityStatus: 'verified',
+                    verifiedAt: serverTimestamp()
+                });
+
+                setStatus('success');
             } catch (e) {
+                console.error("Verification Sync failure:", e);
                 setStatus('error');
             }
         };
-        verify();
-    }, [userId]);
+
+        verifyNode();
+    }, [userId, firestore]);
 
     return (
         <div className="container max-w-2xl mx-auto py-24 px-4 flex flex-col items-center justify-center min-h-[70vh]">
@@ -44,19 +63,19 @@ export function VerifyEmailClient({ userId }: { userId: string }) {
                     <CardTitle className="text-4xl font-black italic uppercase tracking-tighter">
                         {status === 'loading' && "Validating Identity"}
                         {status === 'success' && "Identity Verified"}
-                        {status === 'error' && "Link Expired"}
+                        {status === 'error' && "Signal Lapsed"}
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="pb-12 px-10 space-y-10">
                     <p className="text-lg text-muted-foreground font-medium max-w-sm mx-auto leading-relaxed italic">
                         {status === 'loading' && "Estel is verifying your coordinates in the Jefis Ecosystem archives... 🌿"}
                         {status === 'success' && "Congratulations! Your Jefis account is now fully verified. ✨"}
-                        {status === 'error' && "We couldn't verify this identity link. It may have expired. 🚨"}
+                        {status === 'error' && "We couldn't synchronize this identity link. It may have expired or the node is invalid. 🚨"}
                     </p>
 
                     <div className="flex flex-col gap-4 max-w-xs mx-auto">
                         <Button className="rounded-2xl h-14 text-lg font-black italic uppercase tracking-tighter bg-primary text-white shadow-xl" asChild>
-                            <Link href="/"><Home className="mr-2 h-5 w-5" /> Ecosystem Hub</Link>
+                            <Link href="/"><Home className="mr-2 h-5 w-5" /> Return to Hub</Link>
                         </Button>
                     </div>
                 </CardContent>

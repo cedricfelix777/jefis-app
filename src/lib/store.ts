@@ -147,3 +147,25 @@ export const useCallingStore = create<CallingState>()(
     { name: 'jefis-calling' }
   )
 );
+
+// 6. Media Studio Store (Editor)
+export type EditorMedia = {
+    file: File;
+    type: 'image' | 'video';
+    previewUrl: string;
+};
+
+type EditorState = {
+    mediaFile: EditorMedia | null;
+    setMediaFile: (media: EditorMedia | null) => void;
+};
+
+export const useEditorStore = create<EditorState>()(
+    devtools(
+        (set) => ({
+            mediaFile: null,
+            setMediaFile: (mediaFile) => set({ mediaFile }, false, 'editor/setMediaFile'),
+        }),
+        { name: 'jefis-editor' }
+    )
+);
