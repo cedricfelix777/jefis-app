@@ -1,0 +1,12 @@
+# Build & Export Output
+.next/
+out/
+
+# Dependencies & Cache
+node_modules/
+.cache/
+package-lock.json
+
+# Version Control & Logs
+.git/
+*.log
