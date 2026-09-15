@@ -51,6 +51,10 @@ import { Input } from '@/components/ui/input';
 import { Link } from '@/navigation';
 import { safeCopyToClipboard } from '@/lib/utils/clipboard';
 
+/**
+ * @fileOverview High-Fidelity Phone Detail Client.
+ * HARDENED: All fill image parents are relative. Sized standard img thumbnails.
+ */
 export function PhoneDetailClient({ params }: { params: { id: string } }) {
   const { id } = params;
   const router = useRouter();
@@ -304,7 +308,7 @@ export function PhoneDetailClient({ params }: { params: { id: string } }) {
                     </ScrollArea>
 
                     <div className="p-8 border-t bg-muted/20">
-                        <form onSubmit={handlePostComment} className="flex gap-4">
+                        <form onSubmit={(e) => { e.preventDefault(); handlePostComment(); }} className="flex gap-4">
                             <Input 
                                 placeholder="Establish inquiry node..." 
                                 value={commentText}

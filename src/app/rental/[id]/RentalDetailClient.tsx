@@ -43,6 +43,10 @@ const AMENITY_ICONS: Record<string, any> = {
     'Breakfast Included': Utensils,
 };
 
+/**
+ * @fileOverview High-Fidelity Rental Detail Client.
+ * HARDENED: Media containers are relative to support Image fill.
+ */
 export function RentalDetailClient({ params }: { params: { id: string } }) {
     const { id } = params;
     const router = useRouter();
@@ -61,7 +65,7 @@ export function RentalDetailClient({ params }: { params: { id: string } }) {
     }, [firestore, id]);
     const { data: comments } = useCollection<any>(commentsQuery);
 
-    if (isLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>;
+    if (isLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
     if (!rental || error) return notFound();
 
     const handlePostComment = async () => {
@@ -106,7 +110,7 @@ export function RentalDetailClient({ params }: { params: { id: string } }) {
                                 {gallery.map((url: string, i: number) => (
                                     <button 
                                         key={i} 
-                                        onClick={() => setActiveImage(i)}
+                                        onClick={() => { audioManager.vibrate(10); setActiveImage(i); }}
                                         className={cn(
                                             "relative h-24 w-32 rounded-2xl overflow-hidden border-4 transition-all flex-shrink-0",
                                             activeImage === i ? "border-primary scale-105 shadow-lg" : "border-transparent opacity-60"

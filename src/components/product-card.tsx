@@ -30,7 +30,7 @@ import { UserActionsMenu } from './user-actions-menu';
 
 /**
  * @fileOverview High-Density Product Card (4:3 Ratio).
- * ALIGNED: Mapping interactions directly to user profiles.
+ * HARDENED: Parent div is strictly relative to support Image fill.
  */
 export const ProductCard = memo(function ProductCard({ product }: { product: any }) {
   const { toast } = useToast();
@@ -90,20 +90,16 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
             "group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg border relative bg-card active:scale-[0.98] rounded-[1.2rem] border-muted/20",
             (product.isPromoted || product.isFeatured) && "border-primary/60 ring-2 ring-primary/5"
         )}>
-            {/* Contextual Actions Menu (Mini) */}
             <div className="absolute top-2 right-2 z-30 pointer-events-auto">
                 <UserActionsMenu reportedUserId={sellerId} reportedContentId={id} reportedContentType="listing" className="bg-background/60 backdrop-blur-md h-7 w-7" />
             </div>
 
-            {/* SEPARATE NAVIGATION NODES (To avoid nested links) */}
             <div className="flex-1 flex flex-col">
                 <Link href={`/phones/${id}`} prefetch={false} className="flex-1 flex flex-col">
                     <CardHeader className="p-0 relative">
-                        {/* MEDIA CONTAINER: Strict 4:3 Aspect Ratio */}
                         <div className="relative aspect-[4/3] w-full bg-muted overflow-hidden">
                             <Image src={imageToDisplay} alt={product.title} fill unoptimized className="object-cover transition-transform duration-1000 group-hover:scale-110" />
                             
-                            {/* FEATURED NODE INDICATOR (Compact) */}
                             {(product.isPromoted || product.isFeatured) && (
                                 <div className="absolute top-2 left-2 z-20">
                                     <div className="bg-primary text-white p-1 rounded-full shadow-lg border border-white/20 animate-pulse">
@@ -112,7 +108,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
                                 </div>
                             )}
 
-                            {/* PRICE TAG OVERLAY (Dense) */}
                             <div className="absolute bottom-2 left-2 z-10">
                                 <div className="bg-[#09090B]/85 backdrop-blur-md px-2 py-1 rounded-lg shadow-xl border border-white/10">
                                     <p className="text-[9px] sm:text-xs font-black text-primary tracking-tighter leading-none font-mono">
@@ -121,7 +116,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
                                 </div>
                             </div>
 
-                            {/* EMERALD VERIFICATION SHIELD (Compact) */}
                             {product.isVerified && (
                                 <div className="absolute bottom-2 right-2 z-20">
                                     <div className="bg-green-600 text-white p-0.5 rounded-full shadow-lg border-2 border-white/20">
@@ -162,7 +156,6 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
 
                 <CardFooter className="p-2.5 pt-0 mt-auto pointer-events-auto">
                     <div className="flex items-center justify-between w-full border-t border-dashed pt-2">
-                        {/* GLOBAL PROFILE NAVIGATION TRIGGER (Wrapped with stopPropagation) */}
                         <Link 
                             href={`/profile/${sellerId}`} 
                             onClick={(e) => e.stopPropagation()} 

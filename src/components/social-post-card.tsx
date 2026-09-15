@@ -31,7 +31,7 @@ import { GuestWriteGuard } from './guards/GuestWriteGuard';
 
 /**
  * @fileOverview High-Fidelity Social Media Card.
- * ALIGNED: Optimized for /social_posts blueprint schema and profile navigation.
+ * HARDENED: Media slides are strictly relative to support fill images.
  */
 export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any }) {
     const { user } = useFirebase() || {};
@@ -94,9 +94,8 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
 
     return (
         <m.div ref={inViewRef} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="contain-content w-full mb-6">
-            <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-xl border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem] border-muted/20">
+            <Card className="group h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg border relative bg-card active:scale-[0.98] rounded-[1rem] sm:rounded-[1.8rem] border-muted/20">
                 <CardHeader className="flex-row items-center gap-3 p-5 pb-4">
-                    {/* GLOBAL PROFILE NAVIGATION TRIGGER (Wrapped with stopPropagation) */}
                     <Link 
                         href={`/profile/${userId}`} 
                         onClick={(e) => e.stopPropagation()} 
@@ -126,7 +125,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
                 <CardContent className="p-0 relative">
                     {slides.length > 0 ? (
                         <div className="relative w-full overflow-hidden">
-                            <div ref={scrollRef} onScroll={handleScroll} className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 aspect-[4/5]">
+                            <div ref={scrollRef} onScroll={handleScroll} className="snap-x snap-mandatory overflow-x-auto flex scrollbar-hide h-full w-full bg-zinc-950 aspect-[4/5] relative">
                                 {slides.map((slide, idx) => (
                                     <div key={idx} className="snap-start snap-always shrink-0 w-full h-full relative">
                                         {slide.type === 'video' ? (
