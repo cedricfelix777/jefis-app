@@ -4,7 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Build Resilience.
- * HARDENED: Transpilation active for heavy UI/Media nodes to prevent chunk resolution failure.
+ * CRITICAL: unoptimized: true is required for static exports of external media nodes.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -13,7 +13,8 @@ const nextConfig: NextConfig = {
   // 1. Capacitor Mobilization: Enable static export node
   output: 'export',
   
-  // 2. Image Protocol: Static exports require unoptimized images
+  // 2. Image Protocol: Static exports require unoptimized images to prevent build freezes
+  // and resolve external picsum/storage URLs without a server proxy.
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],

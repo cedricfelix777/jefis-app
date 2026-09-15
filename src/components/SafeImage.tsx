@@ -7,8 +7,8 @@ import { resolveSafeImageUrl } from '@/lib/placeholder-images';
 
 /**
  * @fileOverview Universal Safe Image Node with Hardware Recovery.
- * Implements strict hardware recovery: UNMOUNTS the image when 600px off-screen.
- * Frees up GPU and RAM resources on mobile devices to prevent hydraulic lag.
+ * HARDENED: Parent container strictly enforces relative positioning and h-full/w-full
+ * to prevent layout collapse when fill is enabled.
  */
 
 const DEFAULT_BLUR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
@@ -51,7 +51,14 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
   }, [priority]);
 
   return (
-    <div ref={containerRef} className={cn("relative overflow-hidden bg-muted/5", className)}>
+    <div 
+      ref={containerRef} 
+      className={cn(
+        "relative overflow-hidden bg-muted/5", 
+        props.fill && "h-full w-full", // LOCK-IN: Ensure parent doesn't collapse if filling
+        className
+      )}
+    >
       {isInView ? (
         <Image
           src={safeUrl}
@@ -60,6 +67,7 @@ export const SafeImage: React.FC<Omit<ImageProps, 'alt' | 'src'> & { alt?: strin
           blurDataURL={DEFAULT_BLUR}
           decoding="async" 
           priority={priority}
+          unoptimized // CRITICAL: Aligned with next.config.ts for static exports
           onLoad={() => setIsLoading(false)}
           className={cn(
             "transition-all duration-700 ease-out",
