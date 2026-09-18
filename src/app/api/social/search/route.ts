@@ -1,61 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
-// Genkit import disabled for client export
-import * as admin from 'firebase-admin';
-import { geohashQueryBounds } from 'geofire-common';
+import { NextResponse } from 'next/server';
 
 /**
- * @fileOverview Social Search Engine: Inverted Index (Vector) + Geo-Spatial.
- * Ranks results by text relevance and optional proximity.
+ * @fileOverview Decommissioned API Node.
+ * NOTE: In Static Export environments (output: 'export'), Server API routes are not supported.
+ * Search logic has been refactored to: src/hooks/useSocializeSearch.ts
  */
 
-function getDb() {
-  if (!admin.apps.length) admin.initializeApp();
-  return admin.firestore();
-}
+export const dynamic = 'force-static';
 
-export async function POST(request: NextRequest) {
-  try {
-    const { query: userQuery, center, radiusKm = 10 } = await request.json();
-    const db = getDb();
-    const postsRef = db.collection('socialPosts');
-
-    // 1. Text Relevance via Vector Embedding
-    const queryVector = await ai.embed({
-      embedder: embeddingModel,
-      content: userQuery,
+export async function POST() {
+    return NextResponse.json({ 
+        status: 'decommissioned',
+        message: 'Logic refactored to client-side Firestore queries.'
     });
-
-    let firestoreQuery: any = postsRef;
-
-    // 2. Localized Social Feed: Geo-Spatial Bounding Box
-    if (center && radiusKm) {
-      const radiusInM = radiusKm * 1000;
-      const bounds = geohashQueryBounds([center.lat, center.lng], radiusInM);
-      
-      // Note: For complex hybrid queries (Vector + Geo), we typically perform 
-      // the vector search first and filter locally or use composite indexes.
-      firestoreQuery = postsRef.where('geohash', '>=', bounds[0][0]).where('geohash', '<=', bounds[0][1]);
-    }
-
-    // 3. Rank by Vector Distance (Cosine Similarity)
-    const vectorQuery = firestoreQuery.findNearest({
-      vectorField: 'embedding',
-      queryVector: queryVector,
-      distanceMeasure: 'COSINE',
-      limit: 20
-    });
-
-    const snapshot = await vectorQuery.get();
-    const results = snapshot.docs.map(doc => {
-      const data = doc.data();
-      const { embedding, ...safeData } = data;
-      return { id: doc.id, ...safeData };
-    });
-
-    return NextResponse.json({ type: 'social_results', data: results });
-
-  } catch (error) {
-    console.error("Social Search Error:", error);
-    return NextResponse.json({ error: "Search synchronization interrupted." }, { status: 500 });
-  }
 }

@@ -14,7 +14,6 @@ const nextConfig: NextConfig = {
   output: 'export',
   
   // 2. Image Protocol: Static exports require unoptimized images to prevent build freezes
-  // and resolve external picsum/storage URLs without a server proxy.
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],

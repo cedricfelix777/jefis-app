@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Decommissioned LiveKit Server Node.
  * NOTE: In Static Export environments (output: 'export'), Server Actions are not supported.
