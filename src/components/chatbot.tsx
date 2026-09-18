@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
-import { askEstel } from "@/ai/flows/assistant-flow";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, Bot, Loader2, Sparkles, History, Trash2, PlusCircle, AlertCircle, X } from "lucide-react";
@@ -12,11 +13,25 @@ import { useFirebase } from "@/firebase";
 import { useChatStore, type ChatMessage } from "@/lib/store";
 import { useShallow } from 'zustand/react/shallow';
 
+/**
+ * @fileOverview Refactored Estel AI Interface.
+ * Optimized for Static Export: Replaced Genkit Server Flows with client-side Gemini SDK.
+ */
+
+// Initialize Client-Side AI Node
+const genAI = process.env.NEXT_PUBLIC_GEMINI_API_KEY 
+    ? new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GEMINI_API_KEY) 
+    : null;
+
+const model = genAI?.getGenerativeModel({ 
+    model: "gemini-1.5-flash",
+    systemInstruction: "You are ESTEL AI, the intelligence core of Jefis Ecosystem. Respond in strictly < 3 sentences. Tone: Direct, technical, yet friendly."
+});
+
 export function Chatbot() {
   const [isMounted, setIsMounted] = useState(false);
   const { user } = useFirebase() || {};
   
-  // Atomic Store Selector: Prevents broad reactive broadcasts
   const { 
     sessions, 
     currentSessionId, 
@@ -59,7 +74,12 @@ export function Chatbot() {
   const handleSubmit = async (e?: FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
     const trimmedInput = input.trim();
+    
     if (!trimmedInput || isLoading) return;
+    if (!genAI || !model) {
+        setError("AI Configuration Mismatch: Missing NEXT_PUBLIC_GEMINI_API_KEY node.");
+        return;
+    }
 
     setError(null);
     let sessionId = currentSessionId;
@@ -75,21 +95,23 @@ export function Chatbot() {
     setIsLoading(true);
 
     try {
-      const history = updatedMessages.map(msg => ({
+      // 1. Establish Multi-Turn Context Node
+      const history = messages.map(msg => ({
         role: msg.role === 'user' ? 'user' : 'model',
-        content: [{ text: msg.text }]
+        parts: [{ text: msg.text }]
       }));
 
-      const response = await askEstel({ 
-        message: trimmedInput,
-        history: history as any
-      });
+      const chat = model.startChat({ history });
+
+      // 2. Transmit Signal & Await Response
+      const result = await chat.sendMessage(trimmedInput);
+      const responseText = result.response.text();
       
-      const botMessage: ChatMessage = { role: "bot", text: response.response };
+      const botMessage: ChatMessage = { role: "bot", text: responseText };
       updateSession(sessionId, [...updatedMessages, botMessage]);
     } catch (err: any) {
       console.error("Estel Sync Error:", err);
-      setError("Estel is currently synchronizing with the ecosystem. 🌿 Please wait a moment.");
+      setError("Estel is currently busy managing the global ecosystem. 🌿 Check your network signal.");
     } finally {
       setIsLoading(false);
     }
