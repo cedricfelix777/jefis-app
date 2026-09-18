@@ -4,7 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Build Resilience.
- * CRITICAL: unoptimized: true is required for static exports of external media nodes.
+ * CRITICAL: Includes Webpack fallback node to ignore server-side modules in client chunks.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -34,7 +34,11 @@ const nextConfig: NextConfig = {
     '@livekit/components-styles',
     'recharts',
     'fuse.js',
-    'date-fns'
+    'date-fns',
+    'genkit',
+    '@genkit-ai/google-genai',
+    '@genkit-ai/next',
+    '@genkit-ai/core'
   ],
 
   eslint: { ignoreDuringBuilds: true },
@@ -48,6 +52,28 @@ const nextConfig: NextConfig = {
       '@livekit/components-react',
       'recharts'
     ],
+  },
+
+  // 5. ECOSYSTEM BUILD GUARD: Handle Node.js module resolution for client bundles
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        net: false,
+        tls: false,
+        child_process: false,
+        perf_hooks: false,
+        dns: false,
+        http2: false,
+        os: false,
+        path: false,
+        crypto: false,
+        stream: false,
+        constants: false,
+      };
+    }
+    return config;
   },
 };
 

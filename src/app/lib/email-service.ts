@@ -1,5 +1,5 @@
 
-'use server';
+// 'use server' disabled for static export
 
 import nodemailer from 'nodemailer';
 

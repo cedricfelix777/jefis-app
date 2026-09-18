@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Sparkles, Loader2, Save, MapPin, Camera, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { suggestBio } from '@/ai/flows/bio-suggest-flow';
+// AI flow import disabled for client export
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { MediaPicker } from '@/components/MediaPicker';

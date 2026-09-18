@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ai, embeddingModel } from '@/ai/genkit';
+// Genkit import disabled for client export
 import * as admin from 'firebase-admin';
 import { geohashQueryBounds } from 'geofire-common';
 

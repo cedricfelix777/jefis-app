@@ -8,33 +8,8 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
  * to prevent asynchronous hydration deadlocks.
  */
 
+export const dynamic = "force-static";
+
 export async function generateStaticParams() {
-  return [
-    { locale: 'en' },
-    { locale: 'fr' },
-    { locale: 'sw' }
-  ];
-}
-
-export default async function LocaleLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ locale: string }>;
-}) {
-  // Next.js 15 Protocol: Await params to establish the locale node context.
-  const { locale } = await params;
-  
-  // Enable static pre-rendering for the localized layout node
-  unstable_setRequestLocale(locale);
-  
-  // Provide messages to the client-side provider for hydration safety
-  const messages = await getMessages();
-
-  return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      {children}
-    </NextIntlClientProvider>
-  );
+  return [{ locale: "en" }, { locale: "sw" }];
 }

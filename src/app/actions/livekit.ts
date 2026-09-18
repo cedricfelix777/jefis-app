@@ -1,4 +1,4 @@
-'use server';
+// 'use server' disabled for static export
 
 import { AccessToken } from 'livekit-server-sdk';
 import { z } from 'zod';

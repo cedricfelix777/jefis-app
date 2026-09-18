@@ -16,7 +16,7 @@ import { ArrowLeft, Loader2, Smartphone, Sparkles, Trash2, MapPin } from "lucide
 import { MediaCapture } from '@/components/media-capture';
 import { ImageEditor } from '@/components/image-editor';
 import { IntegrityWarning } from "@/components/integrity-warning";
-import { generateQueryEmbedding } from "@/ai/flows/search-intent-flow";
+// AI flow import disabled for static export
 import { SafeImage } from "@/components/SafeImage";
 import { generateGeohash } from "@/lib/spatial-logic";
 

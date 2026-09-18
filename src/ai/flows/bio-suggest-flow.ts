@@ -1,4 +1,4 @@
-'use server';
+// 'use server' disabled for static export
 
 /**
  * @fileOverview AI flow for suggesting friendly social bios for the Jefis ecosystem.
