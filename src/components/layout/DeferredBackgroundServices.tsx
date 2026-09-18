@@ -3,34 +3,50 @@
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { createResilientLoader } from '@/lib/safe-dynamic';
 
 /**
  * @fileOverview Strategic System Deferral Node.
- * Hardened with requestIdleCallback to ensure the main thread prioritizes UI hydration.
+ * Hardened with resilient chunk loading and automatic recovery for proxied environments.
  */
 
+// RESILIENCE WRAPPER: Handles terminal chunk failures by triggering a reload
+const wrapResilient = (importFn: () => Promise<any>, label: string) => {
+  return createResilientLoader(importFn)().catch((err) => {
+    console.error(`❌ [Jefis Sync] ${label} node failed to resolve:`, err);
+    
+    // Recovery Protocol: If chunk is missing/mismatched, force a fresh manifest sync
+    if (typeof window !== 'undefined' && (err.name === 'ChunkLoadError' || err.message?.includes('chunk'))) {
+      console.warn("Signal Mismatch: Triggering Ecosystem Re-sync...");
+      window.location.reload();
+    }
+    
+    return { default: () => null };
+  });
+};
+
 const InteractionListener = dynamic(
-  () => import('@/components/interaction-listener').then(m => m.InteractionListener), 
+  () => wrapResilient(() => import('@/components/interaction-listener').then(m => m.InteractionListener), 'InteractionListener'), 
   { ssr: false }
 );
 
 const SystemPulseListener = dynamic(
-  () => import('@/components/system-pulse-listener').then(m => m.SystemPulseListener),
+  () => wrapResilient(() => import('@/components/system-pulse-listener').then(m => m.SystemPulseListener), 'SystemPulseListener'),
   { ssr: false }
 );
 
 const ServiceWorkerRegistrar = dynamic(
-  () => import('@/components/service-worker-registrar').then(m => m.ServiceWorkerRegistrar),
+  () => wrapResilient(() => import('@/components/service-worker-registrar').then(m => m.ServiceWorkerRegistrar), 'ServiceWorkerRegistrar'),
   { ssr: false }
 );
 
 const CallProvider = dynamic(
-  () => import('@/components/call-provider').then(m => m.CallProvider),
+  () => wrapResilient(() => import('@/components/call-provider').then(m => m.CallProvider), 'CallProvider'),
   { ssr: false }
 );
 
 const FloatingButtons = dynamic(
-  () => import('@/components/ui/floating-buttons').then(m => m.FloatingButtons),
+  () => wrapResilient(() => import('@/components/ui/floating-buttons').then(m => m.FloatingButtons), 'FloatingButtons'),
   { ssr: false }
 );
 
@@ -46,11 +62,11 @@ export default function DeferredBackgroundServices() {
                     setShouldLoad(true);
                     
                     // Background Prefetch Node: Warm up the cache for high-frequency segments
-                    router.prefetch('/reels');
-                    router.prefetch('/socialize');
-                    router.prefetch('/gaming');
-                    router.prefetch('/publish');
-                    router.prefetch('/messages');
+                    router.prefetch('/reels/');
+                    router.prefetch('/socialize/');
+                    router.prefetch('/gaming/');
+                    router.prefetch('/publish/');
+                    router.prefetch('/messages/');
                 }, { timeout: 2000 });
             } else {
                 // Fallback for non-supporting nodes
