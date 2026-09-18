@@ -48,7 +48,7 @@ export function LiveTalkRoom({ roomId }: { roomId: string }) {
 
     useEffect(() => {
         const initSession = async () => {
-            if (!user || !roomDoc) return;
+            if (!user || !roomDoc || !roomRef) return;
             try {
                 const isHost = roomDoc.hostId === user.uid;
                 const { token, serverUrl } = await generateLiveKitToken({
@@ -62,7 +62,7 @@ export function LiveTalkRoom({ roomId }: { roomId: string }) {
                 setServerUrl(serverUrl);
                 setIsLoading(false);
                 
-                await updateDoc(roomRef!, { listenerCount: increment(1) });
+                await updateDoc(roomRef, { listenerCount: increment(1) });
             } catch (e) {
                 toast({ variant: 'destructive', title: "Signal Lost" });
                 router.push('/talkrooms');
@@ -73,7 +73,7 @@ export function LiveTalkRoom({ roomId }: { roomId: string }) {
         return () => {
             if (roomRef) updateDoc(roomRef, { listenerCount: increment(-1) });
         };
-    }, [roomId, user, roomDoc]);
+    }, [roomId, user, roomDoc, roomRef, toast, router]);
 
     if (isLoading || !token || !serverUrl) {
         return (

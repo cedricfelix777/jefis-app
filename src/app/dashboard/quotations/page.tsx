@@ -14,7 +14,7 @@ import { RelativeTime } from '@/components/relative-time';
 import { useToast } from '@/hooks/use-toast';
 
 export default function QuotationsDashboard() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const { toast } = useToast();
     const [activeTab, setActiveTab] = useState('received');
 

@@ -86,7 +86,7 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
             });
             return () => off(gameRef, 'value', unsubscribe);
         }
-    }, [database, roomCode, isSolo, user?.uid, isUserLoading, router]);
+    }, [database, roomCode, isSolo, user, isUserLoading, router]);
 
     const handleTour = () => {
         const d = driver({
@@ -101,14 +101,14 @@ export default function CheckersGame({ params }: { params: { roomCode: string } 
     };
 
     const executeMove = async (move: any) => {
-        if (!activeGame || !activeGame.board) return;
+        if (!activeGame || !activeGame.board || !database) return;
         const { newBoard } = applyMove(activeGame.board, move);
         const nextTurn = activeGame.turn === 1 ? 2 : 1;
         
         if (isSolo) {
             setLocalGame((prev: any) => ({ ...prev, board: newBoard, turn: nextTurn }));
         } else {
-            await update(ref(database!, `games/checkers/${roomCode}`), {
+            await update(ref(database, `games/checkers/${roomCode}`), {
                 board: newBoard,
                 turn: nextTurn,
                 lastMoveAt: rtdbTimestamp()

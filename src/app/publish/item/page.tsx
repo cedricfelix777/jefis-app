@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X, Zap, Calendar, ShieldCheck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase } from "@/firebase";
@@ -27,7 +27,7 @@ export default function PublishItemPage() {
   const [postToReels, setPostToReels] = useState(false);
   
   const { toast } = useToast();
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
   const router = useRouter();
 
   const handlePublish = async (event: React.FormEvent<HTMLFormElement>) => {

@@ -34,7 +34,7 @@ interface RFQItem {
 }
 
 export function RFQRequestModal({ product, children }: { product: any, children: React.ReactNode }) {
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -64,7 +64,8 @@ export function RFQRequestModal({ product, children }: { product: any, children:
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-3xl p-0 overflow-hidden rounded-[2.5rem] bg-card">
         <DialogHeader className="bg-primary p-8 text-white">
-          <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Request Quote</DialogTitle>
+          <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white">Request Quote</DialogTitle>
+          <DialogDescription className="sr-only">Submit a formal request for quotation node.</DialogDescription>
         </DialogHeader>
         <ScrollArea className="h-[60vh] p-8 space-y-6">
             <div className="grid gap-4">
@@ -80,7 +81,7 @@ export function RFQRequestModal({ product, children }: { product: any, children:
         </ScrollArea>
         <DialogFooter className="p-8 border-t">
           <Button onClick={handleSend} disabled={isLoading} className="w-full h-14 rounded-xl font-black uppercase italic tracking-widest bg-primary text-white">
-            {isLoading ? <Loader2 className="animate-spin" /> : "Deploy Request"}
+            {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : "Deploy Request"}
           </Button>
         </DialogFooter>
       </DialogContent>

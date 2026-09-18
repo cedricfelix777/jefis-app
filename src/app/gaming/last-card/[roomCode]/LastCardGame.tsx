@@ -77,7 +77,7 @@ export default function LastCardGame({ params }: { params: { roomCode: string } 
         }
 
         return () => off(gameRef, 'value', unsubscribe);
-    }, [database, roomCode, isSolo, user?.uid, isUserLoading]);
+    }, [database, roomCode, isSolo, user, isUserLoading, router, game]);
 
     const handleStartGame = async () => {
         if (!database || !game || !user?.uid) return;
@@ -254,7 +254,6 @@ export default function LastCardGame({ params }: { params: { roomCode: string } 
                 </div>
             </main>
 
-            {/* ADJUSTED: bottom-16 to leave space for global BottomNav */}
             <footer className="fixed bottom-16 left-0 right-0 p-6 flex justify-between items-center bg-black/40 backdrop-blur-xl border-t border-white/5 z-40">
                 <Button variant="outline" className="rounded-2xl h-14 px-8 border-white/10 text-white font-black uppercase italic" onClick={drawCard} disabled={!isMyTurn}>
                     <Hand className="mr-2 h-5 w-5" /> Draw Node

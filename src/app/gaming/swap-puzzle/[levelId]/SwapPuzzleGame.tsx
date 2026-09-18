@@ -31,7 +31,7 @@ import { audioManager } from '@/lib/audio-manager';
  */
 export default function SwapPuzzleGame({ params }: { params: { levelId: string } }) {
     const levelId = parseInt(params.levelId);
-    const { user, firestore, isUserLoading } = useFirebase();
+    const { user, firestore, isUserLoading } = useFirebase() || {};
     const router = useRouter();
     const { toast } = useToast();
 
@@ -63,6 +63,28 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
         return () => audioManager.stopBGM();
     }, [config]);
 
+    const handleSaveProgress = useCallback(async () => {
+        if (!user || !firestore) return;
+        const xp = Math.max(100, 500 + (timeLeft * 2) - (moves * 5));
+        await setDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'swapPuzzle', 'soleLevels', levelId.toString()), {
+            completed: true,
+            bestTime: config.timeLimit - timeLeft,
+            bestMoves: moves,
+            xpEarned: xp,
+            completedAt: serverTimestamp()
+        });
+    }, [user, firestore, levelId, timeLeft, moves, config.timeLimit]);
+
+    const checkWin = useCallback((currentTiles: typeof tiles) => {
+        const isWon = currentTiles.every(t => t.id === t.currentPos && t.rotation === 0);
+        if (isWon) {
+            setStatus('won');
+            audioManager.playSFX('victory');
+            audioManager.vibrate([150, 50, 150]);
+            handleSaveProgress();
+        }
+    }, [handleSaveProgress, tiles]);
+
     useEffect(() => {
         if (status !== 'playing' || timeLeft <= 0) return;
         const timer = setInterval(() => {
@@ -84,30 +106,7 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
 
     const handleQuit = () => {
         audioManager.vibrate(15);
-        // CRITICAL: Hardened Absolute Navigation Path
         router.push('/gaming/swap-puzzle/');
-    };
-
-    const checkWin = useCallback((currentTiles: typeof tiles) => {
-        const isWon = currentTiles.every(t => t.id === t.currentPos && t.rotation === 0);
-        if (isWon) {
-            setStatus('won');
-            audioManager.playSFX('victory');
-            audioManager.vibrate([150, 50, 150]);
-            handleSaveProgress();
-        }
-    }, [levelId, user, firestore]);
-
-    const handleSaveProgress = async () => {
-        if (!user || !firestore) return;
-        const xp = Math.max(100, 500 + (timeLeft * 2) - (moves * 5));
-        await setDoc(doc(firestore, 'users', user.uid, 'gameProgress', 'swapPuzzle', 'soleLevels', levelId.toString()), {
-            completed: true,
-            bestTime: config.timeLimit - timeLeft,
-            bestMoves: moves,
-            xpEarned: xp,
-            completedAt: serverTimestamp()
-        });
     };
 
     const handleTileAction = (index: number) => {

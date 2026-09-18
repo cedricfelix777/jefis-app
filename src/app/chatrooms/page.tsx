@@ -56,7 +56,7 @@ const ALL_TOPICS = [
 ];
 
 export default function ChatroomsHub() {
-    const { firestore, user, storage } = useFirebase();
+    const { firestore, user, storage } = useFirebase() || {};
     const { toast } = useToast();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -113,7 +113,7 @@ export default function ChatroomsHub() {
 
     const handleCreateRoom = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!user || !firestore) return router.push('/login');
+        if (!user || !firestore || !storage) return router.push('/login');
 
         const formData = new FormData(e.currentTarget);
         const heading = formData.get('heading') as string;
@@ -125,7 +125,7 @@ export default function ChatroomsHub() {
         try {
             let imageUrl = "";
             if (imageFile) {
-                const storageRef = ref(storage!, `chatrooms/${user.uid}/${Date.now()}`);
+                const storageRef = ref(storage, `chatrooms/${user.uid}/${Date.now()}`);
                 const res = await uploadBytes(storageRef, imageFile.file);
                 imageUrl = await getDownloadURL(res.ref);
             }

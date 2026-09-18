@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { 
     X, 
@@ -64,7 +64,7 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
         setReplyingTo(null);
     };
 
-    const toggleThread = (parentId: string) => {
+    const toggleThread = useCallback((parentId: string) => {
         const next = new Set(expandedThreads);
         if (next.has(parentId)) {
             next.delete(parentId);
@@ -73,13 +73,13 @@ export function CommentDrawer({ postId, isOpen, onClose, collectionName }: Comme
             fetchReplies(parentId);
         }
         setExpandedThreads(next);
-    };
+    }, [expandedThreads, fetchReplies]);
 
-    const handleReplyTrigger = (comment: CommentNode) => {
+    const handleReplyTrigger = useCallback((comment: CommentNode) => {
         setReplyingTo(comment);
         inputRef.current?.focus();
         audioManager.vibrate(10);
-    };
+    }, []);
 
     return (
         <AnimatePresence>

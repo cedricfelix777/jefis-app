@@ -53,7 +53,7 @@ const DEFAULT_SETTINGS: GameSettings = {
 
 export default function MemoryGame() {
     const router = useRouter();
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
     const [pulseIntensity, setPulseIntensity] = useLocalStorage<string>('memory_pulse', 'Normal');

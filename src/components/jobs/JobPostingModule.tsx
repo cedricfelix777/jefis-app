@@ -68,7 +68,7 @@ interface JobPosting {
 }
 
 export function JobPostingModule({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
-    const { firestore, user } = useFirebase();
+    const { firestore, user } = useFirebase() || {};
     const [view, setView] = useState<'feed' | 'create'>('feed');
 
     const jobsQuery = useMemoFirebase(() => {

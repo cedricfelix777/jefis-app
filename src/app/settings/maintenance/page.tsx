@@ -24,7 +24,7 @@ export default function MaintenanceHub() {
     const router = useRouter();
     const { toast } = useToast();
     const [isPurging, setIsPurging] = useState<string | null>(null);
-    const [storageStats, setStorageStats] = useState({
+    const [storageStats, setStorageStats] = setStorageStats({
         totalKeys: 0,
         estimatedSize: 'Calculating...'
     });

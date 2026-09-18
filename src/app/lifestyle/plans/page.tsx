@@ -51,7 +51,7 @@ type Plan = {
 };
 
 export default function PlansPage() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const { toast } = useToast();
     const [isPending, startTransition] = useTransition();
     
@@ -143,12 +143,6 @@ export default function PlansPage() {
         } catch (e) {
             toast({ variant: 'destructive', title: "Deployment Error" });
         }
-    };
-
-    const handleFilterChange = (f: string) => {
-        startTransition(() => {
-            setStatusFilter(f);
-        });
     };
 
     return (

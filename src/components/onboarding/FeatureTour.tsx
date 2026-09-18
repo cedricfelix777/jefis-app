@@ -63,7 +63,7 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 export function FeatureTour() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const pathname = usePathname();
     const [currentStepIdx, setCurrentStepIdx] = useState(0);
     const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
@@ -87,14 +87,10 @@ export function FeatureTour() {
         setIsMounted(true);
     }, []);
 
-    // Check bypass at the very start of the function body
-    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
-        return null;
-    }
-
     // Effect to track the target element position
     useEffect(() => {
-        if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/' || process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return;
+        if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return;
+        if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/') return;
 
         const updateRect = () => {
             const step = TOUR_STEPS[currentStepIdx];
@@ -116,6 +112,10 @@ export function FeatureTour() {
             clearInterval(interval);
         };
     }, [currentStepIdx, isMounted, isChecking, tourRecord, permissionsRecord, pathname]);
+
+    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
+        return null;
+    }
 
     if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/' || !targetRect) {
         return null;

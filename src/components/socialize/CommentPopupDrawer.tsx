@@ -25,7 +25,7 @@ export function CommentPopupDrawer({ postId, isOpen, onClose, ownerId }: any) {
   const [isSending, setIsSending] = useState(false);
 
   const commentsPath = `socialPosts/${postId}/comments`;
-  const commentsQuery = useMemoFirebase(() => (firestore && postId ? query(collection(firestore, commentsPath), orderBy('datePublished', 'desc')) : null), [firestore, postId]);
+  const commentsQuery = useMemoFirebase(() => (firestore && postId ? query(collection(firestore, commentsPath), orderBy('datePublished', 'desc')) : null), [firestore, postId, commentsPath]);
   const { data: dbComments, isLoading } = useCollection(commentsQuery);
 
   const handleSend = async (e: React.FormEvent) => {
