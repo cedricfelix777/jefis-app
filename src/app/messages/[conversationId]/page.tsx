@@ -4,13 +4,13 @@ import { Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview High-Fidelity Signal Page (Server Node for Static Export).
- * COMPLIANCE: Next.js 15 requires generateStaticParams for output: 'export'.
- * Refactored to Server Component to handle static parameter generation.
  */
 
 export async function generateStaticParams() {
-  // Mobile Deployment Protocol: Define fallback coordinate for static export
-  return [{ conversationId: 'lobby' }];
+  return [
+      { conversationId: 'lobby' },
+      { conversationId: 'default' }
+  ];
 }
 
 export default async function Page({ params }: { params: Promise<{ conversationId: string }> }) {

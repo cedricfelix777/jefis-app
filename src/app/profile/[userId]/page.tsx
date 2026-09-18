@@ -4,8 +4,6 @@ import { Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview High-Fidelity Member Identity Entry Node.
- * Strictly compliant with Next.js 15 asynchronous routing architecture.
- * HARDENED: Static Export Safeguard enabled to inline profile nodes during build.
  */
 
 export const dynamic = 'force-static';
@@ -13,9 +11,9 @@ export const dynamicParams = false;
 
 export async function generateStaticParams() {
   return [
+    { userId: 'current' },
     { userId: 'sample-user-1' },
-    { userId: 'sample-user-2' },
-    { userId: 'current' }
+    { userId: 'sample-user-2' }
   ];
 }
 
@@ -23,7 +21,7 @@ interface PageProps {
     params: Promise<{ userId: string }>;
 }
 
-export default async function ProfilePage({ params }: PageProps) {
+export default async function Page({ params }: PageProps) {
   const { userId } = await params;
   
   return (

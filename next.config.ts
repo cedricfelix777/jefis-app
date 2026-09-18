@@ -3,7 +3,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
- * Optimized for Static Export and Build Resilience.
+ * Optimized for Static Export and Build Resilience in Mobile Deployments.
  * CRITICAL: Includes Webpack fallback node to ignore Node.js built-ins and "node:" prefixed modules.
  */
 
@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution
+  // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in native webviews
   trailingSlash: true,
 
   // 4. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
@@ -71,7 +71,6 @@ const nextConfig: NextConfig = {
         crypto: false,
         stream: false,
         constants: false,
-        // Hardened: Explicitly ignore "node:" prefixed schemes used by modern server SDKs
         "node:crypto": false,
         "node:fs": false,
         "node:path": false,
