@@ -11,34 +11,25 @@ import { Input } from '@/components/ui/input';
 import { 
   Briefcase, 
   Plus, 
-  History, 
-  Download, 
   TrendingUp, 
   TrendingDown, 
   Zap, 
   ShieldCheck,
   Loader2,
-  Lock,
-  Smartphone,
   Package,
   BarChart3,
-  Printer,
-  FileText
+  FileText,
+  Users
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { CollaborationManager } from '@/components/business-progress/collaboration-manager';
 import { DataEntryForm } from '@/components/business-progress/data-entry-form';
-import { HistoryTab } from '@/components/business-progress/history-tab';
-import { InventorySection } from '@/components/business-progress/inventory-section';
 import { InsightsSection } from '@/components/business-progress/insights-section';
-import { calculateTotals, calculateProgress, exportToPhone } from '@/lib/business-progress-helpers';
+import { InventorySection } from '@/components/business-progress/inventory-section';
+import { calculateTotals, calculateProgress } from '@/lib/business-progress-helpers';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
-/**
- * @fileOverview High-Fidelity Business Progress Suite.
- * Implementation of Spec 16: Operations Node with real-time sync.
- */
 export default function BusinessProgressPage() {
   const { user, firestore } = useFirebase() || {};
   const { toast } = useToast();

@@ -4,9 +4,10 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy, limit } from 'firebase/firestore';
-import { Package, Clock, Truck, CheckCircle2, Box, ArrowRight, ChevronRight, Loader2 } from 'lucide-react';
+import { Package, Truck, CheckCircle2, Box, ChevronRight, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
 
 const STATUS_STEPS = [
     { key: 'placed', label: 'Order Placed', icon: Box },
@@ -15,10 +16,6 @@ const STATUS_STEPS = [
     { key: 'delivered', label: 'Delivered', icon: CheckCircle2 }
 ];
 
-/**
- * @fileOverview Logistics & Order Tracker Node.
- * Monitors active B2B and Marketplace orders with a visual progress stepper.
- */
 export function OrderTrackerCard() {
     const { user, firestore } = useFirebase() || {};
 
@@ -84,13 +81,8 @@ function OrderNode({ order }: { order: any }) {
                     <h5 className="font-black italic uppercase tracking-tighter text-xl">{order.productName || 'Equipment Node'}</h5>
                     <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest">ID: {order.id.substring(0, 12)}</p>
                 </div>
-                <div className="text-right">
-                    <p className="text-[10px] font-black uppercase opacity-40">Est. Arrival</p>
-                    <p className="text-lg font-black italic tracking-tighter text-primary">{order.estimatedArrival || 'TBD'}</p>
-                </div>
             </div>
 
-            {/* Visual Stepper Node */}
             <div className="relative pt-2">
                 <div className="absolute top-1/2 left-0 w-full h-1 bg-muted rounded-full -translate-y-1/2" />
                 <div 
@@ -110,12 +102,6 @@ function OrderNode({ order }: { order: any }) {
                                 )}>
                                     <StepIcon className="h-4 w-4" />
                                 </div>
-                                <span className={cn(
-                                    "text-[8px] font-black uppercase tracking-widest absolute -bottom-6 whitespace-nowrap",
-                                    isCompleted ? "text-primary" : "text-muted-foreground opacity-40"
-                                )}>
-                                    {step.label}
-                                </span>
                             </div>
                         );
                     })}
@@ -129,8 +115,4 @@ function OrderNode({ order }: { order: any }) {
             </div>
         </div>
     );
-}
-
-function Badge({ className, variant, children }: any) {
-    return <span className={cn("px-2 py-0.5 rounded-full border text-[10px]", className)}>{children}</span>;
 }

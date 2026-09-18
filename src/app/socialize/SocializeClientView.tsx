@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, Suspense } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
@@ -9,10 +9,10 @@ import {
     MessageCircle,
     Globe,
     Zap,
-    SearchX,
     Radio,
     ChevronDown,
-    ShieldCheck
+    ShieldCheck,
+    ChevronRight
 } from "lucide-react";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, limit, where, doc, arrayUnion, runTransaction } from "firebase/firestore";
@@ -25,7 +25,6 @@ import {
     DropdownMenuTrigger,
     DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { UserCard } from "@/components/UserCard";
 import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
@@ -46,10 +45,6 @@ const SocialPostCard = dynamic(() => import('@/components/social-post-card').the
   loading: () => <div className="h-64 w-full bg-muted/5 animate-pulse rounded-[2.5rem]" />
 });
 
-/**
- * @fileOverview Client-side view for the Socialize Hub.
- * Optimized for 60FPS interaction and zero-latency search.
- */
 export default function SocializeClientView() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -146,12 +141,7 @@ export default function SocializeClientView() {
             <TabsContent value="discover" className="flex-1 m-0">
                 {posts.length > 0 ? (
                     <AutoSizer>{({ height, width }) => (<List height={height || 800} width={width} itemCount={posts.length} itemSize={580} className="scrollbar-hide px-4">{Row}</List>)}</AutoSizer>
-                ) : (
-                    <div className="py-40 text-center opacity-20 italic">
-                        <SearchX className="h-16 w-16 mx-auto mb-4" />
-                        <p className="font-black uppercase text-xs">No signals found</p>
-                    </div>
-                )}
+                ) : <div className="py-40 text-center opacity-20 italic font-black uppercase text-xs">No signals found</div>}
             </TabsContent>
 
             <TabsContent value="community" className="flex-1 m-0 overflow-y-auto scrollbar-hide space-y-10 pb-20 px-4">
@@ -190,7 +180,7 @@ function ConnectItem({ icon, label, desc, color, onClick }: any) {
             <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center shadow-inner shrink-0", color.split(' ')[0] + '/10')}>
                 {React.cloneElement(icon as React.ReactElement, { className: cn("h-6 w-6", color.split(' ')[1]) })}
             </div>
-            <div className="text-left">
+            <div className="text-left flex-1">
                 <p className="font-black italic uppercase tracking-tighter text-lg leading-none group-hover:text-primary transition-colors">{label}</p>
                 <p className="text-[10px] font-bold uppercase opacity-40 mt-1">{desc}</p>
             </div>

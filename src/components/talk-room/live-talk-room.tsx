@@ -32,11 +32,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { m, AnimatePresence } from 'framer-motion';
-
-/**
- * @fileOverview High-Fidelity Live Talk Hub via LiveKit SFU.
- * Replaces Agora to ensure unified ecosystem media standards.
- */
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export function LiveTalkRoom({ roomId }: { roomId: string }) {
     const { user, firestore } = useFirebase() || {};
@@ -66,7 +62,6 @@ export function LiveTalkRoom({ roomId }: { roomId: string }) {
                 setServerUrl(serverUrl);
                 setIsLoading(false);
                 
-                // Track listener count in Firestore
                 await updateDoc(roomRef!, { listenerCount: increment(1) });
             } catch (e) {
                 toast({ variant: 'destructive', title: "Signal Lost" });

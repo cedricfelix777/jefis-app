@@ -6,13 +6,13 @@ import { collection, query, orderBy, serverTimestamp, Timestamp, doc } from 'fir
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2, Zap, Trash2, ChevronRight, Info } from 'lucide-react';
+import { Plus, LayoutList, Calendar, CheckCircle2, Clock, Search, PieChart as PieIcon, Loader2, Zap, Trash2, ChevronRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { format, differenceInDays } from 'date-fns';
+import { differenceInDays, format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import dynamic from 'next/dynamic';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { audioManager } from '@/lib/audio-manager';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const StrategyAnalytics = dynamic(() => import('@/components/lifestyle/strategy-analytics').then(mod => mod.StrategyAnalytics), {
     ssr: false,
@@ -67,7 +68,6 @@ export default function PlansPage() {
     });
     const [strategies, setStrategies] = useState<Omit<Strategy, 'id' | 'completed'>[]>([]);
 
-    // Standardized Lifestyle Path: users/{userId}/lifestyle/plans_doc/plans
     const plansRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return collection(firestore, 'users', user.uid, 'lifestyle', 'plans_doc', 'plans');
@@ -177,7 +177,7 @@ export default function PlansPage() {
                                         <Zap className="h-6 w-6" />
                                     </div>
                                     <div className="text-left">
-                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">Initialize Goal</DialogTitle>
+                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter text-white leading-none">Initialize Goal</DialogTitle>
                                         <DialogDescription className="text-white/80 font-medium italic">Break your vision into manageable stages and tactical phases.</DialogDescription>
                                     </div>
                                 </div>
@@ -189,8 +189,8 @@ export default function PlansPage() {
                                 <section className="space-y-6">
                                     <div className="space-y-4">
                                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Plan Coordinates</Label>
-                                        <Input placeholder="Plan Title (e.g. New Outlet Launch)" value={newPlan.title} onChange={e => setNewPlan({...newPlan, title: e.target.value})} maxLength={100} className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-lg" />
-                                        <Textarea placeholder="Vision description and expected outcomes..." value={newPlan.description} onChange={e => setNewPlan({...newPlan, description: e.target.value})} maxLength={500} className="rounded-2xl min-h-[100px] bg-muted/40 border-none shadow-inner p-4" />
+                                        <Input placeholder="Plan Title" value={newPlan.title} onChange={e => setNewPlan({...newPlan, title: e.target.value})} maxLength={100} className="h-14 rounded-2xl bg-muted/40 border-none shadow-inner font-bold text-lg" />
+                                        <Textarea placeholder="Vision description..." value={newPlan.description} onChange={e => setNewPlan({...newPlan, description: e.target.value})} maxLength={500} className="rounded-2xl min-h-[100px] bg-muted/40 border-none shadow-inner p-4" />
                                         
                                         <div className="grid grid-cols-2 gap-6 pt-2">
                                             <div className="space-y-2">
@@ -205,9 +205,9 @@ export default function PlansPage() {
                                                 <Select value={newPlan.priority} onValueChange={(v: any) => setNewPlan({...newPlan, priority: v})}>
                                                     <SelectTrigger className="h-12 rounded-xl bg-muted/40 border-none font-bold"><SelectValue /></SelectTrigger>
                                                     <SelectContent className="rounded-xl">
-                                                        <SelectItem value="low" className="font-bold">Low Priority</SelectItem>
-                                                        <SelectItem value="medium" className="font-bold">Medium Priority</SelectItem>
-                                                        <SelectItem value="high" className="font-bold text-red-600">High Priority</SelectItem>
+                                                        <SelectItem value="low">Low</SelectItem>
+                                                        <SelectItem value="medium">Medium</SelectItem>
+                                                        <SelectItem value="high">High</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
@@ -218,8 +218,7 @@ export default function PlansPage() {
                                 <section className="space-y-6 pt-8 border-t border-dashed">
                                     <div className="flex items-center justify-between px-1">
                                         <div className="space-y-0.5">
-                                            <h3 className="text-sm font-black uppercase tracking-widest text-primary italic">Strategic Stages & Subdivisions</h3>
-                                            <p className="text-[10px] text-muted-foreground font-medium italic">Complete the plan by fulfilling these nodes.</p>
+                                            <h3 className="text-sm font-black uppercase tracking-widest text-primary italic">Strategic Stages</h3>
                                         </div>
                                         <Button variant="outline" size="sm" className="rounded-full h-10 px-6 gap-2 border-primary/20 text-primary shadow-sm active:scale-95" onClick={handleAddStrategy}>
                                             <Plus className="h-4 w-4" /> Add Stage
@@ -238,37 +237,11 @@ export default function PlansPage() {
                                                 >
                                                     <div className="space-y-2">
                                                         <Label className="text-[9px] font-black uppercase opacity-40">Stage Identity</Label>
-                                                        <Input placeholder="e.g. Market Analysis Phase" value={s.name} onChange={e => {
+                                                        <Input placeholder="e.g. Market Analysis" value={s.name} onChange={e => {
                                                             const next = [...strategies];
                                                             next[idx].name = e.target.value;
                                                             setStrategies(next);
                                                         }} className="rounded-xl h-11 bg-background" />
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="space-y-1.5">
-                                                            <Label className="text-[9px] font-black uppercase opacity-40">Target Timeline</Label>
-                                                            <Input placeholder="e.g. Week 1-2" value={s.timeline} onChange={e => {
-                                                                const next = [...strategies];
-                                                                next[idx].timeline = e.target.value;
-                                                                setStrategies(next);
-                                                            }} className="rounded-xl h-10 bg-background text-xs" />
-                                                        </div>
-                                                        <div className="space-y-1.5">
-                                                            <Label className="text-[9px] font-black uppercase opacity-40">Assigned Member</Label>
-                                                            <Input placeholder="Name or 'Self'" value={s.assignedTo} onChange={e => {
-                                                                const next = [...strategies];
-                                                                next[idx].assignedTo = e.target.value;
-                                                                setStrategies(next);
-                                                            }} className="rounded-xl h-10 bg-background text-xs" />
-                                                        </div>
-                                                    </div>
-                                                    <div className="space-y-1.5">
-                                                        <Label className="text-[9px] font-black uppercase opacity-40">Objective Details</Label>
-                                                        <Input placeholder="Brief specific goal..." value={s.description} onChange={e => {
-                                                            const next = [...strategies];
-                                                            next[idx].description = e.target.value;
-                                                            setStrategies(next);
-                                                        }} className="rounded-xl h-10 bg-background text-xs" />
                                                     </div>
                                                     <Button 
                                                         type="button" 
@@ -282,13 +255,6 @@ export default function PlansPage() {
                                                 </motion.div>
                                             ))}
                                         </AnimatePresence>
-                                        
-                                        {strategies.length === 0 && (
-                                            <div className="py-12 text-center bg-muted/10 rounded-[2.5rem] border-2 border-dashed flex flex-col items-center gap-3 opacity-40">
-                                                <LayoutList className="h-8 w-8" />
-                                                <p className="text-[10px] font-black uppercase tracking-widest">No subdivisions defined yet.</p>
-                                            </div>
-                                        )}
                                     </div>
                                 </section>
                             </div>
@@ -333,7 +299,6 @@ export default function PlansPage() {
                         <h4 className="text-2xl font-black italic uppercase tracking-tighter">{stats.approved} Approved</h4>
                         <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest mt-1">Successfully Fulfilled</p>
                     </div>
-                    <Button variant="outline" className="rounded-full mt-2 font-bold h-10 border-primary/20 text-primary" asChild><Link href="/lifestyle/scheduler">Manage Timeline</Link></Button>
                 </Card>
             </div>
 
@@ -342,23 +307,6 @@ export default function PlansPage() {
                     <div className="relative flex-1">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search plans..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-12 rounded-full border-none bg-muted/40 shadow-inner" />
-                    </div>
-                    <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-                        {['all', 'in-progress', 'completed', 'overdue', 'approved'].map(f => (
-                            <Button 
-                                key={f} 
-                                variant={statusFilter === f ? 'default' : 'outline'} 
-                                size="sm" 
-                                onClick={() => handleFilterChange(f)} 
-                                disabled={isPending}
-                                className={cn(
-                                    "rounded-full capitalize h-10 px-6 font-bold whitespace-nowrap border-primary/10 transition-all",
-                                    statusFilter === f && "shadow-lg shadow-primary/20"
-                                )}
-                            >
-                                {f.replace('-', ' ')}
-                            </Button>
-                        ))}
                     </div>
                 </div>
 
@@ -369,12 +317,6 @@ export default function PlansPage() {
                         {filteredPlans.map(plan => (
                             <PlanCard key={plan.id} plan={plan} />
                         ))}
-                        {filteredPlans.length === 0 && !isLoading && !isPending && (
-                            <div className="col-span-full py-32 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed">
-                                <LayoutList className="h-12 w-12 mx-auto opacity-10 mb-4" />
-                                <p className="text-sm font-bold uppercase tracking-widest opacity-30 italic">No plans match your current filter coordinate.</p>
-                            </div>
-                        )}
                     </div>
                 )}
             </div>
@@ -401,15 +343,7 @@ function PlanCard({ plan }: { plan: Plan }) {
                 "h-full rounded-[2.5rem] border-2 transition-all hover:shadow-2xl hover:-translate-y-1 group relative overflow-hidden bg-card",
                 plan.status === 'completed' ? "border-green-500/20 bg-green-50/5" : "border-muted/30"
             )}>
-                <div className={cn("h-2 w-full", plan.priority === 'high' ? 'bg-red-500' : plan.priority === 'medium' ? 'bg-yellow-500' : 'bg-blue-500')} />
-                
                 <CardHeader className="p-8 pb-4">
-                    <div className="flex justify-between items-start mb-2">
-                        <Badge variant="outline" className="rounded-full px-3 text-[9px] font-black uppercase tracking-tighter">
-                            {plan.strategies?.length || 0} Subdivisions
-                        </Badge>
-                        <StatusBadge status={plan.status} overdue={isOverdue} approval={plan.approvalStatus} />
-                    </div>
                     <CardTitle className="text-2xl font-black italic uppercase tracking-tighter leading-none line-clamp-1 group-hover:text-primary transition-colors">
                         {plan.title}
                     </CardTitle>
@@ -419,36 +353,9 @@ function PlanCard({ plan }: { plan: Plan }) {
                         <div className="flex items-center gap-1.5">
                             <Calendar className="h-3 w-3" /> {format(plan.deadline.toDate(), 'MMM dd')}
                         </div>
-                        <div className={cn("flex items-center gap-1.5 font-black", isOverdue ? "text-red-500" : "text-primary")}>
-                            <Clock className="h-3 w-3" /> {isOverdue ? 'Overdue' : `${daysLeft}d left`}
-                        </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-dashed flex items-center justify-between">
-                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase opacity-40">Audit Logic</span>
-                            <span className={cn(
-                                "text-[10px] font-black uppercase italic tracking-tighter",
-                                plan.approvalStatus === 'approved' ? "text-green-600" : 
-                                plan.approvalStatus === 'disapproved' ? "text-red-600" : "text-amber-600"
-                            )}>
-                                {plan.approvalStatus === 'approved' ? '✓ Validated' : plan.approvalStatus === 'disapproved' ? '✗ Revision Required' : '⏳ Pending Audit'}
-                            </span>
-                         </div>
-                         <div className="h-8 w-8 rounded-full bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                            <ChevronRight className="h-4 w-4" />
-                         </div>
                     </div>
                 </CardContent>
             </Card>
         </Link>
     )
-}
-
-function StatusBadge({ status, overdue, approval }: any) {
-    if (approval === 'approved') return <Badge className="bg-green-600 text-white rounded-full">✓ Approved</Badge>;
-    if (approval === 'disapproved') return <Badge className="bg-red-600 text-white rounded-full">✗ Disapproved</Badge>;
-    if (overdue) return <Badge variant="destructive" className="rounded-full animate-pulse">OVERDUE</Badge>;
-    if (status === 'completed') return <Badge className="bg-green-500 text-white rounded-full">Completed</Badge>;
-    return <Badge className="bg-yellow-500 text-white rounded-full">In Progress</Badge>;
 }

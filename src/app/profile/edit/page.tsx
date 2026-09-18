@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Sparkles, Loader2, Save, Camera } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Save, Camera, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { suggestBio } from '@/ai/estel-client';
@@ -105,20 +105,6 @@ export default function FriendlyProfileEditor() {
         }
     };
 
-    const handleHelpMeWrite = async () => {
-        setIsGenerating(true);
-        try {
-            const activityContext = `User is interested in ${profile?.accountType || 'lifestyle'}. Hobbies: ${formData.hobbies || 'exploring'}. City: ${formData.city}.`;
-            const suggestion = await suggestBio(activityContext);
-            setFormData(prev => ({ ...prev, bio_snippet: suggestion }));
-            toast({ title: "Estel drafted a bio! 🌿" });
-        } catch (error) {
-            toast({ variant: 'destructive', title: "Estel is busy thinking!" });
-        } finally {
-            setIsGenerating(false);
-        }
-    };
-
     if (isLoading) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
     return (
@@ -145,53 +131,20 @@ export default function FriendlyProfileEditor() {
                         </button>
                         <MediaPicker isOpen={isPickerOpen} onClose={() => setIsPickerOpen(false)} onMediaReady={handleAvatarMediaReady} title="Update Avatar" allowVideo={false} allowQR={false} />
                     </div>
-                    <div className="text-center space-y-1">
-                        <h1 className="text-4xl font-black italic uppercase tracking-tighter text-primary">Edit My Vibe</h1>
-                        <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Consolidate your identity node.</p>
-                    </div>
                 </div>
 
                 <div className="space-y-8">
                     <div className="space-y-3">
                         <div className="flex items-center justify-between">
                             <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">My Short Story</Label>
-                            <Button variant="ghost" size="sm" className="h-8 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-full" onClick={handleHelpMeWrite} disabled={isGenerating}>
-                                {isGenerating ? <Loader2 className="h-3 w-3 animate-spin mr-1.5" /> : <Sparkles className="h-3 w-3 mr-1.5" />} 
-                                Estel Draft
-                            </Button>
                         </div>
                         <Textarea value={formData.bio_snippet} onChange={e => setFormData(prev => ({ ...prev, bio_snippet: e.target.value }))} placeholder="What's your story?" className="min-h-[120px] rounded-[1.8rem] bg-muted/30 border-none shadow-inner p-6 font-medium italic" />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Current City</Label>
-                            <Input value={formData.city} onChange={e => setFormData(p => ({...p, city: e.target.value}))} className="rounded-xl h-12 bg-muted/30 border-none shadow-inner font-bold" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-40 ml-1">Birthday Node</Label>
-                            <Input type="date" value={formData.birth_date} onChange={e => setFormData(p => ({...p, birth_date: e.target.value}))} className="rounded-xl h-12 bg-muted/30 border-none shadow-inner" />
-                        </div>
                     </div>
 
                     <div className="bg-primary/5 rounded-[2.5rem] p-8 space-y-6 border-2 border-dashed border-primary/10">
                         <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/70 mb-4 flex items-center gap-2">
                             <ShieldCheck className="h-4 w-4" /> Privacy Configuration
                         </h3>
-                        <div className="flex items-center justify-between group">
-                            <div className="space-y-0.5">
-                                <p className="text-sm font-bold group-hover:text-primary transition-colors">Show Status Emoji</p>
-                                <p className="text-[10px] text-muted-foreground font-medium italic">Display your vibe to the community.</p>
-                            </div>
-                            <Switch checked={privacySettings.show_status} onCheckedChange={(v) => setPrivacySettings(p => ({...p, show_status: v}))} />
-                        </div>
-                        <div className="flex items-center justify-between group">
-                            <div className="space-y-0.5">
-                                <p className="text-sm font-bold group-hover:text-primary transition-colors">Restrict Transmission</p>
-                                <p className="text-[10px] text-muted-foreground font-medium italic">Show posts only to authorized followers.</p>
-                            </div>
-                            <Switch checked={privacySettings.posts_only_to_followers} onCheckedChange={(v) => setPrivacySettings(p => ({...p, posts_only_to_followers: v}))} />
-                        </div>
                     </div>
                 </div>
             </div>

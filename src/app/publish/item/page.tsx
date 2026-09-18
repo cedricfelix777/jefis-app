@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X, Zap, Calendar, ShieldCheck, Checkbox } from "lucide-react";
+import { Tag, Plus, Loader2, Trash2, Smartphone, Sparkles, X, Zap, Calendar, ShieldCheck } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -67,7 +68,7 @@ export default function PublishItemPage() {
             await addDocumentNonBlocking(collection(firestore!, 'reels'), {
                 ...listingData,
                 type: 'business',
-                videoUrl: imageUrls[0], // Placeholder logic
+                videoUrl: imageUrls[0], 
                 status: 'pending'
             });
         }
@@ -163,7 +164,7 @@ export default function PublishItemPage() {
 
           </CardContent>
           <CardFooter className="p-10 bg-muted/10">
-            <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase italic tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
+            <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl shadow-primary/20" type="submit" disabled={isUploading}>
               {isUploading ? <Loader2 className="animate-spin" /> : "Deploy Business Node"}
             </Button>
           </CardFooter>

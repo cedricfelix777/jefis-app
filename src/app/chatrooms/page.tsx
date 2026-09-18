@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, query, where, orderBy, serverTimestamp, Timestamp, limit, doc, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy, serverTimestamp, Timestamp, limit, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -11,32 +11,22 @@ import {
     Plus, 
     Users, 
     Clock, 
-    ShieldCheck, 
     Search, 
     Loader2, 
     TrendingUp,
     Zap,
-    Image as ImageIcon,
     AlertCircle,
-    ArrowRight,
-    Filter,
     Flame,
     Sparkles,
-    X,
-    ChevronDown,
-    Timer,
-    Globe,
-    Lock,
-    UserPlus
 } from 'lucide-react';
 import { 
     Sheet, 
     SheetContent, 
     SheetHeader, 
     SheetTitle, 
-    SheetTrigger, 
-    SheetFooter, 
-    SheetDescription 
+    SheetTrigger,
+    SheetDescription,
+    SheetFooter 
 } from '@/components/ui/sheet';
 import { 
     Select, 
@@ -50,21 +40,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import Image from 'next/image';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { triggerNotification } from '@/lib/notifications';
-
-const CATEGORIES = [
-    { id: 'all', label: 'All Chats', icon: <Flame className="h-3.5 w-3.5" />, topics: [] },
-    { id: 'arena', label: 'News & Sports', icon: <Zap className="h-3.5 w-3.5" />, topics: ["Politics", "Football", "Other Sports"] },
-    { id: 'vibe', label: 'Fun & Style', icon: <Sparkles className="h-3.5 w-3.5" />, topics: ["Gossips", "Fashion", "Movies", "Songs", "Other Entertainment"] },
-    { id: 'trade', label: 'Business', icon: <TrendingUp className="h-3.5 w-3.5" />, topics: ["Technology & Innovation", "Business", "International Affairs"] },
-    { id: 'life', label: 'Life', icon: <Users className="h-3.5 w-3.5" />, topics: ["Relationships", "Aspirational", "Travel & Nature"] }
-];
+import { Badge } from '@/components/ui/badge';
 
 const ALL_TOPICS = [
     "Politics", "Football", "Other Sports", "Gossips", "Fashion", "Movies", 
@@ -72,18 +55,6 @@ const ALL_TOPICS = [
     "Business", "International Affairs", "Aspirational", "Travel & Nature"
 ];
 
-const LIFESPAN_OPTIONS = [
-    { label: "1 Hour", value: "1" },
-    { label: "5 Hours", value: "5" },
-    { label: "24 Hours (1 Day)", value: "24" },
-    { label: "48 Hours (2 Days)", value: "48" },
-    { label: "72 Hours (3 Days)", value: "72" }
-];
-
-/**
- * @fileOverview Chatrooms Hub.
- * Optimized with Atomic Query Slices and limit(50) to prevent background node lag.
- */
 export default function ChatroomsHub() {
     const { firestore, user, storage } = useFirebase();
     const { toast } = useToast();
@@ -102,36 +73,21 @@ export default function ChatroomsHub() {
     const { data: userData } = useDoc<any>(userRef);
     const userCity = userData?.workCity || userData?.city;
 
-    // Optimized Collection Pulse
     const activeRoomsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         const roomsRef = collection(firestore, 'chatrooms');
         
-        // Tier 1 Filter: Expiry & Status
         let q = query(
             roomsRef,
             where('status', '==', 'active'),
             where('visibility', '==', 'public'),
             orderBy('participantCount', 'desc'),
             orderBy('lastMessageAt', 'desc'),
-            limit(50) // HARD LIMIT: Protects UI thread
+            limit(50) 
         );
 
-        const currentCat = CATEGORIES.find(c => c.id === selectedCatId);
-        if (currentCat && currentCat.id !== 'all') {
-            q = query(
-                roomsRef,
-                where('status', '==', 'active'),
-                where('visibility', '==', 'public'),
-                where('topic', 'in', currentCat.topics),
-                orderBy('participantCount', 'desc'),
-                orderBy('lastMessageAt', 'desc'),
-                limit(50)
-            );
-        }
-
         return q;
-    }, [firestore, selectedCatId]);
+    }, [firestore]);
 
     const { data: rooms, isLoading } = useCollection<any>(activeRoomsQuery);
 
@@ -139,14 +95,12 @@ export default function ChatroomsHub() {
         if (!rooms) return [];
         let list = [...rooms];
 
-        // Tier 2 Filter: Secondary Temporal Pass
         const now = Date.now();
         list = list.filter(r => {
             const exp = r.expiresAt?.toDate ? r.expiresAt.toDate().getTime() : new Date(r.expiresAt).getTime();
             return exp > now;
         });
 
-        // Search Filter (In-Memory for 0ms latency)
         const term = searchQuery.toLowerCase().trim();
         if (term) {
             list = list.filter(r => 
@@ -308,12 +262,12 @@ function RoomCard({ room }: { room: any }) {
         <Card className="h-full rounded-[2rem] border-2 border-muted/30 transition-all hover:shadow-xl hover:-translate-y-1 bg-card overflow-hidden flex flex-col">
             {room.imageUrl && (
                 <div className="relative aspect-video w-full bg-muted">
-                    <Image src={room.imageUrl} alt={room.heading} fill className="object-cover" />
+                    <Image src={room.imageUrl} alt={room.heading} fill className="object-cover" unoptimized />
                 </div>
             )}
             <CardHeader className="p-6">
                 <div className="flex justify-between items-start mb-2">
-                    <Badge variant="secondary" className="bg-green-600/10 text-green-600 text-[8px] font-black uppercase">{room.topic}</Badge>
+                    <Badge variant="secondary" className="bg-green-600/10 text-green-600 text-[8px] font-black uppercase italic">{room.topic}</Badge>
                     <span className="text-[8px] font-black text-red-500 flex items-center gap-1">
                         <Clock className="h-2.5 w-2.5" /> {timeRemaining} left
                     </span>

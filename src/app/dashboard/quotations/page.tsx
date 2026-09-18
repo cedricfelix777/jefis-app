@@ -1,26 +1,23 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FileText, Clock, CheckCircle2, XCircle, ArrowRight, Loader2, User, Phone, Zap, PieChart, TrendingUp, Inbox } from 'lucide-react';
+import { FileText, Clock, CheckCircle2, Loader2, User, Zap, TrendingUp, Inbox, Send } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { RelativeTime } from '@/components/relative-time';
 import { useToast } from '@/hooks/use-toast';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function QuotationsDashboard() {
     const { user, firestore } = useFirebase();
     const { toast } = useToast();
     const [activeTab, setActiveTab] = useState('received');
 
-    // Received Requests (Seller's perspective)
     const receivedQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
@@ -30,7 +27,6 @@ export default function QuotationsDashboard() {
         );
     }, [user, firestore]);
 
-    // Sent Quotes (Sellers perspective - quotes they sent out)
     const sentQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(
@@ -48,7 +44,7 @@ export default function QuotationsDashboard() {
         const total = requests.length;
         const pending = requests.filter(r => r.status === 'pending').length;
         const quoted = requests.filter(r => r.status === 'quoted').length;
-        return { total, pending, quoted, acceptanceRate: 85 }; // Mock rate
+        return { total, pending, quoted, acceptanceRate: 85 }; 
     }, [requests]);
 
     if (requestsLoading || sentLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
@@ -205,7 +201,7 @@ function StatCard({ label, value, icon, color }: any) {
         <Card className="rounded-[2rem] border-none shadow-lg overflow-hidden group">
             <CardContent className="p-6">
                 <div className="flex justify-between items-start mb-4">
-                    <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center bg-muted transition-transform group-hover:scale-110", color)}>
+                    <div className={cn("h-12 w-12 rounded-2xl bg-muted flex items-center justify-center bg-muted transition-transform group-hover:scale-110", color)}>
                         {React.cloneElement(icon, { className: "h-6 w-6" })}
                     </div>
                     <TrendingUp className="h-4 w-4 opacity-10" />

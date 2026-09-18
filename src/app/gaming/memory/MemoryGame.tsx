@@ -21,7 +21,8 @@ import {
     Vibrate,
     Music,
     Activity,
-    Eye
+    Eye,
+    Loader2
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -55,7 +56,6 @@ export default function MemoryGame() {
     const { user, firestore } = useFirebase();
     const [settings, setSettings] = useLocalStorage<GameSettings>('gameSettings', DEFAULT_SETTINGS);
 
-    // Unique Memory Settings
     const [pulseIntensity, setPulseIntensity] = useLocalStorage<string>('memory_pulse', 'Normal');
     const [persistence, setPersistence] = useLocalStorage<boolean>('memory_persistence', false);
 
@@ -212,31 +212,16 @@ export default function MemoryGame() {
                                         <DialogDescription className="text-blue-100 font-medium italic">Adjust audio and neural feedback nodes.</DialogDescription>
                                     </DialogHeader>
                                     <div className="p-8 space-y-8">
-                                        {/* Game Specific Section */}
                                         <div className="space-y-4">
                                             <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">Neural Configuration</h4>
                                             <div className="flex items-center justify-between">
                                                 <Label className="flex items-center gap-2 font-bold uppercase text-xs"><Zap className="h-4 w-4 text-blue-600"/> Sequence Persistence</Label>
                                                 <Switch checked={persistence} onCheckedChange={setPersistence} />
                                             </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs font-bold uppercase opacity-60">Pulse Intensity</Label>
-                                                <Select value={pulseIntensity} onValueChange={setPulseIntensity}>
-                                                    <SelectTrigger className="rounded-xl border-none bg-muted/40 shadow-inner">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="rounded-xl">
-                                                        <SelectItem value="Subtle">Subtle Glow</SelectItem>
-                                                        <SelectItem value="Normal">Normal Pulse</SelectItem>
-                                                        <SelectItem value="Vivid">High Contrast</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
                                         </div>
 
                                         <div className="h-px bg-muted border-dashed border-t" />
 
-                                        {/* Global Section */}
                                         <div className="space-y-4">
                                             <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">Transmission Nodes</h4>
                                             <div className="flex items-center justify-between">
@@ -270,11 +255,6 @@ export default function MemoryGame() {
                     </div>
 
                     <div className="space-y-8">
-                        <div className="text-center">
-                            <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Campaign Map</h2>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Progression: {completedLevelIds.size} / 30</p>
-                        </div>
-
                         <div className="hidden md:grid grid-cols-5 gap-6 pt-8">
                             {LEVEL_CONFIGS['memory'].map((lvl) => (
                                 <LevelCard 
@@ -318,23 +298,12 @@ export default function MemoryGame() {
             <div className="max-w-md w-full space-y-8 z-10">
                 <div className="text-center space-y-2">
                     <h2 className="text-white text-3xl font-black italic uppercase tracking-tighter">Race Level {currentLevel}</h2>
-                    {phase === 'reveal' && <p className="text-primary font-bold animate-pulse uppercase text-xs tracking-widest">Watch the Sequence</p>}
-                    {phase === 'recall' && (
-                        <div className="flex flex-col items-center gap-2">
-                            <p className="text-green-400 font-bold uppercase tracking-widest text-sm">Action: {userInput.length}/{pattern.length}</p>
-                            <div className="flex items-center gap-2 bg-black/40 px-4 py-1 rounded-full border border-white/10">
-                                <Timer className={cn("h-4 w-4", timeLeft < 3 ? "text-red-500 animate-pulse" : "text-white")} />
-                                <span className={cn("font-mono font-bold", timeLeft < 3 ? "text-red-500" : "text-white")}>{timeLeft}s</span>
-                            </div>
-                        </div>
-                    )}
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 p-4 bg-black/40 rounded-[2rem] border border-white/10 shadow-2xl backdrop-blur-md aspect-square">
                     {Array.from({ length: 16 }, (_, i) => i + 1).map(id => {
                         const isFlashed = activeTile === id;
                         const isCorrect = userInput.includes(id);
-                        const isWrong = isError && phase === 'recall';
                         
                         return (
                             <button
@@ -345,7 +314,6 @@ export default function MemoryGame() {
                                     "aspect-square rounded-2xl flex items-center justify-center text-xs font-black transition-all duration-150 relative overflow-hidden border-2",
                                     isFlashed ? "bg-blue-500 border-blue-400 scale-110 z-20" : 
                                     isCorrect ? "bg-green-500 border-green-400 text-white" :
-                                    isWrong ? "bg-red-500 border-red-400" :
                                     "bg-white/5 border-white/5 text-white/20 hover:bg-white/10"
                                 )}
                             >
@@ -354,32 +322,7 @@ export default function MemoryGame() {
                         );
                     })}
                 </div>
-
-                <div className="text-center">
-                    <Button variant="ghost" onClick={() => { audioManager.stopBGM(); setPhase('lobby'); }} className="text-white/40 hover:text-white text-xs uppercase font-black tracking-widest">Abandon Mission</Button>
-                </div>
             </div>
-
-            {(phase === 'success' || phase === 'failure') && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6">
-                    <Card className="max-w-sm w-full bg-background border-4 p-8 text-center space-y-6 rounded-[2.5rem] shadow-2xl animate-in zoom-in-95">
-                        {phase === 'success' ? (
-                            <>
-                                <Trophy className="h-20 w-20 mx-auto text-yellow-500 animate-bounce" />
-                                <h2 className="text-5xl font-black italic uppercase tracking-tighter text-primary leading-none">RANK UP!</h2>
-                                <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase" onClick={() => startLevel(currentLevel + 1)}>Next Tier</Button>
-                            </>
-                        ) : (
-                            <>
-                                <AlertTriangle className="h-20 w-20 mx-auto text-red-500" />
-                                <h2 className="text-4xl font-black italic uppercase tracking-tighter text-red-500">FAILED</h2>
-                                <Button className="w-full h-14 rounded-2xl text-lg font-black uppercase" onClick={() => startLevel(currentLevel)}>Restart Race</Button>
-                            </>
-                        )}
-                        <Button variant="ghost" className="w-full" onClick={() => { setPhase('lobby'); audioManager.stopBGM(); }}>Back to Hub</Button>
-                    </Card>
-                </div>
-            )}
         </div>
     );
 }
@@ -427,31 +370,12 @@ function InstructionsModal() {
                     <DialogDescription className="text-white/80 font-medium italic">Master the Recall Race with these brief steps.</DialogDescription>
                 </DialogHeader>
                 <div className="p-8 space-y-6">
-                    <div className="space-y-4">
-                        <ul className="space-y-3">
-                            <li className="flex items-start gap-3">
-                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
-                                <p className="text-sm font-medium">Observe the <span className="font-bold text-blue-600">Blue Sequence</span> of flashes.</p>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">2</span>
-                                <p className="text-sm font-medium">Memorize the <span className="font-bold text-blue-600">exact order</span> of tiles.</p>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">3</span>
-                                <p className="text-sm font-medium">Tap the tiles in the <span className="font-bold text-blue-600">same sequence</span>.</p>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">4</span>
-                                <p className="text-sm font-medium">Goal: Reach the <span className="font-bold text-blue-600">highest round</span> without a mistake.</p>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-start gap-3">
-                        <Zap className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
-                        <p className="text-xs font-bold text-blue-900 italic">Pro Tip: The sequence gets faster as you level up. Stay focused! 🧠⚡</p>
-                    </div>
+                    <ul className="space-y-3">
+                        <li className="flex items-start gap-3">
+                            <span className="h-5 w-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+                            <p className="text-sm font-medium">Observe the <span className="font-bold text-blue-600">Blue Sequence</span> of flashes.</p>
+                        </li>
+                    </ul>
                 </div>
                 <DialogFooter className="p-6 pt-0">
                     <DialogClose asChild>

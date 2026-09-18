@@ -31,7 +31,8 @@ import {
     Zap,
     TrendingUp,
     MapPin,
-    ShieldCheck
+    ShieldCheck,
+    Clock
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -51,17 +52,12 @@ interface ProfileViewProps {
     userId: string;
 }
 
-/**
- * @fileOverview High-Fidelity Jefis User Profile implementation.
- * HARDENED: Real-time Firestore subscriptions with tab-based lazy loading.
- */
 export function ProfileView({ userId }: ProfileViewProps) {
     const router = useRouter();
     const { firestore, user: currentUser } = useFirebase() || {};
     const [activeTab, setActiveTab] = useState('all');
     const [showBioDetails, setShowBioDetails] = useState(false);
     
-    // CONTENT STATE
     const [tabData, setTabData] = useState<Record<string, any[]>>({
         reels: [],
         socialize: [],
@@ -74,18 +70,15 @@ export function ProfileView({ userId }: ProfileViewProps) {
     const userRef = useMemoFirebase(() => (firestore && userId ? doc(firestore, 'users', userId) : null), [firestore, userId]);
     const { data: profile, isLoading: isProfileLoading } = useDoc<any>(userRef);
 
-    // REAL-TIME SYNC ENGINE (onSnapshot)
     useEffect(() => {
         if (!firestore || !userId) return;
 
-        // Skip subscription for placeholder or non-content tabs
         if (activeTab === 'all' || activeTab === 'others') return;
 
         setIsTabLoading(true);
         let q;
         const limitVal = 12;
 
-        // Resolve query based on Blueprint collection schema
         if (activeTab === 'reels') {
             q = query(
                 collection(firestore, 'reels_posts'), 
@@ -114,7 +107,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
             return;
         }
 
-        // Establish Real-time Pulse
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
             setTabData(prev => ({ ...prev, [activeTab]: data }));
@@ -124,7 +116,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
             setIsTabLoading(false);
         });
 
-        // Memory Hygiene: Purge listener on tab switch or unmount
         return () => unsubscribe();
     }, [activeTab, userId, firestore]);
 
@@ -143,7 +134,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
 
     return (
         <div className="min-h-screen bg-background flex flex-col animate-in fade-in duration-500">
-            {/* 1. TOP BAR NAVIGATION */}
             <header className="fixed top-0 left-0 right-0 z-[100] h-16 bg-background/80 backdrop-blur-xl border-b px-4 flex items-center justify-between transition-all" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" onClick={handleBack} className="rounded-full">
@@ -168,12 +158,10 @@ export function ProfileView({ userId }: ProfileViewProps) {
             </header>
 
             <ScrollArea className="flex-1 mt-20">
-                {/* 2. PROFILE HEADER CARD */}
                 <div className="p-4 space-y-8">
                     <Card className="rounded-[3rem] border-none shadow-2xl bg-card overflow-hidden relative">
                         <div className="absolute top-0 right-0 p-10 opacity-5 rotate-12"><Zap className="h-48 w-48 text-primary" /></div>
                         <CardContent className="p-8 pt-10 flex flex-col items-center text-center relative z-10 space-y-6">
-                            {/* Avatar Node */}
                             <div className="relative group">
                                 <div className="h-32 w-32 rounded-full p-1.5 bg-gradient-to-tr from-primary to-orange-400 shadow-2xl transition-transform group-hover:scale-105">
                                     <Avatar className="h-full w-full border-4 border-card rounded-full overflow-hidden">
@@ -186,7 +174,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 </div>
                             </div>
 
-                            {/* Identity Node */}
                             <div className="space-y-3">
                                 <div className="flex flex-col items-center gap-1.5">
                                     <div className="flex items-center gap-2">
@@ -200,7 +187,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                     </div>
                                 </div>
 
-                                {/* Actions Node */}
                                 <div className="flex items-center justify-center gap-3 py-2">
                                     <Button className="rounded-full h-12 px-10 bg-primary text-white font-black uppercase italic tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all">
                                         {isOwner ? 'Edit Vibe' : 'Follow Node'}
@@ -212,7 +198,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                     </div>
                                 </div>
 
-                                {/* Bio Node */}
                                 <div className="max-w-xs mx-auto space-y-2">
                                     <p className="text-sm font-medium leading-relaxed italic text-muted-foreground">
                                         {profile?.bio_snippet || "Game dev + UGC Creator | Exploring the Jefis Ecosystem."}
@@ -247,7 +232,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                         </CardContent>
                     </Card>
 
-                    {/* 3. SEGMENTED TAB NAVIGATION */}
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                         <TabsList className="w-full flex h-14 p-1 bg-muted/50 rounded-2xl border-none shadow-inner mb-8 sticky top-0 z-50 backdrop-blur-md overflow-x-auto scrollbar-hide">
                             <TabsTrigger value="all" className="flex-1 rounded-xl font-black uppercase text-[10px] tracking-widest gap-1.5 data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-lg">
@@ -267,7 +251,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                             </TabsTrigger>
                         </TabsList>
 
-                        {/* CONTENT NODES */}
                         <div className="min-h-[400px]">
                             {isTabLoading && (
                                 <div className="py-20 flex flex-col items-center justify-center gap-4 opacity-20">
@@ -276,7 +259,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 </div>
                             )}
 
-                            {/* Tab 1: ALL */}
                             <TabsContent value="all" className="m-0 space-y-10 animate-in fade-in slide-in-from-bottom-2">
                                 <section className="space-y-6">
                                     <h3 className="text-sm font-black italic uppercase tracking-widest text-primary px-2 flex items-center gap-2">
@@ -300,7 +282,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 </section>
                             </TabsContent>
 
-                            {/* Tab 2: REELS */}
                             <TabsContent value="reels" className="m-0 animate-in fade-in zoom-in-95">
                                 <div className="grid grid-cols-3 gap-2">
                                     {tabData.reels.map((reel) => (
@@ -318,7 +299,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 </div>
                             </TabsContent>
 
-                            {/* Tab 3: SOCIALIZE */}
                             <TabsContent value="socialize" className="m-0 space-y-6 animate-in fade-in slide-in-from-right-4">
                                 {tabData.socialize.map((post) => (
                                     <SocialPostCard key={post.id} post={post} />
@@ -328,7 +308,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 )}
                             </TabsContent>
 
-                            {/* Tab 4: MARKETPLACE */}
                             <TabsContent value="marketplace" className="m-0 animate-in fade-in duration-500">
                                 <div className="grid grid-cols-2 gap-4">
                                     {tabData.marketplace.map((item) => (
@@ -343,7 +322,6 @@ export function ProfileView({ userId }: ProfileViewProps) {
                                 </div>
                             </TabsContent>
 
-                            {/* Tab 5: OTHERS */}
                             <TabsContent value="others" className="m-0 space-y-10 animate-in fade-in slide-in-from-left-4">
                                 <Card className="rounded-[3rem] border-none shadow-xl bg-slate-900 text-white p-10 text-center space-y-6 relative overflow-hidden">
                                     <div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><Trophy className="h-32 w-32" /></div>

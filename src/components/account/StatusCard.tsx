@@ -4,14 +4,10 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Zap, ShieldCheck, ArrowRight, Clock } from 'lucide-react';
+import { Sparkles, Zap, ShieldCheck, ArrowRight, Clock, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { differenceInDays } from 'date-fns';
 
-/**
- * @fileOverview Account Status Card Node.
- * Manages tier visualization (Freemium/Pro) and dynamic expiry tracking.
- */
 export function AccountStatusCard({ profile }: { profile: any }) {
     const isPro = profile?.subscriptionPlan === 'pro';
     
