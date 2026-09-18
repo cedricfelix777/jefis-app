@@ -11,8 +11,8 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 export async function generateStaticParams() {
   return [
     { locale: 'en' },
-    { locale: 'sw' },
-    { locale: 'fr' }
+    { locale: 'fr' },
+    { locale: 'sw' }
   ];
 }
 

@@ -6,10 +6,12 @@ import { Search, Loader2, Zap } from "lucide-react";
 import { useState, useEffect, type FormEvent, useTransition } from "react";
 import { LocationFilter } from "./location-filter";
 import { useToast } from "@/hooks/use-toast";
+import { detectSearchIntent } from "@/ai/estel-client";
+import { audioManager } from "@/lib/audio-manager";
 
 /**
- * @fileOverview Debounced Global Search with simplified user guidance.
- * Optimized with useTransition to decouple UI feedback from route compilation.
+ * @fileOverview Debounced Global Search with 100% Client-Side AI Intent Detection.
+ * Optimized for Static Export and 60FPS fluid UI transitions.
  */
 
 export function SearchForm() {
@@ -32,30 +34,25 @@ export function SearchForm() {
     setLocalLoading(true);
     const handler = setTimeout(() => {
       executeSearch(searchTerm);
-    }, 600); 
+    }, 800); 
 
     return () => clearTimeout(handler);
   }, [searchTerm, searchParams]);
 
   const executeSearch = async (queryStr: string) => {
     try {
-      const response = await fetch('/api/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: queryStr })
-      });
+      // 1. Client-Side Intent Detection Pulse
+      const result = await detectSearchIntent(queryStr);
 
-      const result = await response.json();
-
-      // Start Transition: Decouple the navigation from the UI thread
       startTransition(() => {
-          if (result.type === 'redirect') {
+          if (result.redirectPath) {
+            audioManager.playSFX('victory');
             toast({ 
               title: "Intelligent Match ✨", 
-              description: result.message,
+              description: result.explanation || "Redirecting to specialized node.",
               icon: <Zap className="h-4 w-4 text-primary" />
             });
-            router.push(result.path);
+            router.push(result.redirectPath);
           } else {
             const params = new URLSearchParams(searchParams.toString());
             params.set("query", queryStr);
@@ -64,7 +61,7 @@ export function SearchForm() {
           setLocalLoading(false);
       });
     } catch (err) {
-      console.error("Search failed:", err);
+      console.error("Search pulse interrupted:", err);
       setLocalLoading(false);
     }
   };

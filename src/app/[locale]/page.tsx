@@ -1,4 +1,3 @@
-
 import { unstable_setRequestLocale } from 'next-intl/server';
 import LocalePageView from './LocalePageView';
 import { Suspense } from 'react';
@@ -15,8 +14,8 @@ export const dynamicParams = false;
 export async function generateStaticParams() {
   return [
     { locale: 'en' },
-    { locale: 'sw' },
-    { locale: 'fr' }
+    { locale: 'fr' },
+    { locale: 'sw' }
   ];
 }
 

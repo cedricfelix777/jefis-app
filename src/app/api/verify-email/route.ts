@@ -2,19 +2,14 @@ import { NextResponse } from 'next/server';
 
 /**
  * @fileOverview Decommissioned API Node.
- * NOTE: In Static Export environments (output: 'export'), Server API routes are not supported.
- * Verification logic has been refactored to: src/app/verify-email/VerifyEmailClient.tsx
+ * Logic refactored to client-side Firebase Auth protocol.
  */
 
 export const dynamic = 'force-static';
 
-export async function POST() {
+export async function GET() {
   return NextResponse.json({ 
       status: 'decommissioned',
-      message: 'Logic refactored to client-side Firebase Auth protocol.'
+      message: 'Logic refactored to client-side pulse.'
   });
-}
-
-export async function GET() {
-    return NextResponse.json({ status: 'decommissioned' });
 }

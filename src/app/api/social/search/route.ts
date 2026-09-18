@@ -2,15 +2,14 @@ import { NextResponse } from 'next/server';
 
 /**
  * @fileOverview Decommissioned API Node.
- * NOTE: In Static Export environments (output: 'export'), Server API routes are not supported.
- * Search logic has been refactored to: src/hooks/useSocializeSearch.ts
+ * Search logic refactored to client-side Firestore queries and Estel AI Client.
  */
 
 export const dynamic = 'force-static';
 
-export async function POST() {
+export async function GET() {
     return NextResponse.json({ 
         status: 'decommissioned',
-        message: 'Logic refactored to client-side Firestore queries.'
+        message: 'Logic refactored to client-side pulse.'
     });
 }
