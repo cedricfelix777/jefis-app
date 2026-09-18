@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -10,7 +9,6 @@ import {
   updateDoc, 
   collection, 
   addDoc, 
-  getDoc, 
   serverTimestamp 
 } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -26,8 +24,6 @@ interface CallViewProps {
 
 /**
  * @fileOverview Native WebRTC P2P Call Node.
- * Replaces paid SDKs with direct browser APIs and Firestore signaling.
- * Optimized for 1-on-1 high-fidelity transmissions.
  */
 export function CallView({ callId }: CallViewProps) {
   const router = useRouter();
@@ -47,12 +43,11 @@ export function CallView({ callId }: CallViewProps) {
   const { data: callDoc } = useDoc<any>(callDocRef);
 
   useEffect(() => {
-    if (!firestore || !user || !callId) return;
+    if (!firestore || !user || !callId || !callDoc) return;
 
     const setupWebRTC = async () => {
       pc.current = new RTCPeerConnection(servers);
 
-      // 1. Get local media node
       try {
         localStream.current = await navigator.mediaDevices.getUserMedia({
           video: true,
@@ -71,7 +66,6 @@ export function CallView({ callId }: CallViewProps) {
         return;
       }
 
-      // 2. Handle remote streams
       pc.current.ontrack = (event) => {
         if (remoteVideoRef.current) {
           remoteVideoRef.current.srcObject = event.streams[0];
@@ -79,11 +73,9 @@ export function CallView({ callId }: CallViewProps) {
         }
       };
 
-      // 3. Signaling Logic
       const isCaller = user.uid === callDoc?.callerId;
 
       if (isCaller) {
-        // Caller Node: Create Offer
         pc.current.onicecandidate = (event) => {
           if (event.candidate) {
             const candRef = collection(firestore, 'calls', callId, 'offerCandidates');
@@ -101,7 +93,6 @@ export function CallView({ callId }: CallViewProps) {
           }
         });
 
-        // Listen for Answer
         onSnapshot(callDocRef!, (snapshot) => {
           const data = snapshot.data();
           if (!pc.current?.currentRemoteDescription && data?.answer) {
@@ -110,7 +101,6 @@ export function CallView({ callId }: CallViewProps) {
           }
         });
 
-        // Listen for Answer Candidates
         onSnapshot(collection(firestore, 'calls', callId, 'answerCandidates'), (snapshot) => {
           snapshot.docChanges().forEach((change) => {
             if (change.type === 'added') {
@@ -119,7 +109,6 @@ export function CallView({ callId }: CallViewProps) {
           });
         });
       } else {
-        // Callee Node: Create Answer
         pc.current.onicecandidate = (event) => {
           if (event.candidate) {
             const candRef = collection(firestore, 'calls', callId, 'answerCandidates');
@@ -141,7 +130,6 @@ export function CallView({ callId }: CallViewProps) {
           status: 'answered'
         });
 
-        // Listen for Offer Candidates
         onSnapshot(collection(firestore, 'calls', callId, 'offerCandidates'), (snapshot) => {
           snapshot.docChanges().forEach((change) => {
             if (change.type === 'added') {
@@ -152,13 +140,13 @@ export function CallView({ callId }: CallViewProps) {
       }
     };
 
-    if (callDoc) setupWebRTC();
+    setupWebRTC();
 
     return () => {
       localStream.current?.getTracks().forEach(t => t.stop());
       pc.current?.close();
     };
-  }, [callDoc, firestore, user, callId, callDocRef]);
+  }, [callDoc, firestore, user, callId, callDocRef, toast]);
 
   const handleHangup = async () => {
     if (callDocRef) {
@@ -214,7 +202,6 @@ export function CallView({ callId }: CallViewProps) {
         </header>
 
         <main className="flex-1 relative bg-black flex items-center justify-center">
-            {/* Remote Feed */}
             <video 
                 ref={remoteVideoRef} 
                 autoPlay 
@@ -229,7 +216,6 @@ export function CallView({ callId }: CallViewProps) {
                 </div>
             )}
 
-            {/* Local Preview */}
             <div className="absolute bottom-32 right-6 w-32 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl z-50 bg-black ring-4 ring-black/20">
                 <video 
                     ref={localVideoRef} 

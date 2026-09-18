@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Camera } from 'react-camera-pro';
 import { Button } from './ui/button';
 import { 
   X, 
-  Camera as CameraIcon, 
   SwitchCamera, 
   Zap, 
-  ZapOff, 
   Loader2,
   Upload,
   Clock
@@ -27,8 +25,6 @@ interface CameraCaptureProps {
 /**
  * @fileOverview High-fidelity Camera Node for Jefis Ecosystem.
  * Optimized for mobile with torch control, countdown, and pinch-to-zoom.
- * Hardened with advanced hardware constraints (AF/AE) for the GLOBAL DIGITAL COMMUNITY.
- * Features a subtle software visual boost for live preview feeds.
  */
 const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose }) => {
   const [numberOfCameras, setNumberOfCameras] = useState(0);
@@ -47,10 +43,11 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
 
   useEffect(() => {
     const timer = setTimeout(() => setIsInitializing(false), 800);
+    const cameraNode = cameraRef.current;
     return () => {
         clearTimeout(timer);
-        if (cameraRef.current?.video?.srcObject) {
-            const stream = cameraRef.current.video.srcObject as MediaStream;
+        if (cameraNode?.video?.srcObject) {
+            const stream = cameraNode.video.srcObject as MediaStream;
             stream.getTracks().forEach(track => track.stop());
         }
     };
@@ -68,11 +65,9 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
             const capabilities = videoTrack.getCapabilities() as any;
             const advancedConstraints: any = {};
 
-            // Enforce continuous autofocus if available on the mobile node
             if (capabilities.focusMode?.includes('continuous')) {
                 advancedConstraints.focusMode = 'continuous';
             }
-            // Auto-adjust exposure dynamically to eliminate graininess
             if (capabilities.exposureMode?.includes('continuous')) {
                 advancedConstraints.exposureMode = 'continuous';
             }
@@ -87,21 +82,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     }
   }, [isInitializing, facingMode]);
 
-  useEffect(() => {
-    if (countdown === null) return;
-    if (countdown === 0) {
-      setCountdown(null);
-      capturePhoto();
-      return;
-    }
-    const timer = setTimeout(() => {
-        audioManager.playSFX('click');
-        setCountdown(countdown - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [countdown]);
-
-  const capturePhoto = async () => {
+  const capturePhoto = useCallback(async () => {
     if (!cameraRef.current) return;
     try {
       const photo = cameraRef.current.takePhoto();
@@ -115,7 +96,21 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     } catch (err) {
       toast({ variant: 'destructive', title: 'Capture Error', description: 'Failed to render high-fidelity image.' });
     }
-  };
+  }, [onCapture, toast]);
+
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown === 0) {
+      setCountdown(null);
+      capturePhoto();
+      return;
+    }
+    const timer = setTimeout(() => {
+        audioManager.playSFX('click');
+        setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [countdown, capturePhoto]);
 
   const handleAction = () => {
     if (mode === 'photo') {

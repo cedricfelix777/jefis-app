@@ -90,10 +90,8 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     return () => unsubscribe();
   }, [auth]);
 
-  const contextValue = useMemo((): FirebaseContextState => {
-    const servicesAvailable = !!(firebaseApp && firestore && auth && storage && database);
-    return {
-      areServicesAvailable: servicesAvailable,
+  const contextValue = useMemo((): FirebaseContextState => ({
+      areServicesAvailable: !!(firebaseApp && firestore && auth && storage && database),
       firebaseApp,
       firestore,
       auth,
@@ -102,8 +100,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
-    };
-  }, [firebaseApp, firestore, auth, storage, database, userAuthState]);
+  }), [firebaseApp, firestore, auth, storage, database, userAuthState.user, userAuthState.isUserLoading, userAuthState.userError]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>

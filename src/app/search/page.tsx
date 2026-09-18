@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useEffect, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,6 @@ import {
     Zap, 
     Loader2, 
     ShieldCheck, 
-    Smartphone,
     User,
     ShoppingBag,
     ChevronRight
@@ -21,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { detectSearchIntent } from '@/ai/estel-client';
+import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview Standalone High-Velocity Search Screen.
@@ -34,22 +34,7 @@ export default function SearchPage() {
     const [results, setResults] = useState<{users: any[], items: any[]}>({ users: [], items: [] });
     const [isPending, startTransition] = useTransition();
 
-    // Debounced Intelligence Pulse
-    useEffect(() => {
-        if (!query.trim()) {
-            setResults({ users: [], items: [] });
-            return;
-        }
-
-        setIsLoading(true);
-        const handler = setTimeout(() => {
-            handleSearchPulse(query);
-        }, 500);
-
-        return () => clearTimeout(handler);
-    }, [query]);
-
-    const handleSearchPulse = async (term: string) => {
+    const handleSearchPulse = useCallback(async (term: string) => {
         try {
             // 1. Detect Intent via Estel Client
             const result = await detectSearchIntent(term);
@@ -82,7 +67,22 @@ export default function SearchPage() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [router, toast]);
+
+    // Debounced Intelligence Pulse
+    useEffect(() => {
+        if (!query.trim()) {
+            setResults({ users: [], items: [] });
+            return;
+        }
+
+        setIsLoading(true);
+        const handler = setTimeout(() => {
+            handleSearchPulse(query);
+        }, 500);
+
+        return () => clearTimeout(handler);
+    }, [query, handleSearchPulse]);
 
     return (
         <div className="fixed inset-0 z-[2000] bg-background flex flex-col animate-in slide-in-from-bottom-4 duration-500">
@@ -120,7 +120,7 @@ export default function SearchPage() {
                                     </h3>
                                     <div className="grid gap-3">
                                         {results.users.map(u => (
-                                            <Card key={u.id} className="rounded-2xl border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer" onClick={() => router.push(`/profile/${u.id}`)}>
+                                            <Card key={u.id} className="rounded-2xl border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer" onClick={() => router.push(`/profile/${u.id}/`)}>
                                                 <CardContent className="p-4 flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
                                                         <Avatar className="h-10 w-10 border"><AvatarImage src={u.avatar} /><AvatarFallback>{u.name[0]}</AvatarFallback></Avatar>
@@ -141,7 +141,7 @@ export default function SearchPage() {
                                     </h3>
                                     <div className="grid gap-3">
                                         {results.items.map(i => (
-                                            <Card key={i.id} className="rounded-2xl border-none shadow-sm hover:shadow-md transition-all cursor-pointer" onClick={() => router.push(`/phones/${i.id}`)}>
+                                            <Card key={i.id} className="rounded-2xl border-none shadow-sm hover:shadow-md transition-all cursor-pointer" onClick={() => router.push(`/phones/${i.id}/`)}>
                                                 <CardContent className="p-4 flex items-center justify-between">
                                                     <div>
                                                         <p className="font-black italic uppercase text-sm">{i.title}</p>

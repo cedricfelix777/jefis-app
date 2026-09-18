@@ -39,7 +39,9 @@ export default function MultiplayerRoomClient({ roomCode }: { roomCode: string }
                 
                 // Initialize local grid node when match transitions to playing
                 if (data.status === 'playing' && !localGrid) {
-                    initLevel(1);
+                    const grid = generateLevel(10 + 1 + Math.floor(Math.random() * 100));
+                    setLocalGrid(checkConnectivity(grid));
+                    setIsLevelJustWon(false);
                 }
             } else {
                 router.push('/gaming/circuit/multiplayer');
@@ -109,7 +111,7 @@ export default function MultiplayerRoomClient({ roomCode }: { roomCode: string }
     const opponent = useMemo(() => {
         if (!user || !game?.players) return null;
         return Object.values(game.players).find((p: any) => p.id !== user.uid) as any;
-    }, [game?.players, user?.uid]);
+    }, [game?.players, user]);
 
     if (isLoading) return <div className="h-screen flex items-center justify-center bg-slate-950"><Loader2 className="animate-spin text-primary" /></div>;
     if (!game) return null;
@@ -143,7 +145,7 @@ export default function MultiplayerRoomClient({ roomCode }: { roomCode: string }
 
             <div className="max-w-xl mx-auto space-y-6 relative z-10">
                 <div className="flex items-center justify-between">
-                    <Button variant="ghost" onClick={() => router.push('/gaming/circuit/multiplayer')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
+                    <Button variant="ghost" onClick={() => router.push('/gaming/circuit')} className="text-white hover:bg-white/10 rounded-full h-10 px-4">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Exit
                     </Button>
                     <div className="bg-primary/10 px-4 py-2 rounded-full font-mono font-bold text-primary border border-primary/20">

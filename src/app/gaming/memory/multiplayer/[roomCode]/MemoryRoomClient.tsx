@@ -128,7 +128,7 @@ export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
     const opponent = useMemo(() => {
         if (!user || !game?.players) return null;
         return Object.values(game.players).find((p: any) => p.id !== user.uid) as any;
-    }, [game?.players, user?.uid]);
+    }, [game?.players, user]);
 
     // Check for Winner
     useEffect(() => {

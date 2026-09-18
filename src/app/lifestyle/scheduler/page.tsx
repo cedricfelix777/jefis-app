@@ -5,8 +5,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Bell, Trash2, AlarmClock, CalendarDays, History, Clock, Zap, Sparkles, Loader2 } from 'lucide-react';
-import { useState, useMemo, useEffect } from 'react';
+import { PlusCircle, Bell, Trash2, AlarmClock, CalendarDays, Zap, Loader2, Clock, Sparkles } from 'lucide-react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format, isBefore, startOfDay } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -42,7 +42,7 @@ const taskTimeouts = new Map<string, NodeJS.Timeout[]>();
 export default function SchedulerPage() {
     const [date, setDate] = useState<Date | undefined>(undefined);
     const [taskTitle, setTaskTitle] = useState('');
-    const [taskTime, setTaskTime] = useState('10:00'); // Standardized default
+    const [taskTime, setTaskTime] = useState('10:00'); 
     const [reminderLeadTime, setReminderLeadTime] = useState('15');
     const [reminderType, setReminderType] = useState<ReminderType>('notification');
     const [reminderCount, setReminderCount] = useState('1');
@@ -69,35 +69,7 @@ export default function SchedulerPage() {
     const { data: fetchedTasks, isLoading } = useCollection<Task>(tasksCollectionRef);
     const tasks = useMemo(() => fetchedTasks || [], [fetchedTasks]);
 
-    useEffect(() => {
-        return () => {
-            taskTimeouts.forEach(timeouts => timeouts.forEach(clearTimeout));
-            taskTimeouts.clear();
-        };
-    }, []);
-
-    useEffect(() => {
-        if (tasks.length > 0) {
-            tasks.forEach(scheduleNotificationsForTask);
-        }
-    }, [tasks]);
-
-    const dailyTasks = useMemo(() => {
-        if (!date || !tasks) return [];
-        const selectedDateStr = format(date, 'yyyy-MM-dd');
-        return tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr).sort((a,b) => a.time.localeCompare(b.time));
-    }, [tasks, date]);
-
-    const tickerItems = useMemo(() => {
-        if (isLoading) return ["Synchronizing schedule..."];
-        const todayStr = format(new Date(), 'yyyy-MM-dd');
-        const todayTasks = (tasks || []).filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
-        
-        if (todayTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
-        return todayTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
-    }, [tasks, isLoading]);
-
-    const scheduleNotificationsForTask = (task: Task) => {
+    const scheduleNotificationsForTask = useCallback((task: Task) => {
         if (taskTimeouts.has(task.id)) {
             taskTimeouts.get(task.id)?.forEach(clearTimeout);
         }
@@ -131,7 +103,35 @@ export default function SchedulerPage() {
             timeoutIds.push(timeoutId);
         }
         taskTimeouts.set(task.id, timeoutIds);
-    }
+    }, [toast]);
+
+    useEffect(() => {
+        return () => {
+            taskTimeouts.forEach(timeouts => timeouts.forEach(clearTimeout));
+            taskTimeouts.clear();
+        };
+    }, []);
+
+    useEffect(() => {
+        if (tasks.length > 0) {
+            tasks.forEach(scheduleNotificationsForTask);
+        }
+    }, [tasks, scheduleNotificationsForTask]);
+
+    const dailyTasks = useMemo(() => {
+        if (!date || !tasks) return [];
+        const selectedDateStr = format(date, 'yyyy-MM-dd');
+        return tasks.filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === selectedDateStr).sort((a,b) => a.time.localeCompare(b.time));
+    }, [tasks, date]);
+
+    const tickerItems = useMemo(() => {
+        if (isLoading) return ["Synchronizing schedule..."];
+        const todayStr = format(new Date(), 'yyyy-MM-dd');
+        const todayTasks = (tasks || []).filter(t => t.date && format(t.date.toDate(), 'yyyy-MM-dd') === todayStr);
+        
+        if (todayTasks.length === 0) return ["No tasks scheduled for today. Enjoy your day! 🌿"];
+        return todayTasks.map(t => `Upcoming: ${t.title} at ${t.time}`);
+    }, [tasks, isLoading]);
 
     const validateDateInput = (d: Date | undefined): boolean => {
         if (!d) return false;

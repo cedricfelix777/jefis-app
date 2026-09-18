@@ -1,18 +1,16 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
     LiveKitRoom, 
-    VideoConference, 
     RoomAudioRenderer,
     ControlBar,
     useTracks,
     ParticipantTile,
-    AudioVisualizer
 } from '@livekit/components-react';
-import { Track, RoomEvent } from 'livekit-client';
+import { Track } from 'livekit-client';
 import { useFirebase } from '@/firebase';
-import { ref, onValue, update, increment, serverTimestamp } from 'firebase/database';
+import { ref, onValue, update, serverTimestamp } from 'firebase/database';
 import { generateLiveKitToken } from '@/app/actions/livekit';
 import { Button } from '@/components/ui/button';
 import { 
@@ -23,13 +21,10 @@ import {
     Clock, 
     Loader2, 
     ShieldCheck,
-    MessageSquare,
-    TrendingUp
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
-import { m, AnimatePresence } from 'framer-motion';
 
 interface LiveVideoAuctionProps {
     auctionId: string;
@@ -80,7 +75,7 @@ export function LiveVideoAuction({ auctionId, isHost = false, onClose }: LiveVid
             }
         };
         initMedia();
-    }, [auctionId, isHost, user]);
+    }, [auctionId, isHost, user, onClose, toast]);
 
     const handleBid = async (amount: number) => {
         if (!user || !database || !auctionState) return;
@@ -134,7 +129,7 @@ export function LiveVideoAuction({ auctionId, isHost = false, onClose }: LiveVid
                 >
                     {/* Immersive Video Layer */}
                     <div className="h-full w-full relative jefis-camera-preview bg-zinc-950">
-                        <AuctionVideoStage isHost={isHost} />
+                        <AuctionVideoStage />
                     </div>
 
                     {/* High-Fidelity UI Overlay */}
@@ -200,7 +195,7 @@ export function LiveVideoAuction({ auctionId, isHost = false, onClose }: LiveVid
     );
 }
 
-function AuctionVideoStage({ isHost }: { isHost: boolean }) {
+function AuctionVideoStage() {
     const tracks = useTracks([Track.Source.Camera]);
     const hostTrack = tracks.find(t => t.participant.isLocal || t.participant.permissions?.canPublish);
 

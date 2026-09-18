@@ -10,10 +10,6 @@ import {
     Trash2, 
     Database, 
     Loader2, 
-    Zap,
-    AlertTriangle,
-    HardDrive,
-    RefreshCw,
     ShieldCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -24,7 +20,7 @@ export default function MaintenanceHub() {
     const router = useRouter();
     const { toast } = useToast();
     const [isPurging, setIsPurging] = useState<string | null>(null);
-    const [storageStats, setStorageStats] = setStorageStats({
+    const [storageStats, setStorageStats] = useState({
         totalKeys: 0,
         estimatedSize: 'Calculating...'
     });
@@ -35,7 +31,10 @@ export default function MaintenanceHub() {
         const updateStats = () => {
             const keys = Object.keys(localStorage);
             let totalLength = 0;
-            keys.forEach(k => totalLength += localStorage.getItem(k)?.length || 0);
+            keys.forEach(k => {
+                const item = localStorage.getItem(k);
+                totalLength += item ? item.length : 0;
+            });
             
             setStorageStats({
                 totalKeys: keys.length,
@@ -44,7 +43,7 @@ export default function MaintenanceHub() {
         };
 
         updateStats();
-    }, []);
+    }, [setStorageStats]);
 
     const purgeNode = async (key: string, label: string) => {
         setIsPurging(key);

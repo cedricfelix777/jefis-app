@@ -4,15 +4,13 @@ import {
   FaceLandmarker, 
   FilesetResolver,
 } from '@mediapipe/tasks-vision';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Button } from './ui/button';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * @fileOverview Neural Face Detection & AR Studio.
- * Pins digital assets to facial landmarks using Google's MediaPipe.
- * Features a visual boost filter for high-fidelity AR rendering.
  */
 
 const STICKERS: Record<string, { icon: string, name: string }> = {
@@ -57,7 +55,7 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
     initLandmarker();
   }, []);
 
-  const drawLoop = () => {
+  const drawLoop = useCallback(() => {
     if (!landmarker || !videoRef.current || !canvasRef.current) return;
 
     const video = videoRef.current;
@@ -94,7 +92,7 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
     }
 
     animationFrameId.current = requestAnimationFrame(drawLoop);
-  };
+  }, [landmarker, videoRef, canvasRef, selectedSticker]);
 
   useEffect(() => {
     if (landmarker) {
@@ -105,7 +103,7 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
         cancelAnimationFrame(animationFrameId.current);
       }
     };
-  }, [landmarker, selectedSticker]);
+  }, [landmarker, drawLoop]);
 
   return (
     <div className="space-y-6">
@@ -135,7 +133,6 @@ export function FaceDetection({ videoRef, canvasRef }: FaceDetectionProps) {
             <p className="text-[10px] font-black uppercase tracking-[0.3em] animate-pulse">Syncing AR Neural Engine</p>
           </div>
         )}
-        {/* Apply visual software boost to the AR canvas for professional-grade clarity */}
         <canvas 
           ref={canvasRef} 
           width={720} 

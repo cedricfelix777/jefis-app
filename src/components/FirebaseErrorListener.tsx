@@ -5,20 +5,17 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useFirebase } from '@/firebase';
 import { onSnapshotsInSync } from 'firebase/firestore';
-import { Zap, Loader2, RefreshCw } from 'lucide-react';
+import { Zap, Loader2 } from 'lucide-react';
 import { m, AnimatePresence } from 'framer-motion';
 
 /**
  * @fileOverview Global Ecosystem Integrity Monitor.
  * 1. Intercepts Firestore permission errors.
  * 2. Monitors Connection Latency: Shows "Re-syncing" if handshake > 3s.
- * 3. Monitors Slow Synchronizations: Shows "Refreshing..." for slow background revalidations.
  */
 export function FirebaseErrorListener() {
   const { firestore } = useFirebase() || {};
   const [isReconnecting, setIsReconnecting] = useState(false);
-  const [isSlowSyncing, setIsSlowSyncing] = useState(false);
-  const [error, setError] = useState<any>(null);
 
   useEffect(() => {
     if (!firestore) return;
@@ -29,13 +26,11 @@ export function FirebaseErrorListener() {
     const unsubscribeSync = onSnapshotsInSync(firestore, () => {
         // Successful pulse received
         setIsReconnecting(false);
-        setIsSlowSyncing(false);
         if (timeoutId) clearTimeout(timeoutId);
     });
 
     const handlePermissionError = (error: FirestorePermissionError) => {
       console.warn("Caught Firestore Permission Error (silenced for development):", error);
-      setError(error);
     };
 
     const handleGlobalError = (event: ErrorEvent) => {
@@ -62,7 +57,7 @@ export function FirebaseErrorListener() {
       window.removeEventListener('error', handleGlobalError, true);
       unsubscribeSync();
     };
-  }, [firestore]);
+  }, [firestore, isReconnecting]);
 
   return (
     <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[200] pointer-events-none flex flex-col items-center gap-3">

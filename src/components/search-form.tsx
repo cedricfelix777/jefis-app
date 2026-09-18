@@ -3,7 +3,7 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Input } from "./ui/input";
 import { Search, Loader2, Zap } from "lucide-react";
-import { useState, useEffect, type FormEvent, useTransition } from "react";
+import { useState, useEffect, type FormEvent, useTransition, useCallback } from "react";
 import { LocationFilter } from "./location-filter";
 import { useToast } from "@/hooks/use-toast";
 import { detectSearchIntent } from "@/ai/estel-client";
@@ -24,22 +24,7 @@ export function SearchForm() {
   const [searchTerm, setSearchQuery] = useState(searchParams.get("query")?.toString() || "");
   const [localLoading, setLocalLoading] = useState(false);
 
-  // High-Fidelity Debounce Logic
-  useEffect(() => {
-    if (!searchTerm.trim() || searchTerm === searchParams.get("query")) {
-        setLocalLoading(false);
-        return;
-    }
-
-    setLocalLoading(true);
-    const handler = setTimeout(() => {
-      executeSearch(searchTerm);
-    }, 800); 
-
-    return () => clearTimeout(handler);
-  }, [searchTerm, searchParams]);
-
-  const executeSearch = async (queryStr: string) => {
+  const executeSearch = useCallback(async (queryStr: string) => {
     try {
       // 1. Client-Side Intent Detection Pulse
       const result = await detectSearchIntent(queryStr);
@@ -64,7 +49,22 @@ export function SearchForm() {
       console.error("Search pulse interrupted:", err);
       setLocalLoading(false);
     }
-  };
+  }, [router, pathname, searchParams, toast]);
+
+  // High-Fidelity Debounce Logic
+  useEffect(() => {
+    if (!searchTerm.trim() || searchTerm === searchParams.get("query")) {
+        setLocalLoading(false);
+        return;
+    }
+
+    setLocalLoading(true);
+    const handler = setTimeout(() => {
+      executeSearch(searchTerm);
+    }, 800); 
+
+    return () => clearTimeout(handler);
+  }, [searchTerm, searchParams, executeSearch]);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

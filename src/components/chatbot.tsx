@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { useState, useRef, useEffect, useMemo, type FormEvent } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, Bot, Loader2, Sparkles, History, Trash2, PlusCircle, AlertCircle, X } from "lucide-react";
@@ -49,8 +49,13 @@ export function Chatbot() {
     setIsMounted(true);
   }, []);
 
-  const currentSession = sessions.find(s => s.id === currentSessionId);
-  const messages = currentSession?.messages || [];
+  const currentSession = useMemo(() => 
+    sessions.find(s => s.id === currentSessionId), 
+  [sessions, currentSessionId]);
+
+  const messages = useMemo(() => 
+    currentSession?.messages || [], 
+  [currentSession]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {

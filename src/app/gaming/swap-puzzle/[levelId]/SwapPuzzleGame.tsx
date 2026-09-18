@@ -2,27 +2,22 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirebase } from '@/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { 
   Loader2, 
   ArrowLeft, 
   Eye, 
   Timer, 
-  RotateCcw, 
   Undo2, 
-  HelpCircle, 
   Trophy, 
   ChevronRight, 
-  AlertTriangle,
-  Zap,
-  Check
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { puzzleImages, type LevelConfig, type Mechanic } from '@/lib/swap-puzzle-data';
+import { puzzleImages } from '@/lib/swap-puzzle-data';
 import { audioManager } from '@/lib/audio-manager';
 
 /**
@@ -83,7 +78,7 @@ export default function SwapPuzzleGame({ params }: { params: { levelId: string }
             audioManager.vibrate([150, 50, 150]);
             handleSaveProgress();
         }
-    }, [handleSaveProgress, tiles]);
+    }, [handleSaveProgress]);
 
     useEffect(() => {
         if (status !== 'playing' || timeLeft <= 0) return;

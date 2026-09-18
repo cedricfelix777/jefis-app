@@ -3,19 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import { 
     LiveKitRoom, 
-    VideoConference, 
     RoomAudioRenderer,
     ControlBar,
     useTracks,
     ParticipantTile,
-    TrackLoop
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Button } from './ui/button';
-import { Radio, Loader2, Users, X, Zap, ShieldCheck } from 'lucide-react';
+import { Radio, Loader2, Users, X, ShieldCheck } from 'lucide-react';
 import { generateLiveKitToken } from '@/app/actions/livekit';
 import { useFirebase } from '@/firebase';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
 
@@ -27,8 +24,6 @@ interface LiveStreamProps {
 
 /**
  * @fileOverview High-Fidelity Live Streaming Node via LiveKit SFU.
- * Unified architecture for zero-latency video transmission.
- * Hardened with software visual boost filters for perceived clarity.
  */
 export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps) {
     const { toast } = useToast();
@@ -63,7 +58,7 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
         };
 
         initSession();
-    }, [roomId, isHost, user]);
+    }, [roomId, isHost, user, onClose, toast]);
 
     if (isLoading || !token || !serverUrl) {
         return (
@@ -84,10 +79,11 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
                     serverUrl={serverUrl}
                     onDisconnected={onClose}
                     className="h-full w-full"
+                    data-lk-theme="default"
                 >
                     {/* High-Fidelity Video Stage */}
                     <div className="h-full w-full relative jefis-camera-preview">
-                        <StreamStage isHost={isHost} />
+                        <StreamStage />
                     </div>
 
                     {/* Status Overlays */}
@@ -133,10 +129,8 @@ export function LiveStream({ roomId, isHost = false, onClose }: LiveStreamProps)
     );
 }
 
-function StreamStage({ isHost }: { isHost: boolean }) {
+function StreamStage() {
     const tracks = useTracks([Track.Source.Camera]);
-    
-    // In a broadcast, we usually only care about the host's video
     const hostTrack = tracks.find(t => t.participant.isLocal || t.participant.permissions?.canPublish);
 
     return (
