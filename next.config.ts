@@ -5,7 +5,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Build Resilience.
- * CRITICAL: Includes Webpack fallback node to ignore server-side modules in client chunks.
+ * CRITICAL: Includes Webpack fallback node to ignore Node.js built-ins and "node:" prefixed modules.
  */
 
 const withNextIntl = createNextIntlPlugin();
@@ -73,6 +73,20 @@ const nextConfig: NextConfig = {
         crypto: false,
         stream: false,
         constants: false,
+        // Hardened: Explicitly ignore "node:" prefixed schemes used by modern server SDKs
+        "node:crypto": false,
+        "node:fs": false,
+        "node:path": false,
+        "node:stream": false,
+        "node:os": false,
+        "node:util": false,
+        "node:url": false,
+        "node:events": false,
+        "node:buffer": false,
+        "node:querystring": false,
+        "node:http": false,
+        "node:https": false,
+        "node:zlib": false,
       };
     }
     return config;
