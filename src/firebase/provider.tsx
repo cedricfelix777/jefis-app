@@ -9,7 +9,7 @@ import { Database } from 'firebase/database';
 
 /**
  * @fileOverview Unified Firebase Context Provider.
- * Optimized for safe destructuring and Next.js 15 hydration safety.
+ * Hardened for Next.js 15 with explicit loading states and resilient service mapping.
  */
 
 export interface FirebaseServicesAndUser {
@@ -19,8 +19,8 @@ export interface FirebaseServicesAndUser {
   firebaseApp: FirebaseApp | null;
   auth: Auth | null;
   storage: FirebaseStorage | null;
-  isUserLoading: boolean;
-  loading: boolean;
+  loading: boolean;       // Alias for backward compatibility and user requirement
+  isUserLoading: boolean; // Native loading state
   userError: Error | null;
   areServicesAvailable: boolean;
 }
@@ -86,8 +86,8 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       firebaseApp,
       auth,
       storage,
-      isUserLoading: userAuthState.isUserLoading,
       loading: userAuthState.isUserLoading,
+      isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
       areServicesAvailable: !!(firebaseApp && firestore && auth && storage && database),
   }), [firebaseApp, firestore, auth, storage, database, userAuthState.user, userAuthState.isUserLoading, userAuthState.userError]);

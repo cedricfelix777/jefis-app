@@ -6,8 +6,7 @@ import Image from 'next/image';
 
 /**
  * @fileOverview Hardened Auth Barrier with Safety Release.
- * Uses a 5-second tactical timeout to prevent the "Infinite Loading" loop.
- * If identity sync takes too long, the barrier force-hydrates the application.
+ * Synchronized with the 'loading' property in the Firebase Context.
  */
 
 function GlobalLoadingFallback() {
@@ -55,16 +54,16 @@ export function AuthLoadingBarrier({ children }: { children: React.ReactNode }) 
         // SAFETY RELEASE PROTOCOL:
         // Force hydration after 5 seconds if auth signal is hanging
         const timer = setTimeout(() => {
-            if (context?.isUserLoading) {
+            if (context?.loading) {
                 console.warn("Jefis Sync: Auth handshake delayed. Engaging Safety Release Node.");
                 setIsForced(true);
             }
         }, 5000);
         return () => clearTimeout(timer);
-    }, [context?.isUserLoading]);
+    }, [context?.loading]);
     
     // If services are missing or loading, show branded fallback unless forced
-    if (!context || !context.areServicesAvailable || (context.isUserLoading && !isForced)) {
+    if (!context || !context.areServicesAvailable || (context.loading && !isForced)) {
         return <GlobalLoadingFallback />;
     }
     

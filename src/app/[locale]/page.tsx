@@ -17,8 +17,12 @@ export async function generateStaticParams() {
   ];
 }
 
-export default async function Page(props: { params: Promise<{ locale: string }> }) {
-  const { locale } = await props.params;
+interface PageProps {
+    params: Promise<{ locale: string }>;
+}
+
+export default async function Page({ params }: PageProps) {
+  const { locale } = await params;
   unstable_setRequestLocale(locale);
   return <LocalePageView />;
 }
