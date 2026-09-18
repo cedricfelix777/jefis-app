@@ -24,8 +24,8 @@ const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], varia
 const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
 
 /**
- * @fileOverview Production-Ready Hybrid Metadata Node.
- * Hardened for native wrapper environments (Capacitor/Median).
+ * @fileOverview Root Layout Architecture (Static Optimized).
+ * Hardened with AuthRouteGuard and AppProviders for high-fidelity state.
  */
 export const metadata: Metadata = {
   title: 'JEFIS | Digital Lifestyle Ecosystem',

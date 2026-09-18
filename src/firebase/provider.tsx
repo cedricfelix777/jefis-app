@@ -1,19 +1,28 @@
 'use client';
 
-import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
+import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, DependencyList } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseStorage } from 'firebase/storage';
 import { Database } from 'firebase/database';
 
-interface FirebaseProviderProps {
-  children: ReactNode;
-  firebaseApp: FirebaseApp | null;
+/**
+ * @fileOverview Unified Firebase Context Provider.
+ * Optimized for safe destructuring and Next.js 15 hydration safety.
+ */
+
+export interface FirebaseServicesAndUser {
+  user: User | null;
   firestore: Firestore | null;
+  database: Database | null;
+  firebaseApp: FirebaseApp | null;
   auth: Auth | null;
   storage: FirebaseStorage | null;
-  database: Database | null;
+  isUserLoading: boolean;
+  loading: boolean;
+  userError: Error | null;
+  areServicesAvailable: boolean;
 }
 
 interface UserAuthState {
@@ -22,36 +31,16 @@ interface UserAuthState {
   userError: Error | null;
 }
 
-export interface FirebaseContextState {
-  areServicesAvailable: boolean;
+export const FirebaseContext = createContext<FirebaseServicesAndUser | undefined>(undefined);
+
+export interface FirebaseProviderProps {
+  children: ReactNode;
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
   storage: FirebaseStorage | null;
   database: Database | null;
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
 }
-
-export interface FirebaseServicesAndUser {
-  firebaseApp: FirebaseApp;
-  firestore: Firestore;
-  auth: Auth;
-  storage: FirebaseStorage;
-  database: Database;
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
-}
-
-export interface UserHookResult {
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
-}
-
-export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
 export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   children,
@@ -63,7 +52,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 }) => {
   const [userAuthState, setUserAuthState] = useState<UserAuthState>({
     user: null,
-    isUserLoading: !!auth, // Only load if auth service is provided
+    isUserLoading: !!auth,
     userError: null,
   });
 
@@ -90,16 +79,17 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     return () => unsubscribe();
   }, [auth]);
 
-  const contextValue = useMemo((): FirebaseContextState => ({
-      areServicesAvailable: !!(firebaseApp && firestore && auth && storage && database),
-      firebaseApp,
+  const contextValue = useMemo(() => ({
+      user: userAuthState.user,
       firestore,
+      database,
+      firebaseApp,
       auth,
       storage,
-      database,
-      user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
+      loading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
+      areServicesAvailable: !!(firebaseApp && firestore && auth && storage && database),
   }), [firebaseApp, firestore, auth, storage, database, userAuthState.user, userAuthState.isUserLoading, userAuthState.userError]);
 
   return (
@@ -109,47 +99,27 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   );
 };
 
-export const useFirebase = (): FirebaseServicesAndUser | null => {
+export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
   
   if (!context) {
     throw new Error("useFirebase must be used inside a <FirebaseProvider>. Ensure your absolute root layout anchors the service node.");
   }
 
-  if (!context.areServicesAvailable) {
-    return null;
-  }
-
-  return {
-    firebaseApp: context.firebaseApp!,
-    firestore: context.firestore!,
-    auth: context.auth!,
-    storage: context.storage!,
-    database: context.database!,
-    user: context.user,
-    isUserLoading: context.isUserLoading,
-    userError: context.userError,
-  };
+  return context;
 };
 
-export const useAuth = (): Auth | null => useFirebase()?.auth || null;
-export const useFirestore = (): Firestore | null => useFirebase()?.firestore || null;
-export const useFirebaseApp = (): FirebaseApp | null => useFirebase()?.firebaseApp || null;
-export const useStorage = (): FirebaseStorage | null => useFirebase()?.storage || null;
-export const useDatabase = (): Database | null => useFirebase()?.database || null;
+// Aliases for specific service nodes
+export const useAuth = (): Auth | null => useFirebase().auth;
+export const useFirestore = (): Firestore | null => useFirebase().firestore;
+export const useFirebaseApp = (): FirebaseApp | null => useFirebase().firebaseApp;
+export const useStorage = (): FirebaseStorage | null => useFirebase().storage;
+export const useDatabase = (): Database | null => useFirebase().database;
+export const useUser = () => {
+    const { user, isUserLoading, userError } = useFirebase();
+    return { user, isUserLoading, userError };
+};
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   return useMemo(factory, deps);
 }
-
-export const useUser = (): UserHookResult => {
-  const context = useContext(FirebaseContext);
-  if (!context) {
-    return { user: null, isUserLoading: true, userError: null };
-  }
-  return { 
-    user: context.user, 
-    isUserLoading: context.isUserLoading, 
-    userError: context.userError 
-  };
-};

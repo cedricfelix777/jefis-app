@@ -23,7 +23,7 @@ import { firebaseConfig } from './config';
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 const db: Firestore = initializeFirestore(app, {
-  experimentalForceLongPolling: true, // Hardened for local dev and static export
+  experimentalForceLongPolling: true,
   localCache: persistentLocalCache({ 
       tabManager: persistentMultipleTabManager() 
   }),
