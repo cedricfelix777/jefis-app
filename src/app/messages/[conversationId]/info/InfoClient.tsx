@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useState, use } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useMemo, useState } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import { useDoc, useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -31,6 +31,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { PublicGroupSettings } from '@/components/messages/PublicGroupSettings';
+import { cn } from '@/lib/utils';
 
 type Message = {
     id: string;
@@ -53,16 +54,12 @@ type ConversationData = {
     groupType?: 'socializing' | 'professional';
 };
 
-interface ChatInfoPageProps {
-    params: Promise<{ conversationId: string }>;
-}
-
-export default function ChatInfoPage({ params }: ChatInfoPageProps) {
-    // Next.js 15 Protocol: Unwrap params Promise
-    const { conversationId } = use(params);
+export default function InfoClient() {
+    const params = useParams();
+    const conversationId = params.conversationId as string;
     const router = useRouter();
     const { toast } = useToast();
-    const { firestore, user } = useFirebase();
+    const { firestore, user } = useFirebase() || {};
 
     const [autoDownload, setAutoDownload] = useState(true);
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -123,7 +120,7 @@ export default function ChatInfoPage({ params }: ChatInfoPageProps) {
                             <AvatarFallback className="text-4xl font-black italic bg-muted">{convo.isGroup ? 'G' : (otherParticipant?.displayName?.charAt(0) || 'U')}</AvatarFallback>
                         </Avatar>
                         <div className="space-y-1">
-                            <h2 className="text-2xl font-black italic tracking-tighter uppercase flex items-center justify-center gap-2">
+                            <h2 className="text-2xl font-black italic uppercase tracking-tighter uppercase flex items-center justify-center gap-2">
                                 {convo.isGroup ? convo.groupName : otherParticipant?.displayName}
                                 {convo.type === 'public' && <Globe className="h-5 w-5 text-primary" />}
                             </h2>
@@ -142,7 +139,7 @@ export default function ChatInfoPage({ params }: ChatInfoPageProps) {
                                     <UserPlus className="h-4 w-4" /> Create Group
                                 </Button>
                             )}
-                            <Button variant="outline" className="rounded-full gap-2 px-6 h-11 border-primary/20 text-primary" onClick={() => router.push(`/profile/${otherParticipantId}`)}>
+                            <Button variant="outline" className="rounded-full gap-2 px-6 h-11 border-primary/20 text-primary" onClick={() => router.push(`/profile/${otherParticipantId}/`)}>
                                 <Shield className="h-4 w-4" /> View Profile
                             </Button>
                         </div>
