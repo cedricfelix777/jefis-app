@@ -56,7 +56,7 @@ export function TermsOfService() {
                 </li>
                 <li className="flex gap-3">
                     <span className="text-primary font-black shrink-0">d)</span> 
-                    <span><strong>Intellectual Property</strong>: Only post content you own. Infringing on third-party copyrights or trademarks (using others' photos or logos without permission) is not allowed.</span>
+                    <span><strong>Intellectual Property</strong>: Only post content you own. Infringing on third-party copyrights or trademarks (using others&apos; photos or logos without permission) is not allowed.</span>
                 </li>
                 <li className="flex gap-3">
                     <span className="text-primary font-black shrink-0">e)</span> 
@@ -122,7 +122,7 @@ export function TermsOfService() {
       <section className="space-y-4 pt-4 border-t border-dashed">
         <h3 className="text-sm font-black uppercase tracking-widest text-primary italic">6. Limitation of Liability</h3>
         <p className="text-xs italic">
-          JEFIS IS PROVIDED "AS IS". IN NO EVENT SHALL JEFIS, ITS DIRECTORS, OR AGENTS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, OR PUNITIVE DAMAGES RESULTING FROM YOUR USE OF THE PLATFORM.
+          JEFIS IS PROVIDED &quot;AS IS&quot;. IN NO EVENT SHALL JEFIS, ITS DIRECTORS, OR AGENTS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, OR PUNITIVE DAMAGES RESULTING FROM YOUR USE OF THE PLATFORM.
         </p>
       </section>
     </div>

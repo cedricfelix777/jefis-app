@@ -147,7 +147,7 @@ export default function AnnouncementsPage() {
                   <h4 className="text-xl font-black italic uppercase tracking-tighter">Ticker Sync</h4>
                </div>
                <p className="text-xs leading-relaxed font-medium italic opacity-90">
-                 "Urgent broadcasts are prioritized in the Ticker Tape on the Home Hub and Socialize feeds. Normal news follows in chronological rotation."
+                 &quot;Urgent broadcasts are prioritized in the Ticker Tape on the Home Hub and Socialize feeds. Normal news follows in chronological rotation.&quot;
                </p>
                <div className="pt-2 flex items-center gap-2">
                  <Sparkles className="h-4 w-4 animate-pulse" />
@@ -194,7 +194,7 @@ export default function AnnouncementsPage() {
                        </Button>
                     </CardHeader>
                     <CardContent className="p-6 pt-2">
-                       <p className="text-sm text-muted-foreground font-medium italic">"{item.content}"</p>
+                       <p className="text-sm text-muted-foreground font-medium italic">&quot;{item.content}&quot;</p>
                     </CardContent>
                   </Card>
                 ))}

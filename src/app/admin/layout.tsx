@@ -50,16 +50,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const checkAuth = async () => {
-      // 1. Wait for services and user node to resolve
       if (!firestore || isUserLoading) return;
 
-      // 2. Handle unauthenticated state
       if (!user) {
           setAuthorized(false);
           return;
       }
 
-      // 3. Resolve privileged claims
       if (!isAdminDocLoading && !isUserDocLoading) {
         const isGlobalAdmin = !!adminDoc;
         const hasPrivilegedRole = userData?.role === 'admin' || userData?.role === 'moderator';
@@ -67,7 +64,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         if (isGlobalAdmin || hasPrivilegedRole) {
           setAuthorized(true);
         } else {
-          // Diagnostic: Check if registry is empty (First user scenario)
           try {
             const q = query(collection(firestore, 'admins'), limit(1));
             const snap = await getDocs(q);
@@ -75,7 +71,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               setIsAdminRegistryEmpty(true);
             }
           } catch (e: any) {
-            // Permission errors here are expected for non-admins, silenced
             if (e.code !== 'permission-denied') {
                 console.warn("Ecosystem Signal: Admin registry check throttled.");
             }
@@ -143,7 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="space-y-4">
           <h1 className="text-5xl font-black italic uppercase tracking-tighter text-red-600 leading-none">Access Restricted</h1>
           <p className="text-muted-foreground font-medium max-w-sm mx-auto leading-relaxed italic">
-            "Your identity node is not recognized by the Jefis Command Center."
+            &quot;Your identity node is not recognized by the Jefis Command Center.&quot;
           </p>
         </div>
 
@@ -155,7 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             <Sparkles className="h-5 w-5" /> First-Node Detected
                         </h3>
                         <p className="text-xs text-muted-foreground font-medium italic">
-                            "The Admin Registry is empty. Claim the Super Admin role for this ecosystem."
+                            &quot;The Admin Registry is empty. Claim the Super Admin role for this ecosystem.&quot;
                         </p>
                     </div>
                     <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white gap-2 transition-all active:scale-95" onClick={promoteIdentity} disabled={isPromoting}>

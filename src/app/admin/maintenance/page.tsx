@@ -148,7 +148,7 @@ export default function MaintenancePage() {
               <div className="bg-amber-50 p-6 rounded-[2rem] border border-amber-200 flex items-start gap-4">
                  <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
                  <p className="text-xs font-bold text-amber-900 leading-relaxed uppercase">
-                    "Executing this will migrate legacy data nodes to the finalized spec. No data is deleted, only enhanced."
+                    &quot;Executing this will migrate legacy data nodes to the finalized spec. No data is deleted, only enhanced.&quot;
                  </p>
               </div>
 
@@ -198,7 +198,7 @@ export default function MaintenancePage() {
                 <h4 className="text-xl font-black italic uppercase tracking-tighter">Persistence Reset</h4>
              </div>
              <p className="text-xs text-white/60 leading-relaxed font-medium italic">
-                If the app is showing "React is not defined" or "ScrollArea is not defined" errors, the browser cache may be fragmented.
+                If the app is showing &quot;React is not defined&quot; or &quot;ScrollArea is not defined&quot; errors, the browser cache may be fragmented.
              </p>
              <Button variant="destructive" className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleNuclearReset}>
                 <Trash2 className="h-5 w-5" /> Nuclear Cache Purge

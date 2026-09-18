@@ -35,7 +35,7 @@ export default function GlobalNotFound() {
                 Coordinate <br/> Missing
             </h1>
             <p className="text-muted-foreground text-lg font-medium italic leading-relaxed px-4">
-                "Estel scanned the ecosystem archives but this specific node couldn't be located."
+                &quot;Estel scanned the ecosystem archives but this specific node couldn&apos;t be located.&quot;
             </p>
         </div>
 

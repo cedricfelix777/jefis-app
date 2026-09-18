@@ -194,7 +194,7 @@ export default function UserManagementPage() {
         ) : (
           <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed">
              <UserIcon className="h-16 w-16 mx-auto opacity-10 mb-4" />
-             <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No members found matching "{searchQuery}"</p>
+             <p className="italic opacity-30 font-bold uppercase text-sm tracking-widest">No members found matching &quot;{searchQuery}&quot;</p>
           </div>
         )}
       </div>

@@ -23,7 +23,7 @@ export default function GlobalError({
               System <br/> Fragmented
             </h2>
             <p className="text-white/60 font-medium italic leading-relaxed mb-8">
-              "A critical coordinate mismatch occurred in the ecosystem core. Integrity has been maintained."
+              &quot;A critical coordinate mismatch occurred in the ecosystem core. Integrity has been maintained.&quot;
             </p>
             <button 
               onClick={() => reset()} 

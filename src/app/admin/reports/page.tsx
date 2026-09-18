@@ -131,7 +131,7 @@ export default function SafetyDashboard() {
                        </div>
 
                        <div className="bg-muted/30 p-6 rounded-[2rem] border-2 border-dashed relative">
-                          <p className="text-sm font-medium italic leading-relaxed text-foreground/80">"{report.description}"</p>
+                          <p className="text-sm font-medium italic leading-relaxed text-foreground/80">&quot;{report.description}&quot;</p>
                           <Zap className="absolute bottom-4 right-4 h-4 w-4 text-primary opacity-20" />
                        </div>
 
@@ -180,7 +180,7 @@ export default function SafetyDashboard() {
             <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-4 border-dashed">
                <ShieldCheck className="h-20 w-20 mx-auto text-green-500 opacity-10 mb-4 animate-pulse" />
                <h3 className="text-2xl font-black italic uppercase tracking-tighter opacity-30">Queue Operational</h3>
-               <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto mt-2 italic">All community flag nodes in the "{activeTab}" segment have been addressed. 🌿</p>
+               <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto mt-2 italic">All community flag nodes in the &quot;{activeTab}&quot; segment have been addressed. 🌿</p>
             </div>
           )}
         </div>

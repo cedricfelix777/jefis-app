@@ -56,7 +56,7 @@ export function SafetyDisclaimer() {
               </li>
               <li className="flex gap-3">
                 <span className="text-primary font-black shrink-0">2.</span> 
-                <span><strong>Stay on Neutral Ground</strong>: Never go to someone's private home or invite a stranger to yours. Avoid meeting in quiet parks, dark streets, or any place you don't know well.</span>
+                <span><strong>Stay on Neutral Ground</strong>: Never go to someone&apos;s private home or invite a stranger to yours. Avoid meeting in quiet parks, dark streets, or any place you don&apos;t know well.</span>
               </li>
               <li className="flex gap-3">
                 <span className="text-primary font-black shrink-0">3.</span> 
@@ -72,7 +72,7 @@ export function SafetyDisclaimer() {
               </li>
               <li className="flex gap-3">
                 <span className="text-primary font-black shrink-0">6.</span> 
-                <span><strong>Verify Identity & Ratings</strong>: Check the user's profile and feedback ratings before you meet. Dealing with members who have verified badges or positive community history adds an extra layer of trust.</span>
+                <span><strong>Verify Identity & Ratings</strong>: Check the user&apos;s profile and feedback ratings before you meet. Dealing with members who have verified badges or positive community history adds an extra layer of trust.</span>
               </li>
             </ul>
           </div>
