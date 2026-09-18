@@ -3,16 +3,8 @@ import SocializeClientView from './SocializeClientView';
 
 /**
  * @fileOverview High-Fidelity Social Hub Entry Node.
- * NEXT.JS 15 PROTOCOL: Refactored to a Server Component to eliminate 
- * search-params bailout and improve compilation velocity.
+ * NEXT.JS 15 PROTOCOL: Static page node for community discovery.
  */
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  return [{}];
-}
 
 export default function SocializePage() {
     return (

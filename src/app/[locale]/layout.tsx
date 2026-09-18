@@ -4,12 +4,37 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 
 /**
  * @fileOverview Localized UI Injection Node.
- * Optimized for Next.js 15: Strictly awaits params before execution 
- * to prevent asynchronous hydration deadlocks.
+ * Manages translation dictionaries while inheriting the document shell from root.
+ * Optimized for Static Export with generateStaticParams.
  */
 
-export const dynamic = "force-static";
-
 export async function generateStaticParams() {
-  return [{ locale: "en" }, { locale: "sw" }];
+  return [
+    { locale: 'en' },
+    { locale: 'sw' },
+    { locale: 'fr' }
+  ];
+}
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  // Next.js 15: Await params before using unstable_setRequestLocale
+  const { locale } = await params;
+  
+  // Enable static pre-rendering for the localized layout node
+  unstable_setRequestLocale(locale);
+  
+  // Provide messages to the client-side provider for hydration safety
+  const messages = await getMessages();
+
+  return (
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      {children}
+    </NextIntlClientProvider>
+  );
 }

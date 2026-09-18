@@ -4,16 +4,8 @@ import { Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview High-Fidelity Reels Hub Entry Node.
- * NEXT.JS 15 PROTOCOL: Refactored to a Server Component with static params.
- * This ensures the immersive media feed is pre-compiled for mobile deployment.
+ * NEXT.JS 15 PROTOCOL: Static page node for ecosystem media.
  */
-
-export const dynamic = 'force-static';
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  return [{}];
-}
 
 export default function ReelsPage() {
     return (

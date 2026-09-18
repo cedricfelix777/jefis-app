@@ -1,13 +1,12 @@
+import { NextResponse } from 'next/server';
 
 /**
  * @fileOverview Decommissioned API Node.
- * Static exports do not support server-side API routes.
+ * Static exports do not support server-side Node.js endpoints.
  */
+
 export const dynamic = 'force-static';
 
-export async function POST() {
-  return new Response(JSON.stringify({ status: 'decommissioned' }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' }
-  });
+export async function GET() {
+  return NextResponse.json({ status: 'decommissioned' });
 }
