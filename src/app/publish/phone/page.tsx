@@ -14,17 +14,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, Smartphone, Sparkles, Trash2, MapPin } from "lucide-react";
 import { MediaCapture } from '@/components/media-capture';
-import { ImageEditor } from '@/components/image-editor';
 import { IntegrityWarning } from "@/components/integrity-warning";
-// AI flow import disabled for static export
 import { SafeImage } from "@/components/SafeImage";
 import { generateGeohash } from "@/lib/spatial-logic";
+import { generateQueryEmbedding } from "@/ai/estel-client";
 
 const BRANDS = ["Apple", "Samsung", "Google", "Tecno", "Xiaomi", "OnePlus", "Infinix", "Oppo", "Huawei"];
 
 /**
  * @fileOverview Hardened Phone Publication Node.
- * Now generates Geo-Spatial Geohashes and Semantic Embeddings for Advanced Search.
+ * Features: Client-side Semantic Embeddings and Geo-Spatial hashing for Static Export compatibility.
  */
 export default function PublishPhonePage() {
   const [isUploading, setIsUploading] = useState(false);
@@ -33,7 +32,7 @@ export default function PublishPhonePage() {
   const [integrityConfirmed, setIntegrityConfirmed] = useState(false);
   const [coords, setCoords] = useState<{lat: number, lng: number} | null>(null);
   
-  const { user, firestore } = useFirebase();
+  const { user, firestore } = useFirebase() || {};
   const { toast } = useToast();
   const router = useRouter();
 
@@ -58,8 +57,13 @@ export default function PublishPhonePage() {
     const description = formData.get("description") as string;
 
     try {
-      // 1. Generate Semantic Embedding for Vector Search
-      const embedding = await generateQueryEmbedding(`${brand} ${model} ${description}`);
+      // 1. Generate Semantic Embedding for Vector Search (Client-Side Pulse)
+      let embedding: number[] = [];
+      try {
+          embedding = await generateQueryEmbedding(`${brand} ${model} ${description}`);
+      } catch (e) {
+          console.warn("AI Sync: Semantic re-indexing deferred.");
+      }
       
       // 2. Generate Geo-Spatial Hash
       const geohash = coords ? generateGeohash(coords.lat, coords.lng) : null;
@@ -75,8 +79,8 @@ export default function PublishPhonePage() {
         currency: "TZS",
         description,
         images: imageUrls,
-        embedding, // Search Node: Semantic
-        geohash,   // Search Node: Geo
+        embedding, 
+        geohash,   
         location: {
           city: formData.get("city") as string || "Dar es Salaam",
           area: formData.get("area") as string || "General",
@@ -110,7 +114,7 @@ export default function PublishPhonePage() {
 
   return (
     <div className="container max-w-2xl mx-auto py-12 px-4 pb-24 space-y-8 animate-in fade-in duration-500">
-      <Button variant="ghost" onClick={() => router.back()} className="rounded-full h-12 px-6 gap-2">
+      <Button variant="ghost" onClick={() => router.back()} className="rounded-full h-12 px-6 gap-2 hover:bg-muted/20">
         <ArrowLeft className="h-4 w-4" /> Back
       </Button>
 
@@ -143,7 +147,7 @@ export default function PublishPhonePage() {
 
             <div className="grid sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Brand</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Brand</Label>
                 <Select name="brand" required>
                   <SelectTrigger className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Brand" /></SelectTrigger>
                   <SelectContent className="rounded-2xl">
@@ -152,7 +156,7 @@ export default function PublishPhonePage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Model</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Model</Label>
                 <Input name="model" required className="rounded-2xl h-12 bg-muted/30 border-none shadow-inner font-bold" />
               </div>
             </div>
@@ -172,7 +176,7 @@ export default function PublishPhonePage() {
 
             <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Strategic Description</Label>
-                <Textarea name="description" placeholder="Specify state, battery health, accessories..." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium" />
+                <Textarea name="description" placeholder="Specify state, battery health, accessories..." required className="min-h-[120px] rounded-2xl bg-muted/30 border-none shadow-inner p-4 font-medium italic" />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-6">
@@ -198,8 +202,8 @@ export default function PublishPhonePage() {
           </CardContent>
           
           <CardFooter className="p-8 bg-muted/10 border-t">
-            <Button className="w-full h-14 rounded-2xl text-lg font-black italic uppercase tracking-widest shadow-xl" type="submit" disabled={isUploading || !integrityConfirmed}>
-              {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-5 w-5" /> Deploy Indexed Listing</>}
+            <Button className="w-full h-16 rounded-2xl text-xl font-black uppercase italic tracking-widest shadow-xl shadow-primary/20 bg-primary text-white" type="submit" disabled={isUploading || !integrityConfirmed}>
+              {isUploading ? <Loader2 className="animate-spin mr-2" /> : <><Sparkles className="mr-2 h-6 w-6" /> Deploy Listing</>}
             </Button>
           </CardFooter>
         </Card>

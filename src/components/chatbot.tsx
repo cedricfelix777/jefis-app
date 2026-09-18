@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Send, Bot, Loader2, Sparkles, History, Trash2, PlusCircle, AlertCircle, X } from "lucide-react";
@@ -11,21 +10,13 @@ import { cn } from "@/lib/utils";
 import { useFirebase } from "@/firebase";
 import { useChatStore, type ChatMessage } from "@/lib/store";
 import { useShallow } from 'zustand/react/shallow';
+import { askEstel } from "@/ai/estel-client";
+import { audioManager } from "@/lib/audio-manager";
 
 /**
  * @fileOverview Refactored Estel AI Interface.
- * Optimized for Static Export: Replaced Genkit Server Flows with client-side Gemini SDK.
- * This removes dependencies on Node.js 'fs' and 'grpc' in the browser bundle.
+ * Optimized for Static Export: Replaced direct Genkit Node imports with the Estel Client helper.
  */
-
-// Initialize Client-Side AI Node
-const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
-const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
-
-const model = genAI?.getGenerativeModel({ 
-    model: "gemini-1.5-flash",
-    systemInstruction: "You are ESTEL AI, the intelligence core of Jefis Ecosystem. Respond in strictly < 3 sentences. Tone: Direct, technical, yet friendly."
-});
 
 export function Chatbot() {
   const [isMounted, setIsMounted] = useState(false);
@@ -75,13 +66,10 @@ export function Chatbot() {
     const trimmedInput = input.trim();
     
     if (!trimmedInput || isLoading) return;
-    
-    if (!genAI || !model) {
-        setError("AI Configuration Mismatch: Missing NEXT_PUBLIC_GEMINI_API_KEY node.");
-        return;
-    }
 
     setError(null);
+    audioManager.vibrate(10);
+    
     let sessionId = currentSessionId;
     if (!sessionId) {
       sessionId = addSession(trimmedInput.substring(0, 30));
@@ -95,20 +83,12 @@ export function Chatbot() {
     setIsLoading(true);
 
     try {
-      // 1. Establish Multi-Turn Context Node
-      const history = messages.map(msg => ({
-        role: msg.role === 'user' ? 'user' : 'model',
-        parts: [{ text: msg.text }]
-      }));
-
-      const chat = model.startChat({ history });
-
-      // 2. Transmit Signal & Await Response
-      const result = await chat.sendMessage(trimmedInput);
-      const responseText = result.response.text();
+      // Establish direct neural link via Estel Client
+      const responseText = await askEstel(trimmedInput, messages);
       
       const botMessage: ChatMessage = { role: "bot", text: responseText };
       updateSession(sessionId, [...updatedMessages, botMessage]);
+      audioManager.playSFX('pop');
     } catch (err: any) {
       console.error("Estel Sync Error:", err);
       setError("Estel is currently busy managing the global ecosystem. 🌿 Check your network signal.");
@@ -118,6 +98,7 @@ export function Chatbot() {
   };
 
   const startNewChat = () => {
+    audioManager.playSFX('click');
     setCurrentSessionId(null);
     setShowHistory(false);
     setError(null);
@@ -136,8 +117,8 @@ export function Chatbot() {
         showHistory ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-4 border-b flex items-center justify-between">
-          <h3 className="font-bold text-xs uppercase tracking-widest text-muted-foreground">Ecosystem History</h3>
-          <Button variant="ghost" size="icon" onClick={() => setShowHistory(false)}><X className="h-4 w-4"/></Button>
+          <h3 className="font-black italic uppercase text-[10px] tracking-widest text-muted-foreground">Ecosystem History</h3>
+          <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setShowHistory(false)}><X className="h-4 w-4"/></Button>
         </div>
         <ScrollArea className="h-[calc(100%-8rem)]">
           <div className="p-2 space-y-2">
@@ -145,26 +126,26 @@ export function Chatbot() {
               <div key={session.id} className="group relative">
                 <Button 
                   variant={currentSessionId === session.id ? "secondary" : "ghost"} 
-                  className="w-full justify-start text-left truncate pr-8"
+                  className={cn("w-full justify-start text-left truncate pr-8 rounded-xl h-11 font-bold", currentSessionId === session.id && "bg-primary/10 text-primary")}
                   onClick={() => { setCurrentSessionId(session.id); setShowHistory(false); }}
                 >
-                  <History className="h-3 w-3 mr-2 shrink-0 opacity-50" />
+                  <History className="h-3.5 w-3.5 mr-2 shrink-0 opacity-40" />
                   <span className="truncate text-xs">{session.title}</span>
                 </Button>
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 opacity-0 group-hover:opacity-100 text-destructive"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 opacity-0 group-hover:opacity-100 text-destructive hover:bg-red-50 rounded-lg"
                   onClick={() => deleteSession(session.id)}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
             ))}
           </div>
         </ScrollArea>
         <div className="p-4 border-t">
-          <Button className="w-full gap-2 rounded-full font-black uppercase text-[10px] tracking-widest" variant="outline" onClick={startNewChat}>
+          <Button className="w-full gap-2 rounded-xl font-black uppercase text-[10px] tracking-widest h-12" variant="outline" onClick={startNewChat}>
             <PlusCircle className="h-4 w-4" /> New Consultation
           </Button>
         </div>
@@ -172,25 +153,27 @@ export function Chatbot() {
 
       <div className="flex-1 flex flex-col h-full">
         <div className="border-b p-2 flex items-center gap-2 bg-background/50">
-            <Button variant="ghost" size="sm" onClick={() => setShowHistory(!showHistory)} className="gap-2">
-                <History className="h-4 w-4" />
-                <span className="text-xs font-black uppercase tracking-tighter">Archive</span>
+            <Button variant="ghost" size="sm" onClick={() => setShowHistory(!showHistory)} className="rounded-lg gap-2 text-[10px] font-black uppercase">
+                <History className="h-3.5 w-3.5" />
+                Archive
             </Button>
             <div className="h-4 w-px bg-border mx-1" />
-            <span className="text-[10px] font-black uppercase text-muted-foreground truncate tracking-widest">{currentSession?.title || "New Consultation"}</span>
+            <span className="text-[10px] font-black uppercase text-muted-foreground truncate tracking-widest italic">{currentSession?.title || "New Session Node"}</span>
         </div>
 
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
-          <div className="p-6 space-y-6 pb-20">
+          <div className="p-6 space-y-6 pb-24">
             {messages.length === 0 && (
-              <div className="text-center text-muted-foreground pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <div className="relative inline-block">
-                  <Bot className="mx-auto h-16 w-16 mb-4 text-primary" />
-                  <Sparkles className="absolute -top-2 -right-2 h-6 w-6 text-yellow-400 animate-pulse" />
+              <div className="text-center text-muted-foreground pt-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="relative inline-block mb-6">
+                  <div className="h-20 w-20 rounded-[2rem] bg-primary/10 flex items-center justify-center border-2 border-primary/20 shadow-inner">
+                    <Bot className="h-10 w-10 text-primary" />
+                  </div>
+                  <Sparkles className="absolute -top-2 -right-2 h-7 w-7 text-yellow-400 animate-pulse" />
                 </div>
-                <h2 className="text-2xl font-headline font-bold text-foreground italic uppercase tracking-tighter text-primary">Jefis Intelligence</h2>
-                <p className="max-w-xs mx-auto mt-2 text-sm font-medium leading-relaxed italic">
-                  "I'm Estel, the intelligence core. I navigate the marketplace and manage your productivity suite." 🌿✨
+                <h2 className="text-3xl font-black italic uppercase tracking-tighter text-primary leading-none">Estel Node</h2>
+                <p className="max-w-xs mx-auto mt-3 text-sm font-medium leading-relaxed italic">
+                  "Establishing intelligence link... How can I assist your workflow today?" 🌿
                 </p>
               </div>
             )}
@@ -203,17 +186,15 @@ export function Chatbot() {
                 )}
               >
                 {message.role === "bot" && (
-                  <Avatar className="w-8 h-8 border-2 border-primary/10 bg-primary/5 shadow-inner">
-                    <AvatarFallback className="bg-transparent">
-                      <Bot className="w-5 h-5 text-primary" />
-                    </AvatarFallback>
+                  <Avatar className="w-8 h-8 border-2 border-primary/10 bg-primary/5 shadow-sm">
+                    <AvatarFallback className="bg-transparent"><Bot className="w-4 h-4 text-primary" /></AvatarFallback>
                   </Avatar>
                 )}
                 <div
                   className={cn(
                     "p-4 rounded-[1.5rem] max-w-[85%] text-sm shadow-sm transition-all",
                     message.role === "user"
-                      ? "bg-primary text-primary-foreground rounded-tr-none font-bold italic tracking-tight"
+                      ? "bg-primary text-white rounded-tr-none font-bold italic tracking-tight"
                       : "bg-muted/40 text-foreground rounded-tl-none border border-border/50 leading-relaxed font-medium"
                   )}
                 >
@@ -221,7 +202,7 @@ export function Chatbot() {
                 </div>
                 {message.role === "user" && (
                   <Avatar className="w-8 h-8 border-2 border-primary/20 shadow-sm">
-                    <AvatarFallback className="text-[10px] font-black italic uppercase">{user?.displayName?.[0] || 'U'}</AvatarFallback>
+                    <AvatarFallback className="text-[10px] font-black italic bg-muted">{user?.displayName?.[0] || 'U'}</AvatarFallback>
                   </Avatar>
                 )}
               </div>
@@ -230,13 +211,11 @@ export function Chatbot() {
             {isLoading && (
               <div className="flex items-start gap-3 animate-in fade-in duration-300">
                 <Avatar className="w-8 h-8 border-2 border-primary/10 bg-primary/5">
-                  <AvatarFallback className="bg-transparent">
-                    <Bot className="w-5 h-5 text-primary" />
-                  </AvatarFallback>
+                  <AvatarFallback className="bg-transparent"><Bot className="w-4 h-4 text-primary" /></AvatarFallback>
                 </Avatar>
-                <div className="p-4 rounded-2xl bg-muted/40 rounded-tl-none flex items-center gap-2 border border-dashed">
+                <div className="p-4 rounded-2xl bg-muted/40 rounded-tl-none flex items-center gap-3 border border-dashed">
                   <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                  <span className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Estel is analyzing channels...</span>
+                  <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Synchronizing neural link...</span>
                 </div>
               </div>
             )}
@@ -250,25 +229,25 @@ export function Chatbot() {
           </div>
         </ScrollArea>
 
-        <div className="border-t p-4 bg-background/95 backdrop-blur-sm">
+        <div className="border-t p-4 bg-background/95 backdrop-blur-md pb-8">
           <form onSubmit={handleSubmit} className="flex gap-2 max-w-3xl mx-auto">
               <Input
                   id="chatbot-input"
                   name="message"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask Estel about the marketplace..."
+                  placeholder="Inquire ecosystem nodes..."
                   autoComplete="off"
-                  className="rounded-full bg-muted/50 border-none h-11 px-6 font-medium shadow-inner"
+                  className="rounded-full bg-muted/40 border-none h-12 px-6 font-bold italic shadow-inner"
                   disabled={isLoading}
               />
               <Button 
                   type="submit" 
                   size="icon" 
-                  className="rounded-full shrink-0 shadow-lg h-11 w-11 bg-primary hover:bg-primary/90 transition-transform active:scale-90"
+                  className="rounded-full shrink-0 shadow-xl h-12 w-12 bg-primary hover:bg-primary/90 transition-transform active:scale-90"
                   disabled={!input.trim() || isLoading}
               >
-                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 text-primary-foreground" />}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5 text-white" />}
               </Button>
           </form>
         </div>

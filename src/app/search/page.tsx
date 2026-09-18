@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,10 +20,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
+import { detectSearchIntent } from '@/ai/estel-client';
 
 /**
  * @fileOverview Standalone High-Velocity Search Screen.
- * Implements a 350ms debouncer connected to local index snapshots.
+ * Integrated with Client-Side AI for intent-based routing.
  */
 export default function SearchPage() {
     const router = useRouter();
@@ -32,8 +32,9 @@ export default function SearchPage() {
     const [query, setQuery] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [results, setResults] = useState<{users: any[], items: any[]}>({ users: [], items: [] });
+    const [isPending, startTransition] = useTransition();
 
-    // 350ms Debounced Pulse
+    // Debounced Intelligence Pulse
     useEffect(() => {
         if (!query.trim()) {
             setResults({ users: [], items: [] });
@@ -42,14 +43,29 @@ export default function SearchPage() {
 
         setIsLoading(true);
         const handler = setTimeout(() => {
-            executeLocalSearch(query);
-        }, 350);
+            handleSearchPulse(query);
+        }, 500);
 
         return () => clearTimeout(handler);
     }, [query]);
 
-    const executeLocalSearch = async (term: string) => {
+    const handleSearchPulse = async (term: string) => {
         try {
+            // 1. Detect Intent via Estel Client
+            const result = await detectSearchIntent(term);
+            
+            if (result.redirectPath) {
+                audioManager.playSFX('victory');
+                toast({ 
+                    title: "Intelligent Match ✨", 
+                    description: `Redirecting to ${result.intent.replace('_', ' ')} node.`,
+                    icon: <Zap className="h-4 w-4 text-primary" />
+                });
+                router.push(result.redirectPath);
+                return;
+            }
+
+            // 2. Fallback: Execute Local Search
             const mockUsers = [
                 { id: 'u1', name: 'Zanzibar_Trader', avatar: 'https://picsum.photos/seed/u1/100', role: 'Verified' },
                 { id: 'u2', name: 'Arusha_Gamer', avatar: 'https://picsum.photos/seed/u2/100', role: 'Member' }
@@ -62,7 +78,7 @@ export default function SearchPage() {
 
             setResults({ users: mockUsers, items: mockItems });
         } catch (e) {
-            console.error("Local index parity error.");
+            console.error("Neural search pulse interrupted.");
         } finally {
             setIsLoading(false);
         }
