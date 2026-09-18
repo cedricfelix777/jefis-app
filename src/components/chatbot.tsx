@@ -16,12 +16,12 @@ import { useShallow } from 'zustand/react/shallow';
 /**
  * @fileOverview Refactored Estel AI Interface.
  * Optimized for Static Export: Replaced Genkit Server Flows with client-side Gemini SDK.
+ * This removes dependencies on Node.js 'fs' and 'grpc' in the browser bundle.
  */
 
 // Initialize Client-Side AI Node
-const genAI = process.env.NEXT_PUBLIC_GEMINI_API_KEY 
-    ? new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GEMINI_API_KEY) 
-    : null;
+const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
 const model = genAI?.getGenerativeModel({ 
     model: "gemini-1.5-flash",
@@ -76,6 +76,7 @@ export function Chatbot() {
     const trimmedInput = input.trim();
     
     if (!trimmedInput || isLoading) return;
+    
     if (!genAI || !model) {
         setError("AI Configuration Mismatch: Missing NEXT_PUBLIC_GEMINI_API_KEY node.");
         return;

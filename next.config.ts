@@ -1,3 +1,4 @@
+
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -38,7 +39,8 @@ const nextConfig: NextConfig = {
     'genkit',
     '@genkit-ai/google-genai',
     '@genkit-ai/next',
-    '@genkit-ai/core'
+    '@genkit-ai/core',
+    '@google/generative-ai'
   ],
 
   eslint: { ignoreDuringBuilds: true },
