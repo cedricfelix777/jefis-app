@@ -30,7 +30,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { RelativeTime } from './relative-time';
 import { CommentQuickReplies } from './CommentQuickReplies';
-import { moderateContent } from '@/ai/flows/moderation-flow';
+import { moderateContent } from '@/ai/estel-client';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { audioManager } from '@/lib/audio-manager';
 import { triggerNotification } from '@/lib/notifications';
@@ -51,7 +51,7 @@ interface CommentsPanelProps {
  * Uses react-window for peak performance. Optimized with ARIA roles for accessibility.
  */
 export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCount = 0, ownerId }: CommentsPanelProps) {
-    const { firestore, database, user } = useFirebase();
+    const { firestore, database, user } = useFirebase() || {};
     const { toast } = useToast();
     const [commentText, setCommentText] = useState("");
     const [isModerating, setIsModerating] = useState(false);
@@ -88,9 +88,10 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         audioManager.vibrate(30);
         setIsModerating(true);
         try {
+            // High-Fidelity Sync: Client-side AI Moderation Node
             const safety = await moderateContent(commentText, 'comment');
             if (!safety.isSafe) {
-                toast({ variant: 'destructive', title: "Safety Warning", description: safety.reason });
+                toast({ variant: 'destructive', title: "Safety Warning", description: safety.reason || "Content violates community protocols." });
                 setIsModerating(false);
                 return;
             }

@@ -94,3 +94,22 @@ export async function generateQueryEmbedding(text: string): Promise<number[]> {
   const result = await embeddingModel.embedContent(text);
   return result.embedding.values;
 }
+
+/**
+ * Analyzes content for safety.
+ */
+export async function moderateContent(text: string, contentType: 'comment' | 'post' | 'bio' = 'comment') {
+  if (!genAI) return { isSafe: true };
+  
+  const model = genAI.getGenerativeModel({ 
+    model: "gemini-1.5-flash",
+    generationConfig: { responseMimeType: "application/json" }
+  });
+
+  const prompt = `Analyze this ${contentType} for safety in the Jefis Ecosystem. 
+    Check for: Toxicity, Scams, Illegal activities, or Explicit content.
+    Return JSON: { "isSafe": boolean, "reason": string (optional), "refinedText": string (optional) }`;
+
+  const result = await model.generateContent(text + "\n\n" + prompt);
+  return JSON.parse(result.response.text());
+}
