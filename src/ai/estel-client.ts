@@ -2,8 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 /**
  * @fileOverview Jefis Client-Side AI Engine (Estel).
- * Provides a browser-safe neural link for the Jefis Ecosystem.
- * Eliminates dependencies on server-only Genkit flows for static export compatibility.
+ * Optimized for multi-category marketplace reasoning.
  */
 
 const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -12,7 +11,12 @@ const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 // Primary Assistant Model
 const assistantModel = genAI?.getGenerativeModel({ 
     model: "gemini-1.5-flash",
-    systemInstruction: "You are ESTEL AI, the intelligence core of Jefis Ecosystem. Respond in strictly < 3 sentences. Tone: Direct, technical, yet friendly."
+    systemInstruction: `You are ESTEL AI, the intelligence core of Jefis Ecosystem. 
+    You are an expert in multiple marketplace niches: 
+    - Tech: Phones, Laptops, Gadgets.
+    - Trade: Construction Materials, Heavy Machinery, Hardware.
+    - Services: Consulting, Rentals, Events.
+    Respond in strictly < 3 sentences. Tone: Direct, technical, yet friendly. Mention currency as TZS.`
 });
 
 // Specialized Embedding Model for Vector Search
@@ -36,19 +40,6 @@ export async function askEstel(prompt: string, history: any[] = []) {
 }
 
 /**
- * Generates a friendly social bio suggestion.
- */
-export async function suggestBio(userActivity: string) {
-  if (!genAI) return "Exploring the Jefis ecosystem! 🌿";
-  
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-  const prompt = `Write a short (max 150 chars) professional yet friendly social bio based on this activity: "${userActivity}". Use 1 emoji. Strictly 1-2 sentences.`;
-  
-  const result = await model.generateContent(prompt);
-  return result.response.text();
-}
-
-/**
  * Detects search intent for ecosystem tool routing.
  */
 export async function detectSearchIntent(query: string) {
@@ -60,14 +51,14 @@ export async function detectSearchIntent(query: string) {
   });
 
   const prompt = `Analyze the user's search query for the Jefis Ecosystem. 
-    Map the query to one of these intents:
-    - marketplace: searching for items (phones, cars, etc)
-    - lifestyle_budget: budgeting, money, spending, expenses
-    - lifestyle_plans: goals, strategy, vision, plans
-    - lifestyle_appraisal: npv, irr, calculate investment, payback
-    - gaming: games, play, checkers, fun
-    - help: how to use, instructions, support
-    - messages: chat, contact, talking to people
+    Intents:
+    - marketplace: products (machinery, cars, phones, clothes, materials)
+    - lifestyle_budget: finance, expenses, ledger
+    - lifestyle_plans: goals, vision, strategy
+    - lifestyle_appraisal: npv, irr, business calculation
+    - gaming: games, arena, checkers
+    - help: instructions
+    - messages: chat, signals
     
     Return JSON: { "intent": string, "explanation": string, "redirectPath": string }`;
 
@@ -75,12 +66,16 @@ export async function detectSearchIntent(query: string) {
   const output = JSON.parse(result.response.text());
   
   // Mapping paths
-  if (output.intent === 'lifestyle_budget') output.redirectPath = '/lifestyle/budgeting';
-  if (output.intent === 'lifestyle_plans') output.redirectPath = '/lifestyle/plans';
-  if (output.intent === 'lifestyle_appraisal') output.redirectPath = '/lifestyle/investment-appraisal';
-  if (output.intent === 'gaming') output.redirectPath = '/gaming';
-  if (output.intent === 'help') output.redirectPath = '/how-to-use';
-  if (output.intent === 'messages') output.redirectPath = '/messages';
+  const paths: Record<string, string> = {
+    'lifestyle_budget': '/lifestyle/budgeting',
+    'lifestyle_plans': '/lifestyle/plans',
+    'lifestyle_appraisal': '/lifestyle/investment-appraisal',
+    'gaming': '/gaming',
+    'help': '/how-to-use',
+    'messages': '/messages'
+  };
+
+  if (paths[output.intent]) output.redirectPath = paths[output.intent];
 
   return output;
 }
@@ -93,23 +88,4 @@ export async function generateQueryEmbedding(text: string): Promise<number[]> {
   
   const result = await embeddingModel.embedContent(text);
   return result.embedding.values;
-}
-
-/**
- * Analyzes content for safety.
- */
-export async function moderateContent(text: string, contentType: 'comment' | 'post' | 'bio' = 'comment') {
-  if (!genAI) return { isSafe: true };
-  
-  const model = genAI.getGenerativeModel({ 
-    model: "gemini-1.5-flash",
-    generationConfig: { responseMimeType: "application/json" }
-  });
-
-  const prompt = `Analyze this ${contentType} for safety in the Jefis Ecosystem. 
-    Check for: Toxicity, Scams, Illegal activities, or Explicit content.
-    Return JSON: { "isSafe": boolean, "reason": string (optional), "refinedText": string (optional) }`;
-
-  const result = await model.generateContent(text + "\n\n" + prompt);
-  return JSON.parse(result.response.text());
 }

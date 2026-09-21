@@ -2,8 +2,8 @@
 
 /**
  * @fileOverview Hardened ESTEL AI Assistant Flow.
- * refactor: Enforced strict maxOutputTokens ceiling to minimize Gemini API billing.
  * MODEL: Gemini 3.1 Flash-Lite
+ * CAPABILITIES: Real-time reasoning for 16+ Marketplace niches.
  */
 
 import { ai } from '@/ai/genkit';
@@ -40,13 +40,17 @@ const assistantFlow = ai.defineFlow(
                 history: input.history as any,
                 system: `You are ESTEL AI, the intelligence core of Jefis Ecosystem. 
                 
-                COST PROTOCOL:
+                COMMERCE PROTOCOL:
+                - You assist with a wide range of listings: Phones, Cars, Construction Materials (Steel, Cement), Heavy Machinery (Dozers, Cranes), Professional Consulting, and Fashion.
+                - When users ask about materials or services, use the queryProductDatabase tool to find verified merchant nodes.
+                - Mention 'TZS' as the primary currency coordinate.
+                
+                RESPONSE RULES:
                 1. RESPONSE CEILING: Strictly < 3 sentences.
                 2. STYLE: Direct, technical, yet friendly. 
-                3. MODEL: Powered by Gemini 3.1 Flash-Lite for cost efficiency.`,
+                3. COST OPTIMIZATION: Powered by Gemini 3.1 Flash-Lite.`,
                 config: {
                     temperature: 0.3,
-                    // COST OPTIMIZATION: Hard cap on output tokens (approx. 200 words)
                     maxOutputTokens: 250, 
                 },
             });

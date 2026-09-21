@@ -61,8 +61,10 @@ export type Product = {
   category: string; 
   categorySlug: string;
   brand?: string;
+  model?: string;
   price: number;
   currency: string;
+  unit?: string; // e.g. "Per Ton", "Day"
   userId?: string;
   sellerId?: string;
   sellerName?: string;
@@ -70,12 +72,12 @@ export type Product = {
   images: string[]; 
   imageHints?: string[];
   storage?: string;
-  condition: 'New' | 'Used' | 'Excellent' | 'Good' | 'Fair' | 'Needs Renovation';
-  status: 'available' | 'sold-out';
+  condition: 'New' | 'Used' | 'Excellent' | 'Good' | 'Fair' | 'Needs Renovation' | 'Upcoming';
+  status: 'available' | 'sold-out' | 'ready' | 'pending';
   color?: string;
   description: string;
   createdAt: any; 
-  postedAt?: string;
+  postedAt?: any;
   likes: number;
   location: {
     city: string;
@@ -83,8 +85,9 @@ export type Product = {
   };
   jefisTags?: JefisTag[];
   offer?: Offer | null;
-  isFeatured?: boolean; // Monetization Node
-  isSponsored?: boolean; // Ad Node
+  isFeatured?: boolean; 
+  isSponsored?: boolean; 
+  rfqEnabled?: boolean;
   
   // Rental specific fields
   roomsAvailable?: number;
@@ -108,30 +111,14 @@ export type Product = {
 export type Comment = {
   id: string;
   productId?: string;
-  user: {
-    id: string;
-    name: string;
-    avatarUrl: string;
-    avatarHint: string;
-  };
   userId: string;
   userName: string;
   userAvatar: string;
   text: string;
-  timestamp: string | any;
   datePublished?: any;
   parentCommentId?: string | null;
   likes?: number;
-  mediaUrl?: string;
-  mediaType?: 'image' | 'video';
-  linkUrl?: string;
-  isPinned?: boolean;
 };
-
-export type SubCategory = {
-  name: string;
-  query: string;
-}
 
 export const products: Product[] = [
   {
@@ -140,6 +127,7 @@ export const products: Product[] = [
     category: 'phone',
     categorySlug: 'phone',
     brand: 'Apple',
+    model: 'iPhone 15 Pro Max',
     price: 3200000,
     currency: 'TZS',
     location: { city: 'Dar es Salaam', area: 'Kinondoni' },
@@ -149,7 +137,7 @@ export const products: Product[] = [
       displayName: 'Apple Center TZ', 
       country: 'Tanzania',
       location: 'Dar es Salaam', 
-      contact: '071', 
+      contact: '0711000000', 
       avatarUrl: findImage('user-1'), 
       avatarHint: 'man', 
       verifiedStatus: true, 
@@ -159,19 +147,73 @@ export const products: Product[] = [
       joinedAt: '2022-01-01' 
     },
     images: ['https://picsum.photos/seed/iphone15/800/600'],
-    storage: '256GB',
     condition: 'New',
     status: 'available',
     description: 'The latest flagship from Apple with Titanium body and A17 Pro chip.',
     createdAt: new Date('2024-08-01T10:00:00Z'),
     likes: 150,
-    offer: {
-        active: true,
-        discountPercent: 10,
-        reason: "Flash Sale",
-        endDate: new Date(Date.now() + 1000 * 60 * 60 * 48),
-        createdAt: new Date(),
-        criteria: "First 10 buyers only"
+  },
+  {
+    id: 'item_steel_001',
+    title: "High-Tensile Deformed Steel Rebars (12mm, 16mm, 20mm)",
+    price: 2450000.0,
+    currency: "TZS",
+    unit: "Per Ton",
+    category: "Building Materials",
+    categorySlug: "construction",
+    images: ["https://picsum.photos/seed/steel1/800/600"],
+    location: { city: "Dar es Salaam", area: "Posta" },
+    isVerified: true,
+    rfqEnabled: true,
+    condition: 'New',
+    status: 'available',
+    description: "Standard compliant BS4449 grade rebar. Certified for structural concrete reinforcement in high-rise constructions.",
+    createdAt: new Date("2026-09-02T09:00:00Z"),
+    likes: 42,
+    seller: {
+      id: "usr_vetted_01",
+      displayName: "Kariakoo Steel & Hardware",
+      country: "Tanzania",
+      location: "Dar es Salaam",
+      contact: "0712345678",
+      avatarUrl: findImage('user-3'),
+      avatarHint: 'man',
+      verifiedStatus: true,
+      averageRating: 4.9,
+      reviewCount: 150,
+      totalSales: 890,
+      joinedAt: '2021-05-15'
+    }
+  },
+  {
+    id: 'item_cat_d8',
+    title: "Caterpillar D8T Dozer (2020 Model, Low Hours)",
+    price: 385000000.0,
+    currency: "TZS",
+    category: "Heavy Machinery",
+    categorySlug: "construction",
+    images: ["https://picsum.photos/seed/dozer1/800/600"],
+    location: { city: "Mwanza", area: "Ilemela" },
+    isVerified: true,
+    rfqEnabled: true,
+    condition: 'Excellent',
+    status: 'available',
+    description: "Well maintained Cat D8T. Tier 4 Final engine. Only 2,500 operation hours. Full service history from Mantrac.",
+    createdAt: new Date("2026-09-02T09:30:00Z"),
+    likes: 12,
+    seller: {
+      id: "usr_vetted_03",
+      displayName: "Prime Earthmovers",
+      country: "Tanzania",
+      location: "Mwanza",
+      contact: "0755000111",
+      avatarUrl: findImage('user-4'),
+      avatarHint: 'man portrait',
+      verifiedStatus: true,
+      averageRating: 4.7,
+      reviewCount: 34,
+      totalSales: 12,
+      joinedAt: '2023-02-10'
     }
   }
 ];
@@ -272,3 +314,8 @@ export const rentalSubCategories: Record<string, SubCategory> = {
   'entertainment-hall': { name: 'Entertainment Halls', query: 'entertainment-hall' },
   'event-hall': { name: 'Event/Conference Halls', query: 'event-hall' },
 };
+
+export type SubCategory = {
+  name: string;
+  query: string;
+}

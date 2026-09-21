@@ -4,8 +4,8 @@ import { products } from '@/lib/data';
 import { events } from '@/lib/events-data';
 
 /**
- * @fileOverview High-Fidelity Phone Detail Entry Node.
- * Hardened: Defines all static parameters to ensure pre-rendering of all staging nodes.
+ * @fileOverview High-Fidelity Marketplace Detail Entry Node.
+ * Hardened: Defines all static parameters to ensure pre-rendering of diverse trade nodes.
  */
 
 export const dynamic = 'force-static';
@@ -26,18 +26,21 @@ export async function generateStaticParams() {
     { id: 'evt-4' }
   ];
   
-  return [
-    ...productIds, 
-    ...eventIds,
-    ...sandboxIds
-  ].map(p => ({ id: p.id }));
+  // Combine all coordinates for the static export pulse
+  const allParams = [...productIds, ...eventIds, ...sandboxIds];
+  
+  return allParams.map(p => ({ id: p.id }));
 }
 
 export default async function PhoneDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   
   return (
-    <Suspense fallback={<div className="h-screen flex items-center justify-center bg-background"><div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" /></div>}>
+    <Suspense fallback={
+        <div className="h-screen flex items-center justify-center bg-background">
+            <div className="h-8 w-8 animate-spin border-4 border-primary border-t-transparent rounded-full" />
+        </div>
+    }>
         <PhoneDetailClient params={{ id }} />
     </Suspense>
   );
