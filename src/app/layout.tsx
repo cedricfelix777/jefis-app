@@ -21,7 +21,7 @@ import { AppTour } from '@/components/onboarding/AppTour';
 
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
- * Hardened for Next.js 15 with explicit hydration security.
+ * Hardened for Next.js 15 with explicit hydration security and chunk monitor.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });

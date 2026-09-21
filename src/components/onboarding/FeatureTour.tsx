@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
@@ -63,25 +63,33 @@ export function FeatureTour() {
     const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
     const [isMounted, setIsMounted] = useState(false);
 
-    // Prerequisite: Check if permissions are done
+    // 1. Hook Definitions (Top Level)
     const permissionsRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return doc(firestore, 'users', user.uid, 'onboarding', 'permissions');
     }, [user, firestore]);
+    
     const { data: permissionsRecord } = useDoc(permissionsRef);
 
-    // Tour Completion Check
     const tourRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return doc(firestore, 'users', user.uid, 'onboarding', 'tour');
     }, [user, firestore]);
+    
     const { data: tourRecord, isLoading: isChecking } = useDoc(tourRef);
+
+    const completeTour = useCallback(async () => {
+        if (!tourRef) return;
+        await setDoc(tourRef, {
+            completedAt: serverTimestamp(),
+            tourCompleted: true
+        });
+    }, [tourRef]);
 
     useEffect(() => {
         setIsMounted(true);
     }, []);
 
-    // Effect to track the target element position - RULES OF HOOKS: Moved to top level
     useEffect(() => {
         if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return;
         if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/') return;
@@ -106,6 +114,7 @@ export function FeatureTour() {
         };
     }, [currentStepIdx, isMounted, isChecking, tourRecord, permissionsRecord, pathname]);
 
+    // 2. Conditional Returns (After Hooks)
     if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return null;
     if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/' || !targetRect) {
         return null;
@@ -119,14 +128,6 @@ export function FeatureTour() {
         } else {
             completeTour();
         }
-    };
-
-    const completeTour = async () => {
-        if (!tourRef) return;
-        await setDoc(tourRef, {
-            completedAt: serverTimestamp(),
-            tourCompleted: true
-        });
     };
 
     const tooltipStyle = {

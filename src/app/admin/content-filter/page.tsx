@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { 
   Filter, 
   Plus, 
@@ -13,7 +14,6 @@ import {
   ShieldCheck, 
   X, 
   AlertTriangle,
-  Info,
   Loader2,
   Lock,
   Search
@@ -26,7 +26,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
  * @fileOverview Content filtering engine management.
  */
 export default function ContentFilterPage() {
-  const { firestore } = useFirebase();
+  const { firestore } = useFirebase() || {};
   const { toast } = useToast();
   const [newWord, setNewWord] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -172,8 +172,4 @@ function PolicyItem({ label, status }: any) {
       <span className="text-[10px] font-black uppercase text-primary italic tracking-tighter">{status}</span>
     </div>
   )
-}
-
-function Label({ className, ...props }: any) {
-  return <label className={cn("text-sm font-medium", className)} {...props} />
 }
