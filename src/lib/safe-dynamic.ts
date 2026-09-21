@@ -1,8 +1,7 @@
-import dynamic, { DynamicOptions, Loader } from 'next/dynamic';
-
 /**
- * Creates a resilient component loader that automatically retries downloading 
- * dynamic JavaScript chunks if a network drop triggers a ChunkLoadError.
+ * @fileOverview High-Fidelity Resilient Loader for Jefis.
+ * Automatically retries dynamic chunk downloads if a network drop triggers a ChunkLoadError.
+ * On terminal failure, it alerts the system to refresh the build manifest.
  */
 export function createResilientLoader<T>(
   importFn: () => Promise<T>,
@@ -14,16 +13,21 @@ export function createResilientLoader<T>(
       try {
         return await importFn();
       } catch (error: any) {
-        // Identify ChunkLoadError nodes or similar network-related download failures
         const isChunkError = 
           error.name === 'ChunkLoadError' || 
-          error.message?.includes('Loading chunk') || 
-          error.message?.includes('Failed to fetch dynamically imported module');
+          error.message?.includes('Loading chunk') ||
+          error.message?.includes('Failed to fetch dynamically imported module') ||
+          error.message?.includes('Failed to fetch');
 
-        // If it's not a chunk error or it's the last attempt, throw it to the boundary
-        if (!isChunkError || i === retries - 1) throw error;
+        if (!isChunkError || i === retries - 1) {
+          if (isChunkError && typeof window !== 'undefined') {
+            console.error("❌ [Jefis Sync] Terminal Signal Mismatch. Executing Manifest Recovery...");
+            window.location.reload();
+          }
+          throw error;
+        }
         
-        // Wait with exponential backoff before retrying chunk download
+        // Exponential backoff before retry pulse
         await new Promise((resolve) => setTimeout(resolve, interval * Math.pow(2, i)));
       }
     }

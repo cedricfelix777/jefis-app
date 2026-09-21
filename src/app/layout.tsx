@@ -22,6 +22,7 @@ import { AppTour } from '@/components/onboarding/AppTour';
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
  * Standardized Provider Tree: Theme -> Firebase -> App Logic -> Hydration Guard.
+ * HARDENED: Includes global ChunkLoadError monitor to ensure resilience in proxied environments.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -45,6 +46,26 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
+      <head>
+        {/* RESILIENCE NODE: Capture ChunkLoadErrors globally and refresh manifest if sync is lost */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.addEventListener('error', function(event) {
+                var isChunkError = event.message && (
+                  event.message.indexOf('ChunkLoadError') !== -1 || 
+                  event.message.indexOf('Loading chunk') !== -1 ||
+                  event.message.indexOf('Failed to fetch dynamically') !== -1
+                );
+                if (isChunkError) {
+                  console.warn('🌿 Jefis Sync: Manifest mismatch detected. Re-aligning ecosystem nodes...');
+                  window.location.reload();
+                }
+              }, true);
+            `,
+          }}
+        />
+      </head>
       <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
