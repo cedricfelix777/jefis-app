@@ -4,7 +4,6 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export and Build Resilience in Mobile Deployments.
- * CRITICAL: Includes Webpack fallback node to ignore Node.js built-ins and "node:" prefixed modules.
  */
 
 const withNextIntl = createNextIntlPlugin();
