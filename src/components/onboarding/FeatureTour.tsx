@@ -1,15 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, ChevronRight, Sparkles, Zap, ShieldCheck } from 'lucide-react';
+import { ChevronRight, ShieldCheck, Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview Interactive Coach Mark Tour for Jefis Ecosystem.
@@ -43,12 +43,6 @@ const TOUR_STEPS: TourStep[] = [
         position: 'bottom'
     },
     {
-        targetId: 'gaming-zone-link',
-        title: 'Play & Win',
-        text: 'Tactical games built right into Jefis. Play Checkers, Last Card, or circuit puzzles. Win matches to climb the leaderboard.',
-        position: 'bottom'
-    },
-    {
         targetId: 'ai-chatbot-button',
         title: 'Your AI Assistant',
         text: 'Tap Estel anytime to get help writing product descriptions, finding deals, or getting lifestyle tips.',
@@ -63,7 +57,7 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 export function FeatureTour() {
-    const { user, firestore } = useFirebase() || {};
+    const { user, firestore } = useFirebase();
     const pathname = usePathname();
     const [currentStepIdx, setCurrentStepIdx] = useState(0);
     const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
@@ -87,7 +81,7 @@ export function FeatureTour() {
         setIsMounted(true);
     }, []);
 
-    // Effect to track the target element position
+    // Effect to track the target element position - RULES OF HOOKS: Moved to top level
     useEffect(() => {
         if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return;
         if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/') return;
@@ -104,7 +98,6 @@ export function FeatureTour() {
 
         updateRect();
         window.addEventListener('resize', updateRect);
-        // Polling for elements that might render late
         const interval = setInterval(updateRect, 500);
 
         return () => {
@@ -113,10 +106,7 @@ export function FeatureTour() {
         };
     }, [currentStepIdx, isMounted, isChecking, tourRecord, permissionsRecord, pathname]);
 
-    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') {
-        return null;
-    }
-
+    if (process.env.NEXT_PUBLIC_SKIP_ONBOARDING === 'true') return null;
     if (!isMounted || isChecking || tourRecord?.completedAt || !permissionsRecord?.completedAt || pathname !== '/' || !targetRect) {
         return null;
     }
@@ -148,7 +138,6 @@ export function FeatureTour() {
 
     return createPortal(
         <div className="fixed inset-0 z-[10000] pointer-events-none">
-            {/* Spotlight Overlay */}
             <div 
                 className="absolute inset-0 bg-black/65 transition-all duration-500 pointer-events-auto"
                 style={{
@@ -167,7 +156,6 @@ export function FeatureTour() {
                 }}
             />
 
-            {/* Tooltip Content */}
             <AnimatePresence mode="wait">
                 <m.div
                     key={currentStepIdx}
@@ -214,7 +202,6 @@ export function FeatureTour() {
                         </CardContent>
                     </Card>
 
-                    {/* Pointer Arrow */}
                     <div 
                         className={cn(
                             "absolute left-1/2 -translate-x-1/2 w-0 h-0 border-x-[10px] border-x-transparent",

@@ -19,8 +19,8 @@ export interface FirebaseServicesAndUser {
   firebaseApp: FirebaseApp | null;
   auth: Auth | null;
   storage: FirebaseStorage | null;
-  loading: boolean;       // Alias for backward compatibility and user requirement
-  isUserLoading: boolean; // Native loading state
+  loading: boolean;       
+  isUserLoading: boolean; 
   userError: Error | null;
   areServicesAvailable: boolean;
 }
@@ -103,7 +103,7 @@ export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
   
   if (!context) {
-    throw new Error("useFirebase must be used inside a <FirebaseProvider>. Ensure your absolute root layout anchors the service node.");
+    throw new Error("useFirebase must be used inside a <FirebaseProvider>.");
   }
 
   return context;

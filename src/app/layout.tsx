@@ -21,8 +21,7 @@ import { AppTour } from '@/components/onboarding/AppTour';
 
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
- * Standardized Provider Tree: Theme -> Firebase -> App Logic -> Hydration Guard.
- * HARDENED: Includes global ChunkLoadError monitor to ensure resilience in proxied environments.
+ * Hardened for Next.js 15 with explicit hydration security.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
@@ -47,7 +46,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
-        {/* RESILIENCE NODE: Capture ChunkLoadErrors globally and refresh manifest if sync is lost */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
