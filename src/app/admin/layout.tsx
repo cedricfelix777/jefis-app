@@ -138,7 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="space-y-4">
           <h1 className="text-5xl font-black italic uppercase tracking-tighter text-red-600 leading-none">Access Restricted</h1>
           <p className="text-muted-foreground font-medium max-w-sm mx-auto leading-relaxed italic">
-            &quot;Your identity node is not recognized by the Jefis Command Center.&quot;
+            "Your identity node is not recognized by the Jefis Command Center."
           </p>
         </div>
 
@@ -150,7 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             <Sparkles className="h-5 w-5" /> First-Node Detected
                         </h3>
                         <p className="text-xs text-muted-foreground font-medium italic">
-                            &quot;The Admin Registry is empty. Claim the Super Admin role for this ecosystem.&quot;
+                            "The Admin Registry is empty. Claim the Super Admin role for this ecosystem."
                         </p>
                     </div>
                     <Button className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest shadow-xl bg-primary text-white gap-2 transition-all active:scale-95" onClick={promoteIdentity} disabled={isPromoting}>

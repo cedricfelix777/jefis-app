@@ -23,19 +23,29 @@ import { useToast } from '@/hooks/use-toast';
 import { compressImage } from '@/lib/compressMedia';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
+import { createResilientLoader } from '@/lib/safe-dynamic';
 
-const CameraCapture = dynamic(() => import('@/components/CameraCapture'), { 
-  ssr: false,
-  loading: () => <MediaNodeLoader label="Camera" />
-});
-const ImageEditorOverlay = dynamic(() => import('@/components/image-editor').then(m => m.ImageEditorOverlay), { 
-  ssr: false,
-  loading: () => <MediaNodeLoader label="Studio Editor" />
-});
-const QRScanner = dynamic(() => import('@/components/QRScanner').then(m => m.QRScanner), { 
-  ssr: false,
-  loading: () => <MediaNodeLoader label="Optical Link" />
-});
+const CameraCapture = dynamic(
+  createResilientLoader(() => import('@/components/CameraCapture')), 
+  { 
+    ssr: false,
+    loading: () => <MediaNodeLoader label="Camera" />
+  }
+);
+const ImageEditorOverlay = dynamic(
+  createResilientLoader(() => import('@/components/image-editor').then(m => m.ImageEditorOverlay)), 
+  { 
+    ssr: false,
+    loading: () => <MediaNodeLoader label="Studio Editor" />
+  }
+);
+const QRScanner = dynamic(
+  createResilientLoader(() => import('@/components/QRScanner').then(m => m.QRScanner)), 
+  { 
+    ssr: false,
+    loading: () => <MediaNodeLoader label="Optical Link" />
+  }
+);
 
 interface MediaPickerProps {
   isOpen: boolean;

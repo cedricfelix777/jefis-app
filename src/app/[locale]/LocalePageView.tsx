@@ -1,8 +1,12 @@
 'use client';
-import React, { wstate, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MarketFeed } from '@/components/marketplace/MarketFeed';
 import { useInteractionStore } from '@/lib/store';
 
+/**
+ * @fileOverview Client-side entry for the localized hub.
+ * Fixed: Corrected 'wstate' typo and added missing 'useState' import.
+ */
 export default function LocalePageView() {
     const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
     const [isMounted, setIsMounted] = useState(false);

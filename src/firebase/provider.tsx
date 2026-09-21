@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, DependencyList } from 'react';
@@ -11,7 +10,7 @@ import { Database } from 'firebase/database';
 /**
  * @fileOverview Unified Firebase Context Provider.
  * Hardened for Next.js 15: Returns a reliable services object to ensure safe destructuring.
- * Standardized: Includes 'loading' property for ecosystem synchronization.
+ * Standardized: Includes both 'loading' and 'isUserLoading' for ecosystem synchronization.
  */
 
 export interface FirebaseServicesAndUser {
