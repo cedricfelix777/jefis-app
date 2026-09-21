@@ -1,6 +1,7 @@
 import React from 'react';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import LocalePageView from './LocalePageView';
+import { routing } from '@/i18n/routing';
 
 /**
  * @fileOverview Localized Hub Entry Node.
@@ -11,11 +12,7 @@ export const dynamic = 'force-static';
 
 // 1. Tell Next.js exactly what pages to pre-build for mobile
 export async function generateStaticParams() {
-  return [
-    { locale: 'en' },
-    { locale: 'fr' },
-    { locale: 'sw' } 
-  ];
+  return routing.locales.map((locale) => ({ locale }));
 }
 
 // 2. Main Page component handling Next.js 15 Async Params safely

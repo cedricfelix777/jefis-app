@@ -8,8 +8,6 @@ const nextConfig = {
   images: { unoptimized: true },
   trailingSlash: false,
   poweredByHeader: false,
-  typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
 };
 
 export default withNextIntl(nextConfig);

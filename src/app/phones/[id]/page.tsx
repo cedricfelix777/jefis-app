@@ -8,6 +8,8 @@ import { events } from '@/lib/events-data';
  * Hardened: Defines all static parameters to ensure pre-rendering of all staging nodes.
  */
 
+export const dynamic = 'force-static';
+
 export async function generateStaticParams() {
   const productIds = products.map(p => ({ id: p.id }));
   const eventIds = events.map(e => ({ id: e.id }));
@@ -28,7 +30,7 @@ export async function generateStaticParams() {
     ...productIds, 
     ...eventIds,
     ...sandboxIds
-  ];
+  ].map(p => ({ id: p.id }));
 }
 
 export default async function PhoneDetailPage({ params }: { params: Promise<{ id: string }> }) {

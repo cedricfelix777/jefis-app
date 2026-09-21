@@ -1,17 +1,21 @@
 import { getRequestConfig } from 'next-intl/server';
+import { routing } from './routing';
 
 /**
  * @fileOverview Jefis i18n Request Configuration.
- * Optimized for Next.js 15 with asynchronous locale resolution.
- * Protocol: fallbacks to 'en' if the coordinate is missing during pre-rendering.
+ * Awaits the requestLocale Promise (Next.js 15) and loads the corresponding message node.
+ * Verified for Static Export compatibility.
  */
 export default getRequestConfig(async ({ requestLocale }) => {
-  // Await the locale promise (Next.js 15 standard)
-  const locale = (await requestLocale) || 'en';
+  let locale = await requestLocale;
+
+  // 1. Validation Pulse: Ensure the locale exists in our routing manifest
+  if (!locale || !routing.locales.includes(locale as any)) {
+    locale = routing.defaultLocale;
+  }
 
   return {
     locale,
-    // Dynamically load messages from the root messages node
     messages: (await import(`../../messages/${locale}.json`)).default
   };
 });

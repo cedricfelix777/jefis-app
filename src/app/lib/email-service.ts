@@ -15,7 +15,7 @@ export async function sendVerificationEmail(userEmail: string, userId: string) {
     console.log(`  To: ${userEmail}`);
     console.log(`  Link: ${verificationLink}`);
     
-    // Stub for future REST-based transmission
+    // Stub for future REST-based transmission pulse
     return { success: true };
   } catch (error) {
     console.error('Email Pulse Error:', error);
