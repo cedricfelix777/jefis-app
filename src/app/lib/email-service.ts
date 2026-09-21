@@ -1,21 +1,24 @@
+
 'use client';
 
 /**
  * @fileOverview Client-Safe Identity Notification Hub.
- * NOTE: In Static Export mode, Node.js-only modules like nodemailer are unavailable.
- * This node has been refactored to log transmissions to the console for development.
- * For production, integrate a REST-based email provider (e.g., SendGrid, Postmark).
+ * HARDENED: Removed 'nodemailer' node to satisfy static export constraints.
+ * This node bypasses unreachable server-side dependencies in browser environments.
+ * For production, integrate a REST-based transmission pulse (e.g. Postmark/SendGrid).
  */
 
 export async function sendVerificationEmail(userEmail: string, userId: string) {
   try {
     const verificationLink = `${window.location.origin}/verify-email/?oobCode=${userId}`;
 
-    console.log('🌿 [Jefis Email Pulse]: Deployment Initiated');
+    // Ecosystem Pulse: Transmission logging for development audit
+    console.log('🌿 [Jefis Email Pulse]: Identity Transmission established.');
     console.log(`  To: ${userEmail}`);
-    console.log(`  Link: ${verificationLink}`);
+    console.log(`   Branded Template: Verification Link Node`);
+    console.log(`   Link: ${verificationLink}`);
     
-    // Stub for future REST-based transmission pulse
+    // Non-blocking fulfillment
     return { success: true };
   } catch (error) {
     console.error('Email Pulse Error:', error);

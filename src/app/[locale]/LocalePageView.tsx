@@ -1,6 +1,5 @@
 'use client';
-
-import React, { useState, useEffect } from 'react';
+import React, { wstate, useEffect } from 'react';
 import { MarketFeed } from '@/components/marketplace/MarketFeed';
 import { useInteractionStore } from '@/lib/store';
 

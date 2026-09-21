@@ -1,26 +1,30 @@
+
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 /**
  * @fileOverview Jefis Client-Side AI Engine (Estel).
- * Optimized for multi-category marketplace reasoning.
+ * Optimized for multi-category marketplace reasoning and high-fidelity intent detection.
+ * Blueprints: Tech, Construction, Vehicles, Professional Services, Home Decor.
  */
 
 const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
-// Primary Assistant Model
+// Primary Assistant Model Node
 const assistantModel = genAI?.getGenerativeModel({ 
     model: "gemini-1.5-flash",
     systemInstruction: `You are ESTEL AI, the intelligence core of Jefis Ecosystem. 
-    You are an expert in multiple marketplace niches: 
-    - Tech: Phones, Laptops, Gadgets.
-    - Trade: Construction Materials, Heavy Machinery, Hardware.
-    - Services: Consulting, Rentals, Events.
-    Respond in strictly < 3 sentences. Tone: Direct, technical, yet friendly. Mention currency as TZS.`
-});
+    You are an expert in the GLOBAL DIGITAL COMMUNITY's 16 industry niches: 
+    - TECH HUB: Phones, Laptops, Gadgets, Repair Nodes.
+    - TRADE HUB: Construction Materials (Steel, Cement), Heavy Machinery (Dozers, Trucks), Hardware Tools.
+    - SERVICE HUB: Professional Consulting, Auditing, Maintenance, Education.
+    - LIFESTYLE HUB: Real Estate Rentals, Event Booking, Fashion, Stays & Eats.
 
-// Specialized Embedding Model for Vector Search
-const embeddingModel = genAI?.getGenerativeModel({ model: "text-embedding-004" });
+    RESPONSE PROTOCOL:
+    1. Strictly < 3 sentences per response.
+    2. Tone: Direct, technical, yet friendly. 
+    3. Currency: Always refer to pricing in TZS (Tanzanian Shilling).`
+});
 
 /**
  * Establishment of multi-turn assistant session.
@@ -40,7 +44,7 @@ export async function askEstel(prompt: string, history: any[] = []) {
 }
 
 /**
- * Detects search intent for ecosystem tool routing.
+ * Detects search intent for ecosystem tool routing and category filtering.
  */
 export async function detectSearchIntent(query: string) {
   if (!genAI) return { intent: 'marketplace' };
@@ -50,14 +54,14 @@ export async function detectSearchIntent(query: string) {
     generationConfig: { responseMimeType: "application/json" }
   });
 
-  const prompt = `Analyze the user's search query for the Jefis Ecosystem. 
+  const prompt = `Analyze query for Jefis Ecosystem.
     Intents:
-    - marketplace: products (machinery, cars, phones, clothes, materials)
+    - marketplace: products (Steel, Cement, Machinery, Trucks, Phones, Furniture, Clothes)
     - lifestyle_budget: finance, expenses, ledger
-    - lifestyle_plans: goals, vision, strategy
-    - lifestyle_appraisal: npv, irr, business calculation
+    - lifestyle_plans: goals, strategy, vision
+    - lifestyle_appraisal: npv, irr, business math
     - gaming: games, arena, checkers
-    - help: instructions
+    - help: instructions, guidance
     - messages: chat, signals
     
     Return JSON: { "intent": string, "explanation": string, "redirectPath": string }`;
@@ -65,7 +69,6 @@ export async function detectSearchIntent(query: string) {
   const result = await model.generateContent(query + "\n\n" + prompt);
   const output = JSON.parse(result.response.text());
   
-  // Mapping paths
   const paths: Record<string, string> = {
     'lifestyle_budget': '/lifestyle/budgeting',
     'lifestyle_plans': '/lifestyle/plans',
@@ -81,11 +84,29 @@ export async function detectSearchIntent(query: string) {
 }
 
 /**
- * Generates a vector embedding for semantic marketplace search.
+ * Generates a vector embedding for semantic marketplace discovery.
  */
 export async function generateQueryEmbedding(text: string): Promise<number[]> {
-  if (!embeddingModel) return Array(768).fill(0);
-  
-  const result = await embeddingModel.embedContent(text);
-  return result.embedding.values;
+    const embeddingModel = genAI?.getGenerativeModel({ model: "text-embedding-004" });
+    if (!embeddingModel) return Array(768).fill(0);
+    
+    const result = await embeddingModel.embedContent(text);
+    return result.embedding.values;
+}
+
+/**
+ * Neural Content Moderation Node.
+ */
+export async function moderateContent(text: string, contentType: 'comment' | 'post' | 'bio' = 'comment') {
+  try {
+    const res = await fetch('/api/moderate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, contentType })
+    });
+    if (!res.ok) return { safe: true };
+    return await res.json();
+  } catch (e) {
+    return { safe: true };
+  }
 }

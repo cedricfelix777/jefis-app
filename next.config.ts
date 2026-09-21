@@ -1,3 +1,4 @@
+
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -9,10 +10,10 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
-  // 1. Capacitor Mobilization: Enable static export node
+  // 1. Capacitor Mobilization: Enable static export node for Firebase Hosting
   output: 'export',
   
-  // 2. Image Protocol: Static exports require unoptimized images to prevent build freezes
+  // 2. Image Protocol: Static exports require unoptimized images to prevent build failures
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],
@@ -45,7 +46,7 @@ const nextConfig: NextConfig = {
   ],
 
   experimental: {
-    // Force internal bundling of heavy nodes
+    // Force internal bundling of heavy third-party nodes
     optimizePackageImports: [
       'lucide-react', 
       'framer-motion', 
@@ -54,7 +55,7 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // 6. ECOSYSTEM BUILD GUARD: Handle Node.js module resolution for client bundles
+  // 6. ECOSYSTEM BUILD GUARD: Handle Node.js module resolution for client-only static bundles
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.fallback = {

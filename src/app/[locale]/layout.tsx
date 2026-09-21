@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
@@ -20,7 +21,7 @@ export default async function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  // Next.js 15: Await params before using unstable_setRequestLocale
+  // Next.js 15 Protocol: Await asynchronous route parameters
   const { locale } = await params;
   
   // Enable static pre-rendering for the localized layout node

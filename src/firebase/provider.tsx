@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, ReactNode, useMemo, useState, useEffect, DependencyList } from 'react';
@@ -10,6 +11,7 @@ import { Database } from 'firebase/database';
 /**
  * @fileOverview Unified Firebase Context Provider.
  * Hardened for Next.js 15: Returns a reliable services object to ensure safe destructuring.
+ * Standardized: Includes 'loading' property for ecosystem synchronization.
  */
 
 export interface FirebaseServicesAndUser {
@@ -20,7 +22,7 @@ export interface FirebaseServicesAndUser {
   auth: Auth | null;
   storage: FirebaseStorage | null;
   loading: boolean;       
-  isUserLoading: boolean; // Alias for backward compatibility
+  isUserLoading: boolean; 
 }
 
 interface UserAuthState {
@@ -95,6 +97,10 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   );
 };
 
+/**
+ * Access the ecosystem service nodes.
+ * @returns Standardized FirebaseServicesAndUser object.
+ */
 export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
   
@@ -105,11 +111,9 @@ export const useFirebase = (): FirebaseServicesAndUser => {
   return context;
 };
 
-// Aliases for specific service nodes
+// Tactical service aliases
 export const useAuth = (): Auth | null => useFirebase().auth;
 export const useFirestore = (): Firestore | null => useFirebase().firestore;
-export const useFirebaseApp = (): FirebaseApp | null => useFirebase().firebaseApp;
-export const useStorage = (): FirebaseStorage | null => useFirebase().storage;
 export const useDatabase = (): Database | null => useFirebase().database;
 export const useUser = () => {
     const { user, isUserLoading, userError } = useFirebase();

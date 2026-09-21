@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
 import './globals.css';
@@ -6,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TopBar } from '@/components/layout/TopBar';
-import { FirebaseClientProvider } from '@/firebase';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { ComplianceProvider } from '@/components/compliance-provider';
 import { GlobalErrorBoundary } from '@/components/error-boundary';
@@ -22,6 +23,7 @@ import { AppTour } from '@/components/onboarding/AppTour';
 /**
  * @fileOverview Root Layout Architecture (Static Optimized).
  * Hardened for Next.js 15: Added head script for chunk resilience.
+ * Cleaned: Removed redundant provider layers causing manifest corruption.
  */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
