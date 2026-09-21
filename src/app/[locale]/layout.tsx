@@ -8,6 +8,7 @@ import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
  */
 
 export async function generateStaticParams() {
+  // Mobile Deployment Protocol: Define all supported locale coordinates
   return [
     { locale: 'en' },
     { locale: 'fr' },
