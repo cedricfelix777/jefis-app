@@ -24,7 +24,11 @@ const nextConfig: NextConfig = {
   // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in native webviews
   trailingSlash: true,
 
-  // 4. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
+  // 4. Build Resilience: Ignore non-critical errors during deployment pulse
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
+
+  // 5. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
   transpilePackages: [
     'lucide-react',
     'framer-motion',
@@ -40,9 +44,6 @@ const nextConfig: NextConfig = {
     '@google/generative-ai'
   ],
 
-  eslint: { ignoreDuringBuilds: true },
-  typescript: { ignoreBuildErrors: true },
-
   experimental: {
     // Force internal bundling of heavy nodes
     optimizePackageImports: [
@@ -53,7 +54,7 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // 5. ECOSYSTEM BUILD GUARD: Handle Node.js module resolution for client bundles
+  // 6. ECOSYSTEM BUILD GUARD: Handle Node.js module resolution for client bundles
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.fallback = {

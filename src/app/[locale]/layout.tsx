@@ -28,6 +28,7 @@ export default async function LocaleLayout({
   // Enable static pre-rendering for localized nodes
   unstable_setRequestLocale(locale);
   
+  // High-Fidelity Sync: Fetch messages dictionary
   const messages = await getMessages();
 
   return (
