@@ -6,7 +6,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
  * Optimized for Static Export and Build Resilience in Mobile Deployments.
  */
 
-const withNextIntl = createNextIntlPlugin();
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   // 1. Capacitor Mobilization: Enable static export node
