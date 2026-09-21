@@ -9,6 +9,6 @@ export async function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: Promise<{ roomCode: string }> }) {
-  const resolvedParams = await params;
-  return <TicTacToeClient params={resolvedParams} />;
+  const { roomCode } = await params;
+  return <TicTacToeClient params={{ roomCode }} />;
 }

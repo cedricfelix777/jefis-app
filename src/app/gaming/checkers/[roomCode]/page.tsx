@@ -2,7 +2,6 @@ import { CheckersClient } from './CheckersClient';
 
 /**
  * @fileOverview Checkers Server Entry.
- * Handles static parameter generation for the gaming arena.
  */
 
 export async function generateStaticParams() {
@@ -13,6 +12,6 @@ export async function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: Promise<{ roomCode: string }> }) {
-  const resolvedParams = await params;
-  return <CheckersClient params={resolvedParams} />;
+  const { roomCode } = await params;
+  return <CheckersClient params={{ roomCode }} />;
 }

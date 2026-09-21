@@ -3,10 +3,9 @@ import { ChatroomClient } from './ChatroomClient';
 
 /**
  * @fileOverview High-Fidelity Chatroom Entry Node.
- * Fixed: Removed "use client" and awaited params for Next.js 15 compliance.
  */
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
   return [{ roomId: 'lobby' }];
 }
 

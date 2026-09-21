@@ -15,6 +15,6 @@ export async function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: Promise<{ levelId: string }> }) {
-  const resolvedParams = await params;
-  return <SwapPuzzleClient params={resolvedParams} />;
+  const { levelId } = await params;
+  return <SwapPuzzleClient params={{ levelId }} />;
 }

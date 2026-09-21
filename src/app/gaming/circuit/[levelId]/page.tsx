@@ -2,7 +2,6 @@ import { CircuitClient } from './CircuitClient';
 
 /**
  * @fileOverview Circuit Server Entry.
- * Handles static level coordinate generation for static export.
  */
 
 export async function generateStaticParams() {
@@ -16,6 +15,6 @@ export async function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: Promise<{ levelId: string }> }) {
-  const resolvedParams = await params;
-  return <CircuitClient params={resolvedParams} />;
+  const { levelId } = await params;
+  return <CircuitClient params={{ levelId }} />;
 }

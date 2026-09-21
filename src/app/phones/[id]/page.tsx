@@ -5,7 +5,6 @@ import { events } from '@/lib/events-data';
 
 /**
  * @fileOverview High-Fidelity Marketplace Detail Entry Node.
- * Hardened: Defines all static parameters to ensure pre-rendering of diverse trade nodes.
  */
 
 export const dynamic = 'force-static';
@@ -26,9 +25,7 @@ export async function generateStaticParams() {
     { id: 'evt-4' }
   ];
   
-  // Combine all coordinates for the static export pulse
   const allParams = [...productIds, ...eventIds, ...sandboxIds];
-  
   return allParams.map(p => ({ id: p.id }));
 }
 

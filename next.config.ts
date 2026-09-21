@@ -1,4 +1,3 @@
-
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -46,7 +45,6 @@ const nextConfig: NextConfig = {
   ],
 
   experimental: {
-    // Force internal bundling of heavy third-party nodes
     optimizePackageImports: [
       'lucide-react', 
       'framer-motion', 
@@ -55,7 +53,6 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // 6. ECOSYSTEM BUILD GUARD: Handle Node.js module resolution for client-only static bundles
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.fallback = {
