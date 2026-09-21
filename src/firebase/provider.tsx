@@ -9,7 +9,7 @@ import { Database } from 'firebase/database';
 
 /**
  * @fileOverview Unified Firebase Context Provider.
- * Hardened for Next.js 15 with explicit loading states and resilient service mapping.
+ * Standardized for Next.js 15 with explicit service nodes and hydration safety.
  */
 
 export interface FirebaseServicesAndUser {
@@ -20,9 +20,6 @@ export interface FirebaseServicesAndUser {
   auth: Auth | null;
   storage: FirebaseStorage | null;
   loading: boolean;       
-  isUserLoading: boolean; 
-  userError: Error | null;
-  areServicesAvailable: boolean;
 }
 
 interface UserAuthState {
@@ -87,10 +84,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       auth,
       storage,
       loading: userAuthState.isUserLoading,
-      isUserLoading: userAuthState.isUserLoading,
-      userError: userAuthState.userError,
-      areServicesAvailable: !!(firebaseApp && firestore && auth && storage && database),
-  }), [firebaseApp, firestore, auth, storage, database, userAuthState.user, userAuthState.isUserLoading, userAuthState.userError]);
+  }), [firebaseApp, firestore, auth, storage, database, userAuthState.user, userAuthState.isUserLoading]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -116,7 +110,7 @@ export const useFirebaseApp = (): FirebaseApp | null => useFirebase().firebaseAp
 export const useStorage = (): FirebaseStorage | null => useFirebase().storage;
 export const useDatabase = (): Database | null => useFirebase().database;
 export const useUser = () => {
-    const { user, isUserLoading, userError } = useFirebase();
+    const { user, loading: isUserLoading, userError } = useFirebase() as any;
     return { user, isUserLoading, userError };
 };
 

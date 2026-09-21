@@ -6,6 +6,7 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  getFirestore,
   setLogLevel,
   type Firestore,
 } from 'firebase/firestore';
@@ -16,18 +17,26 @@ import { firebaseConfig } from './config';
 
 /**
  * @fileOverview Jefis Core Firebase Node.
- * Hardened: Enabled High-Performance Persistent Local Cache (IndexedDB) and Long Polling.
- * cost: Reduces Firestore read charges by serving cached data nodes for 0ms latency.
+ * Hardened: Implements robust persistent cache with safe hardware fallback.
+ * Protocol: Uses IndexedDB with multiple tab support for $0 read costs on cached nodes.
  */
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-const db: Firestore = initializeFirestore(app, {
-  experimentalForceLongPolling: true,
-  localCache: persistentLocalCache({ 
+let db: Firestore;
+
+try {
+  // 1. Establish high-performance persistent cache node
+  db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ 
       tabManager: persistentMultipleTabManager() 
-  }),
-});
+    }),
+  });
+} catch (e) {
+  // 2. Hardware Recovery Node: Fallback if IndexedDB is locked or restricted
+  console.warn("Jefis Sync: Persistent cache initialization failed. Falling back to default pulse.", e);
+  db = getFirestore(app);
+}
 
 setLogLevel('error');
 
