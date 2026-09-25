@@ -12,7 +12,10 @@ export async function generateStaticParams() {
 }
 
 export default async function Page(props: { params: Promise<{ locale: string }> }) {
+  // Next.js 15 Protocol: Await the asynchronous params Promise
   const { locale } = await props.params;
+  
+  // High-Fidelity Sync: Satisfy static pre-rendering engine
   unstable_setRequestLocale(locale);
 
   return <LocalePageView />;

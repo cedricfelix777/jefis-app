@@ -29,7 +29,7 @@ import Link from 'next/link';
  * Chronological feed of ecosystem interactions and notifications.
  */
 export default function NotificationsPage() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const { toast } = useToast();
 
     const notifRef = useMemoFirebase(() => {
@@ -117,7 +117,7 @@ export default function NotificationsPage() {
                     <div className="py-32 text-center bg-muted/20 rounded-[3rem] border-2 border-dashed mx-2">
                         <Bell className="h-12 w-12 mx-auto opacity-10 mb-4" />
                         <h3 className="text-xl font-black italic uppercase tracking-tighter opacity-30">Frequency Silent</h3>
-                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto mt-2">Check back later for new interactions in your circle.</p>
+                        <p className="text-sm text-muted-foreground font-medium max-w-xs mx-auto mt-2 italic">Check back later for new interactions in your circle.</p>
                     </div>
                 )}
             </div>
