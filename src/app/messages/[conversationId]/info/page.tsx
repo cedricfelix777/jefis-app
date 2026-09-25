@@ -5,17 +5,18 @@ import { Loader2 } from 'lucide-react';
 /**
  * @fileOverview Conversation Info Entry Node (Server).
  * Optimized for Next.js 15 Static Export.
- * Standardizes the static pre-rendering coordinates for the production build.
  */
 
 export const dynamic = "force-static";
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  // Mobile Deployment Protocol: Define fallback coordinates for build engine
-  // Ensuring the path [conversationId] is recognized during static export pulse
+  // Establish fallback signal coordinates for the build engine
   return [
       { conversationId: "default" },
-      { conversationId: "lobby" }
+      { conversationId: "lobby" },
+      { conversationId: "dm_chat_001" },
+      { conversationId: "group_chat_001" }
   ];
 }
 

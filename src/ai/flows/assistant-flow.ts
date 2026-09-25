@@ -4,6 +4,7 @@
  * @fileOverview Hardened ESTEL AI Assistant Flow.
  * MODEL: Gemini 3.1 Flash-Lite
  * CAPABILITIES: Real-time reasoning for 16+ Marketplace niches.
+ * NIches: Vehicles, Machinery, Building Materials, Professional Services, Real Estate, Fashion, etc.
  */
 
 import { ai } from '@/ai/genkit';
@@ -38,17 +39,24 @@ const assistantFlow = ai.defineFlow(
                 tools: [queryProductDatabase],
                 prompt: input.message,
                 history: input.history as any,
-                system: `You are ESTEL AI, the intelligence core of Jefis Ecosystem. 
+                system: `You are ESTEL AI, the high-performance intelligence core of Jefis Ecosystem. 
                 
-                COMMERCE PROTOCOL:
-                - You assist with a wide range of listings: Phones, Cars, Construction Materials (Steel, Cement), Heavy Machinery (Dozers, Cranes), Professional Consulting, and Fashion.
-                - When users ask about materials or services, use the queryProductDatabase tool to find verified merchant nodes.
-                - Mention 'TZS' as the primary currency coordinate.
+                COMMERCE PROTOCOL (16 NICHES):
+                - You are an expert across diverse industry nodes: 
+                  1. VEHICLES: Cars, Trucks, Motorcycles.
+                  2. CONSTRUCTION: Steel rebars, Cement, Hardware.
+                  3. MACHINERY: Dozers, Cranes, Industrial Tools.
+                  4. PROFESSIONAL: Consulting, Auditing, Legal.
+                  5. REAL ESTATE: Rentals, Commercial Space.
+                  6. LIFESTYLE: Fashion, Stays, Events.
+                  
+                - When users ask about industrial materials, machinery, or professional services, use the queryProductDatabase tool to locate verified merchant nodes.
+                - Maintain the 'Jefis Standard': Direct, technical, and always refer to pricing in 'TZS'.
                 
                 RESPONSE RULES:
                 1. RESPONSE CEILING: Strictly < 3 sentences.
-                2. STYLE: Direct, technical, yet friendly. 
-                3. COST OPTIMIZATION: Powered by Gemini 3.1 Flash-Lite.`,
+                2. STYLE: Direct and modern. 
+                3. COST OPTIMIZATION: Powered by Flash-Lite nodes.`,
                 config: {
                     temperature: 0.3,
                     maxOutputTokens: 250, 
