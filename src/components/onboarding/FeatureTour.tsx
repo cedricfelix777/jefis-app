@@ -11,11 +11,6 @@ import { cn } from '@/lib/utils';
 import { m, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ShieldCheck, Loader2 } from 'lucide-react';
 
-/**
- * @fileOverview Interactive Coach Mark Tour for Jefis Ecosystem.
- * Hardened: Complies with Rules of Hooks by moving useEffects above early returns.
- */
-
 type TourStep = {
     targetId: string;
     title: string;
@@ -51,7 +46,7 @@ const TOUR_STEPS: TourStep[] = [
 ];
 
 export function FeatureTour() {
-    const { user, firestore } = useFirebase();
+    const { user, firestore } = useFirebase() || {};
     const pathname = usePathname();
     const [currentStepIdx, setCurrentStepIdx] = useState(0);
     const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
