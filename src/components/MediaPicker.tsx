@@ -57,6 +57,10 @@ interface MediaPickerProps {
   allowQR?: boolean;
 }
 
+/**
+ * @fileOverview Universal Media Picker Sheet.
+ * Fixed: Corrected Sheet component imports to resolve undefined calls.
+ */
 export function MediaPicker({ 
   isOpen, 
   onClose, 

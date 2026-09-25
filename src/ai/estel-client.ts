@@ -2,14 +2,14 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 /**
  * @fileOverview Jefis Client-Side AI Engine (Estel).
- * Optimized for multi-category marketplace reasoning and high-fidelity intent detection.
- * Blueprints: Tech, Construction, Vehicles, Professional Services, Home Decor.
+ * Hardened for 16 distinct marketplace niches.
+ * Blueprints: Tech, Construction, Vehicles, Professional Services, Home Decor, etc.
  */
 
 const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
-// Primary Assistant Model Node
+// Primary Assistant Model Node: Synchronized for Multi-Category Marketplace
 const assistantModel = genAI?.getGenerativeModel({ 
     model: "gemini-1.5-flash",
     systemInstruction: `You are ESTEL AI, the intelligence core of Jefis Ecosystem. 
@@ -91,21 +91,4 @@ export async function generateQueryEmbedding(text: string): Promise<number[]> {
     
     const result = await embeddingModel.embedContent(text);
     return result.embedding.values;
-}
-
-/**
- * Neural Content Moderation Node.
- */
-export async function moderateContent(text: string, contentType: 'comment' | 'post' | 'bio' = 'comment') {
-  try {
-    const res = await fetch('/api/moderate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, contentType })
-    });
-    if (!res.ok) return { safe: true };
-    return await res.json();
-  } catch (e) {
-    return { safe: true };
-  }
 }
