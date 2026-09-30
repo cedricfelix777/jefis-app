@@ -4,8 +4,8 @@ import { MarketFeed } from '@/components/marketplace/MarketFeed';
 import { useInteractionStore } from '@/lib/store';
 
 /**
- * @fileOverview Client-side entry for the localized hub.
- * Fixed: Corrected 'wstate' typo and added missing 'useState' import.
+ * @fileOverview Localized Hub View Node.
+ * Fixed: Resolved wstate typo and added missing useState import.
  */
 export default function LocalePageView() {
     const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
@@ -13,6 +13,7 @@ export default function LocalePageView() {
 
     useEffect(() => {
         setIsMounted(true);
+        // Ensure immersive media is paused on hub entry
         setIsReelPlaying(false);
     }, [setIsReelPlaying]);
 

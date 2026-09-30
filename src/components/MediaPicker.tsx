@@ -25,6 +25,11 @@ import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { createResilientLoader } from '@/lib/safe-dynamic';
 
+/**
+ * @fileOverview Universal Media Picker Sheet.
+ * Fixed: Corrected Sheet component imports from ui/sheet to resolve undefined calls.
+ */
+
 const CameraCapture = dynamic(
   createResilientLoader(() => import('@/components/CameraCapture')), 
   { 
@@ -57,10 +62,6 @@ interface MediaPickerProps {
   allowQR?: boolean;
 }
 
-/**
- * @fileOverview Universal Media Picker Sheet.
- * Fixed: Corrected Sheet component imports to resolve undefined calls.
- */
 export function MediaPicker({ 
   isOpen, 
   onClose, 

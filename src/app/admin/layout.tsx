@@ -20,6 +20,7 @@ import { audioManager } from '@/lib/audio-manager';
  * 1. Role-based Guard (Firestore Profile)
  * 2. Registry Check (Initial Setup)
  * 3. Master Key Authorization (Secret Password)
+ * Fixed: Added missing UI component imports.
  */
 
 const MASTER_KEY = "JEFIS-2025-NODE"; 

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -29,14 +28,13 @@ import { audioManager } from '@/lib/audio-manager';
 
 /**
  * @fileOverview Admin Overview Dashboard.
- * Integrated with High-Fidelity Sandbox Seeder and Mobilization Nodes.
+ * Fixed: Added missing UI imports to resolve build errors.
  */
 export default function AdminOverview() {
   const { firestore, user } = useFirebase() || {};
   const { toast } = useToast();
   const [isSeeding, setIsSeeding] = useState(false);
 
-  // Basic counters for the dashboard
   const { data: users } = useCollection(firestore ? collection(firestore, 'users') : null);
   const { data: listings } = useCollection(firestore ? collection(firestore, 'marketplace_items') : null);
   const { data: reports } = useCollection(firestore ? collection(firestore, 'reports') : null);
@@ -100,7 +98,7 @@ export default function AdminOverview() {
           <Card key={i} className="rounded-[2rem] border-none shadow-xl overflow-hidden group">
             <CardContent className="p-8">
               <div className="flex justify-between items-start mb-6">
-                <div className={cn("h-14 w-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110", stat.bg, stat.color)}>
+                <div className={cn("h-14 w-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-inner", stat.bg, stat.color)}>
                   <stat.icon className="h-7 w-7" />
                 </div>
                 <div className="bg-muted px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1">
