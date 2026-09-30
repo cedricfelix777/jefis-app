@@ -8,6 +8,8 @@ import { AdminSidebar } from '@/components/admin-sidebar';
 import { Loader2, ShieldAlert, Zap, ShieldCheck, CheckCircle2, Key, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
@@ -20,10 +22,10 @@ import { audioManager } from '@/lib/audio-manager';
  * 3. Master Key Authorization (Secret Password)
  */
 
-const MASTER_KEY = "JEFIS-2025-NODE"; // Primary authorization coordinate
+const MASTER_KEY = "JEFIS-2025-NODE"; 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, isUserLoading } = useFirebase() || {};
   const router = useRouter();
   const { toast } = useToast();
   
@@ -48,21 +50,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const checkAuth = async () => {
-      if (!isUserLoading && !isAdminDocLoading && !isUserDocLoading) {
+      if (!firestore || isUserLoading) return;
+
+      if (!user) {
+          setAuthorized(false);
+          return;
+      }
+
+      if (!isAdminDocLoading && !isUserDocLoading) {
         const isGlobalAdmin = !!adminDoc;
         const hasPrivilegedRole = userData?.role === 'admin' || userData?.role === 'moderator';
 
         if (isGlobalAdmin || hasPrivilegedRole) {
           setAuthorized(true);
-        } else if (firestore) {
+        } else {
           try {
             const q = query(collection(firestore, 'admins'), limit(1));
             const snap = await getDocs(q);
             if (snap.empty) {
               setIsAdminRegistryEmpty(true);
             }
-          } catch (e) {
-            console.warn("Ecosystem Signal: Authorization check throttled.");
+          } catch (e: any) {
+            if (e.code !== 'permission-denied') {
+                console.warn("Ecosystem Signal: Admin registry check throttled.");
+            }
           }
           setAuthorized(false);
         }
@@ -78,14 +89,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     audioManager.vibrate([50, 30, 50]);
     
     try {
-      // 1. Establish Admin Node
       await setDoc(doc(firestore, 'admins', user.uid), {
         email: user.email,
         claimedAt: serverTimestamp(),
         level: 'super-admin'
       });
 
-      // 2. Update User Identity Node
       await updateDoc(doc(firestore, 'users', user.uid), {
         role: 'admin',
         updatedAt: serverTimestamp()
@@ -95,7 +104,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       setAuthorized(true);
       setIsAdminRegistryEmpty(false);
     } catch (e) {
-      toast({ variant: 'destructive', title: "Signal Rejected" });
+      toast({ variant: 'destructive', title: "Signal Rejected", description: "Authorization node is currently locked." });
     } finally {
       setIsPromoting(false);
     }
@@ -105,7 +114,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (adminKeyInput.trim() === MASTER_KEY) {
         promoteIdentity();
     } else {
-        audioManager.vibrate(200);
+        audioManager.vibrate(20);
         toast({ variant: 'destructive', title: "Invalid Key", description: "This coordinate does not match our security logs." });
     }
   };
@@ -169,7 +178,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         </div>
                         <div className="flex gap-2">
                             <Button variant="ghost" onClick={() => setShowKeyInput(false)} className="rounded-xl h-12 uppercase text-[10px] font-black">Cancel</Button>
-                            <Button className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-widest shadow-lg" onClick={handleKeyAuth}>Authorize Signal</Button>
+                            <Button className="flex-1 rounded-xl h-12 font-black uppercase italic tracking-tighter shadow-lg" onClick={handleKeyAuth}>Authorize Signal</Button>
                         </div>
                     </div>
                 )}

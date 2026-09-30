@@ -1,17 +1,36 @@
-import React from 'react';
-import { ProfileClient } from './ProfileClient';
+import React, { Suspense } from 'react';
+import { ProfileView } from './ProfileView';
+import { Loader2 } from 'lucide-react';
 
 /**
  * @fileOverview High-Fidelity Member Identity Entry Node.
- * Separates build-time static generation from client-side real-time hydration.
  */
 
-export function generateStaticParams() {
-  // Mobile Deployment Protocol: Define fallback coordinate
-  return [{ userId: 'current' }];
+export const dynamic = 'force-static';
+
+export async function generateStaticParams() {
+  return [
+    { userId: 'current' },
+    { userId: 'sample-user-1' },
+    { userId: 'sample-user-2' }
+  ];
 }
 
-export default async function ProfilePage({ params }: { params: Promise<{ userId: string }> }) {
-  const resolvedParams = await params;
-  return <ProfileClient params={resolvedParams} />;
+interface PageProps {
+    params: Promise<{ userId: string }>;
+}
+
+export default async function Page({ params }: PageProps) {
+  const { userId } = await params;
+  
+  return (
+    <Suspense fallback={
+        <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-[2000]">
+            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] mt-4 opacity-40">Syncing Identity Node</p>
+        </div>
+    }>
+        <ProfileView userId={userId} />
+    </Suspense>
+  );
 }

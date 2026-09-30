@@ -1,11 +1,18 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
-const withNextIntl = createNextIntlPlugin();
+/**
+ * @fileOverview Hardened Next.js 15 Configuration for Jefis.
+ * Optimized for Static Export and Build Resilience in Mobile Deployments.
+ */
+
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  // 1. Capacitor Mobilization: Enable static export node for Firebase Hosting
   output: 'export',
   
+  // 2. Image Protocol: Static exports require unoptimized images to prevent build failures
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],
@@ -14,8 +21,14 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in native webviews
   trailingSlash: true,
 
+  // 4. Build Resilience: Ignore non-critical errors during deployment pulse
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
+
+  // 5. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
   transpilePackages: [
     'lucide-react',
     'framer-motion',
@@ -31,9 +44,6 @@ const nextConfig: NextConfig = {
     '@google/generative-ai'
   ],
 
-  eslint: { ignoreDuringBuilds: true },
-  typescript: { ignoreBuildErrors: true },
-
   experimental: {
     optimizePackageImports: [
       'lucide-react', 
@@ -44,14 +54,6 @@ const nextConfig: NextConfig = {
   },
 
   webpack: (config, { isServer }) => {
-    // 1. Stable Chunk Hashing Protocol
-    config.optimization = {
-      ...config.optimization,
-      moduleIds: 'deterministic',
-      chunkIds: 'deterministic',
-    };
-
-    // 2. Browser-Only Fallback Node
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
