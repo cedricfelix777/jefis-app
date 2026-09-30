@@ -1,17 +1,14 @@
-import createMiddleware from 'next-intl/middleware';
-import {routing} from './i18n/routing';
-
 /**
- * @fileOverview Localization Middleware Node.
- * Manages locale-based redirection and path normalization.
+ * @fileOverview Decommissioned Middleware Node.
+ * NOTE: Middleware is incompatible with 'output: export'. 
+ * Route protection is now handled by src/components/guards/AuthRouteGuard.tsx 
+ * to ensure 100% compatibility with Capacitor and static hosting.
  */
-export default createMiddleware(routing);
 
 export const config = {
-  // Matcher protocol: Handle root and prefixed paths
-  matcher: [
-    '/',
-    '/(en|fr|sw)/:path*',
-    '/((?!_next|_vercel|.*\\..*).*)'
-  ]
+  matcher: [],
 };
+
+export default function middleware() {
+  return;
+}

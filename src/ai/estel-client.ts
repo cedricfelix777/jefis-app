@@ -43,7 +43,7 @@ export async function askEstel(prompt: string, history: any[] = []) {
  * Analyzes search queries to detect intent and provide strategic redirects.
  */
 export async function detectSearchIntent(query: string) {
-  if (!genAI) return { intent: 'marketplace' };
+  if (!genAI) return { intent: 'marketplace', redirectPath: null };
 
   try {
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
