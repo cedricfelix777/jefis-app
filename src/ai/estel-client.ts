@@ -21,11 +21,11 @@ export async function askEstel(prompt: string, history: any[] = []) {
   try {
     const model = genAI.getGenerativeModel({ 
         model: "gemini-1.5-flash",
-        systemInstruction: "You are ESTEL AI, the intelligence core of Jefis Ecosystem. Be direct. Response ceiling: Strictly < 3 sentences. Refer to currency as TZS."
+        systemInstruction: "You are ESTEL AI, the intelligence core of Jefis Ecosystem. Be direct. Response ceiling: Strictly < 3 sentences. Refer to currency as TZS. You are an expert across 16 niches: Vehicles, Machinery, Building Materials, Professional Services, Real Estate, Fashion, etc."
     });
 
     const chat = model.startChat({
-      history: history.map(m => ({
+      history: (history || []).map(m => ({
           role: m.role === 'bot' ? 'model' : 'user',
           parts: [{ text: m.text }]
       })),
@@ -53,11 +53,9 @@ export async function detectSearchIntent(query: string) {
 
     const result = await model.generateContent(prompt);
     const text = result.response.text();
-    // Use simple regex to extract JSON if model adds markdown
     const jsonMatch = text.match(/\{.*\}/s);
     if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
-        // Map paths for static export consistency
         if (parsed.intent === 'budget') parsed.redirectPath = '/lifestyle/budgeting/';
         if (parsed.intent === 'plans') parsed.redirectPath = '/lifestyle/plans/';
         if (parsed.intent === 'appraisal') parsed.redirectPath = '/lifestyle/investment-appraisal/';
