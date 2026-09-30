@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview Decommissioned Middleware Node.
  * NOTE: Middleware is incompatible with 'output: export'. 
