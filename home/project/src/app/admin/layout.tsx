@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ import { audioManager } from '@/lib/audio-manager';
 const MASTER_KEY = "JEFIS-2025-NODE"; 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, firestore, isUserLoading } = useFirebase() || {};
+  const { user, firestore, isUserLoading } = useFirebase() || { user: null, firestore: null, isUserLoading: true };
   const router = useRouter();
   const { toast } = useToast();
   

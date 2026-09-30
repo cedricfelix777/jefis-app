@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useFirebase } from '@/firebase';
-import { collection, getDocs, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, writeBatch, serverTimestamp, query, where, deleteDoc, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -13,12 +13,10 @@ import {
   ShieldCheck,
   RefreshCw,
   Trash2,
-  Smartphone,
   HardDrive,
   FileX
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { deleteExpiredSampleData } from '@/lib/seedSampleData';
 
@@ -40,7 +38,7 @@ export default function MaintenancePage() {
     toast({ title: "Migration Initiated 🚀", description: "Auditing listings for structural integrity." });
 
     try {
-      const collectionsToAudit = ['listings', 'phoneListings'];
+      const collectionsToAudit = ['listings', 'marketplace_items'];
       let totalChecked = 0;
       let totalUpdated = 0;
 
@@ -110,18 +108,13 @@ export default function MaintenancePage() {
     if (confirm("🚨 NUCLEAR RESET: This will clear all local storage, cookies, and indexedDB. The app will reload. Proceed?")) {
       audioManager.vibrate([100, 50, 100]);
       
-      // 1. Clear LocalStorage
       localStorage.clear();
-      
-      // 2. Clear SessionStorage
       sessionStorage.clear();
       
-      // 3. Delete Cookies
       document.cookie.split(";").forEach((c) => {
         document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
       });
 
-      // 4. Force Reload
       toast({ title: "Purge Initiated", description: "Reloading ecosystem node..." });
       setTimeout(() => window.location.reload(), 1000);
     }
@@ -198,13 +191,13 @@ export default function MaintenancePage() {
                 <h4 className="text-xl font-black italic uppercase tracking-tighter">Persistence Reset</h4>
              </div>
              <p className="text-xs text-white/60 leading-relaxed font-medium italic">
-                If the app is showing &quot;React is not defined&quot; or &quot;ScrollArea is not defined&quot; errors, the browser cache may be fragmented.
+                If the app is showing errors, the browser cache may be fragmented.
              </p>
              <Button variant="destructive" className="w-full h-14 rounded-2xl font-black uppercase italic tracking-widest gap-2 shadow-xl" onClick={handleNuclearReset}>
                 <Trash2 className="h-5 w-5" /> Nuclear Cache Purge
              </Button>
              <div className="flex items-center gap-2 opacity-20 pt-2">
-                <ShieldCheck className="h-3 w-3" />
+                <ShieldCheck className="h-3 w-3 text-primary" />
                 <span className="text-[8px] font-black uppercase tracking-widest">Protocol V1.2 Verified</span>
              </div>
           </Card>
