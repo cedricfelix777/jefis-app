@@ -147,7 +147,7 @@ export function MediaPicker({
                     <MediaOption 
                       icon={<ImageIcon className="h-7 w-7" />} 
                       label="Gallery" 
-                      onClick={() => document.getElementById('pick-photo-input')?.click()} 
+                      onClick={() => (document.getElementById('pick-photo-input') as HTMLInputElement)?.click()} 
                     />
                     {allowQR && onQRResult && (
                       <MediaOption 
