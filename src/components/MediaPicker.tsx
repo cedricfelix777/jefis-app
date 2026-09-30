@@ -71,13 +71,6 @@ export function MediaPicker({
   const [tempFile, setTempFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      setActiveLayer('picker');
-      onClose();
-    }
-  };
-
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
     const file = e.target.files?.[0];
     if (!file) return;
