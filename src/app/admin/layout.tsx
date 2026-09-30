@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -13,15 +14,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { audioManager } from '@/lib/audio-manager';
-
-/**
- * @fileOverview Admin layout with High-Fidelity Security Gates.
- * FEATURES:
- * 1. Role-based Guard (Firestore Profile)
- * 2. Registry Check (Initial Setup)
- * 3. Master Key Authorization (Secret Password)
- * Fixed: Added missing UI component imports.
- */
 
 const MASTER_KEY = "JEFIS-2025-NODE"; 
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -24,11 +25,6 @@ import { compressImage } from '@/lib/compressMedia';
 import { cn } from '@/lib/utils';
 import { audioManager } from '@/lib/audio-manager';
 import { createResilientLoader } from '@/lib/safe-dynamic';
-
-/**
- * @fileOverview Universal Media Picker Sheet.
- * Fixed: Corrected Sheet component imports from ui/sheet to resolve undefined calls.
- */
 
 const CameraCapture = dynamic(
   createResilientLoader(() => import('@/components/CameraCapture')), 
@@ -120,90 +116,87 @@ export function MediaPicker({
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-[3rem] border-none p-0 overflow-hidden bg-background max-h-[90vh] z-[3000] shadow-2xl">
-        <div className="sr-only">
-          <SheetHeader>
-            <SheetTitle>{title}</SheetTitle>
-            <SheetDescription>Media capture and selection portal.</SheetDescription>
-          </SheetHeader>
-        </div>
-
-        {isProcessing && (
-          <div className="absolute inset-0 z-[60] bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="text-sm font-black italic uppercase tracking-tighter">Optimizing Node...</p>
-          </div>
-        )}
-
-        <div className="flex flex-col h-full min-h-[400px]">
-          {activeLayer === 'picker' && (
-            <div className="p-8 space-y-8">
-              <div className="text-center space-y-1">
-                <h3 className="text-3xl font-black italic uppercase tracking-tighter">{title}</h3>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Select Signal Source</p>
+    <div className={cn("fixed inset-0 z-[3000] pointer-events-none transition-all", isOpen ? "opacity-100" : "opacity-0 invisible")}>
+        <div className="absolute inset-0 bg-black/60 pointer-events-auto" onClick={onClose} />
+        <div className={cn(
+            "absolute bottom-0 left-0 right-0 bg-background rounded-t-[3rem] p-0 overflow-hidden shadow-2xl transition-transform duration-500 pointer-events-auto h-[80vh]",
+            isOpen ? "translate-y-0" : "translate-y-full"
+        )}>
+            {isProcessing && (
+              <div className="absolute inset-0 z-[60] bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                <p className="text-sm font-black italic uppercase tracking-tighter">Optimizing Node...</p>
               </div>
+            )}
 
-              <div className="grid grid-cols-2 gap-4">
-                <MediaOption 
-                  icon={<Camera className="h-7 w-7" />} 
-                  label="Take Photo" 
-                  onClick={() => setActiveLayer('camera-photo')} 
-                  className="bg-primary/5 text-primary border-primary/20"
-                />
-                {allowVideo && (
-                  <MediaOption 
-                    icon={<Video className="h-7 w-7" />} 
-                    label="Record Reel" 
-                    onClick={() => setActiveLayer('camera-video')} 
-                    className="bg-zinc-900 text-white border-none"
-                  />
-                )}
-                <MediaOption 
-                  icon={<ImageIcon className="h-7 w-7" />} 
-                  label="Gallery" 
-                  onClick={() => document.getElementById('pick-photo-input')?.click()} 
-                />
-                {allowQR && onQRResult && (
-                  <MediaOption 
-                    icon={<QrCode className="h-7 w-7" />} 
-                    label="Scan QR" 
-                    onClick={() => setActiveLayer('qr')} 
-                    className="border-dashed bg-muted/20"
-                  />
-                )}
-              </div>
+            <div className="flex flex-col h-full min-h-[400px]">
+              {activeLayer === 'picker' && (
+                <div className="p-8 space-y-8">
+                  <div className="text-center space-y-1">
+                    <h3 className="text-3xl font-black italic uppercase tracking-tighter">{title}</h3>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Select Signal Source</p>
+                  </div>
 
-              <input id="pick-photo-input" type="file" className="hidden" accept="image/*" onChange={(e) => handleFileSelect(e, 'image')} />
-              
-              <div className="pt-4 flex flex-col items-center gap-4">
-                <Button variant="ghost" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] opacity-40" onClick={onClose}>Cancel</Button>
-                <div className="flex items-center justify-center gap-2 opacity-20">
-                    <ShieldCheck className="h-3 w-3" />
-                    <span className="text-[8px] font-black uppercase tracking-[0.3em]">Encrypted Pipeline</span>
+                  <div className="grid grid-cols-2 gap-4">
+                    <MediaOption 
+                      icon={<Camera className="h-7 w-7" />} 
+                      label="Take Photo" 
+                      onClick={() => setActiveLayer('camera-photo')} 
+                      className="bg-primary/5 text-primary border-primary/20"
+                    />
+                    {allowVideo && (
+                      <MediaOption 
+                        icon={<Video className="h-7 w-7" />} 
+                        label="Record Reel" 
+                        onClick={() => setActiveLayer('camera-video')} 
+                        className="bg-zinc-900 text-white border-none"
+                      />
+                    )}
+                    <MediaOption 
+                      icon={<ImageIcon className="h-7 w-7" />} 
+                      label="Gallery" 
+                      onClick={() => document.getElementById('pick-photo-input')?.click()} 
+                    />
+                    {allowQR && onQRResult && (
+                      <MediaOption 
+                        icon={<QrCode className="h-7 w-7" />} 
+                        label="Scan QR" 
+                        onClick={() => setActiveLayer('qr')} 
+                        className="border-dashed bg-muted/20"
+                      />
+                    )}
+                  </div>
+
+                  <input id="pick-photo-input" type="file" className="hidden" accept="image/*" onChange={(e) => handleFileSelect(e, 'image')} />
+                  
+                  <div className="pt-4 flex flex-col items-center gap-4">
+                    <Button variant="ghost" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] opacity-40" onClick={onClose}>Cancel</Button>
+                    <div className="flex items-center justify-center gap-2 opacity-20">
+                        <ShieldCheck className="h-3 w-3 text-primary" />
+                        <span className="text-[8px] font-black uppercase tracking-[0.3em]">Encrypted Pipeline</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {activeLayer === 'camera-photo' && (
+                <CameraCapture mode="photo" onCapture={handleCapture} onClose={() => setActiveLayer('picker')} />
+              )}
+
+              {activeLayer === 'camera-video' && (
+                <CameraCapture mode="video" onCapture={handleCapture} onClose={() => setActiveLayer('picker')} />
+              )}
+
+              {activeLayer === 'editor' && tempFile && (
+                <ImageEditorOverlay imageFile={tempFile} onSave={handleEditorSave} onClose={() => setActiveLayer('picker')} />
+              )}
+
+              {activeLayer === 'qr' && onQRResult && (
+                <QRScanner onResult={(txt) => { onQRResult(txt); onClose(); }} onClose={() => setActiveLayer('picker')} />
+              )}
             </div>
-          )}
-
-          {activeLayer === 'camera-photo' && (
-            <CameraCapture mode="photo" onCapture={handleCapture} onClose={() => setActiveLayer('picker')} />
-          )}
-
-          {activeLayer === 'camera-video' && (
-            <CameraCapture mode="video" onCapture={handleCapture} onClose={() => setActiveLayer('picker')} />
-          )}
-
-          {activeLayer === 'editor' && tempFile && (
-            <ImageEditorOverlay imageFile={tempFile} onSave={handleEditorSave} onClose={() => setActiveLayer('picker')} />
-          )}
-
-          {activeLayer === 'qr' && onQRResult && (
-            <QRScanner onResult={(txt) => { onQRResult(txt); onClose(); }} onClose={() => setActiveLayer('picker')} />
-          )}
         </div>
-      </SheetContent>
-    </Sheet>
+    </div>
   );
 }
 

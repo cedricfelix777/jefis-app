@@ -18,13 +18,6 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
-import { AppTour } from '@/components/onboarding/AppTour';
-
-/**
- * @fileOverview Root Layout Architecture (Static Optimized).
- * Hardened for Next.js 15: Added head script for chunk resilience.
- * Cleaned: Removed redundant provider layers causing manifest corruption.
- */
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
@@ -58,7 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   event.message.indexOf('Failed to fetch dynamically') !== -1
                 );
                 if (isChunkError) {
-                  console.warn('🌿 Jefis Sync: Manifest mismatch detected. Re-aligning ecosystem nodes...');
+                  console.warn('🌿 Jefis Sync: Manifest mismatch. Re-aligning ecosystem nodes...');
                   window.location.reload();
                 }
               }, true);
@@ -77,7 +70,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                       <HydratedStateGuard>
                           <AuthRouteGuard>
                               <DeferredBackgroundServices />
-                              <AppTour />
                               <div className="relative flex min-h-screen flex-col overflow-hidden">
                                 <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
                                   <TopBar />
