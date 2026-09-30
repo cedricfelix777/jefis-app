@@ -1,11 +1,12 @@
 'use client';
+
 import React, { useState, useEffect } from 'react';
 import { MarketFeed } from '@/components/marketplace/MarketFeed';
 import { useInteractionStore } from '@/lib/store';
 
 /**
  * @fileOverview Localized Hub View Node.
- * Fixed: Resolved wstate typo and added missing useState import.
+ * Coordinates global interaction states for the primary Marketplace grid.
  */
 export default function LocalePageView() {
     const setIsReelPlaying = useInteractionStore(state => state.setIsReelPlaying);
@@ -13,7 +14,7 @@ export default function LocalePageView() {
 
     useEffect(() => {
         setIsMounted(true);
-        // Ensure immersive media is paused on hub entry
+        // Ensure immersive media is paused on hub entry to free GPU nodes
         setIsReelPlaying(false);
     }, [setIsReelPlaying]);
 

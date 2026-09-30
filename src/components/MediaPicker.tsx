@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -71,13 +70,6 @@ export function MediaPicker({
   const [activeLayer, setActiveLayer] = useState<'picker' | 'camera-photo' | 'camera-video' | 'editor' | 'qr'>('picker');
   const [tempFile, setTempFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      setActiveLayer('picker');
-      onClose();
-    }
-  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
     const file = e.target.files?.[0];
