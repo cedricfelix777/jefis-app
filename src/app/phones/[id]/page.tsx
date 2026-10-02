@@ -5,6 +5,7 @@ import { events } from '@/lib/events-data';
 
 /**
  * @fileOverview High-Fidelity Marketplace Detail Entry Node.
+ * COMPLIANCE: Static Export requires generateStaticParams for dynamic ID resolution.
  */
 
 export const dynamic = 'force-static';
@@ -13,7 +14,7 @@ export async function generateStaticParams() {
   const productIds = products.map(p => ({ id: p.id }));
   const eventIds = events.map(e => ({ id: e.id }));
   
-  const sandboxIds = [
+  const stagingIds = [
     { id: 'item_steel_001' },
     { id: 'item_cat_d8' },
     { id: 'item_mac_002' },
@@ -25,7 +26,8 @@ export async function generateStaticParams() {
     { id: 'evt-4' }
   ];
   
-  const allParams = [...productIds, ...eventIds, ...sandboxIds];
+  // Combine all known coordinates for pre-rendering
+  const allParams = [...productIds, ...eventIds, ...stagingIds];
   return allParams.map(p => ({ id: p.id }));
 }
 

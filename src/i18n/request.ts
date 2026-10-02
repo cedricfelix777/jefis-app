@@ -2,9 +2,8 @@ import { getRequestConfig } from 'next-intl/server';
 import { routing } from './routing';
 
 /**
- * @fileOverview Jefis i18n Request Configuration.
- * Hardened for Next.js 15: Resolves requestLocale Promise and establishes 
- * a dynamic message transmission node for static pre-rendering.
+ * @fileOverview Jefis i18n Request Configuration (Next.js 15).
+ * Resolves requestLocale Promise and establishes a transmission node for static pre-rendering.
  */
 export default getRequestConfig(async ({ requestLocale }) => {
   // Next.js 15 Protocol: Await the locale coordinate

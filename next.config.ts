@@ -3,17 +3,16 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
- * Optimized for Static Export and Build Resilience in Mobile Deployments.
+ * Optimized for Static Export (output: 'export') and Build Resilience.
  */
 
-// 1. Establish the Localization Node
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
-  // 2. Capacitor Mobilization: Enable static export node for Firebase Hosting
+  // 1. Static Export Node: Generates the mandatory ./out directory for mobile webviews
   output: 'export',
   
-  // 3. Image Protocol: Static exports require unoptimized images to prevent build failures
+  // 2. Image Protocol: Static exports require unoptimized images to prevent build failures
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],
@@ -22,14 +21,14 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // 4. Navigation Stability: Trailing slashes ensure consistent asset resolution in native webviews
+  // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution
   trailingSlash: true,
 
-  // 5. Build Resilience: Ignore non-critical errors during deployment pulse
+  // 4. Build Resilience: Ignore non-critical errors during deployment pulse
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
 
-  // 6. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
+  // 5. Module Resilience: Explicitly transpile heavy nodes
   transpilePackages: [
     'lucide-react',
     'framer-motion',

@@ -7,7 +7,7 @@ import { routing } from '@/i18n/routing';
  * Strictly configured for Static Rendering in Next.js 15.
  */
 
-// 1. Tell Next.js exactly what pages to pre-build for mobile
+// 1. Tell Next.js exactly what pages to pre-build for mobile static export
 export async function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
