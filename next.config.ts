@@ -4,6 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 /**
  * @fileOverview Hardened Next.js 15 Configuration for Jefis.
  * Optimized for Static Export (output: 'export') and Build Resilience.
+ * NOTE: Middleware is incompatible with static exports.
  */
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -41,7 +42,8 @@ const nextConfig: NextConfig = {
     '@genkit-ai/google-genai',
     '@genkit-ai/next',
     '@genkit-ai/core',
-    '@google/generative-ai'
+    '@google/generative-ai',
+    'next-intl'
   ],
 
   experimental: {
