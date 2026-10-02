@@ -6,13 +6,14 @@ import createNextIntlPlugin from 'next-intl/plugin';
  * Optimized for Static Export and Build Resilience in Mobile Deployments.
  */
 
+// 1. Establish the Localization Node
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
-  // 1. Capacitor Mobilization: Enable static export node for Firebase Hosting
+  // 2. Capacitor Mobilization: Enable static export node for Firebase Hosting
   output: 'export',
   
-  // 2. Image Protocol: Static exports require unoptimized images to prevent build failures
+  // 3. Image Protocol: Static exports require unoptimized images to prevent build failures
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],
@@ -21,14 +22,14 @@ const nextConfig: NextConfig = {
     ],
   },
 
-  // 3. Navigation Stability: Trailing slashes ensure consistent asset resolution in native webviews
+  // 4. Navigation Stability: Trailing slashes ensure consistent asset resolution in native webviews
   trailingSlash: true,
 
-  // 4. Build Resilience: Ignore non-critical errors during deployment pulse
+  // 5. Build Resilience: Ignore non-critical errors during deployment pulse
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
 
-  // 5. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
+  // 6. Module Resilience: Explicitly transpile heavy nodes to prevent orphan chunks
   transpilePackages: [
     'lucide-react',
     'framer-motion',
