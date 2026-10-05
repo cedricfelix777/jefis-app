@@ -39,6 +39,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Next.js 15 Protocol: Await the locale and messages
   const locale = await getLocale();
   const messages = await getMessages();
 
