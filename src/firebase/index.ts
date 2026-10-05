@@ -19,6 +19,7 @@ import { firebaseConfig } from './config';
  * @fileOverview Jefis Core Firebase Node.
  * Hardened: Implements robust persistent cache with safe hardware fallback.
  * Protocol: Uses IndexedDB with multiple tab support for $0 read costs on cached nodes.
+ * Fallback: Reverts to standard getFirestore if persistent cache is restricted (e.g. Private mode/WebViews).
  */
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -51,6 +52,9 @@ if (typeof window !== "undefined") {
   });
 }
 
+/**
+ * High-fidelity sync wrapper for ecosystem services.
+ */
 export function initializeFirebase() {
   return {
     firebaseApp: app,
