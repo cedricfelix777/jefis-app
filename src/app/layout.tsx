@@ -17,8 +17,6 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getLocale } from 'next-intl/server';
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
@@ -38,13 +36,9 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // Next.js 15 Protocol: Await the locale and messages
-  const locale = await getLocale();
-  const messages = await getMessages();
-
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang={locale} suppressHydrationWarning className="scrollbar-hide">
+    <html lang="en" suppressHydrationWarning className="scrollbar-hide">
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -67,37 +61,35 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className={cn('min-h-screen bg-background font-sans antialiased', ptSans.variable, notoSerif.variable, courierPrime.variable)}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <FirebaseClientProvider>
-            <NextIntlClientProvider locale={locale} messages={messages}>
-              <AppProviders>
-                <AuthLoadingBarrier>
-                  <GlobalErrorBoundary>
-                    <LazyMotion features={domMax} strict>
-                      <ComplianceProvider>
-                        <HydratedStateGuard>
-                          <AuthRouteGuard>
-                            <DeferredBackgroundServices />
-                            <div className="relative flex min-h-screen flex-col overflow-hidden">
-                              <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
-                                <TopBar />
-                              </Suspense>
-                              
-                              <main className="flex-1 pb-24 pt-20 h-full overflow-y-auto">
-                                {children}
-                              </main>
-                              
-                              <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
-                                <BottomNav />
-                              </Suspense>
-                            </div>
-                          </AuthRouteGuard>
-                        </HydratedStateGuard>
-                        <Toaster />
-                      </ComplianceProvider>
-                    </LazyMotion>
-                  </GlobalErrorBoundary>
-                </AuthLoadingBarrier>
-              </AppProviders>
-            </NextIntlClientProvider>
+            <AppProviders>
+              <AuthLoadingBarrier>
+                <GlobalErrorBoundary>
+                  <LazyMotion features={domMax} strict>
+                    <ComplianceProvider>
+                      <HydratedStateGuard>
+                        <AuthRouteGuard>
+                          <DeferredBackgroundServices />
+                          <div className="relative flex min-h-screen flex-col overflow-hidden">
+                            <Suspense fallback={<div className="h-20 w-full bg-background/50 border-b animate-pulse" />}>
+                              <TopBar />
+                            </Suspense>
+                            
+                            <main className="flex-1 pb-24 pt-20 h-full overflow-y-auto">
+                              {children}
+                            </main>
+                            
+                            <Suspense fallback={<div className="h-16 w-full bg-background/50 border-t animate-pulse fixed bottom-0" />}>
+                              <BottomNav />
+                            </Suspense>
+                          </div>
+                        </AuthRouteGuard>
+                      </HydratedStateGuard>
+                      <Toaster />
+                    </ComplianceProvider>
+                  </LazyMotion>
+                </GlobalErrorBoundary>
+              </AuthLoadingBarrier>
+            </AppProviders>
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
