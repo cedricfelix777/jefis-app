@@ -1,0 +1,279 @@
+   ▲ Next.js 15.1.11
+   - Environments: .env
+
+   Creating an optimized production build ...
+ ⚠ Compiled with warnings
+
+./src/firebase/firestore/use-collection.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/firestore/use-collection.tsx
+./src/firebase/index.ts
+./src/components/compliance-provider.tsx
+
+./src/firebase/firestore/use-doc.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/firestore/use-doc.tsx
+./src/firebase/index.ts
+./src/components/compliance-provider.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/chatrooms/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/chatrooms/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/chatrooms/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/chatrooms/page.tsx
+
+./src/firebase/firestore/use-collection.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/firestore/use-collection.tsx
+./src/firebase/index.ts
+./src/app/feeds/page.tsx
+
+./src/firebase/firestore/use-doc.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/firestore/use-doc.tsx
+./src/firebase/index.ts
+./src/app/feeds/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/feeds/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/feeds/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/feeds/page.tsx
+
+./src/firebase/non-blocking-updates.tsx
+Attempted import error: 'FirestorePermissionError' is not exported from '@/firebase/errors' (imported as 'FirestorePermissionError').
+
+Import trace for requested module:
+./src/firebase/non-blocking-updates.tsx
+./src/app/feeds/page.tsx
+
+   Skipping validation of types
+   Skipping linting
+   Collecting page data ...
+   Generating static pages (0/150) ...
+   Generating static pages (37/150) 
+   Generating static pages (74/150) 
+   Generating static pages (112/150) 
+ ✓ Generating static pages (150/150)
+   Finalizing page optimization ...
+   Collecting build traces ...
+   Exporting (0/3) ...
+ ✓ Exporting (3/3)
+
+Route (app)                                 Size     First Load JS
+┌ ○ /                                       559 B           108 kB
+├ ○ /_not-found                             180 B           108 kB
+├ ● /[locale]                               12.3 kB         180 kB
+├   ├ /en
+├   ├ /fr
+├   └ /sw
+├ ● /[locale]/account/more                  8.95 kB         339 kB
+├   ├ /en/account/more
+├   ├ /fr/account/more
+├   └ /sw/account/more
+├ ○ /about                                  6.99 kB         123 kB
+├ ○ /admin                                  11.1 kB         344 kB
+├ ○ /admin/announcements                    9.59 kB         350 kB
+├ ○ /admin/content-filter                   8.12 kB         343 kB
+├ ○ /admin/feature-toggles                  6.92 kB         340 kB
+├ ○ /admin/maintenance                      8.32 kB         337 kB
+├ ○ /admin/reports                          9.13 kB         350 kB
+├ ○ /admin/user-management                  7.17 kB         377 kB
+├ ○ /api/livekit/token                      180 B           108 kB
+├ ○ /api/send-notification                  180 B           108 kB
+├ ○ /api/social/search                      180 B           108 kB
+├ ○ /api/verify-email                       180 B           108 kB
+├ ○ /auctions                               2.37 kB         128 kB
+├ ● /auctions/[auctionId]                   7.91 kB         342 kB
+├   ├ /auctions/auction-1
+├   ├ /auctions/auction-2
+├   └ /auctions/auction-3
+├ ● /call/[callId]                          5.74 kB         339 kB
+├   └ /call/lobby
+├ ● /category/[categorySlug]                12.6 kB         412 kB
+├   ├ /category/electronics-motors
+├   ├ /category/fashion-home
+├   ├ /category/trade-services
+├   └ /category/life-events
+├ ○ /chatbot                                14.4 kB         357 kB
+├ ○ /chatrooms                              9.88 kB         389 kB
+├ ● /chatrooms/[roomId]                     10.2 kB         344 kB
+├   ├ /chatrooms/lobby
+├   ├ /chatrooms/politics-node
+├   ├ /chatrooms/tech-pulse
+├   └ /chatrooms/market-talk
+├ ○ /contact                                180 B           108 kB
+├ ○ /dashboard/quotations                   9.82 kB         354 kB
+├ ○ /feeds                                  10.3 kB         412 kB
+├ ○ /gaming                                 10.3 kB         154 kB
+├ ● /gaming/[roomCode]                      180 B           108 kB
+├   └ /gaming/lobby
+├ ○ /gaming/bubble-shooter                  4.83 kB         121 kB
+├ ○ /gaming/checkers                        5.49 kB         381 kB
+├ ● /gaming/checkers/[roomCode]             1.6 kB          114 kB
+├   ├ /gaming/checkers/solo
+├   └ /gaming/checkers/lobby
+├ ○ /gaming/circuit                         9.22 kB         374 kB
+├ ● /gaming/circuit/[levelId]               1.58 kB         114 kB
+├   ├ /gaming/circuit/1
+├   ├ /gaming/circuit/2
+├   ├ /gaming/circuit/3
+├   └ [+2 more paths]
+├ ○ /gaming/circuit/multiplayer             6.59 kB         336 kB
+├ ● /gaming/circuit/multiplayer/[roomCode]  15.7 kB         364 kB
+├   ├ /gaming/circuit/multiplayer/lobby
+├   ├ /gaming/circuit/multiplayer/default
+├   └ /gaming/circuit/multiplayer/arena-1
+├ ○ /gaming/last-card                       5.3 kB          381 kB
+├ ● /gaming/last-card/[roomCode]            1.6 kB          114 kB
+├   ├ /gaming/last-card/solo
+├   └ /gaming/last-card/lobby
+├ ○ /gaming/logo-crush                      180 B           108 kB
+├ ● /gaming/logo-crush/[levelId]            180 B           108 kB
+├   └ /gaming/logo-crush/1
+├ ○ /gaming/memory                          1.2 kB          113 kB
+├ ○ /gaming/memory/multiplayer              6.81 kB         336 kB
+├ ● /gaming/memory/multiplayer/[roomCode]   7.5 kB          337 kB
+├   ├ /gaming/memory/multiplayer/default
+├   └ /gaming/memory/multiplayer/lobby
+├ ○ /gaming/memory/solo                     345 B           108 kB
+├ ○ /gaming/rps                             180 B           108 kB
+├ ● /gaming/rps/[roomCode]                  180 B           108 kB
+├   └ /gaming/rps/lobby
+├ ○ /gaming/swap-puzzle                     11 kB           380 kB
+├ ● /gaming/swap-puzzle/[levelId]           1.58 kB         114 kB
+├   ├ /gaming/swap-puzzle/1
+├   ├ /gaming/swap-puzzle/2
+├   ├ /gaming/swap-puzzle/3
+├   └ [+2 more paths]
+├ ○ /gaming/tictactoe                       10.3 kB         375 kB
+├ ● /gaming/tictactoe/[roomCode]            1.6 kB          114 kB
+├   └ /gaming/tictactoe/lobby
+├ ○ /help                                   3.67 kB         120 kB
+├ ○ /how-to-use                             7.17 kB         127 kB
+├ ○ /lifestyle/budgeting                    11.9 kB         410 kB
+├ ○ /lifestyle/budgeting/new                32 kB           400 kB
+├ ○ /lifestyle/business-progress            11.8 kB         385 kB
+├ ○ /lifestyle/investment-appraisal         15.7 kB         363 kB
+├ ○ /lifestyle/notes                        9.51 kB         359 kB
+├ ○ /lifestyle/plans                        12.4 kB         424 kB
+├ ● /lifestyle/plans/[planId]               7.1 kB          342 kB
+├   └ /lifestyle/plans/default
+├ ○ /lifestyle/scheduler                    13 kB           416 kB
+├ ○ /lifestyle/shopping-list                11.8 kB         378 kB
+├ ○ /login                                  8.49 kB         347 kB
+├ ○ /messages                               18.7 kB         364 kB
+├ ● /messages/[conversationId]              18.1 kB         443 kB
+├   ├ /messages/lobby
+├   └ /messages/default
+├ ● /messages/[conversationId]/info         12.6 kB         364 kB
+├   ├ /messages/default/info
+├   ├ /messages/lobby/info
+├   ├ /messages/dm_chat_001/info
+├   └ /messages/group_chat_001/info
+├ ○ /notifications                          9.32 kB         346 kB
+├ ○ /onboarding                             11.9 kB         356 kB
+├ ● /phones/[id]                            21.2 kB         386 kB
+├   ├ /phones/p1
+├   ├ /phones/item_steel_001
+├   ├ /phones/item_cat_d8
+├   └ [+7 more paths]
+├ ● /profile/[userId]                       11.5 kB         418 kB
+├   ├ /profile/current
+├   ├ /profile/sample-user-1
+├   └ /profile/sample-user-2
+├ ○ /profile/edit                           5.73 kB         366 kB
+├ ○ /publish                                14.5 kB         369 kB
+├ ○ /publish/appliance                      8.01 kB         489 kB
+├ ○ /publish/car                            9.96 kB         491 kB
+├ ○ /publish/clothes                        8.07 kB         490 kB
+├ ○ /publish/construction                   8.35 kB         490 kB
+├ ○ /publish/consulting                     9.8 kB          491 kB
+├ ○ /publish/decorative                     9.79 kB         491 kB
+├ ○ /publish/event                          8.57 kB         490 kB
+├ ○ /publish/furniture                      8.15 kB         490 kB
+├ ○ /publish/gadget                         12.1 kB         494 kB
+├ ○ /publish/hardware                       8.41 kB         490 kB
+├ ○ /publish/item                           5.98 kB         401 kB
+├ ○ /publish/pc                             9.72 kB         491 kB
+├ ○ /publish/phone                          12.5 kB         414 kB
+├ ○ /publish/post                           11.3 kB         410 kB
+├ ○ /publish/post/edit                      12.5 kB         144 kB
+├ ○ /publish/reel                           8.6 kB          340 kB
+├ ○ /publish/rental                         17.5 kB         503 kB
+├ ○ /publish/service                        9.79 kB         491 kB
+├ ○ /publish/shoes                          8.11 kB         490 kB
+├ ○ /publish/stays-eats                     9.74 kB         491 kB
+├ ○ /publish/story                          5.54 kB         399 kB
+├ ○ /reels                                  3.72 kB         326 kB
+├ ● /rental/[id]                            9.91 kB         349 kB
+├   └ /rental/r1
+├ ○ /saved                                  9.77 kB         411 kB
+├ ○ /search                                 11.4 kB         137 kB
+├ ○ /security                               5.13 kB         121 kB
+├ ○ /settings                               8.48 kB         386 kB
+├ ○ /settings/maintenance                   5.88 kB         122 kB
+├ ○ /settings/privacy                       8.27 kB         341 kB
+├ ○ /signup                                 9.81 kB         351 kB
+├ ○ /socialize                              11.1 kB         381 kB
+├ ○ /stories                                9.57 kB         348 kB
+├ ○ /talkrooms                              7.53 kB         351 kB
+├ ● /talkrooms/[roomId]                     170 kB          542 kB
+├   └ /talkrooms/lobby
+├ ○ /terms                                  6.74 kB         134 kB
+├ ○ /translate                              7.43 kB         124 kB
+└ ○ /verify-email                           5.72 kB         339 kB
++ First Load JS shared by all               108 kB
+  ├ chunks/1517-b9d5dcead00ca3f9.js         50.8 kB
+  ├ chunks/4bd1b696-a117d899db2eb110.js     53 kB
+  └ other shared chunks (total)             3.88 kB
+
+
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+

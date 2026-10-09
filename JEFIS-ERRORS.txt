@@ -1,0 +1,217 @@
+]633;E;echo "=== JEFIS ERROR SCAN ===";70997355-c2c9-4ef6-b1a2-5c2f07afebc5]633;C=== JEFIS ERROR SCAN ===
+
+--- 1. BUILD ERRORS ---
+
+> firebase-studio@1.0.0 prebuild
+> node scripts/verify-nodes.js
+
+🌿 Jefis Build System: Auditing Ecosystem Coordinates...
+  ✓ Node Synced: @livekit/components-styles
+  ✓ Node Synced: @livekit/components-react
+  ✓ Node Synced: framer-motion
+  ✓ Node Synced: lucide-react
+
+✨ Build System Verified. Initiating Next.js Compilation node.
+
+
+> firebase-studio@1.0.0 build
+> npm run clean && next build
+
+
+> firebase-studio@1.0.0 clean
+> rm -rf .next out public/out
+
+   ▲ Next.js 15.5.27
+   - Environments: .env
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.9min
+   Skipping validation of types
+   Skipping linting
+   Collecting page data ...
+   Generating static pages (0/150) ...
+   Generating static pages (37/150) 
+   Generating static pages (74/150) 
+   Generating static pages (112/150) 
+ ✓ Generating static pages (150/150)
+   Finalizing page optimization ...
+   Collecting build traces ...
+   Exporting (0/2) ...
+ ✓ Exporting (2/2)
+
+Route (app)                                    Size  First Load JS
+┌ ○ /                                         550 B         105 kB
+├ ○ /_not-found                               170 B         105 kB
+├ ● /[locale]                               12.5 kB         177 kB
+├   ├ /en
+├   ├ /fr
+├   └ /sw
+├ ● /[locale]/account/more                     9 kB         335 kB
+├   ├ /en/account/more
+├   ├ /fr/account/more
+├   └ /sw/account/more
+├ ○ /about                                  7.03 kB         120 kB
+├ ○ /admin                                  11.2 kB         340 kB
+├ ○ /admin/announcements                    9.64 kB         346 kB
+├ ○ /admin/content-filter                   8.17 kB         339 kB
+├ ○ /admin/feature-toggles                  6.94 kB         335 kB
+├ ○ /admin/maintenance                      8.34 kB         333 kB
+├ ○ /admin/reports                          9.14 kB         346 kB
+├ ○ /admin/user-management                   7.2 kB         372 kB
+├ ƒ /api/estel                                170 B         105 kB
+├ ○ /api/livekit/token                        170 B         105 kB
+├ ○ /api/send-notification                    170 B         105 kB
+├ ○ /api/social/search                        170 B         105 kB
+├ ○ /api/verify-email                         170 B         105 kB
+├ ○ /auctions                               2.36 kB         124 kB
+├ ● /auctions/[auctionId]                   7.97 kB         338 kB
+├   ├ /auctions/auction-1
+├   ├ /auctions/auction-2
+├   └ /auctions/auction-3
+├ ● /call/[callId]                          5.75 kB         335 kB
+├   └ /call/lobby
+├ ● /category/[categorySlug]                12.6 kB         408 kB
+├   ├ /category/electronics-motors
+├   ├ /category/fashion-home
+├   ├ /category/trade-services
+├   └ /category/life-events
+├ ○ /chatbot                                13.9 kB         346 kB
+├ ○ /chatrooms                              9.94 kB         385 kB
+├ ● /chatrooms/[roomId]                     10.3 kB         339 kB
+├   ├ /chatrooms/lobby
+├   ├ /chatrooms/politics-node
+├   ├ /chatrooms/tech-pulse
+├   └ /chatrooms/market-talk
+├ ○ /contact                                  170 B         105 kB
+├ ○ /dashboard/quotations                   9.86 kB         349 kB
+├ ○ /feeds                                  10.5 kB         408 kB
+├ ○ /gaming                                 10.3 kB         151 kB
+├ ● /gaming/[roomCode]                        170 B         105 kB
+├   └ /gaming/lobby
+├ ○ /gaming/bubble-shooter                  4.83 kB         118 kB
+├ ○ /gaming/checkers                         5.5 kB         377 kB
+├ ● /gaming/checkers/[roomCode]              1.5 kB         110 kB
+├   ├ /gaming/checkers/solo
+├   └ /gaming/checkers/lobby
+├ ○ /gaming/circuit                         9.26 kB         370 kB
+├ ● /gaming/circuit/[levelId]               1.49 kB         110 kB
+├   ├ /gaming/circuit/1
+├   ├ /gaming/circuit/2
+├   ├ /gaming/circuit/3
+├   └ [+2 more paths]
+├ ○ /gaming/circuit/multiplayer              6.6 kB         332 kB
+├ ● /gaming/circuit/multiplayer/[roomCode]  15.7 kB         360 kB
+├   ├ /gaming/circuit/multiplayer/lobby
+├   ├ /gaming/circuit/multiplayer/default
+├   └ /gaming/circuit/multiplayer/arena-1
+├ ○ /gaming/last-card                        5.3 kB         376 kB
+├ ● /gaming/last-card/[roomCode]             1.5 kB         110 kB
+├   ├ /gaming/last-card/solo
+├   └ /gaming/last-card/lobby
+├ ○ /gaming/logo-crush                        170 B         105 kB
+├ ● /gaming/logo-crush/[levelId]              170 B         105 kB
+├   └ /gaming/logo-crush/1
+├ ○ /gaming/memory                          1.12 kB         110 kB
+├ ○ /gaming/memory/multiplayer              6.84 kB         332 kB
+├ ● /gaming/memory/multiplayer/[roomCode]    7.5 kB         333 kB
+├   ├ /gaming/memory/multiplayer/default
+├   └ /gaming/memory/multiplayer/lobby
+├ ○ /gaming/memory/solo                       331 B         105 kB
+├ ○ /gaming/rps                               170 B         105 kB
+├ ● /gaming/rps/[roomCode]                    170 B         105 kB
+├   └ /gaming/rps/lobby
+├ ○ /gaming/swap-puzzle                     11.1 kB         376 kB
+├ ● /gaming/swap-puzzle/[levelId]           1.48 kB         110 kB
+├   ├ /gaming/swap-puzzle/1
+├   ├ /gaming/swap-puzzle/2
+├   ├ /gaming/swap-puzzle/3
+├   └ [+2 more paths]
+├ ○ /gaming/tictactoe                       10.3 kB         371 kB
+├ ● /gaming/tictactoe/[roomCode]             1.5 kB         110 kB
+├   └ /gaming/tictactoe/lobby
+├ ○ /help                                   3.69 kB         117 kB
+├ ○ /how-to-use                             7.21 kB         124 kB
+├ ○ /lifestyle/budgeting                      12 kB         406 kB
+├ ○ /lifestyle/budgeting/new                32.2 kB         396 kB
+├ ○ /lifestyle/business-progress              12 kB         381 kB
+├ ○ /lifestyle/investment-appraisal         15.8 kB         358 kB
+├ ○ /lifestyle/notes                        9.57 kB         355 kB
+├ ○ /lifestyle/plans                        12.5 kB         419 kB
+├ ● /lifestyle/plans/[planId]                7.1 kB         338 kB
+├   └ /lifestyle/plans/default
+├ ○ /lifestyle/scheduler                    13.1 kB         411 kB
+├ ○ /lifestyle/shopping-list                11.9 kB         374 kB
+├ ○ /login                                  8.52 kB         342 kB
+├ ○ /messages                               18.4 kB         359 kB
+├ ● /messages/[conversationId]              18.1 kB         438 kB
+├   ├ /messages/lobby
+├   └ /messages/default
+├ ● /messages/[conversationId]/info         12.6 kB         360 kB
+├   ├ /messages/default/info
+├   ├ /messages/lobby/info
+├   ├ /messages/dm_chat_001/info
+├   └ /messages/group_chat_001/info
+├ ○ /notifications                          9.34 kB         341 kB
+├ ○ /onboarding                             11.9 kB         352 kB
+├ ● /phones/[id]                            21.3 kB         382 kB
+├   ├ /phones/p1
+├   ├ /phones/item_steel_001
+├   ├ /phones/item_cat_d8
+├   └ [+7 more paths]
+├ ● /profile/[userId]                       11.6 kB         414 kB
+├   ├ /profile/current
+├   ├ /profile/sample-user-1
+├   └ /profile/sample-user-2
+├ ○ /profile/edit                           5.73 kB         362 kB
+├ ○ /publish                                14.6 kB         365 kB
+├ ○ /publish/appliance                       8.1 kB         486 kB
+├ ○ /publish/car                            10.1 kB         488 kB
+├ ○ /publish/clothes                        8.17 kB         486 kB
+├ ○ /publish/construction                   8.45 kB         486 kB
+├ ○ /publish/consulting                     9.91 kB         487 kB
+├ ○ /publish/decorative                     9.92 kB         487 kB
+├ ○ /publish/event                          8.65 kB         486 kB
+├ ○ /publish/furniture                      8.23 kB         486 kB
+├ ○ /publish/gadget                         12.2 kB         490 kB
+├ ○ /publish/hardware                       8.48 kB         486 kB
+├ ○ /publish/item                           6.08 kB         397 kB
+├ ○ /publish/pc                             9.84 kB         487 kB
+├ ○ /publish/phone                          12.1 kB         403 kB
+├ ○ /publish/post                           11.4 kB         406 kB
+├ ○ /publish/post/edit                      12.6 kB         141 kB
+├ ○ /publish/reel                           8.63 kB         336 kB
+├ ○ /publish/rental                         17.7 kB         499 kB
+├ ○ /publish/service                         9.9 kB         487 kB
+├ ○ /publish/shoes                           8.2 kB         486 kB
+├ ○ /publish/stays-eats                     9.88 kB         487 kB
+├ ○ /publish/story                          5.57 kB         395 kB
+├ ○ /reels                                  4.07 kB         322 kB
+├ ● /rental/[id]                            9.95 kB         344 kB
+├   └ /rental/r1
+├ ○ /saved                                   9.8 kB         407 kB
+├ ○ /search                                 10.8 kB         128 kB
+├ ○ /security                               5.17 kB         118 kB
+├ ○ /settings                               8.53 kB         381 kB
+├ ○ /settings/maintenance                   5.91 kB         119 kB
+├ ○ /settings/privacy                       8.28 kB         337 kB
+├ ○ /signup                                 9.84 kB         347 kB
+├ ○ /socialize                              11.2 kB         376 kB
+├ ○ /stories                                9.57 kB         344 kB
+├ ○ /talkrooms                              7.58 kB         347 kB
+├ ● /talkrooms/[roomId]                      166 kB         534 kB
+├   └ /talkrooms/lobby
+├ ○ /terms                                  6.77 kB         131 kB
+├ ○ /translate                              7.48 kB         120 kB
+└ ○ /verify-email                           5.73 kB         334 kB
++ First Load JS shared by all                104 kB
+  ├ chunks/1255-0f2116550aaf1e70.js         46.2 kB
+  ├ chunks/4bd1b696-182b6b13bdad92e3.js     54.2 kB
+  └ other shared chunks (total)             3.89 kB
+
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+
+--- 2. TRUNCATED / BROKEN IMPORTS ---

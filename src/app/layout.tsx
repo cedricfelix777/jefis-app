@@ -17,6 +17,10 @@ import DeferredBackgroundServices from '@/components/layout/DeferredBackgroundSe
 import { LazyMotion, domMax } from 'framer-motion';
 import { Suspense } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
+
+// Confirm this bundle started successfully so Capgo can keep it instead of rolling back to the previous bundle.
+if (typeof window !== "undefined" && (window as any).Capacitor?.isNativePlatform()) { CapacitorUpdater.notifyAppReady(); }
 
 const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
 const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
