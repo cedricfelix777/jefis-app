@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -73,7 +73,7 @@ export default function MessagesPage() {
             keys: [
                 'groupName',
                 'lastMessage',
-                { name: 'participantDetails', getFn: (c) => Object.values(c.participantDetails || {}).map(p => p.displayName) }
+                { name: 'participantDetails', getFn: (c) => Object.values(c.participantDetails || {}).map((p: any) => p?.displayName) }
             ],
             threshold: 0.4
         });

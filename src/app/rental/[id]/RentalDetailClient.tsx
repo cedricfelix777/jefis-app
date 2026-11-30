@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useMemo, useState } from 'react';
 import { useRouter, notFound } from 'next/navigation';
@@ -110,7 +110,7 @@ export function RentalDetailClient({ params }: { params: { id: string } }) {
                                 {gallery.map((url: string, i: number) => (
                                     <button 
                                         key={i} 
-                                        onClick={() => { audioManager.vibrate(10); setActiveImage(i); }}
+                                        onClick={() => { (typeof window !== "undefined" && window.navigator?.vibrate ? window.navigator.vibrate(10) : {}); setActiveImage(i); }}
                                         className={cn(
                                             "relative h-24 w-32 rounded-2xl overflow-hidden border-4 transition-all flex-shrink-0",
                                             activeImage === i ? "border-primary scale-105 shadow-lg" : "border-transparent opacity-60"

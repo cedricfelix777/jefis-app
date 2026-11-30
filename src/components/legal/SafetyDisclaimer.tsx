@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React from 'react';
 import { ShieldAlert, Zap, AlertTriangle, ShieldCheck, UserX, MapPin, SearchCheck } from 'lucide-react';

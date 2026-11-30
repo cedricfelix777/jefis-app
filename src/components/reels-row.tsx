@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where } from "firebase/firestore";

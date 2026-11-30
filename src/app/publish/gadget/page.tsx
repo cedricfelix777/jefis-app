@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef } from "react";
@@ -109,7 +108,7 @@ export default function PublishGadgetPage() {
                                     <ImageEditor 
                                         imageUrl={url}
                                         userId={user?.uid || ''}
-                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = e; setImageUrls(n); }}
+                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = typeof e === "string" ? e : URL.createObjectURL(e); setImageUrls(n); }}
                                         className="h-7 text-[8px] font-black uppercase bg-white text-black"
                                     />
                                     <button onClick={() => setImageUrls(p => p.filter((_, i) => i !== idx))} type="button" className="h-7 w-16 bg-red-600 text-white rounded-full text-[8px] font-black flex items-center justify-center gap-1">

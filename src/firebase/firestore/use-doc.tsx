@@ -1,5 +1,5 @@
-'use client';
-    
+"use client";
+
 import { useState, useEffect } from 'react';
 import useSWR from 'swr';
 import { getDoc, DocumentReference, DocumentData } from 'firebase/firestore';
@@ -24,10 +24,7 @@ export function useDoc<T = any>(
         return { ...snap.data(), id: snap.id } as T & { id: string };
     } catch (error: any) {
         if (error.code === 'permission-denied') {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: ref.path,
-                operation: 'get'
-            }));
+            errorEmitter.emit('permission-error', new FirestorePermissionError("Permission denied"));
         }
         throw error;
     }

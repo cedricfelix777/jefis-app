@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import React, { useEffect, useRef } from 'react';
 import { driver } from "driver.js";

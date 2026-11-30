@@ -1,6 +1,6 @@
+"use client";
 
-'use client';
-
+import { cn } from "@/lib/utils";
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
@@ -422,7 +422,7 @@ export default function PublishRentalPage() {
                                     <ImageEditor 
                                         imageUrl={url}
                                         userId={user?.uid || ''}
-                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = e; setImageUrls(n); }}
+                                        onSave={(e) => { const n = [...imageUrls]; n[idx] = typeof e === "string" ? e : URL.createObjectURL(e); setImageUrls(n); }}
                                         className="h-8 text-[10px] font-black uppercase bg-white text-black"
                                     />
                                     <button onClick={() => setImageUrls(p => p.filter((_, i) => i !== idx))} type="button" className="h-8 w-20 bg-red-600 text-white rounded-full text-[10px] font-black flex items-center justify-center gap-1.5">

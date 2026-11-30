@@ -1,3 +1,8 @@
+pwd
+ls -la apphosting*.yaml apphosting*.yml 2>/dev/null || echo "No apphosting.yaml files found"
+grep -n "apphosting" firebase.json || echo "No apphosting in firebase.json"
+cat firebase.json
+firebase apphosting:backends:list
 
 
 # Jefis | Digital Lifestyle Ecosystem# Jefis | Digital Lifestyle Ecosystem# Jefis | Digital Lifestyle EcosystemOut

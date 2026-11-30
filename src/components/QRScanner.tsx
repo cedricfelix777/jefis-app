@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
@@ -68,7 +68,7 @@ export function QRScanner({ onResult, onClose }: QRScannerProps) {
                 setIsScanning(true);
                 setIsLoading(false);
 
-                const track = qrScanner.getRunningTrack();
+                const track = qrScanner.getState();
                 if (track) {
                     const capabilities = track.getCapabilities() as any;
                     if (capabilities.torch) setHasFlash(true);

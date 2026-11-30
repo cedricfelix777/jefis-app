@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useRef, type TouchEvent } from 'react';

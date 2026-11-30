@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -44,7 +44,7 @@ export function RentalCard({ rental }: { rental: Product }) {
     }
   };
 
-  const mainImage = (rental.images && rental.images.length > 0) ? rental.images[0] : (rental.imageUrls?.[0] || PLACEHOLDER_IMAGE);
+  const mainImage = (rental.images && rental.images.length > 0) ? rental.images[0] : (rental.images?.[0] || PLACEHOLDER_IMAGE);
 
   return (
     <div className="layout-isolate h-full w-[155px] sm:w-[200px] flex-shrink-0 snap-start">

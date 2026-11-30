@@ -1,4 +1,5 @@
-'use client';
+"use client";
+
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { collection, query, where, orderBy, serverTimestamp, limit } from "firebase/firestore";

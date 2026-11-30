@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useEffect, useRef, useCallback } from "react";
 import { doc, writeBatch, increment } from "firebase/firestore";

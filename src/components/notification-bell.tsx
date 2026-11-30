@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { Bell } from 'lucide-react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';

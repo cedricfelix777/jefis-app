@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,7 +15,8 @@ import { getGridSize, getFlashSpeed, generateNextTile, GRID_COLORS } from '@/lib
  * @fileOverview High-Fidelity Memory Multiplayer Gaming Node.
  * Handles real-time state synchronization via RTDB Pulse.
  */
-export default function MemoryRoomClient({ roomCode }: { roomCode: string }) {
+interface Props { params: any; }
+export default function GameClient({ params }: Props) {
     const { database, user } = useFirebase() || {};
     const router = useRouter();
     const { toast } = useToast();

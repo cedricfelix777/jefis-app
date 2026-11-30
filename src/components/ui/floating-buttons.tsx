@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
@@ -27,7 +27,7 @@ export function FloatingButtons() {
 
     const scrollY = useInteractionStore(state => state.scrollY);
     const isReelPlaying = useInteractionStore(state => state.isReelPlaying);
-    const isScrollingDown = useScrollDirection(20, 80);
+    const isScrollingDown = useScrollDirection();
     
     const { showChatbot } = useFloatingVisibility(scrollY, isReelPlaying);
 

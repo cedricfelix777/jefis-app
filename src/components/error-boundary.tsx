@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from './ui/button';
@@ -42,7 +42,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
                 <AlertTriangle className="h-8 w-8 text-primary" />
               </div>
               <CardTitle className="text-2xl font-black italic uppercase tracking-tighter">System Fragmented</CardTitle>
-            </CardHeader>
+            <p className="text-xs font-mono text-red-400 break-words px-6 pb-2">{this.state.error?.message || this.state.error?.name || (typeof this.state.error === "object" && this.state.error !== null ? JSON.stringify(this.state.error) : String(this.state.error || "Unknown runtime error"))}</p></CardHeader>
             <CardContent className="space-y-6">
               <p className="text-sm text-muted-foreground font-medium italic">
                 "An unexpected coordinate mismatch occurred. The ecosystem integrity has been maintained by the safety boundary."

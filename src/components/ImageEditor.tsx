@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { fabric } from 'fabric';
@@ -19,9 +19,10 @@ import { audioManager } from '@/lib/audio-manager';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 interface ImageEditorProps {
+  userId?: string;
   imageFile: File;
-  onSave: (file: File) => void;
-  onClose: () => void;
+  onSave: (fileOrUrl: any) => void;
+  onClose?: () => void;
 }
 
 const EMOJIS = ["🔥", "❤️", "😂", "🚀", "✨", "💯", "✅", "📍", "📱", "💰", "🏠", "🛍️", "⚡", "🌿", "⭐", "💎", "👍"];

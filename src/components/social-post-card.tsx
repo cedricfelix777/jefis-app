@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useMemo, useEffect, useRef, memo, useCallback } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -84,7 +84,7 @@ export const SocialPostCard = memo(function SocialPostCard({ post }: { post: any
     const handleToggleLike = useCallback(async (e: React.MouseEvent) => {
         e.stopPropagation();
         audioManager.vibrate(20);
-        await toggleLike(id, 'social_posts');
+        await toggleLike(id, "listings");
     }, [id, toggleLike]);
 
     const handleToggleSave = useCallback((e: React.MouseEvent) => {

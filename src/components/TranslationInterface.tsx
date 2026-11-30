@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState } from 'react';
 import { useOnDeviceTranslation } from '@/hooks/use-on-device-translation';

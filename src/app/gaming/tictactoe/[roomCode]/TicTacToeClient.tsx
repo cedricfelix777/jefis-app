@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -21,7 +21,7 @@ const TicTacToeGame = dynamic(
 export function TicTacToeClient({ params }: { params: { roomCode: string } }) {
     return (
         <Suspense fallback={<GameLoading title="Establishing Neural Duel" />}>
-            <TicTacToeGame params={params} />
+            <TicTacToeGame />
         </Suspense>
     );
 }

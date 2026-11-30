@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useUser } from '@/firebase';
 import { usePathname, useRouter } from 'next/navigation';

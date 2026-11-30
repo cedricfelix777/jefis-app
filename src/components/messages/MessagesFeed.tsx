@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -211,13 +211,13 @@ function ChatLink({ convo, userId }: { convo: Conversation, userId: string }) {
             <Card className="rounded-[1.8rem] border-none shadow-md group-hover:shadow-xl transition-all duration-300 bg-card overflow-hidden active:scale-[0.98] mb-3">
                 <CardContent className="p-5 flex items-center gap-5">
                     <Avatar className="h-14 w-14 border-2 border-primary/5 shadow-sm">
-                        <AvatarImage src={convo.isGroup ? undefined : details.profilePictureUrl} />
-                        <AvatarFallback className="bg-muted font-black italic">{convo.isGroup ? 'G' : (details.displayName?.[0] || 'U')}</AvatarFallback>
+                        <AvatarImage src={convo.isGroup ? undefined : (details as any)?.profilePictureUrl} />
+                        <AvatarFallback className="bg-muted font-black italic">{convo.isGroup ? 'G' : ((details as any)?.displayName?.[0] || 'U')}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start mb-0.5">
                             <h3 className="font-black italic uppercase tracking-tighter text-sm truncate group-hover:text-primary transition-colors">
-                                {convo.isGroup ? convo.groupName : details.displayName}
+                                {convo.isGroup ? convo.groupName : (details as any)?.displayName}
                             </h3>
                             <span className="text-[9px] font-black uppercase opacity-30 tracking-widest whitespace-nowrap ml-2">
                                 <RelativeTime date={convo.lastMessageTimestamp} />

@@ -1,4 +1,4 @@
-// 'use server' disabled for static export
+// disabled for static export
 
 /**
  * @fileOverview AI Search Intent Detection.
@@ -57,5 +57,5 @@ export async function generateQueryEmbedding(text: string): Promise<number[]> {
     embedder: embeddingModel,
     content: text,
   });
-  return embedding;
+  return Array.isArray(embedding) ? embedding.map((e: any) => typeof e === "object" ? e.embedding : e) : embedding;
 }

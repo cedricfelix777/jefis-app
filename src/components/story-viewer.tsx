@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useState, useEffect, useRef } from 'react';
 import { updateDoc, doc, arrayUnion, serverTimestamp, increment } from 'firebase/firestore';

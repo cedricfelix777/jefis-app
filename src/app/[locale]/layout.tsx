@@ -1,3 +1,4 @@
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import React from 'react';
 import { unstable_setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';

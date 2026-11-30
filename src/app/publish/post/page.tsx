@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -136,7 +136,7 @@ export default function PublishPostPage() {
 
         toast({ title: "Signal Broadcasted! ✨" });
         // Route Harmonization
-        router.push(`/socialize?postId=${postDoc?.id || postId}`);
+        router.push(`/socialize?postId=${(postDoc as any)?.id || postId}`);
     } catch (err) {
         toast({ variant: 'destructive', title: "Broadcast Failed" });
     } finally {

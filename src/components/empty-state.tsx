@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import { PackageOpen, ShoppingBag } from "lucide-react";
 import { Button } from "./ui/button";

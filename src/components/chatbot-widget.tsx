@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
@@ -7,7 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { Button } from './ui/button';
+import { Button } from "@/components/ui/button";
 import { Sparkles, Loader2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useInteractionStore } from '@/lib/store';

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * @fileOverview Global Audio & Haptic Manager for Jefis.

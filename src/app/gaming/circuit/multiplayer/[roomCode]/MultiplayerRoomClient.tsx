@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -17,7 +17,8 @@ import { GameChat } from '@/components/game-chat';
  * @fileOverview High-Fidelity Circuit Multiplayer Gaming Node.
  * Handles real-time state synchronization via RTDB Pulse.
  */
-export default function MultiplayerRoomClient({ roomCode }: { roomCode: string }) {
+interface Props { params: any; }
+export default function GameClient({ params }: Props) {
     const { database, user } = useFirebase() || {};
     const [game, setGame] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);

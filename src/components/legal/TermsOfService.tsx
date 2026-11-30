@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React from 'react';
 import { ShieldCheck, Scale, Globe, UserX, AlertTriangle, FileText } from 'lucide-react';

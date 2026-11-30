@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * @fileOverview High-Fidelity Centralized Navigation Node.

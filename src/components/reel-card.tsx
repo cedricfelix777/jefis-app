@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -91,7 +91,7 @@ export const ReelCard = memo(function ReelCard({ reel, isActive, shouldPreload =
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             setShowHeart({ x, y, id: now });
-            if (!isLiked) toggleLike(id, 'reels_posts');
+            if (!isLiked) toggleLike(id, "listings");
             setTimeout(() => setShowHeart(null), 1000);
         } else {
             setIsMuted(!isMuted);
@@ -107,7 +107,7 @@ export const ReelCard = memo(function ReelCard({ reel, isActive, shouldPreload =
 
     const handleLikeToggle = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
-        toggleLike(id, 'reels_posts');
+        toggleLike(id, "listings");
     }, [id, toggleLike]);
 
     const username = reel.sellerHandle || reel.username || 'Member';
@@ -141,7 +141,7 @@ export const ReelCard = memo(function ReelCard({ reel, isActive, shouldPreload =
                 </AnimatePresence>
 
                 <div className="absolute top-20 right-6 z-50 pointer-events-auto">
-                    <UserActionsMenu reportedUserId={sellerId} reportedContentId={id} reportedContentType="reel" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
+                    <UserActionsMenu reportedUserId={sellerId} reportedContentId={id} reportedContentType="listing" className="text-white h-10 w-10 bg-black/40 backdrop-blur-md" />
                 </div>
 
                 <div className="absolute bottom-0 left-0 right-0 z-40 p-6 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">

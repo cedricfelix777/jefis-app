@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useState, useEffect, useMemo } from 'react';
 import useSWR from 'swr';
@@ -45,10 +45,7 @@ export function useCollection<T = any>(
         return snap.docs.map(doc => ({ ...doc.data(), id: doc.id } as WithId<T>));
     } catch (error: any) {
         if (error.code === 'permission-denied') {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: path,
-                operation: 'list'
-            }));
+            errorEmitter.emit('permission-error', new FirestorePermissionError("Permission denied"));
         }
         
         // Resilience Protocol: Serve from local archive node on failure

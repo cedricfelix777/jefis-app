@@ -13,4 +13,4 @@ export const ai = genkit({
 });
 
 // Export embedding model for vector search
-export const embeddingModel = googleAI.embedder('text-embedding-004');
+export const embeddingModel = googleAI.embedder('gemini-embedding-001');

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -90,8 +90,8 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
         try {
             // High-Fidelity Sync: Client-side AI Moderation Node
             const safety = await moderateContent(commentText, 'comment');
-            if (!safety.isSafe) {
-                toast({ variant: 'destructive', title: "Safety Warning", description: safety.reason || "Content violates community protocols." });
+            if (!safety.safe) {
+                toast({ variant: 'destructive', title: "Safety Warning", description: "Content violates community guidelines" });
                 setIsModerating(false);
                 return;
             }
@@ -100,7 +100,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                 userId: user.uid,
                 userName: user.displayName || "Member",
                 userAvatar: user.photoURL || "",
-                text: safety.refinedText || commentText.trim(),
+                text: commentText || commentText.trim(),
                 datePublished: serverTimestamp(),
                 replyTo: replyTo ? replyTo.id : null,
                 replyToName: replyTo ? replyTo.name : null
@@ -252,7 +252,7 @@ export function CommentsPanel({ postId, contentType, isOpen, onClose, commentCou
                                     itemCount={comments.length}
                                     itemSize={90}
                                     className="scrollbar-hide"
-                                    role="list"
+                                    
                                 >
                                     {CommentRow}
                                 </List>

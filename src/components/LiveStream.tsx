@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import { 
@@ -9,7 +9,7 @@ import {
     ParticipantTile,
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { Button } from './ui/button';
+import { Button } from "@/components/ui/button";
 import { Radio, Loader2, Users, X, ShieldCheck } from 'lucide-react';
 import { generateLiveKitToken } from '@/app/actions/livekit';
 import { useFirebase } from '@/firebase';

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -22,7 +22,7 @@ const CircuitGame = dynamic(
 export function CircuitClient({ params }: { params: { levelId: string } }) {
     return (
         <Suspense fallback={<GameLoading title="Restoring Neural Terminals" />}>
-            <CircuitGame params={params} />
+            <CircuitGame />
         </Suspense>
     );
 }

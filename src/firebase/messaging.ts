@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 import { initializeFirebase } from '@/firebase';

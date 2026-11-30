@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useUser, useAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';

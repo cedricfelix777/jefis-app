@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { fabric } from 'fabric';
@@ -23,11 +22,12 @@ import { audioManager } from '@/lib/audio-manager';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 interface ImageEditorProps {
+  userId?: string;
   imageUrl?: string;
   imageFile?: File;
   onSave?: (editedFile: File) => void;
   onSaveBlob?: (blob: Blob, previewUrl: string) => void;
-  onClose: () => void;
+  onClose?: () => void;
   className?: string;
 }
 
@@ -129,7 +129,7 @@ export function ImageEditorOverlay({ imageFile, imageUrl, onSave, onSaveBlob, on
       originX: 'center',
       originY: 'center'
     });
-    canvas.add(text).setActiveObject(text);
+    canvas.add(text)._activeObject = text;
     setActiveTool('none');
   };
 
@@ -143,7 +143,7 @@ export function ImageEditorOverlay({ imageFile, imageUrl, onSave, onSaveBlob, on
       originX: 'center',
       originY: 'center'
     });
-    canvas.add(sticker).setActiveObject(sticker);
+    canvas.add(sticker)._activeObject = sticker;
     setActiveTool('none');
     audioManager.playSFX('pop');
   };

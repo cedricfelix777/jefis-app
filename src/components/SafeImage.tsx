@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import Image, { ImageProps } from 'next/image';
 import React, { useState, useEffect, useRef } from 'react';

@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 /**
  * @fileOverview Universal WebRTC Configuration for Jefis.

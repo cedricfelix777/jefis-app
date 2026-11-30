@@ -89,7 +89,7 @@ export function Chatbot() {
 
     try {
       // Establish direct neural link via Estel Client
-      const responseText = await askEstel(trimmedInput, messages);
+      const responseText = await askEstel(trimmedInput);
       
       const botMessage: ChatMessage = { role: "bot", text: responseText };
       updateSession(sessionId, [...updatedMessages, botMessage]);

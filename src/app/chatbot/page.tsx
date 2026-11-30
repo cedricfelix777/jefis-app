@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { Chatbot } from '@/components/chatbot';
 import { Bot, Info } from 'lucide-react';

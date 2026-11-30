@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
@@ -82,7 +82,7 @@ export function LazyVideo({ src, poster, className, autoPlayInView = false, ...p
     <div ref={containerRef} className={cn("relative overflow-hidden bg-zinc-900 h-full w-full", className)}>
       <AnimatePresence mode="wait">
         {isMounted ? (
-          <m.video
+          <video
             key="video-node"
             ref={videoRef}
             initial={{ opacity: 0 }}

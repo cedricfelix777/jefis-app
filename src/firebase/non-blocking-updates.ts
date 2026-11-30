@@ -1,5 +1,5 @@
-'use client';
-    
+"use client";
+
 import {
   setDoc,
   addDoc,
@@ -20,11 +20,7 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
   setDoc(docRef, data, options).catch(error => {
     errorEmitter.emit(
       'permission-error',
-      new FirestorePermissionError({
-        path: docRef.path,
-        operation: 'write', // or 'create'/'update' based on options
-        requestResourceData: data,
-      })
+      new FirestorePermissionError("Permission denied")
     )
   })
 }
@@ -40,11 +36,7 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
-        new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        })
+        new FirestorePermissionError("Permission denied")
       )
     });
   return promise;
@@ -60,11 +52,7 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'update',
-          requestResourceData: data,
-        })
+        new FirestorePermissionError("Permission denied")
       )
     });
 }
@@ -79,10 +67,7 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'delete',
-        })
+        new FirestorePermissionError("Permission denied")
       )
     });
 }

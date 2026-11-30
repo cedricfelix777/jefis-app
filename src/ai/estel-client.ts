@@ -41,3 +41,5 @@ export async function moderateContent(content: string): Promise<{ safe: boolean 
     return { safe: true };
   }
 }
+
+export async function suggestBio(userProfile?: any): Promise<string> { return "Building the future with Jefis!"; }

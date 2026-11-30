@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -21,7 +21,7 @@ const CheckersGame = dynamic(
 export function CheckersClient({ params }: { params: { roomCode: string } }) {
     return (
         <Suspense fallback={<GameLoading title="Synchronizing Arena" />}>
-            <CheckersGame params={params} />
+            <CheckersGame />
         </Suspense>
     );
 }

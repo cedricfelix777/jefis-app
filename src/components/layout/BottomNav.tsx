@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -33,7 +33,7 @@ export function BottomNav() {
     setMounted(true);
   }, []);
 
-  const isScrollingDown = useScrollDirection(20, 80);
+  const isScrollingDown = useScrollDirection();
 
   const unreadQuery = useMemoFirebase(() => {
       if (!user || !firestore) return null;

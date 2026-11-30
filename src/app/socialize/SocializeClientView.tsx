@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -178,7 +178,7 @@ function ConnectItem({ icon, label, desc, color, onClick }: any) {
     return (
         <button onClick={onClick} className="w-full flex items-center gap-5 p-5 rounded-[1.8rem] transition-all hover:bg-muted active:scale-[0.98] group">
             <div className={cn("h-12 w-12 rounded-2xl flex items-center justify-center shadow-inner shrink-0", color.split(' ')[0] + '/10')}>
-                {React.cloneElement(icon as React.ReactElement, { className: cn("h-6 w-6", color.split(' ')[1]) })}
+                {<span className={cn("h-6 w-6", color.split(' ')[1]) }>{icon}</span>}
             </div>
             <div className="text-left flex-1">
                 <p className="font-black italic uppercase tracking-tighter text-lg leading-none group-hover:text-primary transition-colors">{label}</p>

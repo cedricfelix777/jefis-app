@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import { ref, onValue, set, onDisconnect, serverTimestamp, Database } from 'firebase/database';
 

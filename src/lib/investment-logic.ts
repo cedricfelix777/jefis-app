@@ -1,3 +1,4 @@
+
 import { CashFlow } from './types/investment';
 
 /**

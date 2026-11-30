@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import { Link } from '@/navigation';
@@ -22,7 +22,7 @@ import { AnimatePresence, m } from 'framer-motion';
 export function TopBar() {
   const pathname = usePathname();
   const router = useRouter();
-  const isHidden = useScrollDirection(20, 80);
+  const isHidden = useScrollDirection();
   
   const segments = pathname.split('/').filter(Boolean);
   const isLocalePrefixed = ['en', 'sw', 'fr'].includes(segments[0]);

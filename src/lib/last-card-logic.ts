@@ -81,3 +81,5 @@ export const isPlayable = (card: Card, topCard: Card, currentSuit: Suit, penalty
 
     return false;
 };
+
+export const SUIT_LABELS = { hearts: "Hearts", diamonds: "Diamonds", clubs: "Clubs", spades: "Spades" };

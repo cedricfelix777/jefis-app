@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useMemo, useState, useTransition } from 'react';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { AuctionCard } from '@/components/auction-card';
 import { auctions } from '@/lib/auction-data';

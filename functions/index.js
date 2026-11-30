@@ -1,3 +1,6 @@
+const { CapacitorUpdater } = require('@capgo/capacitor-updater');
+
+CapacitorUpdater.notifyAppReady();
 const { onObjectFinalized } = require("firebase-functions/v2/storage");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onUserCreated } = require("firebase-functions/v2/auth");

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * @fileOverview Universal Notification Trigger for Jefis.

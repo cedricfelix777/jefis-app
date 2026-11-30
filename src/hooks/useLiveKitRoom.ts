@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useEffect, useCallback, useRef } from 'react';
 import { 
@@ -56,15 +56,15 @@ export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' |
                 adaptiveStream: true,
                 dynacast: true,
                 publishDefaults: {
-                    audioPreset: VideoPresets.h90
+                    audioPreset: { maxBitrate: 20000 }
                 }
             });
 
             roomRef.current = room;
 
             room
-                .on(RoomEvent.ParticipantConnected, () => setParticipants([...room.participants.values()]))
-                .on(RoomEvent.ParticipantDisconnected, () => setParticipants([...room.participants.values()]))
+                .on(RoomEvent.ParticipantConnected, () => setParticipants([...room.remoteParticipants.values()]))
+                .on(RoomEvent.ParticipantDisconnected, () => setParticipants([...room.remoteParticipants.values()]))
                 .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
                     setActiveSpeakers(speakers.map(s => s.identity));
                 })
@@ -79,7 +79,7 @@ export function useLiveKitRoom(roomId: string, initialRole: 'host' | 'speaker' |
                 });
 
             await room.connect(serverUrl, token);
-            setParticipants([...room.participants.values()]);
+            setParticipants([...room.remoteParticipants.values()]);
             setRole(initialRole);
 
             if (initialRole !== 'listener') {

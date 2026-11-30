@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { memo, useMemo, useEffect, useCallback } from 'react';
 import { SafeImage as Image } from "@/components/SafeImage";
@@ -73,7 +73,7 @@ export const ProductCard = memo(function ProductCard({ product }: { product: any
     e.preventDefault();
     e.stopPropagation();
     audioManager.vibrate(20);
-    await toggleLike(id, 'marketplace_items');
+    await toggleLike(id, "listings");
   }, [id, toggleLike]);
 
   const imageToDisplay = useMemo(() => {

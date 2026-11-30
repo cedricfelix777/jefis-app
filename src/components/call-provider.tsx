@@ -1,5 +1,4 @@
-
-'use client';
+"use client";
 
 import { useUser } from '@/firebase';
 import { IncomingCallProvider } from './incoming-call-provider';

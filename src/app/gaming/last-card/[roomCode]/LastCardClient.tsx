@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -21,7 +21,7 @@ const LastCardGame = dynamic(
 export function LastCardClient({ params }: { params: { roomCode: string } }) {
     return (
         <Suspense fallback={<GameLoading title="Syncing Multi-Seat Table" />}>
-            <LastCardGame params={params} />
+            <LastCardGame />
         </Suspense>
     );
 }

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -21,7 +21,7 @@ const SwapPuzzleGame = dynamic(
 export function SwapPuzzleClient({ params }: { params: { levelId: string } }) {
     return (
         <Suspense fallback={<GameLoading title="Tuning Pattern Grid" />}>
-            <SwapPuzzleGame params={params} />
+            <SwapPuzzleGame />
         </Suspense>
     );
 }

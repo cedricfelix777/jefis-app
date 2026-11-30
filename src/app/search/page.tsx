@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -39,14 +39,13 @@ export default function SearchPage() {
             // 1. Detect Intent via Estel Client
             const result = await detectSearchIntent(term);
             
-            if (result.redirectPath) {
+            if ((result as any)?.redirectPath) {
                 audioManager.playSFX('victory');
                 toast({ 
                     title: "Intelligent Match ✨", 
                     description: `Redirecting to ${result.intent.replace('_', ' ')} node.`,
-                    icon: <Zap className="h-4 w-4 text-primary" />
-                });
-                router.push(result.redirectPath);
+                    });
+                router.push((result as any)?.redirectPath);
                 return;
             }
 
@@ -85,7 +84,7 @@ export default function SearchPage() {
     }, [query, handleSearchPulse]);
 
     return (
-        <div className="fixed inset-0 z-[2000] bg-background flex flex-col animate-in slide-in-from-bottom-4 duration-500">
+        <div className="fixed inset-0 z-40 bg-background flex flex-col animate-in slide-in-from-bottom-4 duration-500">
             <header className="p-4 border-b flex items-center gap-4 bg-background/95 backdrop-blur-md shrink-0">
                 <Button variant="ghost" size="icon" className="rounded-full" onClick={() => router.back()}>
                     <ArrowLeft className="h-5 w-5" />

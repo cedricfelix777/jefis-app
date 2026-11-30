@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useContext, useState, useEffect } from 'react';
 import { FirebaseContext } from '@/firebase/provider';
@@ -63,7 +63,7 @@ export function AuthLoadingBarrier({ children }: { children: React.ReactNode }) 
     }, [context?.loading]);
     
     // If services are missing or loading, show branded fallback unless forced
-    if (!context || !context.areServicesAvailable || (context.loading && !isForced)) {
+    if (!context || (context.loading && !isForced)) {
         return <GlobalLoadingFallback />;
     }
     

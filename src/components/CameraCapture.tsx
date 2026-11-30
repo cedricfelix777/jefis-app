@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Camera } from 'react-camera-pro';
@@ -149,8 +149,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ mode, onCapture, onClose 
     <div className="fixed inset-0 z-[10000] bg-black flex flex-col overflow-hidden animate-in fade-in duration-300">
       <div className="relative flex-1 bg-black">
         <div className="h-full w-full jefis-camera-preview">
-          <Camera
-            ref={cameraRef}
+          <Camera errorMessages={{ noCameraAccessible: "No camera available", permissionDenied: "Permission denied" }} ref={cameraRef}
             numberOfCamerasCallback={setNumberOfCameras}
             facingMode={facingMode}
             aspectRatio="cover"

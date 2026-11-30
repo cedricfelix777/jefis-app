@@ -163,7 +163,7 @@ export const products: Product[] = [
     categorySlug: "construction",
     images: ["https://picsum.photos/seed/steel1/800/600"],
     location: { city: "Dar es Salaam", area: "Posta" },
-    isVerified: true,
+    
     rfqEnabled: true,
     condition: 'New',
     status: 'available',
@@ -194,7 +194,7 @@ export const products: Product[] = [
     categorySlug: "construction",
     images: ["https://picsum.photos/seed/dozer1/800/600"],
     location: { city: "Mwanza", area: "Ilemela" },
-    isVerified: true,
+    
     rfqEnabled: true,
     condition: 'Excellent',
     status: 'available',

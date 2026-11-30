@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { doc, writeBatch, increment, Firestore } from 'firebase/firestore';
 
