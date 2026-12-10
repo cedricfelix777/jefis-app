@@ -1,62 +1,12 @@
 "use client";
-
-import { Bell } from 'lucide-react';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { Button } from './ui/button';
-import { collection, query, where } from 'firebase/firestore';
-import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
-import { m, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
-
-/**
- * @fileOverview Refined Notification Bell.
- * Redirects to the full Activity Center page as requested.
- * Includes a real-time unread count badge with motion physics.
- */
+import Link from "next/link";
+import { Bell } from "lucide-react";
 export function NotificationBell() {
-    const { user, firestore } = useFirebase();
-
-    const notifRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
-        return collection(firestore, 'users', user.uid, 'notifications');
-    }, [firestore, user]);
-
-    const unreadQuery = useMemoFirebase(() => {
-        if (!notifRef) return null;
-        return query(notifRef, where('read', '==', false));
-    }, [notifRef]);
-
-    const { data: unreadNotifs } = useCollection(unreadQuery);
-    const unreadCount = unreadNotifs?.length || 0;
-
-    return (
-        <Link href="/notifications" className="block group">
-            <Button 
-                id="notification-bell-trigger" 
-                variant="ghost" 
-                size="icon" 
-                className="relative group rounded-full hover:bg-primary/5 h-10 w-10 transition-all active:scale-90"
-            >
-                <Bell className={cn(
-                    "h-5 w-5 transition-transform group-hover:scale-110", 
-                    unreadCount > 0 && "text-primary"
-                )} />
-                <AnimatePresence>
-                    {unreadCount > 0 && (
-                        <m.span 
-                            initial={{ scale: 0, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0, opacity: 0 }}
-                            transition={{ type: "spring", stiffness: 500, damping: 15 }}
-                            className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-primary border-2 border-background flex items-center justify-center text-[8px] font-black text-white shadow-lg z-10"
-                        >
-                            {unreadCount > 9 ? '9+' : unreadCount}
-                        </m.span>
-                    )}
-                </AnimatePresence>
-                <span className="sr-only">Ecosystem Activity Center</span>
-            </Button>
-        </Link>
-    );
+  return (
+    <Link href="/notifications" aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-full bg-purple-100 text-[#9333EA] hover:bg-purple-200">
+      <Bell className="h-5 w-5" />
+      <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#9333EA] ring-2 ring-white" />
+    </Link>
+  );
 }
+export default NotificationBell;

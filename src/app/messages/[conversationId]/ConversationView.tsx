@@ -26,7 +26,7 @@ import { MediaPicker } from '@/components/MediaPicker';
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { ProfessionalToolbox } from '@/components/professional-toolbox/toolbox-sheet';
-import { LifestyleWidget } from '@/components/lifestyle-widget';
+import LifestyleWidget from '@/components/lifestyle-widget';
 import { MessageBubble } from '@/components/chat/MessageBubble';
 import { MessageActionDrawer } from '@/components/chat/MessageActionDrawer';
 import Link from 'next/link';

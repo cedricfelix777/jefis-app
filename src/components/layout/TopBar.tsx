@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useMemo, useEffect, useState, useCallback } from 'react';
-import { Link } from '@/navigation';
+import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useScrollDirection } from '@/hooks/use-scroll-direction';
 import { NotificationBell } from '../notification-bell';
-import { LifestyleWidget } from '../lifestyle-widget';
+import LifestyleWidget from '../lifestyle-widget';
 import { MainNav } from '../main-nav';
 import { UserNav } from '../user-nav';
 import { Search, PlusCircle } from 'lucide-react';

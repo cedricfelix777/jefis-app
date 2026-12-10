@@ -71,7 +71,7 @@ const LiveVideoAuction = dynamic(
   }
 );
 
-const JobPostingModule = dynamic(
+const JobPostingModule = dynamic<any>(
   () => import('../jobs/JobPostingModule').then(mod => mod.JobPostingModule),
   {
     ssr: false

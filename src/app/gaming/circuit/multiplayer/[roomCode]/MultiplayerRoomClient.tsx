@@ -17,8 +17,9 @@ import { GameChat } from '@/components/game-chat';
  * @fileOverview High-Fidelity Circuit Multiplayer Gaming Node.
  * Handles real-time state synchronization via RTDB Pulse.
  */
-interface Props { params: any; }
-export default function GameClient({ params }: Props) {
+interface Props { params?: any; roomCode?: string; }
+export default function GameClient({ params, roomCode: roomCodeProp }: Props) {
+  const roomCode = roomCodeProp ?? (params as any)?.roomCode;
     const { database, user } = useFirebase() || {};
     const [game, setGame] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(true);

@@ -1,238 +1,42 @@
 "use client";
-
-import { useState, useEffect } from 'react';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import { Button } from './ui/button';
-import { 
-  CalendarCheck2, 
-  Wallet, 
-  FileText, 
-  LayoutList, 
-  Zap, 
-  LayoutGrid,
-  Gamepad2,
-  Briefcase,
-  TrendingUp,
-  Cloud,
-  ShoppingBag,
-  BookOpen,
-  ChevronRight,
-  ShieldCheck
-} from 'lucide-react';
-import { Link } from '@/navigation';
-import { cn } from '@/lib/utils';
-import { useInteractionStore } from '@/lib/store';
-import { ScrollArea } from './ui/scroll-area';
-import { Separator } from './ui/separator';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-  DialogFooter,
-  DialogClose
-} from "@/components/ui/dialog";
-
-/**
- * @fileOverview High-Fidelity Lifestyle Suite Hub.
- * Optimized with Instruction Centralization Protocol.
- * NOTES: Clean grid focus; instructions moved to "System Manual" node.
- */
-export function LifestyleWidget() {
-  const [isMounted, setIsMounted] = useState(false);
-  const setIsLifestyleOpen = useInteractionStore(state => state.setIsLifestyleOpen);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) return null;
-
+import { useState } from "react";
+import Link from "next/link";
+import { MoreVertical, Gamepad2, Calendar, Heart, ShoppingBag, FileText, Wallet, List, Briefcase, TrendingUp, X } from "lucide-react";
+const lifestyleLinks = [
+  { href: "/lifestyle/scheduler", label: "Scheduler", Icon: Calendar },
+  { href: "/lifestyle/shopping-list", label: "Shopping List", Icon: ShoppingBag },
+  { href: "/lifestyle/notes", label: "Notes", Icon: FileText },
+  { href: "/lifestyle/budgeting", label: "Budgeting", Icon: Wallet },
+  { href: "/lifestyle/plans", label: "Plans", Icon: List },
+  { href: "/lifestyle/business-progress", label: "Business Progress", Icon: Briefcase },
+  { href: "/lifestyle/investment-appraisal", label: "Investment Appraisal", Icon: TrendingUp },
+  { href: "/calendar", label: "Calendar", Icon: Calendar },
+  { href: "/favourites", label: "Favourites", Icon: Heart },
+];
+const gamingLinks = [
+  { href: "/gaming", label: "Gaming Hub", Icon: Gamepad2 },
+  { href: "/gaming/leaderboard", label: "Leaderboard", Icon: TrendingUp },
+  { href: "/gaming/rewards", label: "Rewards", Icon: Wallet },
+];
+export default function LifestyleWidget() {
+  const [open, setOpen] = useState(false);
   return (
-    <Popover onOpenChange={setIsLifestyleOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-10 w-10 rounded-full transition-all hover:bg-primary/5 text-primary active:scale-90"
-        >
-          <LayoutGrid className="h-5 w-5" />
-          <span className="sr-only">Open Lifestyle Suite</span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[300px] p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-card z-[300]" align="end" sideOffset={12}>
-        <div className="bg-primary p-6 text-white text-center space-y-1">
-          <div className="flex justify-between items-center mb-2">
-            <Zap className="h-4 w-4 opacity-50" />
-            <div className="flex items-center gap-1.5 bg-white/20 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest">
-              <Cloud className="h-2 w-2" /> Sync Active
-            </div>
-          </div>
-          <h4 className="text-2xl font-black italic uppercase tracking-tighter leading-none">Lifestyle Suite</h4>
-          <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest">Strategic Center</p>
+    <div className="relative">
+      <button type="button" aria-label="Open lifestyle and gaming tools" onClick={() => setOpen((v) => !v)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-purple-50">
+        {open ? <X className="h-5 w-5" /> : <MoreVertical className="h-5 w-5" />}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl bg-white p-3 shadow-xl ring-1 ring-black/5">
+          <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Gaming</p>
+          {gamingLinks.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-purple-50"><Icon className="h-4 w-4 text-[#9333EA]" /> {label}</Link>
+          ))}
+          <p className="px-2 pb-2 pt-4 text-xs font-bold uppercase tracking-wide text-gray-500">Lifestyle Tools</p>
+          {lifestyleLinks.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-purple-50"><Icon className="h-4 w-4 text-[#9333EA]" /> {label}</Link>
+          ))}
         </div>
-
-        <ScrollArea className="h-[60vh]">
-            <div className="p-4 space-y-6">
-                <div className="space-y-2">
-                    <div className="px-3">
-                        <h5 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Tactical Arena</h5>
-                    </div>
-                    <ToolLink 
-                        href="/gaming" 
-                        icon={<Gamepad2 className="h-5 w-5 text-orange-600" />} 
-                        label="Gaming Zone" 
-                        color="bg-orange-50"
-                        badge="LIVE"
-                    />
-                </div>
-
-                <Separator className="bg-muted/50" />
-
-                <div className="space-y-2">
-                    <div className="px-3">
-                        <h5 className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-50">Operations</h5>
-                    </div>
-                    
-                    <div className="grid gap-1">
-                        <ToolLink 
-                            href="/lifestyle/business-progress" 
-                            icon={<Briefcase className="h-5 w-5 text-indigo-600" />} 
-                            label="Operations Node" 
-                            color="bg-indigo-50"
-                        />
-                        <ToolLink 
-                            href="/lifestyle/scheduler" 
-                            icon={<CalendarCheck2 className="h-5 w-5 text-blue-600" />} 
-                            label="Scheduler" 
-                            color="bg-blue-50"
-                        />
-                        <ToolLink 
-                            href="/lifestyle/shopping-list" 
-                            icon={<ShoppingBag className="h-5 w-5 text-pink-600" />} 
-                            label="Shopping List" 
-                            color="bg-pink-50"
-                        />
-                        <ToolLink 
-                            href="/lifestyle/budgeting" 
-                            icon={<Wallet className="h-5 w-5 text-emerald-600" />} 
-                            label="Budgeting Tool" 
-                            color="bg-emerald-50"
-                        />
-                        <ToolLink 
-                            href="/lifestyle/investment-appraisal" 
-                            icon={<TrendingUp className="h-5 w-5 text-amber-600" />} 
-                            label="Appraisal Tool" 
-                            color="bg-amber-50"
-                        />
-                        <ToolLink 
-                            href="/lifestyle/notes" 
-                            icon={<FileText className="h-5 w-5 text-purple-600" />} 
-                            label="Smart Notes" 
-                            color="bg-purple-50"
-                        />
-                        <ToolLink 
-                            href="/lifestyle/plans" 
-                            icon={<LayoutList className="h-5 w-5 text-primary" />} 
-                            label="Strategic Plans" 
-                            color="bg-primary/5"
-                        />
-                    </div>
-                </div>
-
-                <Separator className="bg-muted/50" />
-
-                <div className="pb-6">
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <button className="w-full flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 group">
-                                <div className="h-11 w-11 rounded-[1.2rem] bg-slate-900 flex items-center justify-center shrink-0 shadow-inner">
-                                    <BookOpen className="h-5 w-5 text-white" />
-                                </div>
-                                <div className="flex-1 text-left">
-                                    <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">System Manual</p>
-                                    <p className="text-[8px] font-bold text-muted-foreground uppercase mt-1">Protocol Instructions</p>
-                                </div>
-                                <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20" />
-                            </button>
-                        </DialogTrigger>
-                        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-background max-h-[80vh] flex flex-col">
-                            <DialogHeader className="bg-slate-900 p-8 text-white shrink-0">
-                                <div className="flex items-center gap-4">
-                                    <BookOpen className="h-8 w-8 text-primary" />
-                                    <div className="text-left">
-                                        <DialogTitle className="text-3xl font-black italic uppercase tracking-tighter">System Manual</DialogTitle>
-                                        <DialogDescription className="text-white/60 font-medium italic">Ecosystem Protocol Guide V1.0</DialogDescription>
-                                    </div>
-                                </div>
-                            </DialogHeader>
-                            <ScrollArea className="flex-1 p-8">
-                                <div className="space-y-6">
-                                    <ManualEntry title="Tactical Gaming" text="Access the Arena for Checkers, Last Card, and Puzzles. Earn XP to unlock high-tier campaign nodes." />
-                                    <ManualEntry title="Operations Node" text="Professional business progress tracking. Log inventory, team results, and commercial history." />
-                                    <ManualEntry title="Scheduler" text="Precision timeline management. Set alarms and bridge meeting tasks directly to your smart notes." />
-                                    <ManualEntry title="Shopping List" text="Create procurement baskets and set reminders to ensure high-velocity inventory restocking." />
-                                    <ManualEntry title="Budgeting Tool" text="Multi-currency ledger for tracking income and expenses. Visualizes cash flow in real-time." />
-                                    <ManualEntry title="Appraisal Tool" text="Strategic NPV and IRR calculator. Input capital and cashflows to verify investment viability." />
-                                    <ManualEntry title="Smart Notes" text="Capture knowledge in cloud-synced folders. Perfect for business strategy or spiritual study nodes." />
-                                    <ManualEntry title="Strategic Plans" text="Long-term vision management. Break your goals into manageable tactical subdivisions." />
-                                    
-                                    <div className="pt-6 flex flex-col items-center gap-3 opacity-20 border-t border-dashed">
-                                        <ShieldCheck className="h-8 w-8" />
-                                        <p className="text-[9px] font-black uppercase tracking-[0.4em]">Jefis Standard Protocol</p>
-                                    </div>
-                                </div>
-                            </ScrollArea>
-                            <DialogFooter className="p-4 border-t bg-muted/20">
-                                <DialogClose asChild><Button className="w-full rounded-xl font-black uppercase italic">Exit Manual</Button></DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                </div>
-            </div>
-        </ScrollArea>
-        
-        <div className="p-4 border-t bg-muted/20 text-center pb-6">
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-40 italic">Secure Ecosystem Hub Node</p>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function ManualEntry({ title, text }: { title: string, text: string }) {
-    return (
-        <div className="space-y-1.5 p-4 rounded-2xl bg-muted/30 border border-transparent hover:border-primary/20 transition-all">
-            <div className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                <p className="text-[11px] font-black uppercase text-primary tracking-tight">{title}</p>
-            </div>
-            <p className="text-xs font-medium leading-relaxed italic text-muted-foreground pl-3.5">"{text}"</p>
-        </div>
-    );
-}
-
-function ToolLink({ href, icon, label, color, badge }: { href: string, icon: React.ReactNode, label: string, color: string, badge?: string }) {
-  return (
-    <Link href={href} className="block group">
-      <div className="flex items-center gap-4 p-4 rounded-[2rem] transition-all hover:bg-muted cursor-pointer active:scale-95 border-2 border-transparent hover:border-primary/10">
-        <div className={cn("h-11 w-11 rounded-[1.2rem] flex items-center justify-center shrink-0 shadow-inner", color)}>
-          {icon}
-        </div>
-        <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-                <p className="text-sm font-black italic uppercase tracking-tighter leading-none group-hover:text-primary transition-colors">{label}</p>
-                {badge && <span className="bg-primary text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-lg">{badge}</span>}
-            </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-      </div>
-    </Link>
+      )}
+    </div>
   );
 }

@@ -10,7 +10,7 @@ import { useEffect } from 'react';
  * Effectively replaces middleware.ts for mobile/static environments.
  */
 
-const PROTECTED_ROUTES = ['/publish', '/messages', '/profile/edit', '/lifestyle', '/onboarding', '/admin'];
+const PROTECTED_ROUTES = ['/messages', '/profile/edit', '/lifestyle', '/onboarding', '/admin'];
 
 export function AuthRouteGuard({ children }: { children: React.ReactNode }) {
     const { user, isUserLoading } = useUser();

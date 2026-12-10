@@ -1,30 +1,20 @@
-import { CapacitorUpdater } from "@capgo/capacitor-updater";
-import React from 'react';
-import { unstable_setRequestLocale } from 'next-intl/server';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
+import { notFound } from 'next/navigation';
 
-/**
- * @fileOverview Localized UI Injection Node.
- * Simplified to pass children directly down without nesting duplicate providers.
- * Optimized for Static Export with generateStaticParams.
- */
-
-export async function generateStaticParams() {
+export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export default async function LocaleLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ locale: string }>;
-}) {
-  // Next.js 15 Protocol: Await the locale coordinate
+export default async function LocaleLayout({ children, params }: any) {
   const { locale } = await params;
-  
-  // Enable static pre-rendering for the localized segment
+  if (!routing.locales.includes(locale)) notFound();
   unstable_setRequestLocale(locale);
-
-  return <>{children}</>;
+  const messages = await getMessages();
+  return (
+    <NextIntlClientProvider messages={messages} locale={locale}>
+      {children}
+    </NextIntlClientProvider>
+  );
 }

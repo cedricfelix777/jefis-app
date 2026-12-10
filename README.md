@@ -1,4 +1,20 @@
-pwd
+nterm
+cat > /tmp/fix_game2.js <<'EOF'
+const fs=require('fs');
+const {execSync}=require('child_process');
+let files=execSync("find src/app/gaming -name '*Client.tsx'").toString().trim().split('\n').filter(Boolean);
+for(let f of files){
+  let t=fs.readFileSync(f,'utf8'); let o=t;
+    t=t.replace(/\(\{\s*params,\s*roomCode\s*\}:\s*Props\)/, "({ params, roomCode: roomCodeProp }: Props)");
+      if(t!==o && !t.includes('roomCodeProp ??')){
+          t=t.replace(/(\{\s*params,\s*roomCode: roomCodeProp\s*\}:\s*Props\)\s*\{)/, "$1\n  const roomCode = roomCodeProp ?? (params as any)?.roomCode;");
+              fs.writeFileSync(f,t); console.log('fixed',f);
+                }
+                }
+                console.log('DONE');
+                EOF
+                rm -rf .next
+                pwd
 ls -la apphosting*.yaml apphosting*.yml 2>/dev/null || echo "No apphosting.yaml files found"
 grep -n "apphosting" firebase.json || echo "No apphosting in firebase.json"
 cat firebase.json

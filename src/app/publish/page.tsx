@@ -41,18 +41,18 @@ const categories = [
     group: "Electronics & Motors",
     items: [
       { name: "Phones", href: "/publish/phone", icon: Smartphone, color: "text-blue-500", bg: "bg-blue-500/5" },
-      { name: "Cars & Motors", href: "/publish/car", icon: Car, color: "text-red-500", bg: "bg-red-500/5" },
+      { name: "Cars & Motors", href: "/publish/item", icon: Car, color: "text-red-500", bg: "bg-red-500/5" },
       { name: "PC & Laptops", href: "/publish/pc", icon: Monitor, color: "text-indigo-500", bg: "bg-indigo-500/5" },
-      { name: "Gadgets", href: "/publish/gadget", icon: Headphones, color: "text-purple-500", bg: "bg-purple-500/5" },
+      { name: "Gadgets", href: "/publish/item", icon: Headphones, color: "text-purple-500", bg: "bg-purple-500/5" },
     ]
   },
   {
     group: "Fashion & Home",
     items: [
-      { name: "Clothes", href: "/publish/clothes", icon: Shirt, color: "text-pink-500", bg: "bg-pink-500/5" },
+      { name: "Clothes", href: "/publish/item", icon: Shirt, color: "text-pink-500", bg: "bg-pink-500/5" },
       { name: "Shoes", href: "/publish/shoes", icon: Footprints, color: "text-amber-600", bg: "bg-amber-600/5" },
-      { name: "Appliances", href: "/publish/appliance", icon: Tv, color: "text-cyan-500", bg: "bg-cyan-500/5" },
-      { name: "Furniture", href: "/publish/furniture", icon: Sofa, color: "text-orange-500", bg: "bg-orange-500/5" },
+      { name: "Appliances", href: "/publish/item", icon: Tv, color: "text-cyan-500", bg: "bg-cyan-500/5" },
+      { name: "Furniture", href: "/publish/item", icon: Sofa, color: "text-orange-500", bg: "bg-orange-500/5" },
     ]
   },
   {
@@ -60,16 +60,16 @@ const categories = [
     items: [
       { name: "Hardware", href: "/publish/hardware", icon: Hammer, color: "text-slate-600", bg: "bg-slate-600/5" },
       { name: "Services", href: "/publish/service", icon: Wrench, color: "text-green-600", bg: "bg-green-600/5" },
-      { name: "Construction", href: "/publish/construction", icon: HardHat, color: "text-yellow-600", bg: "bg-yellow-600/5" },
-      { name: "Consulting", href: "/publish/consulting", icon: Briefcase, color: "text-emerald-700", bg: "bg-emerald-700/5" },
+      { name: "Construction", href: "/publish/item", icon: HardHat, color: "text-yellow-600", bg: "bg-yellow-600/5" },
+      { name: "Consulting", href: "/publish/item", icon: Briefcase, color: "text-emerald-700", bg: "bg-emerald-700/5" },
     ]
   },
   {
     group: "Life & Events",
     items: [
-      { name: "Decoratives", href: "/publish/decorative", icon: Palette, color: "text-rose-500", bg: "bg-rose-500/5" },
+      { name: "Decoratives", href: "/publish/item", icon: Palette, color: "text-rose-500", bg: "bg-rose-500/5" },
       { name: "Stays & Eats", href: "/publish/stays-eats", icon: Utensils, color: "text-primary", bg: "bg-primary/5" },
-      { name: "Events", href: "/publish/event", icon: Star, color: "text-amber-500", bg: "bg-amber-500/5" },
+      { name: "Events", href: "/publish/item", icon: Star, color: "text-amber-500", bg: "bg-amber-500/5" },
     ]
   }
 ];

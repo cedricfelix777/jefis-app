@@ -40,7 +40,9 @@ export function ComplianceProvider({ children }: { children: React.ReactNode }) 
   }, [user, isUserLoading, agreement, isAgreementLoading, pathname]);
 
   const handleAccept = () => {
+    try { localStorage.setItem('jefis-terms-accepted-v1', 'true'); } catch {}
     setShowTerms(false);
+    setShowModal(false);
   };
 
   return (

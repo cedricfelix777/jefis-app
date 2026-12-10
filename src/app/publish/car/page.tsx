@@ -41,7 +41,7 @@ export default function PublishCarPage() {
     if (!user) return router.push("/login");
     if (imageUrls.length < 3) return toast({ variant: "destructive", title: "Insufficient Media", description: "Please upload at least 3 photos for car listings." });
 
-    setIsUploading(true);
+    setIsUploading(typeof true === "string" ? true : URL.createObjectURL(true));
     const formData = new FormData(e.currentTarget);
 
     try {
@@ -82,7 +82,7 @@ export default function PublishCarPage() {
     } catch (error) {
       toast({ variant: "destructive", title: "Publish Failed" });
     } finally {
-      setIsUploading(false);
+      setIsUploading(typeof false === "string" ? false : URL.createObjectURL(false));
     }
   };
 
@@ -118,7 +118,7 @@ export default function PublishCarPage() {
                     <div className="grid grid-cols-3 gap-3">
                         {imageUrls.map((url, idx) => (
                             <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border-2 group bg-muted shadow-sm">
-                                <img src={url} alt="Preview" className="w-full h-full object-cover" />
+                                <img src={typeof url === "string" ? url : URL.createObjectURL(url)} alt="Preview" className="w-full h-full object-cover" />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
                                     <ImageEditor 
                                         imageUrl={url}
@@ -126,7 +126,7 @@ export default function PublishCarPage() {
                                         onSave={(edited) => {
                                             const updated = [...imageUrls];
                                             updated[idx] = edited;
-                                            setImageUrls(updated);
+                                            setImageUrls(typeof updated === "string" ? updated : URL.createObjectURL(updated));
                                         }}
                                         className="h-7 text-[8px] font-black uppercase bg-white text-black"
                                     />
