@@ -1,5 +1,5 @@
 import { unstable_setRequestLocale } from 'next-intl/server';
-import LocalePageView from './LocalePageView';
+import LocalePageView from '@/components/LocalePageView';
 import { routing } from '@/i18n/routing';
 
 /**

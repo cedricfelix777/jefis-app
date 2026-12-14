@@ -30,7 +30,7 @@ export default {
         const { prompt } = await req.json();
         if (!prompt || prompt.length > 4000) return Response.json({ error: "Invalid prompt" }, { status: 400, headers });
         if (!env.GEMINI_API_KEY) return Response.json({ error: "GEMINI_API_KEY not set" }, { status: 500, headers });
-        const gem = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${env.GEMINI_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+        const gem = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
         const data = await gem.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response";
         return Response.json({ text }, { headers });

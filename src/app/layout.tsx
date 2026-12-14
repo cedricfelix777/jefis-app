@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { PT_Sans, Noto_Serif, Courier_Prime } from 'next/font/google';
+// Google Fonts disabled for offline build - using system fonts
 import './globals.css';
 import '@livekit/components-styles';
 import { cn } from '@/lib/utils';
@@ -22,9 +22,9 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
 // Confirm this bundle started successfully so Capgo can keep it instead of rolling back to the previous bundle.
 if (typeof window !== "undefined" && (window as any).Capacitor?.isNativePlatform()) { CapacitorUpdater.notifyAppReady(); }
 
-const ptSans = PT_Sans({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sans' });
-const notoSerif = Noto_Serif({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif' });
-const courierPrime = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
+const ptSans = { variable: '--font-sans', className: '' };
+const notoSerif = { variable: '--font-serif', className: '' };
+const courierPrime = { variable: '--font-mono', className: '' };
 
 export const metadata: Metadata = {
   title: 'JEFIS | Digital Lifestyle Ecosystem',
